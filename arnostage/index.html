@@ -447,6 +447,13 @@ body.wide.pgMix #colL>.transport:not(#z){grid-column:2;grid-row:4;position:stati
 body.wide.pgMix #colL>.shuttle:not(#z){grid-column:2;grid-row:5;position:relative!important;width:auto!important;right:auto;top:auto;margin:2px 0 0;height:38px}
 body.wide.pgMix #mixSec .sech{padding-right:0}
 body.wide.pgMix #mix{padding-right:0}
+.x21{}
+/* Brano in orizzontale senza video: barre colore piccole, così titolo e comandi non si sovrappongono */
+body.wide.leftV.novid:not(.pgMix) #colL>#novid{flex:none;margin:0 0 6px}
+body.wide.leftV.novid:not(.pgMix) #novid .bars{width:auto;height:min(24vh,110px);aspect-ratio:16/9}
+body.wide.leftV:not(.pgMix) #songT{flex:none}
+.x22{}
+.shuttle .sm{position:absolute;left:46px;right:calc(50% + 40px);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -515,7 +522,7 @@ body.wide.pgMix #mix{padding-right:0}
     <button class="tb auto" id="bAuto" title="Prosegui l'ordine della playlist (avanzamento automatico)">⏩<small>AUTO</small></button>
     <button class="tb" id="bLeft" title="A sinistra: video o mixer">🎬</button>
   </div>
-  <div class="shuttle" id="shut" title="Tieni premuto e trascina a destra o a sinistra per scorrere il brano ascoltando"><span class="sl">◀◀</span><span class="sm" id="shutT">SHUTTLE · tieni premuto e trascina</span><span class="sl">▶▶</span><i id="shutK"></i></div>
+  <div class="shuttle" id="shut" title="Tieni premuto e trascina a destra o a sinistra per scorrere il brano ascoltando"><span class="sl">◀◀</span><span class="sm" id="shutT">SHUTTLE</span><span class="sl">▶▶</span><i id="shutK"></i></div>
   <div class="sec" id="mixSec">
     <div class="sech">Mixer<span class="sp"></span><span class="lbl" style="font-weight:400">tieni premuto e trascina per spostare</span><label class="btn" id="addClk"><input type="file" id="fAdd2" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" hidden>＋ Click</label><button class="btn" id="addIn">＋ Ingresso</button></div>
     <div id="mix"></div>
@@ -555,7 +562,7 @@ body.wide.pgMix #mix{padding-right:0}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='0.4.8';
+const VERSION='0.4.9';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -989,7 +996,7 @@ function meters(pk,ip,ml,mr){const rows=$('mix').querySelectorAll('.strip[data-i
 (()=>{const el=$('shut'),k=$('shutK');let on=false,x0=0,dx=0,was=false,tm=0,last=0;
   const W=()=>el.clientWidth/2-36;
   const sp=()=>{const r=Math.max(-1,Math.min(1,dx/W()));return Math.sign(r)*Math.pow(Math.abs(r),1.6)*16;};
-  const label=()=>{const v=sp();$('shutT').textContent=Math.abs(v)<0.2?(LANG==='en'?'SHUTTLE · hold and drag':'SHUTTLE · tieni premuto e trascina'):(v<0?'◀◀ ×':'▶▶ ×')+Math.abs(v).toFixed(1)+' · '+fmt(pos);};
+  const label=()=>{const v=sp();$('shutT').textContent=Math.abs(v)<0.2?'SHUTTLE':(v<0?'◀◀ ×':'▶▶ ×')+Math.abs(v).toFixed(1)+' · '+fmt(pos);};
   const step=async()=>{if(!on)return;const now=performance.now(),dt=(now-last)/1000;last=now;const v=sp();
     if(Math.abs(v)>=0.2){const t=Math.max(0,Math.min(dur-0.05,pos+(v-(playing?1:0))*dt));await seekTo(t);if(!playing&&songs[cur])await play();}
     label();tm=setTimeout(step,90);};
