@@ -75,7 +75,11 @@ body.wide #colR{flex:0 0 min(42%,420px);border-left:1px solid var(--line)}
 #stage{position:relative;background:#000;border:1px solid var(--line);border-radius:10px;overflow:hidden;aspect-ratio:16/9;width:var(--vw,100%);margin:0 auto;display:flex;align-items:center;justify-content:center}
 #grip{height:22px;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:ns-resize;margin-bottom:4px}
 #grip i{width:48px;height:5px;border-radius:3px;background:var(--line)}
-#novid{display:none;align-items:center;gap:12px;margin:0 0 8px}
+.tco{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:800 clamp(18px,9vw,64px)/1 ui-monospace,Menlo,monospace;color:#fff;text-shadow:0 0 6px #000,0 2px 4px #000;pointer-events:none;z-index:5;display:none;white-space:nowrap;letter-spacing:1px}
+body.tcOn .tco{display:block}body.tcRed .tco{color:#ff2a2a}
+#novid .tco{font-size:clamp(14px,5vw,40px)}
+.tcb{font-size:11px;padding:2px 7px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--mut)}body.tcOn .tcb{background:#c00;color:#fff;border-color:#c00}
+#novid{position:relative}#novid{display:none;align-items:center;gap:12px;margin:0 0 8px}
 #novid .bars{width:33.33%;aspect-ratio:16/9;border-radius:6px;overflow:hidden;flex:none;border:1px solid var(--line)}
 #novid span{color:var(--mut);font-size:14px}
 body.novid #stage,body.novid #grip{display:none}
@@ -493,6 +497,8 @@ body.wide.leftV:not(.pgMix) #songT{flex:none}
     </div></div>
   <div style="position:relative"><button class="mbtn" data-m="mView">Vista</button>
     <div class="menu" id="mView">
+      <button class="chk" id="miTC">⏱ Time code sul video</button>
+      <button class="chk" id="miTCR">Time code rosso</button>
       <button class="chk" id="miPrev">Anteprima del video sull'iPhone</button>
       <button class="chk" id="miPrevH">Anteprima anche con l'HDMI acceso</button>
       <button class="chk" id="miSTD">🎚 Mixer: stile classico</button>
@@ -508,12 +514,12 @@ body.wide.leftV:not(.pgMix) #songT{flex:none}
 </header>
 <main>
  <div id="colL">
-  <div id="stage"><video id="vid" playsinline muted preload="auto"></video><div class="ph" id="vph">Nessun video abbinato<br>(File › Abbina un video al brano)</div></div>
+  <div id="stage"><video id="vid" playsinline muted preload="auto"></video><div class="tco" id="tcV">00:00:00:00</div><div class="ph" id="vph">Nessun video abbinato<br>(File › Abbina un video al brano)</div></div>
   <div id="grip" title="Trascina per ridimensionare il video"><i></i></div>
-  <div id="novid"><svg class="bars" viewBox="0 0 160 90" preserveAspectRatio="none"><g><rect x="0" width="23" height="60" fill="#c0c0c0"/><rect x="23" width="23" height="60" fill="#c0c000"/><rect x="46" width="23" height="60" fill="#00c0c0"/><rect x="69" width="22" height="60" fill="#00c000"/><rect x="91" width="23" height="60" fill="#c000c0"/><rect x="114" width="23" height="60" fill="#c00000"/><rect x="137" width="23" height="60" fill="#0000c0"/><rect y="60" width="160" height="8" fill="#111"/><rect y="68" x="0" width="40" height="22" fill="#00214c"/><rect y="68" x="40" width="40" height="22" fill="#fff"/><rect y="68" x="80" width="40" height="22" fill="#32006a"/><rect y="68" x="120" width="40" height="22" fill="#131313"/></g></svg><span>Nessun video caricato</span></div>
+  <div id="novid"><div class="tco" id="tcB">00:00:00:00</div><svg class="bars" viewBox="0 0 160 90" preserveAspectRatio="none"><g><rect x="0" width="23" height="60" fill="#c0c0c0"/><rect x="23" width="23" height="60" fill="#c0c000"/><rect x="46" width="23" height="60" fill="#00c0c0"/><rect x="69" width="22" height="60" fill="#00c000"/><rect x="91" width="23" height="60" fill="#c000c0"/><rect x="114" width="23" height="60" fill="#c00000"/><rect x="137" width="23" height="60" fill="#0000c0"/><rect y="60" width="160" height="8" fill="#111"/><rect y="68" x="0" width="40" height="22" fill="#00214c"/><rect y="68" x="40" width="40" height="22" fill="#fff"/><rect y="68" x="80" width="40" height="22" fill="#32006a"/><rect y="68" x="120" width="40" height="22" fill="#131313"/></g></svg><span>Nessun video caricato</span></div>
   <div id="songT">—</div>
   <input type="range" id="seek" min="0" max="1000" value="0" step="1">
-  <div class="trow"><span id="tCur">0:00</span><span style="flex:1"></span><i class="led" id="ledT" title="Click"></i><span style="flex:1"></span><span id="tDur">0:00</span></div>
+  <div class="trow"><span id="tCur">0:00</span><span style="flex:1"></span><button class="tcb" id="bTC" title="Time code">⏱ TC</button><i class="led" id="ledT" title="Click"></i><span style="flex:1"></span><span id="tDur">0:00</span></div>
   <div class="transport">
     <button class="tb lab" id="bPrev" title="Brano precedente della playlist">⇤<small>BRANO</small></button>
     <button class="tb lab" id="bBack" title="Torna all'inizio del brano">↺<small>INIZIO</small></button>
@@ -562,7 +568,7 @@ body.wide.leftV:not(.pgMix) #songT{flex:none}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='0.4.9';
+const VERSION='0.5.0';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -724,7 +730,7 @@ function renderMix(){
     <div class="db">${dbs(x.db)} dB</div>${ord('in'+k)}</div>`));
   add('master',`<div class="strip mstr" data-k="master" data-i="master" style="${stripBg(cfg.mCol,cfg.mInt)}">
     <div class="hd" data-a="look" title="Colore e icona"><span class="ico">${cfg.mIco||'🔊'}</span><b>Master</b><span class="lbl">${NATIVE?esc(cardName)+' · '+outs+' out':'browser'}</span></div>
-    <div class="tg"><button class="mono${cfg.mono?' on':''}" data-a="mono" title="Ascolto in mono">MONO</button></div>
+    <div class="tg"><button class="mono${cfg.mono?' on':''}" data-a="mono" title="Stereo / Mono">${cfg.mono?'MONO':'STEREO'}</button></div>
     <div class="body">${fad('mdb',-60,6,cfg.master,cfg.mCol||'#6b9bff')}<div class="vm st"><i></i></div><div class="vm st"><i></i></div></div>
     <div class="db">${dbs(cfg.master)} dB</div>${ord('master')}</div>`);
   if(s.video)add('video',`<div class="strip vstrip" data-k="video">
@@ -735,7 +741,7 @@ function renderMix(){
     ${s.tracks.some(t=>t.vid||t.fid===s.video.fid)?'':'<button class="btn" data-a="vaud" style="font-size:11px">＋ Audio</button>'}
     <div class="body"><div class="fad"><input type="range" data-a="voffr" min="-2000" max="2000" step="10" value="${s.video.off||0}" title="Sync del video (doppio tocco: 0)"></div></div>
     <div class="db">${s.video.off>0?'+':''}${s.video.off||0} ms</div>${ord('video')}</div>`);
-  const O=(s.order||[]).filter(k=>B[k]);K.forEach(k=>{if(!O.includes(k)){const f=O.findIndex(x=>!x.startsWith('t:'));O.splice(k.startsWith('t:')&&f>=0?f:O.length,0,k);}});
+  const O=(s.order||[]).filter(k=>B[k]);K.forEach(k=>{if(!O.includes(k)){const f=O.findIndex(x=>!x.startsWith('t:'));O.splice(k==='master'?0:(k.startsWith('t:')&&f>=0?f:O.length),0,k);}});
   mixKeys=O;document.body.classList.toggle('hasclk',ci>=0);
   $('addClk').classList.toggle('hide',ci>=0);$('addIn').classList.toggle('hide',!(NATIVE&&cfg.inOn&&cfg.inputs.length<Math.max(1,ins)));
   m.innerHTML=O.map(k=>B[k]).join('');fitFaders();
@@ -966,7 +972,12 @@ $('seek').addEventListener('input',()=>{seeking=true;$('tCur').textContent=fmt($
 $('seek').addEventListener('change',()=>{seeking=false;seekTo($('seek').value/1000*dur);});
 document.addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea'))return;if(e.code==='Space'){e.preventDefault();$('bPlay').click();}});
 function updTime(){const rt=$('runT');if(rt){rt.textContent=fmt(pos);rt.classList.toggle('on',playing||pos>0.05);}
-$('tCur').textContent=fmt(pos);$('tDur').textContent=fmt(dur);if(!seeking)$('seek').value=dur?Math.round(pos/dur*1000):0;}
+updTC();$('tCur').textContent=fmt(pos);$('tDur').textContent=fmt(dur);if(!seeking)$('seek').value=dur?Math.round(pos/dur*1000):0;}
+function tcStr(t){const F=25,n=Math.max(0,Math.floor(t*F+1e-6)),f=n%F,S=Math.floor(n/F),p=x=>String(x).padStart(2,'0');return p(Math.floor(S/3600))+':'+p(Math.floor(S/60)%60)+':'+p(S%60)+':'+p(f);}
+let lastTC='';
+function updTC(){if(!cfg.tc)return;const t=tcStr(pos);if(t===lastTC)return;lastTC=t;$('tcV').textContent=t;$('tcB').textContent=t;if(NATIVE)mon({t:'tc',on:true,red:!!cfg.tcRed,txt:t});}
+function tcUI(){document.body.classList.toggle('tcOn',!!cfg.tc);document.body.classList.toggle('tcRed',!!cfg.tcRed);$('miTC').classList.toggle('on',!!cfg.tc);$('miTCR').classList.toggle('on',!!cfg.tcRed);lastTC='';if(NATIVE)mon({t:'tc',on:!!cfg.tc,red:!!cfg.tcRed,txt:tcStr(pos)});updTC();}
+function tcToggle(){cfg.tc=!cfg.tc;saveCfg();tcUI();}
 let ticking=false;
 async function tick(){if(ticking)return;ticking=true;
   try{while(true){
@@ -1205,11 +1216,12 @@ function closeSheet(){setTimeout(sendRect,30);document.body.classList.remove('lk
 $('sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet();};
 function autoUI(){$('miAuto').classList.toggle('on',!!cfg.auto);$('bAuto').classList.toggle('on',!!cfg.auto);$('bAuto').querySelector('small').textContent=cfg.auto?'AUTO':'STOP';$('bAuto').title=cfg.auto?'Avanzamento automatico ACCESO: a fine brano parte il successivo':'Avanzamento automatico SPENTO: a fine brano si ferma e aspetta ⏭';}
 $('bAuto').onclick=()=>$('miAuto').onclick();
-$('miKeep').onclick=()=>{cfg.keepPlay=cfg.keepPlay===false;saveCfg();$('miKeep').classList.toggle('on',cfg.keepPlay!==false);closeMenus();status(cfg.keepPlay!==false?'Passando dalla playlist a Brano o Mixer la riproduzione continua.':'Passando dalla playlist a Brano o Mixer il brano si ferma e torna all\'inizio.');};
+$('miKeep').onclick=()=>{cfg.keepPlay=cfg.keepPlay===false;saveCfg();$('miKeep').classList.toggle('on',cfg.keepPlay!==false);tcUI();closeMenus();status(cfg.keepPlay!==false?'Passando dalla playlist a Brano o Mixer la riproduzione continua.':'Passando dalla playlist a Brano o Mixer il brano si ferma e torna all\'inizio.');};
 $('miAuto').onclick=()=>{cfg.auto=!cfg.auto;saveCfg();autoUI();$('miPrevH').classList.toggle('on',!!cfg.prevHdmi);closeMenus();status(cfg.auto?'A fine brano parte da solo il successivo.':'A fine brano si ferma.');};
 $('miPrev').onclick=async()=>{cfg.prev=!cfg.prev;saveCfg();lastRect='';$('miPrev').classList.toggle('on',cfg.prev);closeMenus();vFid=-1;await setVideo(songs[cur]);syncVideo(true);};
 if(!cfg.mixStyle)cfg.mixStyle=cfg.mixAC?'ac':'std';
 [['miSTD','std'],['miAC','ac'],['miBAR','bar'],['miGLOW','glow']].forEach(([id,v])=>$(id).onclick=()=>{cfg.mixStyle=v;cfg.mixAC=v==='ac';saveCfg();applyTheme();closeMenus();});
+$('bTC').onclick=tcToggle;$('miTC').onclick=()=>{tcToggle();closeMenus();};$('miTCR').onclick=()=>{cfg.tcRed=!cfg.tcRed;saveCfg();tcUI();closeMenus();};
 $('miPrevH').onclick=()=>{cfg.prevHdmi=!cfg.prevHdmi;saveCfg();$('miPrevH').classList.toggle('on',!!cfg.prevHdmi);closeMenus();prevMsg();syncVideo(true);};
 function prevMsg(){if(NATIVE)return;const o=previewOff()&&vUrl;$('vph').style.display=o||!vUrl?'flex':'none';if(o)$('vph').innerHTML='Video sul monitor HDMI<br><small>(anteprima in pausa per fluidità — Vista › Anteprima anche con l\'HDMI acceso)</small>';}
 $('miGray').onclick=()=>{cfg.gray=!cfg.gray;saveCfg();applyTheme();closeMenus();};
@@ -1403,7 +1415,7 @@ const EN_P=[
  ['Progetto: ','Project: '],['(non salvato)','(not saved)'],['● in playlist','● in playlist'],['● aperto','● open'],[' brani in raccolta',' songs in library'],
  ['La raccolta aperta (','The open library ('],[') non è ancora salvata in un progetto.',') is not saved in a project yet.'],['Hai modifiche non salvate in «','You have unsaved changes in «'],
 
- ['La raccolta è vuota.','The library is empty.'],['SHUTTLE · tieni premuto e trascina','SHUTTLE · hold and drag'],['Brano precedente della playlist','Previous song in the playlist'],['Brano successivo della playlist','Next song in the playlist'],['Torna all\'inizio del brano','Back to the start of the song'],['Tieni premuto e trascina a destra o a sinistra per scorrere il brano ascoltando','Hold and drag right or left to scrub through the song while listening'],['🎵 Nuovo brano','🎵 New song'],['📁 Cartella','📁 Folder'],['🎚 Mixer: stile classico','🎚 Mixer: classic style'],['🎚 Mixer: stile ARNOCLICK','🎚 Mixer: ARNOCLICK style'],['🎚 Mixer: barra piena colorata','🎚 Mixer: coloured full bar'],['🎚 Mixer: barra con bordo luminoso','🎚 Mixer: bar with glowing border'],['Ultimo aperto · Continua','Last opened · Continue'],['Passando a Brano o Mixer la riproduzione continua','Keep playing when switching to Song or Mixer'],['Passando dalla playlist a Brano o Mixer la riproduzione continua.','Switching from the playlist to Song or Mixer keeps playing.'],['Passando dalla playlist a Brano o Mixer il brano si ferma e torna all\'inizio.','Switching from the playlist to Song or Mixer stops and rewinds the song.'],['La raccolta aperta non è salvata in un progetto e verrà chiusa. Continuare?','The open library is not saved in a project and will be closed. Continue?'],['Tocca la copertina per aprire un progetto (quello aperto viene sostituito: salvalo prima se ti serve).','Tap the cover to open a project (the open one is replaced: save it first if you need it).'],['Progetti recenti','Recent projects'],['Nuovo progetto','New project'],['Apri progetto','Open project'],['Importa .zip','Import .zip'],['Importa brani','Import songs'],['Continua','Continue'],['Progetto non salvato','Unsaved project'],['Nessun altro progetto salvato.','No other saved projects.'],['🏠 Menu iniziale','🏠 Start menu'],['La raccolta aperta non è salvata. Aprire comunque «','The open library is not saved. Open «'],['versione ','version '],['tieni premuto un brano e trascinalo per spostarlo','press and hold a song, then drag it to move it'],['Aggiungi brani già presenti nel progetto','Add songs already in the project'],
+ ['La raccolta è vuota.','The library is empty.'],['⏱ Time code sul video','⏱ Time code on video'],['Time code rosso','Red time code'],['SHUTTLE · tieni premuto e trascina','SHUTTLE · hold and drag'],['Brano precedente della playlist','Previous song in the playlist'],['Brano successivo della playlist','Next song in the playlist'],['Torna all\'inizio del brano','Back to the start of the song'],['Tieni premuto e trascina a destra o a sinistra per scorrere il brano ascoltando','Hold and drag right or left to scrub through the song while listening'],['🎵 Nuovo brano','🎵 New song'],['📁 Cartella','📁 Folder'],['🎚 Mixer: stile classico','🎚 Mixer: classic style'],['🎚 Mixer: stile ARNOCLICK','🎚 Mixer: ARNOCLICK style'],['🎚 Mixer: barra piena colorata','🎚 Mixer: coloured full bar'],['🎚 Mixer: barra con bordo luminoso','🎚 Mixer: bar with glowing border'],['Ultimo aperto · Continua','Last opened · Continue'],['Passando a Brano o Mixer la riproduzione continua','Keep playing when switching to Song or Mixer'],['Passando dalla playlist a Brano o Mixer la riproduzione continua.','Switching from the playlist to Song or Mixer keeps playing.'],['Passando dalla playlist a Brano o Mixer il brano si ferma e torna all\'inizio.','Switching from the playlist to Song or Mixer stops and rewinds the song.'],['La raccolta aperta non è salvata in un progetto e verrà chiusa. Continuare?','The open library is not saved in a project and will be closed. Continue?'],['Tocca la copertina per aprire un progetto (quello aperto viene sostituito: salvalo prima se ti serve).','Tap the cover to open a project (the open one is replaced: save it first if you need it).'],['Progetti recenti','Recent projects'],['Nuovo progetto','New project'],['Apri progetto','Open project'],['Importa .zip','Import .zip'],['Importa brani','Import songs'],['Continua','Continue'],['Progetto non salvato','Unsaved project'],['Nessun altro progetto salvato.','No other saved projects.'],['🏠 Menu iniziale','🏠 Start menu'],['La raccolta aperta non è salvata. Aprire comunque «','The open library is not saved. Open «'],['versione ','version '],['tieni premuto un brano e trascinalo per spostarlo','press and hold a song, then drag it to move it'],['Aggiungi brani già presenti nel progetto','Add songs already in the project'],
  ['La playlist è vuota: «🎵 Nuovo brano» (un file audio = un brano) o «📁 Cartella» (una cartella di brani).','The playlist is empty: «🎵 New song» (one audio file = one song) or «📁 Folder» (a folder of songs).'],
  ['» da questa playlist? (resta nelle altre)','» from this playlist? (it stays in the others)'],['＋ Aggiungi a «','＋ Add to «'],['Brani del progetto che non sono in questa playlist:','Project songs not in this playlist:'],['Aggiungi','Add'],[' aggiunti in fondo a «',' added to the end of «'],['Elimina','Delete'],['＋ Ingresso','＋ Input'],['Esci','Exit']
 ].sort((a,b)=>b[0].length-a[0].length);

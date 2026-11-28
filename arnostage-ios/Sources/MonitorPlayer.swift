@@ -176,8 +176,33 @@ final class PreviewView: UIView {
         layer.addSublayer(pl)
         VideoHub.shared.previewLayer = pl
         isHidden = true
+        tc.textAlignment = .center
+        tc.textColor = .white
+        tc.adjustsFontSizeToFitWidth = true
+        tc.minimumScaleFactor = 0.3
+        tc.layer.shadowColor = UIColor.black.cgColor
+        tc.layer.shadowRadius = 4
+        tc.layer.shadowOpacity = 1
+        tc.layer.shadowOffset = .zero
+        tc.isHidden = true
+        addSubview(tc)
     }
     required init?(coder: NSCoder) { fatalError() }
+    private let tc = UILabel()
+    /// time code solo sull'anteprima interna (mai su HDMI)
+    func setTC(_ m: [String: Any]) {
+        let on = (m["on"] as? Bool) ?? false
+        tc.isHidden = !on
+        tc.textColor = ((m["red"] as? Bool) ?? false) ? UIColor(red: 1, green: 0.16, blue: 0.16, alpha: 1) : .white
+        if let t = m["txt"] as? String { tc.text = t }
+        layoutTC()
+    }
+    private func layoutTC() {
+        let h = max(14, min(bounds.height * 0.22, bounds.width * 0.12))
+        tc.font = UIFont.monospacedDigitSystemFont(ofSize: h, weight: .heavy)
+        tc.frame = bounds.insetBy(dx: 6, dy: 0)
+    }
+    override func layoutSubviews() { super.layoutSubviews(); layoutTC() }
     /// clip = parte visibile; r = riquadro intero (coordinate della pagina)
     func place(_ m: [String: Any]) {
         let n: (String) -> CGFloat = { CGFloat((m[$0] as? NSNumber)?.doubleValue ?? 0) }
@@ -188,6 +213,7 @@ final class PreviewView: UIView {
         CATransaction.begin(); CATransaction.setDisableActions(true)
         frame = clip
         pl.frame = r.offsetBy(dx: -clip.minX, dy: -clip.minY)
+        layoutTC()
         CATransaction.commit()
     }
 }

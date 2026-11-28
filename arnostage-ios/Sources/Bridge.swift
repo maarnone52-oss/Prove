@@ -58,6 +58,7 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKScriptMessageHandlerWith
         guard message.name == "mon", let json = message.body as? String, let d = json.data(using: .utf8),
               let m = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] else { return }
         if (m["t"] as? String) == "rect" { webVC?.preview.place(m); return }
+        if (m["t"] as? String) == "tc" { webVC?.preview.setTC(m); return }
         VideoHub.shared.handle(m)
     }
 
