@@ -29,7 +29,8 @@ final class StageEngine {
     private var voices: [Voice] = []
     private var stripIds: [String] = []
 
-    private let engine = AVAudioEngine()
+    private var engine = AVAudioEngine()
+    private var engineUsedInput = false
     private var source: AVAudioNode?
     private var sink: AVAudioNode?
     private(set) var channels = 2
@@ -105,6 +106,14 @@ final class StageEngine {
             return engine.isRunning
         }
         engine.stop()
+        // spenti gli ingressi: un motore nuovo, così iOS libera il microfono (pallino arancione spento)
+        if !inOn && engineUsedInput {
+            if let old = source { engine.detach(old) }; if let old = sink { engine.detach(old) }
+            source = nil; sink = nil; engine = AVAudioEngine(); engineUsedInput = false
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [])
+            try? AVAudioSession.sharedInstance().setActive(true); sessionActive = true
+        }
         if let old = source { engine.detach(old); source = nil }
         if let old = sink { engine.disconnectNodeInput(old); engine.detach(old); sink = nil }
         needRebuild = false
@@ -137,13 +146,14 @@ final class StageEngine {
                 }
                 engine.attach(sk)
                 engine.connect(engine.inputNode, to: sk, format: inFmt)
+                engineUsedInput = true
                 sink = sk
             }
         }
         if !observing {
             observing = true
-            NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
-                guard let self = self else { return }
+            NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: .main) { [weak self] n in
+                guard let self = self, (n.object as AnyObject?) === self.engine else { return }
                 self.needRebuild = true
                 if Date().timeIntervalSince(self.lastRebuild) < 0.4 {
                     if self.rebuildPending { return }
