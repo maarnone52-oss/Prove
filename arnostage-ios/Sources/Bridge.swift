@@ -44,6 +44,9 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKScriptMessageHandlerWith
         w.scrollView.contentInsetAdjustmentBehavior = .never
         w.scrollView.bounces = false
         w.load(URLRequest(url: Bridge.base))
+        StageEngine.shared.onInterrupt = { [weak self] began, was in
+            self?.control?.evaluateJavaScript("window.engInterrupted&&window.engInterrupted(\(began),\(was))", completionHandler: nil)
+        }
         StageEngine.shared.onChange = { [weak self] in
             self?.control?.evaluateJavaScript("window.engChanged&&window.engChanged()", completionHandler: nil)
         }

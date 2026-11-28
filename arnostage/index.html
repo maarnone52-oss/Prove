@@ -514,7 +514,7 @@ body.mxglow #mix .fad::before{content:"";position:absolute;left:0;right:0;bottom
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='0.4.1';
+const VERSION='0.4.2';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -997,6 +997,10 @@ function lookSheet(i){const s=songs[cur],mst=i==='master',isIn=/^in\d+$/.test(i)
 // ===== Scheda audio =====
 async function refreshCard(){if(!NATIVE){outs=2;ins=0;cardName='browser';return;}
   try{const r=await eng({op:'info'});if(r){outs=r.out||2;ins=r.in||0;cardName=r.name||'';}}catch(e){}}
+// telefonata o altra interruzione di iOS: l'audio si ferma al punto giusto, alla fine si riparte con ▶
+window.engInterrupted=(began,was)=>{if(began){if(playing){playing=false;$('bPlay').textContent='▶';$('bPlay').classList.remove('on');syncVideo(true);}
+    status(LANG==='en'?'Interrupted by iOS (call or alarm): the song is paused. Press ▶ to resume.':'Interrotto da iOS (telefonata o sveglia): il brano è in pausa. Premi ▶ per riprendere.',true);}
+  else status(LANG==='en'?'Audio is back: press ▶ to resume from where it stopped.':'Audio di nuovo disponibile: premi ▶ per riprendere da dove si era fermato.');};
 window.engChanged=async()=>{const o=outs,n0=cardName;await refreshCard();if(n0!==cardName&&/hdmi|tv|display/i.test(cardName))status('Attenzione: l\'audio ora esce su «'+cardName+'». Audio › Scegli dove esce l\'audio per tornare alla scheda.',true);if(o!==outs){renderMix();sendStrips();status('Scheda audio: '+cardName+' · '+outs+' uscite, '+ins+' ingressi.');}};
 $('miRoute').onclick=async()=>{closeMenus();if(!NATIVE){status('Disponibile nell\'app.',true);return;}await eng({op:'picker'});};
 $('miCard').onclick=async()=>{closeMenus();await refreshCard();

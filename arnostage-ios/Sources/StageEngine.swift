@@ -39,6 +39,8 @@ final class StageEngine {
     private var lastRebuild = Date.distantPast
     private var rebuildPending = false
     var onChange: (() -> Void)?
+    /// interruzione iniziata (true, stava suonando) o finita (false)
+    var onInterrupt: ((Bool, Bool) -> Void)?
 
     private let lockP: UnsafeMutablePointer<os_unfair_lock> = {
         let p = UnsafeMutablePointer<os_unfair_lock>.allocate(capacity: 1); p.initialize(to: os_unfair_lock()); return p
@@ -155,6 +157,25 @@ final class StageEngine {
                 }
                 self.lastRebuild = Date()
                 self.prepare(); self.onChange?()
+            }
+            // telefonate, sveglie, Siri: iOS interrompe l'audio; alla fine si riattiva tutto e si resta in pausa al punto giusto
+            NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] n in
+                guard let self = self, let raw = n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+                      let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+                if type == .began {
+                    self.lock(); let was = self.playing; self.playing = false; self.unlock()
+                    self.onInterrupt?(true, was)
+                } else {
+                    self.sessionActive = false; self.needRebuild = true
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                        self.prepare()
+                        self.onInterrupt?(false, false)
+                    }
+                }
+            }
+            NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
+                guard let self = self else { return }
+                if !self.engine.isRunning { self.sessionActive = false; self.needRebuild = true; self.prepare() }
             }
             NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] _ in
                 self?.onChange?()
