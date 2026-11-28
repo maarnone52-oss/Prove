@@ -418,6 +418,12 @@ body.mxglow #mix .fad::before{content:"";position:absolute;left:0;right:0;bottom
 .shuttle i::after{content:"";position:absolute;left:50%;top:8px;bottom:8px;width:3px;margin-left:-1.5px;border-radius:2px;background:#30343a}
 .shuttle.on{border-color:var(--acc)}.shuttle.on i{transition:none}.shuttle.on .sm{color:#fff}
 body.wide.pgMix .shuttle{display:none}
+.x19{}
+/* playlist: pagina ferma, i brani scorrono dentro la loro finestra */
+body:not(.wide).pgList main #colR{display:flex!important;flex-direction:column;overflow:hidden}
+#colR>.sec:first-child{flex:1;min-height:0;display:flex;flex-direction:column;margin-bottom:0}
+body.wide #colR{display:flex;flex-direction:column;overflow:hidden}
+#list{flex:1;min-height:120px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#0e0f13;border:1px solid #34353d;border-radius:12px;padding:6px;box-shadow:inset 0 2px 10px rgba(0,0,0,.5)}
 </style>
 </head>
 <body>
@@ -526,7 +532,7 @@ body.wide.pgMix .shuttle{display:none}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='0.4.5';
+const VERSION='0.4.6';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -817,7 +823,7 @@ $('bFromLib').onclick=()=>{const st=curSetObj(),L=lib.filter(x=>!st.items.includ
   $('flOk').onclick=async()=>{const ids=[...document.querySelectorAll('#flL input:checked')].map(c=>c.value);closeSheet();if(!ids.length)return;
     st.items.push(...ids);rebuild();saveSongs();renderList();status(ids.length+' brani aggiunti in fondo a «'+st.title+'».');if(cur<0)await loadSong(songs.length-ids.length,false);};};
 // riordino della playlist: tieni premuto un brano e trascinalo su o giù
-(()=>{const L=$('list'),SC=()=>L.closest('#colR');let drag=null,tm=0,p0=null;
+(()=>{const L=$('list'),SC=()=>L;let drag=null,tm=0,p0=null;
   const stop=()=>{clearTimeout(tm);p0=null;};
   L.addEventListener('pointerdown',e=>{const it=e.target.closest('.it');if(!it||e.target.closest('button'))return;
     p0={x:e.clientX,y:e.clientY};tm=setTimeout(()=>{drag={it,i:+it.dataset.i,y0:p0.y,st:SC().scrollTop};it.classList.add('dragging');L.classList.add('dragmode');if(navigator.vibrate)navigator.vibrate(15);},420);});
