@@ -474,8 +474,8 @@ body.wide.leftV:not(.pgMix) #songT{flex:none}
       <label><input type="file" id="fAdd" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" hidden>♩ Click del brano (aggiungi o sostituisci)…</label>
       <label><input type="file" id="fVid" accept="video/*,.mp4,.mov,.m4v" hidden>🎬 Abbina un video al brano…</label>
       <hr>
-      <button id="miSave">💾 Salva progetto</button>
-      <button id="miSaveAs">💾 Salva progetto con nome…</button>
+      <button id="miSave" hidden>💾 Salva progetto</button>
+      <button id="miSaveAs">💾 Salva una copia con nome…</button>
       <button id="miOpen">📂 Apri progetto…</button>
       <button id="miShare">📤 Condividi progetto (.zip: AirDrop, Messaggi, File)…</button>
       <button id="miStart">🏠 Menu iniziale</button>
@@ -568,7 +568,7 @@ body.wide.leftV:not(.pgMix) #songT{flex:none}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='0.5.2';
+const VERSION='0.5.3';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -608,7 +608,9 @@ const fGet=id=>tx('files','readonly',s=>s.get(id));
 const fDel=id=>tx('files','readwrite',s=>s.delete(id));
 const kvSet=(k,v)=>tx('kv','readwrite',s=>s.put(v,k));
 const kvGet=k=>tx('kv','readonly',s=>s.get(k));
-let saveT=0;function saveSongs(){clearTimeout(saveT);saveT=setTimeout(()=>{kvSet('lib',lib).catch(()=>{});kvSet('sets',sets).catch(()=>{});kvSet('curSet',curSet).catch(()=>{});kvSet('looks',looks).catch(()=>{});kvSet('pcover',pcover||'').catch(()=>{});},250);}
+let saveT=0;function saveSongs(){clearTimeout(saveT);saveT=setTimeout(()=>{kvSet('lib',lib).catch(()=>{});kvSet('sets',sets).catch(()=>{});kvSet('curSet',curSet).catch(()=>{});kvSet('looks',looks).catch(()=>{});kvSet('pcover',pcover||'').catch(()=>{});autoSave();},250);}
+let autoT=0;function autoSave(){clearTimeout(autoT);autoT=setTimeout(doAuto,700);}
+async function doAuto(){clearTimeout(autoT);{if(!lib.length&&!sets.length&&!cfg.proj)return;let n=cfg.proj;if(!n){const P=await projects(),d=new Date();n='Progetto '+d.toLocaleDateString();let k=n,i=2;while(P[k])k=n+' ('+(i++)+')';n=k;}try{await saveProj(n,true);}catch(e){}}}
 // ===== Raccolta brani e playlist =====
 // Un brano ha solo: Base (audio), Click, Video e Audio del video. Le altre strisce del mixer sono gli ingressi della scheda.
 function normSong(s){const T=s.tracks||[];const v=T.find(t=>t.vid),c=T.find(t=>!t.vid&&(t.click!=null?t.click:isClick(t.name))),b=T.find(t=>t!==v&&t!==c);
@@ -1115,7 +1117,7 @@ const base=n=>String(n).split('/').pop();
 const strip=n=>base(n).replace(/\.[^.]+$/,'');
 function trackName(n,songName){let t=strip(n);if(songName&&t.indexOf(songName)===0&&t.length>songName.length)t=t.slice(songName.length).replace(/^[\s\-–_]+/,'');return t||strip(n);}
 async function importProject(P,files){const name=P.name||'Progetto importato',D=projData(P);
-  if(lib.length&&!confirm('Aprire il progetto «'+name+'» ('+D.lib.length+' brani, '+D.sets.length+' playlist'+')? Il progetto aperto viene sostituito (salvalo prima se ti serve).')){jobEnd('Importazione annullata.',true);return;}
+  if(lib.length&&!confirm('Aprire il progetto «'+name+'» ('+D.lib.length+' brani, '+D.sets.length+' playlist'+')?')){jobEnd('Importazione annullata.',true);return;}
   const ids=Object.keys(P.files||{});let tot=0,done=0;ids.forEach(id=>{const b=files[P.files[id]];if(b)tot+=b.size;});
   for(const id of ids){const b=files[P.files[id]];if(!b)continue;const nm=(P.names||{})[id]||id;
     jobSet(0.1+0.85*(tot?done/tot:0),'Copio i file nel progetto',nm+' · '+mb(done)+(LANG==='en'?' of ':' di ')+mb(tot));await fPut(id,nm,b);done+=b.size;}
@@ -1229,20 +1231,20 @@ function prevMsg(){if(NATIVE)return;const o=previewOff()&&vUrl;$('vph').style.di
 $('miGray').onclick=()=>{cfg.gray=!cfg.gray;saveCfg();applyTheme();closeMenus();};
 function applyTheme(){const ms=cfg.mixStyle||'std';document.body.classList.toggle('mixac',ms==='ac');document.body.classList.toggle('mxbar',ms==='bar');document.body.classList.toggle('mxglow',ms==='glow');
   [['miSTD','std'],['miAC','ac'],['miBAR','bar'],['miGLOW','glow']].forEach(([id,v])=>$(id).classList.toggle('on',ms===v));setTimeout(fitFaders,30);document.documentElement.dataset.theme=cfg.gray?'gray':'';$('miGray').classList.toggle('on',cfg.gray);}
-function showProj(){$('projN').textContent='Progetto: '+(cfg.proj||'(non salvato)');const c=$('projC');if(pcover){c.src=pcover;c.hidden=false;}else c.hidden=true;}
+function showProj(){$('projN').textContent='Progetto: '+(cfg.proj||'—');const c=$('projC');if(pcover){c.src=pcover;c.hidden=false;}else c.hidden=true;}
 async function projects(){return (await kvGet('projects').catch(()=>null))||{};}
 const projNow=()=>JSON.parse(JSON.stringify({lib,sets,curSet,looks,cover:pcover}));
-async function saveProj(name){if(!pcover||cfg.proj!==name&&!(await projects())[name])pcover=genCover(name);const P=await projects();const cr=(P[name]&&P[name].created)||(cfg.proj===name&&P[cfg.proj]&&P[cfg.proj].created)||Date.now();P[name]=Object.assign(projNow(),{saved:Date.now(),created:cr});
-  await kvSet('projects',P);cfg.proj=name;saveCfg();showProj();if(document.body.classList.contains('pgProj'))renderProj();status('Progetto «'+name+'» salvato ('+lib.length+' brani, '+sets.length+' playlist'+').');}
+async function saveProj(name,quiet){if(!pcover||cfg.proj!==name&&!(await projects())[name])pcover=genCover(name);const P=await projects();const cr=(P[name]&&P[name].created)||(cfg.proj===name&&P[cfg.proj]&&P[cfg.proj].created)||Date.now();P[name]=Object.assign(projNow(),{saved:Date.now(),created:cr});
+  await kvSet('projects',P);cfg.proj=name;saveCfg();showProj();if(document.body.classList.contains('pgProj'))renderProj();if(!quiet)status('Progetto «'+name+'» salvato ('+lib.length+' brani, '+sets.length+' playlist'+').');}
 $('miSave').onclick=async()=>{closeMenus();if(!cfg.proj)return $('miSaveAs').onclick();await saveProj(cfg.proj);};
 $('miSaveAs').onclick=async()=>{closeMenus();const n=prompt('Nome del progetto (playlist)',cfg.proj||'Concerto');if(!n||!n.trim())return;
   const P=await projects();if(P[n.trim()]&&n.trim()!==cfg.proj&&!confirm('Esiste già «'+n.trim()+'». Sostituirlo?'))return;await saveProj(n.trim());};
-async function openProj(name){const P=await projects(),p=P[name];if(!p)return;await stop();
+async function openProj(name){if(name!==cfg.proj)await doAuto();const P=await projects(),p=P[name];if(!p)return;await stop();
   setProject(JSON.parse(JSON.stringify(projData(p))));cfg.proj=name;saveCfg();saveSongs();showProj();closeSheet();
   renderList();renderMix();showTitle();if(songs.length)await loadSong(0,false);else{setVideo(null);}status('Progetto «'+name+'» aperto.');}
 $('miOpen').onclick=async()=>{closeMenus();const P=await projects(),names=Object.keys(P).sort((a,b)=>P[b].saved-P[a].saved);
   sheet(`<h3>📂 Apri progetto</h3>${names.length?'':'<p>Nessun progetto salvato: usa File › Salva progetto con nome.</p>'}<div id="pjL">${names.map(n=>`<div class="it" style="display:flex;gap:10px;align-items:center;padding:8px 4px;border-top:1px solid var(--line)">${pcov(P[n],n,'o')}<span style="flex:1" data-o="${esc(n)}"><b data-o="${esc(n)}">${esc(n)}</b><br><small class="lbl">${projData(P[n]).lib.length} brani · ${new Date(P[n].saved).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})}</small></span><button class="btn" data-d="${esc(n)}">🗑</button></div>`).join('')}</div>
-  <p>Tocca la copertina per aprire un progetto (quello aperto viene sostituito: salvalo prima se ti serve).</p><div style="text-align:right"><button class="btn" onclick="closeSheet()">Chiudi</button></div>`);
+  <p>Tocca la copertina per aprire un progetto. I progetti si salvano da soli.</p><div style="text-align:right"><button class="btn" onclick="closeSheet()">Chiudi</button></div>`);
   $('pjL').onclick=async e=>{const t=e.target.closest('[data-o],[data-d]')||e.target,o=t.dataset.o,d=t.dataset.d;
     if(o!=null){if(lib.length&&cfg.proj!==o&&!confirm('Sostituire la playlist attuale con «'+o+'»?'))return;await openProj(o);}
     if(d!=null&&confirm('Eliminare il progetto «'+d+'»? (I brani nella playlist attuale restano.)')){const P=await projects();delete P[d];await kvSet('projects',P);if(cfg.proj===d){cfg.proj='';saveCfg();showProj();}$('miOpen').onclick();}};};
@@ -1296,7 +1298,7 @@ async function renderProj(){const P=await projects(),names=Object.keys(P).sort((
   let h='';
   if(!cfg.proj&&lib.length)h+=`<div class="warnx">La raccolta aperta (${lib.length} brani) non è ancora salvata in un progetto. <button class="btn acc" data-a="save">💾 Salva</button></div>`;
   else if(cfg.proj&&P[cfg.proj]&&!same(cfg.proj))h+=`<div class="warnx">Hai modifiche non salvate in «${esc(cfg.proj)}». <button class="btn acc" data-a="save">💾 Salva</button></div>`;
-  h+=names.map(n=>`<div class="pj${n===cfg.proj?' curp':''}"><div class="h">${pcov(P[n],n,'a')}<span data-a="open" data-n="${esc(n)}"><b>${esc(n)}</b>${n===cfg.proj?' <small class="open">● aperto</small>':''}<br><small>${projData(P[n]).lib.length} ${projData(P[n]).lib.length===1?'brano':'brani'} · ${projData(P[n]).sets.length} playlist · ${new Date(P[n].saved).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})}</small></span><button data-a="sh" data-n="${esc(n)}">📤</button><button data-a="del" data-n="${esc(n)}">🗑</button></div>${li(projData(P[n]))}</div>`).join('');
+  h+=names.map(n=>`<div class="pj${n===cfg.proj?' curp':''}"><div class="h">${pcov(P[n],n,'a')}<span data-a="open" data-n="${esc(n)}"><b>${esc(n)}</b><br><small>${projData(P[n]).lib.length} ${projData(P[n]).lib.length===1?'brano':'brani'} · ${projData(P[n]).sets.length} playlist · ${new Date(P[n].saved).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})}</small></span><button data-a="sh" data-n="${esc(n)}">📤</button><button data-a="del" data-n="${esc(n)}">🗑</button></div>${li(projData(P[n]))}</div>`).join('');
   if(!names.length)h+='<div class="empty">Nessun progetto salvato (File › Salva progetto).</div>';
   $('projList').innerHTML=h;}
 $('projList').onclick=async e=>{const b=e.target.closest('button,[data-a]');if(!b)return;const a=b.dataset.a,n=b.dataset.n;
@@ -1347,7 +1349,7 @@ const EN_X={'File':'File','Playlist':'Playlist','Vista':'View','Base':'Backing',
 const EN_P=[
  ['📦 Importa .zip (ARNOCLICK o progetto ArnoStage)…','📦 Import .zip (ARNOCLICK or ArnoStage project)…'],['📁 Importa una cartella di brani…','📁 Import a folder of songs…'],
  ['🗂 Importa più brani (file audio, video e .zip)…','🗂 Import several songs (audio, video and .zip files)…'],['🎵 Nuovi brani (la base) da file audio…','🎵 New songs (backing) from audio files…'],
- ['♩ Click del brano (aggiungi o sostituisci)…','♩ Song click (add or replace)…'],['🎬 Abbina un video al brano…','🎬 Attach a video to the song…'],['💾 Salva progetto con nome…','💾 Save project as…'],
+ ['♩ Click del brano (aggiungi o sostituisci)…','♩ Song click (add or replace)…'],['🎬 Abbina un video al brano…','🎬 Attach a video to the song…'],['💾 Salva una copia con nome…','💾 Save project as…'],
  ['💾 Salva progetto','💾 Save project'],['📂 Apri progetto…','📂 Open project…'],['📂 Apri progetto','📂 Open project'],['📤 Condividi progetto (.zip: AirDrop, Messaggi, File)…','📤 Share project (.zip: AirDrop, Messages, Files)…'],
  ['📤 Condividi progetto','📤 Share project'],['🆕 Nuovo progetto','🆕 New project'],['🧹 Svuota la playlist (i brani restano nella raccolta)…','🧹 Clear the playlist (songs stay in the library)…'],
  ['Passa da sola al brano successivo','Go to the next song automatically'],['Modifica la playlist (sposta, rinomina, elimina)','Edit the playlist (move, rename, delete)'],
@@ -1405,7 +1407,7 @@ const EN_P=[
  ['Estraggo l\'audio dai video','Extracting audio from videos'],['Creo lo .zip','Creating the .zip'],['Apro il progetto','Opening the project'],['Copio la base','Copying the backing'],['Copio il click','Copying the click'],['Copio il video','Copying the video'],
  ['mancano ~','~ left '],['durata ','duration '],
  // conferme e domande
- ['Aprire il progetto «','Open the project «'],['? Il progetto aperto viene sostituito (salvalo prima se ti serve).','? The open project will be replaced (save it first if you need it).'],
+ ['Aprire il progetto «','Open the project «'],
  ['Eliminare il progetto «','Delete the project «'],['»? (I brani nella playlist attuale restano.)','»? (The songs in the current playlist stay.)'],['»? (La playlist aperta resta.)','»? (The open playlist stays.)'],
  ['Eliminare la playlist «','Delete the playlist «'],['»? I brani restano nella raccolta.','»? The songs stay in the library.'],['» dalla raccolta?','» from the library?'],['Eliminare «','Delete «'],
  ['Verrà tolto anche da ','It will also be removed from '],['Esiste già un progetto «','A project already exists named «'],['Esiste già «','«'],['». Sostituirlo?','» already exists. Replace it?'],
@@ -1417,7 +1419,7 @@ const EN_P=[
  ['Progetto: ','Project: '],['(non salvato)','(not saved)'],['● in playlist','● in playlist'],['● aperto','● open'],[' brani in raccolta',' songs in library'],
  ['La raccolta aperta (','The open library ('],[') non è ancora salvata in un progetto.',') is not saved in a project yet.'],['Hai modifiche non salvate in «','You have unsaved changes in «'],
 
- ['La raccolta è vuota.','The library is empty.'],['⏱ Time code sul video','⏱ Time code on video'],['Time code rosso','Red time code'],['SHUTTLE · tieni premuto e trascina','SHUTTLE · hold and drag'],['Brano precedente della playlist','Previous song in the playlist'],['Brano successivo della playlist','Next song in the playlist'],['Torna all\'inizio del brano','Back to the start of the song'],['Tieni premuto e trascina a destra o a sinistra per scorrere il brano ascoltando','Hold and drag right or left to scrub through the song while listening'],['🎵 Nuovo brano','🎵 New song'],['📁 Cartella','📁 Folder'],['🎚 Mixer: stile classico','🎚 Mixer: classic style'],['🎚 Mixer: stile ARNOCLICK','🎚 Mixer: ARNOCLICK style'],['🎚 Mixer: barra piena colorata','🎚 Mixer: coloured full bar'],['🎚 Mixer: barra con bordo luminoso','🎚 Mixer: bar with glowing border'],['Ultimo aperto · Continua','Last opened · Continue'],['Passando a Brano o Mixer la riproduzione continua','Keep playing when switching to Song or Mixer'],['Passando dalla playlist a Brano o Mixer la riproduzione continua.','Switching from the playlist to Song or Mixer keeps playing.'],['Passando dalla playlist a Brano o Mixer il brano si ferma e torna all\'inizio.','Switching from the playlist to Song or Mixer stops and rewinds the song.'],['La raccolta aperta non è salvata in un progetto e verrà chiusa. Continuare?','The open library is not saved in a project and will be closed. Continue?'],['Tocca la copertina per aprire un progetto (quello aperto viene sostituito: salvalo prima se ti serve).','Tap the cover to open a project (the open one is replaced: save it first if you need it).'],['Progetti recenti','Recent projects'],['Nuovo progetto','New project'],['Apri progetto','Open project'],['Importa .zip','Import .zip'],['Importa brani','Import songs'],['Continua','Continue'],['Progetto non salvato','Unsaved project'],['Nessun altro progetto salvato.','No other saved projects.'],['🏠 Menu iniziale','🏠 Start menu'],['La raccolta aperta non è salvata. Aprire comunque «','The open library is not saved. Open «'],['versione ','version '],['tieni premuto un brano e trascinalo per spostarlo','press and hold a song, then drag it to move it'],['Aggiungi brani già presenti nel progetto','Add songs already in the project'],
+ ['La raccolta è vuota.','The library is empty.'],['💾 Salva una copia con nome…','💾 Save a copy as…'],['⏱ Time code sul video','⏱ Time code on video'],['Time code rosso','Red time code'],['SHUTTLE · tieni premuto e trascina','SHUTTLE · hold and drag'],['Brano precedente della playlist','Previous song in the playlist'],['Brano successivo della playlist','Next song in the playlist'],['Torna all\'inizio del brano','Back to the start of the song'],['Tieni premuto e trascina a destra o a sinistra per scorrere il brano ascoltando','Hold and drag right or left to scrub through the song while listening'],['🎵 Nuovo brano','🎵 New song'],['📁 Cartella','📁 Folder'],['🎚 Mixer: stile classico','🎚 Mixer: classic style'],['🎚 Mixer: stile ARNOCLICK','🎚 Mixer: ARNOCLICK style'],['🎚 Mixer: barra piena colorata','🎚 Mixer: coloured full bar'],['🎚 Mixer: barra con bordo luminoso','🎚 Mixer: bar with glowing border'],['Ultimo aperto · Continua','Last opened · Continue'],['Passando a Brano o Mixer la riproduzione continua','Keep playing when switching to Song or Mixer'],['Passando dalla playlist a Brano o Mixer la riproduzione continua.','Switching from the playlist to Song or Mixer keeps playing.'],['Passando dalla playlist a Brano o Mixer il brano si ferma e torna all\'inizio.','Switching from the playlist to Song or Mixer stops and rewinds the song.'],['La raccolta aperta non è salvata in un progetto e verrà chiusa. Continuare?','The open library is not saved in a project and will be closed. Continue?'],['Tocca la copertina per aprire un progetto. I progetti si salvano da soli.','Tap the cover to open a project. Projects save automatically.'],['__x',' (the open one is replaced: save it first if you need it).'],['Progetti recenti','Recent projects'],['Nuovo progetto','New project'],['Apri progetto','Open project'],['Importa .zip','Import .zip'],['Importa brani','Import songs'],['Continua','Continue'],['—','Unsaved project'],['Nessun altro progetto salvato.','No other saved projects.'],['🏠 Menu iniziale','🏠 Start menu'],['La raccolta aperta non è salvata. Aprire comunque «','The open library is not saved. Open «'],['versione ','version '],['tieni premuto un brano e trascinalo per spostarlo','press and hold a song, then drag it to move it'],['Aggiungi brani già presenti nel progetto','Add songs already in the project'],
  ['La playlist è vuota: «🎵 Nuovo brano» (un file audio = un brano) o «📁 Cartella» (una cartella di brani).','The playlist is empty: «🎵 New song» (one audio file = one song) or «📁 Folder» (a folder of songs).'],
  ['» da questa playlist? (resta nelle altre)','» from this playlist? (it stays in the others)'],['＋ Aggiungi a «','＋ Add to «'],['Brani del progetto che non sono in questa playlist:','Project songs not in this playlist:'],['Aggiungi','Add'],[' aggiunti in fondo a «',' added to the end of «'],['Elimina','Delete'],['＋ Ingresso','＋ Input'],['Esci','Exit']
 ].sort((a,b)=>b[0].length-a[0].length);
@@ -1442,7 +1444,7 @@ async function showStart(){const P=await projects(),names=Object.keys(P).sort((a
   const cov=d=>{const c=d.cover||((d.sets||[]).find(x=>x.cover)||{}).cover;return c?`<img src="${c}" alt="">`:'<span class="ph">☰</span>';};
   $('stVer').textContent=(LANG==='en'?'version ':'versione ')+VERSION+(NATIVE?'':' · web');
   const cd=cfg.proj&&P[cfg.proj]?projData(P[cfg.proj]):(lib.length?{lib,sets,looks,cover:pcover}:null);
-  $('stCont').innerHTML=cd?`<button class="go" data-st="cont">${cov(cd)}<span><em class="golbl">Ultimo aperto · Continua</em><b>${esc(cfg.proj||'Progetto non salvato')}</b><small>${cd.lib.length} ${cd.lib.length===1?'brano':'brani'} · ${cd.sets.length} playlist</small></span></button>`:'';
+  $('stCont').innerHTML=cd?`<button class="go" data-st="cont">${cov(cd)}<span><em class="golbl">Ultimo aperto · Continua</em><b>${esc(cfg.proj||'—')}</b><small>${cd.lib.length} ${cd.lib.length===1?'brano':'brani'} · ${cd.sets.length} playlist</small></span></button>`:'';
   document.querySelector('#start .sgrid').style.display='';document.querySelector('#start .stit').style.display='';
   $('stList').innerHTML=names.filter(n=>n!==cfg.proj).map(n=>{const d=projData(P[n]);return `<button class="pr" data-n="${esc(n)}">${cov(d)}<span><b>${esc(n)}</b><br><small>${d.lib.length} ${d.lib.length===1?'brano':'brani'} · ${new Date(P[n].saved).toLocaleDateString(LANG==='en'?'en-GB':'it-IT')}</small></span></button>`;}).join('')||'<div class="empty">Nessun altro progetto salvato.</div>';
   // comparsa in dissolvenza: prima «Continua», poi i progetti recenti uno dopo l'altro (dal più recente)
@@ -1469,8 +1471,8 @@ async function showNewProject(){const now=new Date(),P=await projects();let n=(L
   $('npPh').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{NP.cover=await shrinkImage(f,600);NP.photo=true;$('npImg').src=NP.cover;}catch(x){}};
   $('npOk').onclick=async()=>{const name=$('npName').value.trim();if(!name){$('npName').focus();return;}
     const PP=await projects();if(PP[name]&&!confirm('Esiste già «'+name+'». Sostituirlo?'))return;
-    if(lib.length&&!(cfg.proj&&PP[cfg.proj])&&!confirm('La raccolta aperta non è salvata in un progetto e verrà chiusa. Continuare?'))return;
-    await stop();setProject({lib:[],sets:[],looks:{},cover:NP.cover});cfg.proj='';
+    
+    await doAuto();await stop();setProject({lib:[],sets:[],looks:{},cover:NP.cover});cfg.proj='';
     PP[name]=Object.assign(projNow(),{saved:Date.now(),created:NP.created});await kvSet('projects',PP);
     cfg.proj=name;saveCfg();saveSongs();showProj();renderList();renderMix();showTitle();setVideo(null);hideStart();page('list');
     status((LANG==='en'?'Project «':'Progetto «')+name+(LANG==='en'?'» created: add songs with 🎵 New or 🗂 Import.':'» creato: aggiungi i brani con 🎵 Nuovi o 🗂 Importa.'));};}
@@ -1484,7 +1486,7 @@ $('start').addEventListener('click',async e=>{const b=e.target.closest('button')
   else if(b.dataset.st==='new'){showNewProject();}
   else if(b.dataset.st==='open'){showOpenList();}
   else if(b.dataset.st==='back'){showStart();}
-  else if(b.dataset.n){hideStart();const P=await projects();if(lib.length&&!(cfg.proj&&P[cfg.proj])&&!confirm('La raccolta aperta non è salvata. Aprire comunque «'+b.dataset.n+'»?'))return showStart();await openProj(b.dataset.n);page('list');}});
+  else if(b.dataset.n){hideStart();const P=await projects();await openProj(b.dataset.n);page('list');}});
 onPick('fZip3',l=>{hideStart();importZip(l[0]);});onPick('fMany3',l=>{hideStart();importFolder(l);});
 // logo iniziale: sfuma nel nero e lascia il menu di accesso (tocco = salta)
 const SPLASH_HTML="<div id=\"splash\"><div class=\"spl\"><i><svg width=\"70\" height=\"70\" viewBox=\"0 0 24 24\" fill=\"#fff\"><rect x=\"4\" y=\"3\" width=\"3\" height=\"18\" rx=\"1.5\"/><rect x=\"10.5\" y=\"3\" width=\"3\" height=\"18\" rx=\"1.5\"/><rect x=\"17\" y=\"3\" width=\"3\" height=\"18\" rx=\"1.5\"/><rect x=\"2\" y=\"13\" width=\"7\" height=\"4\" rx=\"1.5\"/><rect x=\"8.5\" y=\"6\" width=\"7\" height=\"4\" rx=\"1.5\"/><rect x=\"15\" y=\"10\" width=\"7\" height=\"4\" rx=\"1.5\"/></svg></i><b>Arno<span>Stage</span></b></div></div>";
