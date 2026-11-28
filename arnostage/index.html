@@ -407,6 +407,17 @@ body.mxbar #mix .fad::before{content:"";position:absolute;left:0;right:0;bottom:
 body.mxbar #mix .fad::after{content:"";position:absolute;left:0;right:0;bottom:calc(var(--lvl) - 2px);height:3px;background:#fff;box-shadow:0 0 6px rgba(255,255,255,.6)}
 body.mxglow #mix .fad{background:#0e0f12;border:2px solid color-mix(in srgb,var(--tc) calc(25% + var(--lv)*75%),#26262b);box-shadow:0 0 calc(var(--lv)*12px) color-mix(in srgb,var(--tc) 60%,transparent)}
 body.mxglow #mix .fad::before{content:"";position:absolute;left:0;right:0;bottom:0;height:var(--lvl);background:var(--tc);opacity:calc(.2 + var(--lv)*.6)}
+.x18{}
+.tb.play.on,#tabs .tp.on{background:#22c55e;border-color:#16a34a;color:#04210f!important;text-shadow:none}
+.tb.lab{flex-direction:column;gap:0;font-size:19px;line-height:1}
+.tb.lab small{font-size:9px;font-weight:800;letter-spacing:.06em;color:#c9c9c4;margin-top:2px}
+.shuttle{position:relative;height:44px;margin:-2px 4px 10px;border-radius:22px;background:#17181d;border:1px solid #44454e;display:flex;align-items:center;justify-content:space-between;padding:0 16px;touch-action:none;user-select:none;overflow:hidden}
+.shuttle .sl{color:#8d8d96;font-size:13px;font-weight:800}
+.shuttle .sm{font-size:11px;font-weight:700;letter-spacing:.05em;color:#a9a9a4;pointer-events:none}
+.shuttle i{position:absolute;top:4px;left:50%;width:62px;height:34px;margin-left:-31px;border-radius:17px;background:linear-gradient(180deg,#e9ebef,#9aa0a7);box-shadow:0 2px 8px rgba(0,0,0,.6);transition:transform .25s cubic-bezier(.2,1.4,.4,1)}
+.shuttle i::after{content:"";position:absolute;left:50%;top:8px;bottom:8px;width:3px;margin-left:-1.5px;border-radius:2px;background:#30343a}
+.shuttle.on{border-color:var(--acc)}.shuttle.on i{transition:none}.shuttle.on .sm{color:#fff}
+body.wide.pgMix .shuttle{display:none}
 </style>
 </head>
 <body>
@@ -468,13 +479,14 @@ body.mxglow #mix .fad::before{content:"";position:absolute;left:0;right:0;bottom
   <input type="range" id="seek" min="0" max="1000" value="0" step="1">
   <div class="trow"><span id="tCur">0:00</span><span style="flex:1"></span><i class="led" id="ledT" title="Click"></i><span style="flex:1"></span><span id="tDur">0:00</span></div>
   <div class="transport">
-    <button class="tb" id="bPrev" title="Brano precedente">⏮</button>
-    <button class="tb" id="bBack" title="Torna all'inizio">⏪</button>
+    <button class="tb lab" id="bPrev" title="Brano precedente della playlist">⇤<small>BRANO</small></button>
+    <button class="tb lab" id="bBack" title="Torna all'inizio del brano">↺<small>INIZIO</small></button>
     <button class="tb play" id="bPlay" title="Avvia / ferma (barra spaziatrice)">▶</button>
-    <button class="tb" id="bNext" title="Brano successivo">⏭</button>
+    <button class="tb lab" id="bNext" title="Brano successivo della playlist">⇥<small>BRANO</small></button>
     <button class="tb auto" id="bAuto" title="Prosegui l'ordine della playlist (avanzamento automatico)">⏩<small>AUTO</small></button>
     <button class="tb" id="bLeft" title="A sinistra: video o mixer">🎬</button>
   </div>
+  <div class="shuttle" id="shut" title="Tieni premuto e trascina a destra o a sinistra per scorrere il brano ascoltando"><span class="sl">◀◀</span><span class="sm" id="shutT">SHUTTLE · tieni premuto e trascina</span><span class="sl">▶▶</span><i id="shutK"></i></div>
   <div class="sec" id="mixSec">
     <div class="sech">Mixer<span class="sp"></span><span class="lbl" style="font-weight:400">tieni premuto e trascina per spostare</span><label class="btn" id="addClk"><input type="file" id="fAdd2" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" hidden>＋ Click</label><button class="btn" id="addIn">＋ Ingresso</button></div>
     <div id="mix"></div>
@@ -514,7 +526,7 @@ body.mxglow #mix .fad::before{content:"";position:absolute;left:0;right:0;bottom
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='0.4.4';
+const VERSION='0.4.5';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -944,6 +956,18 @@ function meters(pk,ip,ml,mr){const rows=$('mix').querySelectorAll('.strip[data-i
     if(i==='master'){b[0].style.height=lv(ml||0)+'%';if(b[1])b[1].style.height=lv(mr||0)+'%';return;}
     b[0].style.height=(/^in\d+$/.test(i)?lv((ip||[])[+i.slice(2)]||0):lv(pk[+i]||0))+'%';});}
 
+// ===== Shuttle: tieni premuto e trascina; più ti allontani dal centro più va veloce, ascoltando in tempo reale =====
+(()=>{const el=$('shut'),k=$('shutK');let on=false,x0=0,dx=0,was=false,tm=0,last=0;
+  const W=()=>el.clientWidth/2-36;
+  const sp=()=>{const r=Math.max(-1,Math.min(1,dx/W()));return Math.sign(r)*Math.pow(Math.abs(r),1.6)*16;};
+  const label=()=>{const v=sp();$('shutT').textContent=Math.abs(v)<0.2?(LANG==='en'?'SHUTTLE · hold and drag':'SHUTTLE · tieni premuto e trascina'):(v<0?'◀◀ ×':'▶▶ ×')+Math.abs(v).toFixed(1)+' · '+fmt(pos);};
+  const step=async()=>{if(!on)return;const now=performance.now(),dt=(now-last)/1000;last=now;const v=sp();
+    if(Math.abs(v)>=0.2){const t=Math.max(0,Math.min(dur-0.05,pos+(v-(playing?1:0))*dt));await seekTo(t);if(!playing&&songs[cur])await play();}
+    label();tm=setTimeout(step,90);};
+  el.addEventListener('pointerdown',async e=>{if(!songs[cur])return;on=true;x0=e.clientX;dx=0;was=playing;el.setPointerCapture(e.pointerId);el.classList.add('on');last=performance.now();step();});
+  el.addEventListener('pointermove',e=>{if(!on)return;dx=Math.max(-W(),Math.min(W(),e.clientX-x0));k.style.transform=`translateX(${dx}px)`;label();});
+  const up=async()=>{if(!on)return;on=false;clearTimeout(tm);el.classList.remove('on');k.style.transform='';dx=0;if(!was&&playing)await stop();label();};
+  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);})();
 // ===== Ingressi della scheda (strisce per suonare sulle basi: quante ne consente la scheda) =====
 if(!Array.isArray(cfg.inputs))cfg.inputs=[{a:cfg.inA||0,b:cfg.inB==null?1:cfg.inB,db:cfg.inDb||0,out:cfg.inOut||'s0',mute:!!cfg.inMute,name:cfg.inName||'',ico:cfg.inIco,lab:cfg.inLab,col:cfg.inCol,int:cfg.inInt}];
 function sendInput(){if(!NATIVE)return;
@@ -1343,7 +1367,7 @@ const EN_P=[
  ['Progetto: ','Project: '],['(non salvato)','(not saved)'],['● in playlist','● in playlist'],['● aperto','● open'],[' brani in raccolta',' songs in library'],
  ['La raccolta aperta (','The open library ('],[') non è ancora salvata in un progetto.',') is not saved in a project yet.'],['Hai modifiche non salvate in «','You have unsaved changes in «'],
 
- ['La raccolta è vuota.','The library is empty.'],['🎵 Nuovo brano','🎵 New song'],['📁 Cartella','📁 Folder'],['🎚 Mixer: stile classico','🎚 Mixer: classic style'],['🎚 Mixer: stile ARNOCLICK','🎚 Mixer: ARNOCLICK style'],['🎚 Mixer: barra piena colorata','🎚 Mixer: coloured full bar'],['🎚 Mixer: barra con bordo luminoso','🎚 Mixer: bar with glowing border'],['Ultimo aperto · Continua','Last opened · Continue'],['Passando a Brano o Mixer la riproduzione continua','Keep playing when switching to Song or Mixer'],['Passando dalla playlist a Brano o Mixer la riproduzione continua.','Switching from the playlist to Song or Mixer keeps playing.'],['Passando dalla playlist a Brano o Mixer il brano si ferma e torna all\'inizio.','Switching from the playlist to Song or Mixer stops and rewinds the song.'],['La raccolta aperta non è salvata in un progetto e verrà chiusa. Continuare?','The open library is not saved in a project and will be closed. Continue?'],['Tocca la copertina per aprire un progetto (quello aperto viene sostituito: salvalo prima se ti serve).','Tap the cover to open a project (the open one is replaced: save it first if you need it).'],['Progetti recenti','Recent projects'],['Nuovo progetto','New project'],['Apri progetto','Open project'],['Importa .zip','Import .zip'],['Importa brani','Import songs'],['Continua','Continue'],['Progetto non salvato','Unsaved project'],['Nessun altro progetto salvato.','No other saved projects.'],['🏠 Menu iniziale','🏠 Start menu'],['La raccolta aperta non è salvata. Aprire comunque «','The open library is not saved. Open «'],['versione ','version '],['tieni premuto un brano e trascinalo per spostarlo','press and hold a song, then drag it to move it'],['Aggiungi brani già presenti nel progetto','Add songs already in the project'],
+ ['La raccolta è vuota.','The library is empty.'],['SHUTTLE · tieni premuto e trascina','SHUTTLE · hold and drag'],['Brano precedente della playlist','Previous song in the playlist'],['Brano successivo della playlist','Next song in the playlist'],['Torna all\'inizio del brano','Back to the start of the song'],['Tieni premuto e trascina a destra o a sinistra per scorrere il brano ascoltando','Hold and drag right or left to scrub through the song while listening'],['🎵 Nuovo brano','🎵 New song'],['📁 Cartella','📁 Folder'],['🎚 Mixer: stile classico','🎚 Mixer: classic style'],['🎚 Mixer: stile ARNOCLICK','🎚 Mixer: ARNOCLICK style'],['🎚 Mixer: barra piena colorata','🎚 Mixer: coloured full bar'],['🎚 Mixer: barra con bordo luminoso','🎚 Mixer: bar with glowing border'],['Ultimo aperto · Continua','Last opened · Continue'],['Passando a Brano o Mixer la riproduzione continua','Keep playing when switching to Song or Mixer'],['Passando dalla playlist a Brano o Mixer la riproduzione continua.','Switching from the playlist to Song or Mixer keeps playing.'],['Passando dalla playlist a Brano o Mixer il brano si ferma e torna all\'inizio.','Switching from the playlist to Song or Mixer stops and rewinds the song.'],['La raccolta aperta non è salvata in un progetto e verrà chiusa. Continuare?','The open library is not saved in a project and will be closed. Continue?'],['Tocca la copertina per aprire un progetto (quello aperto viene sostituito: salvalo prima se ti serve).','Tap the cover to open a project (the open one is replaced: save it first if you need it).'],['Progetti recenti','Recent projects'],['Nuovo progetto','New project'],['Apri progetto','Open project'],['Importa .zip','Import .zip'],['Importa brani','Import songs'],['Continua','Continue'],['Progetto non salvato','Unsaved project'],['Nessun altro progetto salvato.','No other saved projects.'],['🏠 Menu iniziale','🏠 Start menu'],['La raccolta aperta non è salvata. Aprire comunque «','The open library is not saved. Open «'],['versione ','version '],['tieni premuto un brano e trascinalo per spostarlo','press and hold a song, then drag it to move it'],['Aggiungi brani già presenti nel progetto','Add songs already in the project'],
  ['La playlist è vuota: «🎵 Nuovo brano» (un file audio = un brano) o «📁 Cartella» (una cartella di brani).','The playlist is empty: «🎵 New song» (one audio file = one song) or «📁 Folder» (a folder of songs).'],
  ['» da questa playlist? (resta nelle altre)','» from this playlist? (it stays in the others)'],['＋ Aggiungi a «','＋ Add to «'],['Brani del progetto che non sono in questa playlist:','Project songs not in this playlist:'],['Aggiungi','Add'],[' aggiunti in fondo a «',' added to the end of «'],['Elimina','Delete'],['＋ Ingresso','＋ Input'],['Esci','Exit']
 ].sort((a,b)=>b[0].length-a[0].length);
