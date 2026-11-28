@@ -398,6 +398,15 @@ body.menuopen main{pointer-events:none}
 @keyframes stFade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 #start.anim #stCont .go{opacity:0;animation:stFade .6s ease var(--b0) forwards}
 #start.anim #stList .pr{opacity:0;animation:stFade .45s ease var(--d,0s) forwards}
+.x17{}
+/* Mixer «barra piena» (A) e «barra con bordo luminoso» (D): il fader è un rettangolo del colore della traccia */
+body:is(.mxbar,.mxglow) #mix .fad{--lv:.5;--lvl:50%;border-radius:9px;overflow:hidden;margin:0 2px;min-width:38px}
+body:is(.mxbar,.mxglow) #mix .fad input{opacity:.001;height:52px;z-index:2}
+body.mxbar #mix .fad{background:color-mix(in srgb,var(--tc) 14%,#101114);border:1px solid color-mix(in srgb,var(--tc) 45%,#2a2a2e)}
+body.mxbar #mix .fad::before{content:"";position:absolute;left:0;right:0;bottom:0;height:var(--lvl);background:linear-gradient(0deg,color-mix(in srgb,var(--tc) 30%,#000),color-mix(in srgb,var(--tc) calc(40% + var(--lv)*60%),#000))}
+body.mxbar #mix .fad::after{content:"";position:absolute;left:0;right:0;bottom:calc(var(--lvl) - 2px);height:3px;background:#fff;box-shadow:0 0 6px rgba(255,255,255,.6)}
+body.mxglow #mix .fad{background:#0e0f12;border:2px solid color-mix(in srgb,var(--tc) calc(25% + var(--lv)*75%),#26262b);box-shadow:0 0 calc(var(--lv)*12px) color-mix(in srgb,var(--tc) 60%,transparent)}
+body.mxglow #mix .fad::before{content:"";position:absolute;left:0;right:0;bottom:0;height:var(--lvl);background:var(--tc);opacity:calc(.2 + var(--lv)*.6)}
 </style>
 </head>
 <body>
@@ -439,7 +448,10 @@ body.menuopen main{pointer-events:none}
     <div class="menu" id="mView">
       <button class="chk" id="miPrev">Anteprima del video sull'iPhone</button>
       <button class="chk" id="miPrevH">Anteprima anche con l'HDMI acceso</button>
-      <button class="chk" id="miAC">🎚 Mixer stile ARNOCLICK</button>
+      <button class="chk" id="miSTD">🎚 Mixer: stile classico</button>
+      <button class="chk" id="miAC">🎚 Mixer: stile ARNOCLICK</button>
+      <button class="chk" id="miBAR">🎚 Mixer: barra piena colorata</button>
+      <button class="chk" id="miGLOW">🎚 Mixer: barra con bordo luminoso</button>
       <button class="chk" id="miGray">Tema grigio</button>
       <button id="miLang">🌐 Lingua: Italiano</button>
       <hr>
@@ -502,7 +514,7 @@ body.menuopen main{pointer-events:none}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='0.4.0';
+const VERSION='0.4.1';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -644,7 +656,7 @@ function renderMix(){
   const B={},K=[];const add=(k,x)=>{B[k]=x;K.push(k);};
   const ord=k=>`<div class="ord"><button data-a="up" data-k="${k}">◀</button><button data-a="dn" data-k="${k}">▶</button></div>`;
   const dbs=v=>v<=-60?'-∞':(v>0?'+':'')+(+v).toFixed(1);
-  const fad=(a,min,max,v)=>`<div class="fad"><input type="range" data-a="${a}" min="${min}" max="${max}" step="0.5" value="${v}"></div>`;
+  const fad=(a,min,max,v,c)=>`<div class="fad" style="--tc:${c||'#8b8b95'}"><input type="range" data-a="${a}" min="${min}" max="${max}" step="0.5" value="${v}"></div>`;
   const ci=clickIdx(s);
   s.tracks.forEach((t,i)=>{const lk=L(t);add('t:'+t.fid,`<div class="strip${i===ci?' isclk':''}" data-k="t:${t.fid}" data-i="${i}" style="${stripBg(lk.col,lk.int)}">
     ${t.click||t.vid?'<button class="x" data-a="del" title="Togli la traccia dal brano">✕</button>':''}
@@ -653,19 +665,19 @@ function renderMix(){
     <div class="tg"><button class="m${t.mute?' on':''}" data-a="mute">M</button><button class="s${t.solo?' on':''}" data-a="solo">S</button></div>
     <select data-a="out">${outOptions(t.out)}</select>
     <div class="pn"><input type="range" class="pan" data-a="pan" min="-1" max="1" step="0.05" value="${t.pan||0}" title="Panorama"><span class="panc${Math.abs(t.pan||0)>0.001?' off':''}" title="Rosso = panorama non al centro (doppio tocco sul cursore per centrarlo)">C</span></div>
-    <div class="body">${fad('db',-60,6,t.db)}<div class="vm"><i></i></div></div>
+    <div class="body">${fad('db',-60,6,t.db,trackColor(t))}<div class="vm"><i></i></div></div>
     <div class="db">${dbs(t.db)} dB</div>${ord('t:'+t.fid)}</div>`);});
   if(cfg.inOn)cfg.inputs.forEach((x,k)=>add('in'+k,`<div class="strip" data-k="in${k}" data-i="in${k}" style="${stripBg(x.col,x.int)}">
     <button class="x" data-a="idel" title="Togli l'ingresso">✕</button>
     <div class="hd" data-a="look" title="Colore e icona"><span class="ico">${x.ico||'🎤'}</span><b>${esc(x.name||((LANG==='en'?'Input ':'Ingresso ')+(k+1)))}</b><span class="lbl">In ${x.a+1}${x.b>=0&&x.b!==x.a?'-'+(x.b+1):''}</span></div>
     <div class="tg"><button class="m${x.mute?' on':''}" data-a="imute">M</button><button data-a="icfg">⚙</button></div>
     <select data-a="iout">${outOptions(x.out)}</select><div class="pn"></div>
-    <div class="body">${fad('idb',-60,12,x.db)}<div class="vm"><i></i></div></div>
+    <div class="body">${fad('idb',-60,12,x.db,x.col||'#22c55e')}<div class="vm"><i></i></div></div>
     <div class="db">${dbs(x.db)} dB</div>${ord('in'+k)}</div>`));
   add('master',`<div class="strip mstr" data-k="master" data-i="master" style="${stripBg(cfg.mCol,cfg.mInt)}">
     <div class="hd" data-a="look" title="Colore e icona"><span class="ico">${cfg.mIco||'🔊'}</span><b>Master</b><span class="lbl">${NATIVE?esc(cardName)+' · '+outs+' out':'browser'}</span></div>
     <div class="tg"><button class="mono${cfg.mono?' on':''}" data-a="mono" title="Ascolto in mono">MONO</button></div>
-    <div class="body">${fad('mdb',-60,6,cfg.master)}<div class="vm st"><i></i></div><div class="vm st"><i></i></div></div>
+    <div class="body">${fad('mdb',-60,6,cfg.master,cfg.mCol||'#6b9bff')}<div class="vm st"><i></i></div><div class="vm st"><i></i></div></div>
     <div class="db">${dbs(cfg.master)} dB</div>${ord('master')}</div>`);
   if(s.video)add('video',`<div class="strip vstrip" data-k="video">
     <button class="x" data-a="vdel" title="Togli il video">✕</button>
@@ -682,7 +694,14 @@ function renderMix(){
 }
 // tutto il mixer si ridimensiona in proporzione all'altezza disponibile
 const MIXH=430;
-function fitFaders(){const m=$('mix'),H=m.clientHeight;if(!H)return;const k=Math.max(0.5,Math.min(1.3,H/MIXH));m.style.setProperty('--mz',k.toFixed(3));
+// colore del fader = colore della traccia; livello per gli stili «barra»
+const trackColor=t=>{const k=L(t);return k.col||(t.click?'#ef4444':t.vid?'#a855f7':'#3b82f6');};
+function paintFad(el){const f=el.parentNode;if(!f||!f.classList||!f.classList.contains('fad'))return;const mn=+el.min,mx=+el.max,v=+el.value,k=Math.max(0,Math.min(1,(v-mn)/(mx-mn)));
+  f.style.setProperty('--lv',k.toFixed(3));f.style.setProperty('--lvl',(k*100).toFixed(1)+'%');}
+function paintAll(){document.querySelectorAll('#mix .fad input').forEach(paintFad);}
+$('mix').addEventListener('input',e=>{if(e.target.type==='range')paintFad(e.target);},true);
+new MutationObserver(()=>paintAll()).observe($('mix'),{childList:true});
+function fitFaders(){paintAll();const m=$('mix'),H=m.clientHeight;if(!H)return;const k=Math.max(0.5,Math.min(1.3,H/MIXH));m.style.setProperty('--mz',k.toFixed(3));
   requestAnimationFrame(()=>document.querySelectorAll('#mix .fad').forEach(f=>f.style.setProperty('--fh',Math.max(40,f.clientHeight-6)+'px')));}
 if(window.ResizeObserver)new ResizeObserver(()=>fitFaders()).observe($('mix'));
 $('mix').addEventListener('input',e=>{const el=e.target,a=el.dataset.a,s=songs[cur];if(!s)return;
@@ -1124,11 +1143,13 @@ $('bAuto').onclick=()=>$('miAuto').onclick();
 $('miKeep').onclick=()=>{cfg.keepPlay=cfg.keepPlay===false;saveCfg();$('miKeep').classList.toggle('on',cfg.keepPlay!==false);closeMenus();status(cfg.keepPlay!==false?'Passando dalla playlist a Brano o Mixer la riproduzione continua.':'Passando dalla playlist a Brano o Mixer il brano si ferma e torna all\'inizio.');};
 $('miAuto').onclick=()=>{cfg.auto=!cfg.auto;saveCfg();autoUI();$('miPrevH').classList.toggle('on',!!cfg.prevHdmi);closeMenus();status(cfg.auto?'A fine brano parte da solo il successivo.':'A fine brano si ferma.');};
 $('miPrev').onclick=async()=>{cfg.prev=!cfg.prev;saveCfg();lastRect='';$('miPrev').classList.toggle('on',cfg.prev);closeMenus();vFid=-1;await setVideo(songs[cur]);syncVideo(true);};
-$('miAC').onclick=()=>{cfg.mixAC=!cfg.mixAC;saveCfg();applyTheme();closeMenus();};
+if(!cfg.mixStyle)cfg.mixStyle=cfg.mixAC?'ac':'std';
+[['miSTD','std'],['miAC','ac'],['miBAR','bar'],['miGLOW','glow']].forEach(([id,v])=>$(id).onclick=()=>{cfg.mixStyle=v;cfg.mixAC=v==='ac';saveCfg();applyTheme();closeMenus();});
 $('miPrevH').onclick=()=>{cfg.prevHdmi=!cfg.prevHdmi;saveCfg();$('miPrevH').classList.toggle('on',!!cfg.prevHdmi);closeMenus();prevMsg();syncVideo(true);};
 function prevMsg(){if(NATIVE)return;const o=previewOff()&&vUrl;$('vph').style.display=o||!vUrl?'flex':'none';if(o)$('vph').innerHTML='Video sul monitor HDMI<br><small>(anteprima in pausa per fluidità — Vista › Anteprima anche con l\'HDMI acceso)</small>';}
 $('miGray').onclick=()=>{cfg.gray=!cfg.gray;saveCfg();applyTheme();closeMenus();};
-function applyTheme(){document.body.classList.toggle('mixac',!!cfg.mixAC);$('miAC').classList.toggle('on',!!cfg.mixAC);setTimeout(fitFaders,30);document.documentElement.dataset.theme=cfg.gray?'gray':'';$('miGray').classList.toggle('on',cfg.gray);}
+function applyTheme(){const ms=cfg.mixStyle||'std';document.body.classList.toggle('mixac',ms==='ac');document.body.classList.toggle('mxbar',ms==='bar');document.body.classList.toggle('mxglow',ms==='glow');
+  [['miSTD','std'],['miAC','ac'],['miBAR','bar'],['miGLOW','glow']].forEach(([id,v])=>$(id).classList.toggle('on',ms===v));setTimeout(fitFaders,30);document.documentElement.dataset.theme=cfg.gray?'gray':'';$('miGray').classList.toggle('on',cfg.gray);}
 function showProj(){$('projN').textContent='Progetto: '+(cfg.proj||'(non salvato)');const c=$('projC');if(pcover){c.src=pcover;c.hidden=false;}else c.hidden=true;}
 async function projects(){return (await kvGet('projects').catch(()=>null))||{};}
 const projNow=()=>JSON.parse(JSON.stringify({lib,sets,curSet,looks,cover:pcover}));
@@ -1317,7 +1338,7 @@ const EN_P=[
  ['Progetto: ','Project: '],['(non salvato)','(not saved)'],['● in playlist','● in playlist'],['● aperto','● open'],[' brani in raccolta',' songs in library'],
  ['La raccolta aperta (','The open library ('],[') non è ancora salvata in un progetto.',') is not saved in a project yet.'],['Hai modifiche non salvate in «','You have unsaved changes in «'],
 
- ['La raccolta è vuota.','The library is empty.'],['Ultimo aperto · Continua','Last opened · Continue'],['Passando a Brano o Mixer la riproduzione continua','Keep playing when switching to Song or Mixer'],['Passando dalla playlist a Brano o Mixer la riproduzione continua.','Switching from the playlist to Song or Mixer keeps playing.'],['Passando dalla playlist a Brano o Mixer il brano si ferma e torna all\'inizio.','Switching from the playlist to Song or Mixer stops and rewinds the song.'],['La raccolta aperta non è salvata in un progetto e verrà chiusa. Continuare?','The open library is not saved in a project and will be closed. Continue?'],['Tocca la copertina per aprire un progetto (quello aperto viene sostituito: salvalo prima se ti serve).','Tap the cover to open a project (the open one is replaced: save it first if you need it).'],['Progetti recenti','Recent projects'],['Nuovo progetto','New project'],['Apri progetto','Open project'],['Importa .zip','Import .zip'],['Importa brani','Import songs'],['Continua','Continue'],['Progetto non salvato','Unsaved project'],['Nessun altro progetto salvato.','No other saved projects.'],['🏠 Menu iniziale','🏠 Start menu'],['La raccolta aperta non è salvata. Aprire comunque «','The open library is not saved. Open «'],['versione ','version '],['tieni premuto un brano e trascinalo per spostarlo','press and hold a song, then drag it to move it'],['Aggiungi brani già presenti nel progetto','Add songs already in the project'],
+ ['La raccolta è vuota.','The library is empty.'],['🎚 Mixer: stile classico','🎚 Mixer: classic style'],['🎚 Mixer: stile ARNOCLICK','🎚 Mixer: ARNOCLICK style'],['🎚 Mixer: barra piena colorata','🎚 Mixer: coloured full bar'],['🎚 Mixer: barra con bordo luminoso','🎚 Mixer: bar with glowing border'],['Ultimo aperto · Continua','Last opened · Continue'],['Passando a Brano o Mixer la riproduzione continua','Keep playing when switching to Song or Mixer'],['Passando dalla playlist a Brano o Mixer la riproduzione continua.','Switching from the playlist to Song or Mixer keeps playing.'],['Passando dalla playlist a Brano o Mixer il brano si ferma e torna all\'inizio.','Switching from the playlist to Song or Mixer stops and rewinds the song.'],['La raccolta aperta non è salvata in un progetto e verrà chiusa. Continuare?','The open library is not saved in a project and will be closed. Continue?'],['Tocca la copertina per aprire un progetto (quello aperto viene sostituito: salvalo prima se ti serve).','Tap the cover to open a project (the open one is replaced: save it first if you need it).'],['Progetti recenti','Recent projects'],['Nuovo progetto','New project'],['Apri progetto','Open project'],['Importa .zip','Import .zip'],['Importa brani','Import songs'],['Continua','Continue'],['Progetto non salvato','Unsaved project'],['Nessun altro progetto salvato.','No other saved projects.'],['🏠 Menu iniziale','🏠 Start menu'],['La raccolta aperta non è salvata. Aprire comunque «','The open library is not saved. Open «'],['versione ','version '],['tieni premuto un brano e trascinalo per spostarlo','press and hold a song, then drag it to move it'],['Aggiungi brani già presenti nel progetto','Add songs already in the project'],
  ['La playlist è vuota: «🎵 Nuovi» (un file audio = un brano), «🗂 Importa» (cartelle, .zip di ARNOCLICK) o ＋ per i brani già presenti nel progetto.','The playlist is empty: «🎵 New» (one audio file = one song), «🗂 Import» (folders, ARNOCLICK .zip) or ＋ for songs already in the project.'],
  ['» da questa playlist? (resta nelle altre)','» from this playlist? (it stays in the others)'],['＋ Aggiungi a «','＋ Add to «'],['Brani del progetto che non sono in questa playlist:','Project songs not in this playlist:'],['Aggiungi','Add'],[' aggiunti in fondo a «',' added to the end of «'],['Elimina','Delete'],['＋ Ingresso','＋ Input'],['Esci','Exit']
 ].sort((a,b)=>b[0].length-a[0].length);
