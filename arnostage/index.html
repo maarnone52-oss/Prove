@@ -77,7 +77,7 @@ body.wide #colR{flex:0 0 min(42%,420px);border-left:1px solid var(--line)}
 #grip i{width:48px;height:5px;border-radius:3px;background:var(--line)}
 .tco{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:800 clamp(18px,9vw,64px)/1 ui-monospace,Menlo,monospace;color:#fff;text-shadow:0 0 6px #000,0 2px 4px #000;pointer-events:none;z-index:5;display:none;white-space:nowrap;letter-spacing:1px}
 body.tcOn .tco{display:block}body.tcRed .tco{color:#ff2a2a}
-#novid .tco{font-size:clamp(14px,5vw,40px)}
+#novid .tco{transform:none;display:none;align-items:center;justify-content:center;overflow:hidden}body.tcOn #novid .tco{display:flex}
 .tcb{font-size:11px;padding:2px 7px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--mut)}body.tcOn .tcb{background:#c00;color:#fff;border-color:#c00}
 #novid{position:relative}#novid{display:none;align-items:center;gap:12px;margin:0 0 8px}
 #novid .bars{width:33.33%;aspect-ratio:16/9;border-radius:6px;overflow:hidden;flex:none;border:1px solid var(--line)}
@@ -568,7 +568,7 @@ body.wide.leftV:not(.pgMix) #songT{flex:none}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='0.5.0';
+const VERSION='0.5.1';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -975,7 +975,8 @@ function updTime(){const rt=$('runT');if(rt){rt.textContent=fmt(pos);rt.classLis
 updTC();$('tCur').textContent=fmt(pos);$('tDur').textContent=fmt(dur);if(!seeking)$('seek').value=dur?Math.round(pos/dur*1000):0;}
 function tcStr(t){const F=25,n=Math.max(0,Math.floor(t*F+1e-6)),f=n%F,S=Math.floor(n/F),p=x=>String(x).padStart(2,'0');return p(Math.floor(S/3600))+':'+p(Math.floor(S/60)%60)+':'+p(S%60)+':'+p(f);}
 let lastTC='';
-function updTC(){if(!cfg.tc)return;const t=tcStr(pos);if(t===lastTC)return;lastTC=t;$('tcV').textContent=t;$('tcB').textContent=t;if(NATIVE)mon({t:'tc',on:true,red:!!cfg.tcRed,txt:t});}
+function placeTCB(){const b=document.querySelector('#novid .bars'),n=$('novid'),t=$('tcB');if(!b||!n.offsetParent)return;const R=b.getBoundingClientRect(),N=n.getBoundingClientRect();Object.assign(t.style,{left:(R.left-N.left)+'px',top:(R.top-N.top)+'px',width:R.width+'px',height:R.height+'px',fontSize:Math.max(10,Math.min(R.height*.3,R.width*.12))+'px'});}
+function updTC(){if(!cfg.tc)return;placeTCB();const t=tcStr(pos);if(t===lastTC)return;lastTC=t;$('tcV').textContent=t;$('tcB').textContent=t;if(NATIVE)mon({t:'tc',on:true,red:!!cfg.tcRed,txt:t});}
 function tcUI(){document.body.classList.toggle('tcOn',!!cfg.tc);document.body.classList.toggle('tcRed',!!cfg.tcRed);$('miTC').classList.toggle('on',!!cfg.tc);$('miTCR').classList.toggle('on',!!cfg.tcRed);lastTC='';if(NATIVE)mon({t:'tc',on:!!cfg.tc,red:!!cfg.tcRed,txt:tcStr(pos)});updTC();}
 function tcToggle(){cfg.tc=!cfg.tc;saveCfg();tcUI();}
 let ticking=false;
