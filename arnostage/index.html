@@ -435,6 +435,18 @@ body.wide.pgMix .shuttle .sm{font-size:9px}
 body.wide.pgMix .shuttle:not(.on) .sm{visibility:hidden}
 body.wide.pgMix .shuttle i{width:46px;height:28px;margin-left:-23px;top:4px}
 body.wide.pgMix .shuttle i::after{top:6px;bottom:6px}
+.x20{}
+/* pagina Mixer in orizzontale: colonna destra (video, avanzamento, tasti, shuttle) dentro lo schermo; mixer a sinistra */
+body.wide.pgMix #colL:not(#z){display:grid!important;grid-template-columns:minmax(0,1fr) clamp(190px,27%,300px);grid-template-rows:repeat(5,min-content) 1fr;column-gap:10px;row-gap:6px;overflow:hidden;align-content:stretch}
+body.wide.pgMix #colL>#mixSec:not(#z){grid-column:1;grid-row:1/-1;height:auto;min-height:0;margin:0}
+body.wide.pgMix #colL>#stage:not(#z),body.wide.pgMix #colL>#novid:not(#z){grid-column:2;grid-row:1;position:static!important;width:100%!important;top:auto;margin:0}
+body.wide.pgMix #colL>#novid:not(#z){height:auto;aspect-ratio:16/9}
+body.wide.pgMix #colL>#seek:not(#z){grid-column:2;grid-row:2;position:static!important;width:100%!important;top:auto;height:24px}
+body.wide.pgMix #colL>.trow:not(#z){grid-column:2;grid-row:3;position:static!important;width:100%!important;top:auto}
+body.wide.pgMix #colL>.transport:not(#z){grid-column:2;grid-row:4;position:static!important;width:100%!important;top:auto;margin:0;padding:0;gap:4px}
+body.wide.pgMix #colL>.shuttle:not(#z){grid-column:2;grid-row:5;position:relative!important;width:auto!important;right:auto;top:auto;margin:2px 0 0;height:38px}
+body.wide.pgMix #mixSec .sech{padding-right:0}
+body.wide.pgMix #mix{padding-right:0}
 </style>
 </head>
 <body>
@@ -543,7 +555,7 @@ body.wide.pgMix .shuttle i::after{top:6px;bottom:6px}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='0.4.7';
+const VERSION='0.4.8';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
