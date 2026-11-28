@@ -485,7 +485,7 @@ body.mxglow #mix .fad::before{content:"";position:absolute;left:0;right:0;bottom
     <div class="ptrow"><img id="projC" alt="" hidden><div class="ptitle" id="projN">Progetto: —</div></div>
     <div class="setbar"><span class="lbl">Playlist</span><select id="setSel"></select><button class="btn" data-s="new" title="Nuova playlist">＋</button><button class="btn" data-s="ren" title="Rinomina">✎</button><button class="btn" data-s="dup" title="Duplica">⧉</button><label class="btn" title="Copertina (foto)"><input type="file" id="fCover" accept="image/*" hidden>🖼</label><button class="btn" data-s="del" title="Elimina la playlist">🗑</button></div>
     <div class="cover" id="coverBox"></div>
-    <div class="sech"><span id="setT">Playlist</span><span class="sp"></span><label class="btn"><input type="file" id="fAud2" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" multiple hidden>🎵 Nuovi</label><label class="btn"><input type="file" id="fMany2" accept="audio/*,video/*,.zip,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac,.mp4,.mov,.m4v" multiple hidden>🗂 Importa</label><button class="btn" id="bFromLib" title="Aggiungi brani già presenti nel progetto">＋</button></div>
+    <div class="sech"><span id="setT">Playlist</span><span class="sp"></span><label class="btn"><input type="file" id="fAud2" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" multiple hidden>🎵 Nuovo brano</label><label class="btn"><input type="file" id="fDir2" webkitdirectory multiple hidden>📁 Cartella</label><button class="btn" id="bFromLib" style="display:none!important"></button></div>
     <div class="lbl" style="margin:-2px 4px 6px">tieni premuto un brano e trascinalo per spostarlo</div>
     <div id="list"></div>
     <div id="libList" style="display:none"></div><span id="libN" style="display:none"></span>
@@ -514,7 +514,7 @@ body.mxglow #mix .fad::before{content:"";position:absolute;left:0;right:0;bottom
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='0.4.2';
+const VERSION='0.4.3';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -760,8 +760,8 @@ let durQ=false;async function fillDur(){if(durQ)return;durQ=true;
       const done=v=>{URL.revokeObjectURL(u);m.removeAttribute('src');res(v);};m.onloadedmetadata=()=>done(isFinite(m.duration)?m.duration:0);m.onerror=()=>done(0);setTimeout(()=>done(0),4000);m.src=u;});
     if(d>0){x.dur=d;saveSongs();renderList();}}}finally{durQ=false;}}
 function renderList(){setTimeout(fillDur,300);
-  renderSets();const l=$('list');$('bFromLib').style.display=lib.some(x=>!curSetObj().items.includes(x.id))?'':'none';
-  if(!songs.length)l.innerHTML='<div class="empty">La playlist è vuota: «🎵 Nuovi» (un file audio = un brano), «🗂 Importa» (cartelle, .zip di ARNOCLICK) o ＋ per i brani già presenti nel progetto.</div>';
+  renderSets();const l=$('list');
+  if(!songs.length)l.innerHTML='<div class="empty">La playlist è vuota: «🎵 Nuovo brano» (un file audio = un brano) o «📁 Cartella» (una cartella di brani).</div>';
   else l.innerHTML=songs.map((s,i)=>`<div class="it${i===cur?' cur':''}" data-i="${i}"><span class="n">${i+1}</span><span class="t">${esc(s.name)}<br><small>${songInfo(s)}</small>${i===cur?'<span class="runt" id="runT"></span>':''}</span>
     <button data-a="ren" title="Rinomina il brano">✎</button><button data-a="rm" title="Elimina">🗑</button></div>`).join('');
   renderLib();}
@@ -769,7 +769,8 @@ function renderLib(){const st=curSetObj();$('libN').textContent='('+lib.length+'
   $('libList').innerHTML=lib.length?lib.map(x=>`<div class="li" data-id="${x.id}"><span class="t">${esc(x.name)}${st.items.includes(x.id)?' <span class="in">● in playlist</span>':''}<br><small>${songInfo(x)}</small></span><button data-a="add" title="Aggiungi in fondo alla playlist">＋</button><button data-a="ren" title="Rinomina">✎</button><button data-a="del" title="Elimina dalla raccolta">🗑</button></div>`).join(''):'<div class="empty">Nessun brano: «🎵 Nuovi brani» (un file audio = un brano con la sua Base) o File › Importa .zip di ARNOCLICK.</div>';}
 $('list').addEventListener('click',async e=>{if(Date.now()-($('list')._nd||0)<500)return;const it=e.target.closest('.it');if(!it)return;const i=+it.dataset.i,b=e.target.closest('button');
   // primo brano scelto all'apertura della playlist: si carica e parte con ▶; i brani scelti dopo partono da soli
-  if(!b){const auto=listArmed;listArmed=true;if(i!==cur){await stop();await loadSong(i,auto);}else if(auto&&!playing){await seekTo(0);await play();}return;}
+  if(!b){ // un tocco sul brano: parte subito (se è già quello in riproduzione, ricomincia)
+    if(i!==cur){await stop();await loadSong(i,true);}else{await seekTo(0);if(!playing)await play();}return;}
   const a=b.dataset.a,st=curSetObj(),I=st.items;
   if(a==='up'&&i>0){[I[i-1],I[i]]=[I[i],I[i-1]];if(cur===i)cur--;else if(cur===i-1)cur++;}
   else if(a==='dn'&&i<I.length-1){[I[i+1],I[i]]=[I[i],I[i+1]];if(cur===i)cur++;else if(cur===i+1)cur--;}
@@ -1126,7 +1127,7 @@ async function addVideo(f){const s=songs[cur];if(!s){status('Prima crea o scegli
   status('Importo il video '+f.name+'…');const fid=await addFile(f.name,f);s.tracks=s.tracks.filter(t=>!t.vid);s.video={fid,name:f.name,off:0};
   s.tracks.push({fid,name:'Audio del video',vid:true,ico:'🎬',db:0,pan:0,mute:s.tracks.some(t=>!isClick(t.name)),solo:false,out:'s0'});saveSongs();await stop();await loadSong(cur,false);}
 const onPick=(id,fn)=>$(id).addEventListener('change',async e=>{const l=[...e.target.files];e.target.value='';closeMenus();if(l.length)await fn(l);});
-onPick('fZip',l=>importZip(l[0]));onPick('fDir',importFolder);onPick('fMany2',importFolder);onPick('fMany',importFolder);onPick('fAud',newFromAudio);onPick('fAud2',newFromAudio);onPick('fAdd',addClick);onPick('fAdd2',addClick);onPick('fVid',l=>addVideo(l[0]));
+onPick('fZip',l=>importZip(l[0]));onPick('fDir',importFolder);onPick('fDir2',importFolder);onPick('fMany',importFolder);onPick('fAud',newFromAudio);onPick('fAud2',newFromAudio);onPick('fAdd',addClick);onPick('fAdd2',addClick);onPick('fVid',l=>addVideo(l[0]));
 // trascinamento (Mac/iPad)
 document.addEventListener('dragover',e=>e.preventDefault());
 document.addEventListener('drop',async e=>{e.preventDefault();const l=[...e.dataTransfer.files];if(!l.length)return;
@@ -1342,8 +1343,8 @@ const EN_P=[
  ['Progetto: ','Project: '],['(non salvato)','(not saved)'],['● in playlist','● in playlist'],['● aperto','● open'],[' brani in raccolta',' songs in library'],
  ['La raccolta aperta (','The open library ('],[') non è ancora salvata in un progetto.',') is not saved in a project yet.'],['Hai modifiche non salvate in «','You have unsaved changes in «'],
 
- ['La raccolta è vuota.','The library is empty.'],['🎚 Mixer: stile classico','🎚 Mixer: classic style'],['🎚 Mixer: stile ARNOCLICK','🎚 Mixer: ARNOCLICK style'],['🎚 Mixer: barra piena colorata','🎚 Mixer: coloured full bar'],['🎚 Mixer: barra con bordo luminoso','🎚 Mixer: bar with glowing border'],['Ultimo aperto · Continua','Last opened · Continue'],['Passando a Brano o Mixer la riproduzione continua','Keep playing when switching to Song or Mixer'],['Passando dalla playlist a Brano o Mixer la riproduzione continua.','Switching from the playlist to Song or Mixer keeps playing.'],['Passando dalla playlist a Brano o Mixer il brano si ferma e torna all\'inizio.','Switching from the playlist to Song or Mixer stops and rewinds the song.'],['La raccolta aperta non è salvata in un progetto e verrà chiusa. Continuare?','The open library is not saved in a project and will be closed. Continue?'],['Tocca la copertina per aprire un progetto (quello aperto viene sostituito: salvalo prima se ti serve).','Tap the cover to open a project (the open one is replaced: save it first if you need it).'],['Progetti recenti','Recent projects'],['Nuovo progetto','New project'],['Apri progetto','Open project'],['Importa .zip','Import .zip'],['Importa brani','Import songs'],['Continua','Continue'],['Progetto non salvato','Unsaved project'],['Nessun altro progetto salvato.','No other saved projects.'],['🏠 Menu iniziale','🏠 Start menu'],['La raccolta aperta non è salvata. Aprire comunque «','The open library is not saved. Open «'],['versione ','version '],['tieni premuto un brano e trascinalo per spostarlo','press and hold a song, then drag it to move it'],['Aggiungi brani già presenti nel progetto','Add songs already in the project'],
- ['La playlist è vuota: «🎵 Nuovi» (un file audio = un brano), «🗂 Importa» (cartelle, .zip di ARNOCLICK) o ＋ per i brani già presenti nel progetto.','The playlist is empty: «🎵 New» (one audio file = one song), «🗂 Import» (folders, ARNOCLICK .zip) or ＋ for songs already in the project.'],
+ ['La raccolta è vuota.','The library is empty.'],['🎵 Nuovo brano','🎵 New song'],['📁 Cartella','📁 Folder'],['🎚 Mixer: stile classico','🎚 Mixer: classic style'],['🎚 Mixer: stile ARNOCLICK','🎚 Mixer: ARNOCLICK style'],['🎚 Mixer: barra piena colorata','🎚 Mixer: coloured full bar'],['🎚 Mixer: barra con bordo luminoso','🎚 Mixer: bar with glowing border'],['Ultimo aperto · Continua','Last opened · Continue'],['Passando a Brano o Mixer la riproduzione continua','Keep playing when switching to Song or Mixer'],['Passando dalla playlist a Brano o Mixer la riproduzione continua.','Switching from the playlist to Song or Mixer keeps playing.'],['Passando dalla playlist a Brano o Mixer il brano si ferma e torna all\'inizio.','Switching from the playlist to Song or Mixer stops and rewinds the song.'],['La raccolta aperta non è salvata in un progetto e verrà chiusa. Continuare?','The open library is not saved in a project and will be closed. Continue?'],['Tocca la copertina per aprire un progetto (quello aperto viene sostituito: salvalo prima se ti serve).','Tap the cover to open a project (the open one is replaced: save it first if you need it).'],['Progetti recenti','Recent projects'],['Nuovo progetto','New project'],['Apri progetto','Open project'],['Importa .zip','Import .zip'],['Importa brani','Import songs'],['Continua','Continue'],['Progetto non salvato','Unsaved project'],['Nessun altro progetto salvato.','No other saved projects.'],['🏠 Menu iniziale','🏠 Start menu'],['La raccolta aperta non è salvata. Aprire comunque «','The open library is not saved. Open «'],['versione ','version '],['tieni premuto un brano e trascinalo per spostarlo','press and hold a song, then drag it to move it'],['Aggiungi brani già presenti nel progetto','Add songs already in the project'],
+ ['La playlist è vuota: «🎵 Nuovo brano» (un file audio = un brano) o «📁 Cartella» (una cartella di brani).','The playlist is empty: «🎵 New song» (one audio file = one song) or «📁 Folder» (a folder of songs).'],
  ['» da questa playlist? (resta nelle altre)','» from this playlist? (it stays in the others)'],['＋ Aggiungi a «','＋ Add to «'],['Brani del progetto che non sono in questa playlist:','Project songs not in this playlist:'],['Aggiungi','Add'],[' aggiunti in fondo a «',' added to the end of «'],['Elimina','Delete'],['＋ Ingresso','＋ Input'],['Esci','Exit']
 ].sort((a,b)=>b[0].length-a[0].length);
 const EN_R=[[/(\d+) brani\b/g,'$1 songs'],[/\b1 brano\b/g,'1 song'],[/(\d+) tracce\b/g,'$1 tracks'],[/(\d+) playlist\b/g,'$1 playlists'],[/(\d+) playlist\b/g,'$1 playlist'],[/^Brano (\d+) di (\d+)$/,'Song $1 of $2'],[/ · (\d+) di ([\d.]+ [MG]B)$/,' · $1 of $2']];
