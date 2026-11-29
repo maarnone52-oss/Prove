@@ -394,6 +394,8 @@ body.pgProj main #colP{display:flex!important;flex-direction:column;overflow:hid
 .menu{max-height:calc(100vh - var(--sat) - var(--sab) - 70px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 body.menuopen main{pointer-events:none}
 .x15{}
+.pedit{margin-left:auto;flex:none;font-size:13px;padding:6px 10px}
+#tabs button{white-space:nowrap}#tabs #tbHome,#tabs #tbProj{font-size:12px}
 .ptrow{display:flex;align-items:center;gap:10px;margin:2px 2px 8px}
 .ptrow .ptitle{margin:0}
 #projC{width:44px;height:44px;border-radius:9px;object-fit:cover;flex:none;border:1px solid #4a4b55;box-shadow:0 3px 10px rgba(0,0,0,.5)}
@@ -537,7 +539,7 @@ body.wide.leftV:not(.pgMix) #songT{flex:none}
  </div>
  <div id="colR">
   <div class="sec">
-    <div class="ptrow"><img id="projC" alt="" hidden><div class="ptitle" id="projN">Progetto: —</div></div>
+    <div class="ptrow"><img id="projC" alt="" hidden><div class="ptitle" id="projN">Progetto: —</div><button class="btn pedit" id="projEd" title="Modifica progetto">✎ Editor</button></div>
     <div class="setbar"><span class="lbl">Playlist</span><select id="setSel"></select><button class="btn" data-s="new" title="Nuova playlist">＋</button><button class="btn" data-s="ren" title="Rinomina">✎</button><button class="btn" data-s="dup" title="Duplica">⧉</button><label class="btn" title="Copertina (foto)"><input type="file" id="fCover" accept="image/*" hidden>🖼</label><button class="btn" data-s="del" title="Elimina la playlist">🗑</button></div>
     <div class="cover" id="coverBox"></div>
     <div class="sech"><span id="setT">Playlist</span><span class="sp"></span><label class="btn"><input type="file" id="fAud2" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" multiple hidden>🎵 Nuovo brano</label><label class="btn"><input type="file" id="fDir2" webkitdirectory multiple hidden>📁 Cartella</label><button class="btn" id="bFromLib" style="display:none!important"></button></div>
@@ -551,7 +553,7 @@ body.wide.leftV:not(.pgMix) #songT{flex:none}
   <div class="sec"><div class="sech">Progetti<span class="sp"></span><label class="btn"><input type="file" id="fZip2" accept=".zip,application/zip" hidden>📦 Importa .zip</label></div><div id="projList"></div></div>
  </div>
 </main>
-<div id="tabs"><button id="tbSong" class="on">🎚 Brano</button><button class="tp" id="tbPlay">▶</button><button id="tbMix">🎛 Mixer</button><button id="tbList">☰ Playlist</button><button id="tbProj">📁 Progetti</button></div>
+<div id="tabs"><button id="tbSong" class="on">🎚 Brano</button><button class="tp" id="tbPlay">▶</button><button id="tbMix">🎛 Mixer</button><button id="tbList">☰ Playlist</button><button id="tbProj">📁 Progetti</button><button id="tbHome" title="Menu principale">🏠 Menu</button></div>
 <div id="status">Pronto.</div>
 <div id="splash"><div class="spl"><i><svg width="70" height="70" viewBox="0 0 24 24" fill="#fff"><rect x="4" y="3" width="3" height="18" rx="1.5"/><rect x="10.5" y="3" width="3" height="18" rx="1.5"/><rect x="17" y="3" width="3" height="18" rx="1.5"/><rect x="2" y="13" width="7" height="4" rx="1.5"/><rect x="8.5" y="6" width="7" height="4" rx="1.5"/><rect x="15" y="10" width="7" height="4" rx="1.5"/></svg></i><b>Arno<span>Stage</span></b></div></div>
 <div id="start" class="on"><div class="sbox">
@@ -569,7 +571,7 @@ body.wide.leftV:not(.pgMix) #songT{flex:none}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='0.5.6';
+const VERSION='0.5.7';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1313,6 +1315,8 @@ $('projList').onclick=async e=>{const b=e.target.closest('button,[data-a]');if(!
   else if(a==='sh'){const P=await projects();exportSheet(n,projData(P[n]));}
   else if(a==='del'&&confirm('Eliminare il progetto «'+n+'»? (La playlist aperta resta.)')){const P=await projects();delete P[n];await kvSet('projects',P);if(cfg.proj===n){cfg.proj='';saveCfg();showProj();}renderProj();}};
 onPick('fZip2',l=>importZip(l[0]));
+$('tbHome').onclick=()=>{closeMenus();showStart();};
+$('projEd').onclick=()=>editProject();
 $('miStart').onclick=()=>{closeMenus();showStart();};
 $('miNew').onclick=async()=>{closeMenus();$('start').classList.add('on');sendRect();return showNewProject();if(lib.length&&!confirm('Iniziare un nuovo progetto vuoto? Salva prima quello attuale se ti serve (i progetti salvati restano).'))return;
   await stop();const old=lib;setProject({lib:[],sets:[],looks:{}});cfg.proj='';pcover='';saveCfg();for(const x of old)await purge(x);saveSongs();showProj();renderList();renderMix();showTitle();setVideo(null);status('Nuovo progetto.');};
@@ -1342,7 +1346,7 @@ const EN_X={'File':'File','Playlist':'Playlist','Vista':'View','Base':'Backing',
  'Rinomina':'Rename','Solo audio':'Audio only','Audio e video':'Audio and video','Colore del fondo':'Background colour','Modifica:':'Edit:','Panorama':'Pan','Informazioni':'About',
  'Tema grigio':'Grey theme','Pronto.':'Ready.','HDMI spento':'HDMI off','Audio del video':'Video audio','Voce':'Voice','Microfono':'Microphone','Chitarra':'Guitar','Basso':'Bass',
  'Tastiera':'Keyboard','Batteria':'Drums','Percussioni':'Percussion','Tromba':'Trumpet','Violino':'Violin','Fisarmonica':'Accordion','Flauto':'Flute','Musica':'Music','Cuffie':'Headphones',
- '🎚 Brano':'🎚 Song','☰ Playlist':'☰ Playlist','📁 Progetti':'📁 Projects','✎ Modifica':'✎ Edit','✓ Fine':'✓ Done','🎵 Nuovi':'🎵 New','🗂 Importa':'🗂 Import','💾 Salva':'💾 Save',
+ '🎚 Brano':'🎚 Song','☰ Playlist':'☰ Playlist','📁 Progetti':'📁 Projects','🏠 Menu':'🏠 Menu','✎ Editor':'✎ Editor','✎ Modifica':'✎ Edit','✓ Fine':'✓ Done','🎵 Nuovi':'🎵 New','🗂 Importa':'🗂 Import','💾 Salva':'💾 Save',
  'Intensità del colore:':'Colour intensity:','tieni premuto e trascina':'press and hold to drag','tieni premuto e trascina per spostare':'press and hold, then drag to move',
  'Elimina dalla raccolta':'Delete from library','Elimina la playlist':'Delete playlist','Copertina (foto)':'Cover (photo)','Togli copertina':'Remove cover','Nuova playlist':'New playlist',
  'Rinomina il brano':'Rename song','Togli dalla playlist':'Remove from playlist','Aggiungi in fondo alla playlist':'Add to the end of the playlist','Colore e icona':'Colour and icon',
@@ -1481,6 +1485,26 @@ async function showNewProject(){const now=new Date(),P=await projects();let n=(L
     PP[name]=Object.assign(projNow(),{saved:Date.now(),created:NP.created});await kvSet('projects',PP);
     cfg.proj=name;saveCfg();saveSongs();showProj();renderList();renderMix();showTitle();setVideo(null);hideStart();page('list');
     status((LANG==='en'?'Project «':'Progetto «')+name+(LANG==='en'?'» created: add songs with 🎵 New or 🗂 Import.':'» creato: aggiungi i brani con 🎵 Nuovi o 🗂 Importa.'));};}
+async function editProject(){await doAuto();const P=await projects(),name=cfg.proj;if(!name||!P[name]){status(LANG==='en'?'No project to edit yet.':'Ancora nessun progetto da modificare.',true);return;}
+  const pr=P[name],en=LANG==='en',L=en?'en-GB':'it-IT',f=t=>new Date(t).toLocaleString(L,{dateStyle:'long',timeStyle:'short'}),now=Date.now();
+  const E={cover:pcover||genCover(name),seed:Math.floor(Math.random()*4294967296),photo:false};
+  $('start').classList.add('on');sendRect();document.querySelector('#start .sgrid').style.display='none';document.querySelector('#start .stit').style.display='none';$('stList').innerHTML='';
+  $('stCont').innerHTML=`<button class="btn" id="edBack" style="margin-bottom:12px">‹ ${en?'Back':'Indietro'}</button>
+   <div class="otit">${en?'Edit project':'Modifica progetto'}</div>
+   <div class="npw"><img id="npImg" src="${E.cover}" alt="">
+    <div class="npb"><button class="btn" id="npRen">🎲 ${en?'Renew cover':'Rinnova copertina'}</button><label class="btn"><input type="file" id="npPh" accept="image/*" hidden>🖼 ${en?'Choose photo':'Scegli foto'}</label></div>
+    <label class="npl">${en?'Project name':'Nome del progetto'}<input id="npName" value="${esc(name)}" maxlength="60"></label>
+    <div class="npi">🗓 ${en?'Created on':'Creato il'} <b>${esc(f(pr.created||pr.saved||now))}</b></div>
+    <div class="npi">✏️ ${en?'Last modified':'Ultima modifica'} <b>${esc(f(now))}</b></div>
+    <button class="npok" id="npOk">✓ ${en?'Confirm':'Conferma'}</button></div>`;
+  $('edBack').onclick=()=>hideStart();
+  $('npRen').onclick=()=>{E.photo=false;E.seed=Math.floor(Math.random()*4294967296);E.cover=genCover($('npName').value.trim()||name,E.seed);$('npImg').src=E.cover;};
+  $('npPh').onchange=async e=>{const fl=e.target.files[0];e.target.value='';if(!fl)return;try{E.cover=await shrinkImage(fl,600);E.photo=true;$('npImg').src=E.cover;}catch(x){}};
+  $('npOk').onclick=async()=>{const nn=$('npName').value.trim();if(!nn){$('npName').focus();return;}
+    const PP=await projects();if(nn!==name&&PP[nn]&&!confirm((en?'«':'Esiste già «')+nn+(en?'» already exists. Replace it?':'». Sostituirlo?')))return;
+    pcover=E.cover;const old=PP[name]||{};if(nn!==name)delete PP[name];
+    PP[nn]=Object.assign(projNow(),{saved:Date.now(),created:old.created||Date.now(),edited:Date.now()});await kvSet('projects',PP);
+    cfg.proj=nn;saveCfg();saveSongs();showProj();hideStart();page('list');status((en?'Project «':'Progetto «')+nn+(en?'» updated.':'» aggiornato.'));};}
 async function showOpenList(){const P=await projects(),names=Object.keys(P).sort((a,b)=>P[b].saved-P[a].saved);
   $('stCont').innerHTML=`<button class="btn" data-st="back" style="margin-bottom:12px">‹ ${LANG==='en'?'Back':'Indietro'}</button><div class="otit">${LANG==='en'?'Open project':'Apri progetto'}</div>`;
   document.querySelector('#start .sgrid').style.display='none';document.querySelector('#start .stit').style.display='none';
