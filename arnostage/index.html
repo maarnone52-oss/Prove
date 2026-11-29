@@ -443,7 +443,7 @@ body.wide.pgMix .shuttle i::after{top:6px;bottom:6px}
 /* pagina Mixer in orizzontale: colonna destra (video, avanzamento, tasti, shuttle) dentro lo schermo; mixer a sinistra */
 body.wide.pgMix #colL:not(#z){display:grid!important;grid-template-columns:minmax(0,1fr) clamp(190px,27%,300px);grid-template-rows:repeat(5,min-content) 1fr;column-gap:10px;row-gap:6px;overflow:hidden;align-content:stretch}
 body.wide.pgMix #colL>#mixSec:not(#z){grid-column:1;grid-row:1/-1;height:auto;min-height:0;margin:0}
-body.wide.pgMix #colL>#stage:not(#z),body.wide.pgMix #colL>#novid:not(#z){grid-column:2;grid-row:1;position:static!important;width:100%!important;top:auto;margin:0}
+body.wide.pgMix #colL>#stage:not(#z),body.wide.pgMix #colL>#novid:not(#z){grid-column:2;grid-row:1;position:relative!important;width:100%!important;top:auto;margin:0}
 body.wide.pgMix #colL>#novid:not(#z){height:auto;aspect-ratio:16/9}
 body.wide.pgMix #colL>#seek:not(#z){grid-column:2;grid-row:2;position:static!important;width:100%!important;top:auto;height:24px}
 body.wide.pgMix #colL>.trow:not(#z){grid-column:2;grid-row:3;position:static!important;width:100%!important;top:auto}
@@ -568,7 +568,7 @@ body.wide.leftV:not(.pgMix) #songT{flex:none}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='0.5.3';
+const VERSION='0.5.4';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -936,7 +936,7 @@ async function setVideo(s){
 }
 let lastMon=0,lastRect='';
 // posizione dell'anteprima nativa (sopra la pagina) = riquadro #stage, ritagliato alla parte visibile
-function sendRect(){if(!NATIVE)return;const st=$('stage'),s=songs[cur];const r=st.getBoundingClientRect();
+function sendRect(){if(cfg.tc)placeTCB();if(!NATIVE)return;const st=$('stage'),s=songs[cur];const r=st.getBoundingClientRect();
   const c=st.closest('#colL').getBoundingClientRect();
   const on=!!(s&&s.video)&&cfg.prev!==false&&!$('start').classList.contains('on')&&st.offsetParent!==null&&r.width>4&&!$('sheet').classList.contains('on')&&!document.querySelector('.menu.open');
   const cx=Math.max(r.left,c.left),cy=Math.max(r.top,c.top),cw=Math.min(r.right,c.right)-cx,ch=Math.min(r.bottom,c.bottom)-cy;
@@ -977,7 +977,7 @@ function updTime(){const rt=$('runT');if(rt){rt.textContent=fmt(pos);rt.classLis
 updTC();$('tCur').textContent=fmt(pos);$('tDur').textContent=fmt(dur);if(!seeking)$('seek').value=dur?Math.round(pos/dur*1000):0;}
 function tcStr(t){const F=25,n=Math.max(0,Math.floor(t*F+1e-6)),f=n%F,S=Math.floor(n/F),p=x=>String(x).padStart(2,'0');return p(Math.floor(S/3600))+':'+p(Math.floor(S/60)%60)+':'+p(S%60)+':'+p(f);}
 let lastTC='';
-function placeTCB(){const b=document.querySelector('#novid .bars'),n=$('novid'),t=$('tcB');if(!b||!n.getClientRects().length||!b.getClientRects().length){t.style.visibility='hidden';return;}t.style.visibility='';const R=b.getBoundingClientRect(),N=(t.offsetParent||n).getBoundingClientRect();Object.assign(t.style,{left:(R.left-N.left)+'px',top:(R.top-N.top)+'px',width:R.width+'px',height:R.height+'px',fontSize:Math.max(10,Math.min(R.height*.3,R.width*.12))+'px'});}
+function placeTCB(){const st=$('stage');if(st.getClientRects().length){const R=st.getBoundingClientRect();$('tcV').style.fontSize=Math.max(10,Math.min(R.height*.22,R.width*.12))+'px';}const b=document.querySelector('#novid .bars'),n=$('novid'),t=$('tcB');if(!b||!n.getClientRects().length||!b.getClientRects().length){t.style.visibility='hidden';return;}t.style.visibility='';const R=b.getBoundingClientRect(),N=(t.offsetParent||n).getBoundingClientRect();Object.assign(t.style,{left:(R.left-N.left)+'px',top:(R.top-N.top)+'px',width:R.width+'px',height:R.height+'px',fontSize:Math.max(10,Math.min(R.height*.3,R.width*.12))+'px'});}
 function updTC(){if(!cfg.tc)return;placeTCB();const t=tcStr(pos);if(t===lastTC)return;lastTC=t;$('tcV').textContent=t;$('tcB').textContent=t;if(NATIVE)mon({t:'tc',on:true,red:!!cfg.tcRed,txt:t});}
 addEventListener('resize',()=>setTimeout(placeTCB,80));
 function tcUI(){document.body.classList.toggle('tcOn',!!cfg.tc);document.body.classList.toggle('tcRed',!!cfg.tcRed);$('miTC').classList.toggle('on',!!cfg.tc);$('miTCR').classList.toggle('on',!!cfg.tcRed);lastTC='';if(NATIVE)mon({t:'tc',on:!!cfg.tc,red:!!cfg.tcRed,txt:tcStr(pos)});updTC();}
