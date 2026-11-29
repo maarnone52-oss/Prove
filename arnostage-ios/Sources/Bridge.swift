@@ -136,6 +136,8 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKScriptMessageHandlerWith
                 }
                 DispatchQueue.main.async { replyHandler(out, out == nil ? "lettura non riuscita" : nil) }
             }
+        case "inbox":     // pacchetto ricevuto (AirDrop, «Apri con ArnoStage») in attesa
+            if let r = Inbox.pending { Inbox.pending = nil; replyHandler(r, nil) } else { replyHandler(nil, nil) }
         case "rdclear":
             try? FileManager.default.removeItem(at: DirPick.tmp)
             replyHandler(true, nil)
@@ -343,6 +345,31 @@ final class DirPick: NSObject, UIDocumentPickerDelegate {
                 }
             }
             DispatchQueue.main.async { cb?(["ok": true, "name": name, "files": files]) }
+        }
+    }
+}
+
+
+/// Pacchetti .zip ricevuti da altre app: copiati nella cartella temporanea e passati alla pagina
+enum Inbox {
+    static var pending: [String: Any]?
+    static func receive(_ url: URL) {
+        let acc = url.startAccessingSecurityScopedResource()
+        defer { if acc { url.stopAccessingSecurityScopedResource() } }
+        let fm = FileManager.default
+        let dir = DirPick.tmp.appendingPathComponent("inbox", isDirectory: true)
+        try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        let name = url.lastPathComponent
+        let dst = dir.appendingPathComponent(name)
+        try? fm.removeItem(at: dst)
+        do { try fm.copyItem(at: url, to: dst) } catch { return }
+        let sz = ((try? fm.attributesOfItem(atPath: dst.path))?[.size] as? NSNumber)?.intValue ?? 0
+        let info: [String: Any] = ["p": "inbox/" + name, "size": sz, "name": name]
+        pending = info
+        let js = "window.inboxZip&&window.inboxZip('inbox/" + name.replacingOccurrences(of: "'", with: "\\'") + "',\(sz),'" + name.replacingOccurrences(of: "'", with: "\\'") + "')"
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            guard pending != nil, let w = Bridge.shared.control else { return }
+            w.evaluateJavaScript(js, completionHandler: nil)
         }
     }
 }

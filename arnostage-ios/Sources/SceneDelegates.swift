@@ -11,6 +11,11 @@ class MainSceneDelegate: UIResponder, UIWindowSceneDelegate {
         w.rootViewController = WebVC(web: web)
         w.makeKeyAndVisible()
         window = w
+        if let u = options.urlContexts.first?.url { Inbox.receive(u) }
+    }
+    /// un progetto .zip aperto da AirDrop, File o «Apri con…»
+    func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+        if let u = URLContexts.first?.url { Inbox.receive(u) }
     }
     /// copertura nera: l'istantanea che iOS mostra alla riapertura non contiene la schermata precedente
     private var cover: UIView?
