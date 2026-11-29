@@ -591,7 +591,7 @@ body.wide.leftV:not(.pgMix) #songT{flex:none}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='0.6.0';
+const VERSION='0.6.1';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -632,7 +632,7 @@ const fGet=id=>tx('files','readonly',s=>s.get(id));
 const fDel=id=>tx('files','readwrite',s=>s.delete(id));
 const kvSet=(k,v)=>tx('kv','readwrite',s=>s.put(v,k));
 const kvGet=k=>tx('kv','readonly',s=>s.get(k));
-let saveT=0;function saveSongs(){clearTimeout(saveT);saveT=setTimeout(()=>{kvSet('lib',lib).catch(()=>{});kvSet('sets',sets).catch(()=>{});kvSet('curSet',curSet).catch(()=>{});kvSet('looks',looks).catch(()=>{});kvSet('pcover',pcover||'').catch(()=>{});autoSave();},250);}
+let saveT=0;function saveSongs(){clearTimeout(saveT);if(typeof schedPreload==="function"&&cur>=0&&!busy)schedPreload();saveT=setTimeout(()=>{kvSet('lib',lib).catch(()=>{});kvSet('sets',sets).catch(()=>{});kvSet('curSet',curSet).catch(()=>{});kvSet('looks',looks).catch(()=>{});kvSet('pcover',pcover||'').catch(()=>{});autoSave();},250);}
 let autoT=0;function autoSave(){clearTimeout(autoT);autoT=setTimeout(doAuto,700);}
 async function doAuto(){clearTimeout(autoT);{if(!cfg.proj&&!lib.length)return;if(cfg.proj&&!(await projects())[cfg.proj]&&!lib.length)return;let n=cfg.proj;if(!n){const P=await projects(),d=new Date();n='Progetto '+d.toLocaleDateString();let k=n,i=2;while(P[k])k=n+' ('+(i++)+')';n=k;}try{await saveProj(n,true);}catch(e){}}}
 // ===== Raccolta brani e playlist =====
@@ -918,15 +918,15 @@ async function loadSong(i,autoplay){
     const ids=s.tracks.map(t=>t.fid);
     if(NATIVE){
       await ensureNative(ids.concat(s.video?[s.video.fid]:[]));
-      let d=0;
+      let d=0;const lp=ids.map(id=>eng({op:'load',id}));
       for(let k=0;k<ids.length;k++){status('Preparo «'+s.tracks[k].name+'» ('+(k+1)+'/'+ids.length+')…');prog((k+.5)/ids.length);
-        const r=await eng({op:'load',id:ids[k]});if(!r||!r.ok){status('Non riesco a leggere «'+s.tracks[k].name+'»',true);}else{d=Math.max(d,r.dur);s.tracks[k].dur=r.dur;}}
+        const r=await (lp[k]||eng({op:'load',id:ids[k]}));if(!r||!r.ok){status('Non riesco a leggere «'+s.tracks[k].name+'»',true);}else{d=Math.max(d,r.dur);s.tracks[k].dur=r.dur;}}
       prog(null);
       const r=await eng({op:'song',strips:s.tracks.map(t=>Object.assign({id:t.fid},stripMsg(s,t)))});
       dur=r&&r.dur||d;
       eng({op:'master',g:dbg(cfg.master)});sendMono();
       // tiene in memoria il brano attuale e il successivo
-      const nx=songs[i+1];eng({op:'keep',ids:ids.concat(nx?nx.tracks.map(t=>t.fid):[])});
+      const nx=songs[i+1],pv=songs[i-1];eng({op:'keep',ids:ids.concat(nx?nx.tracks.map(t=>t.fid):[],pv&&pv.tracks.length<=4?pv.tracks.map(t=>t.fid):[])});
     }else{
       let d=0;for(const t of s.tracks){try{t.dur=(await waLoad(t.fid)).duration;d=Math.max(d,t.dur);}catch(e){status('Non riesco a leggere un file audio',true);}}
       dur=d;
@@ -938,14 +938,15 @@ async function loadSong(i,autoplay){
     pos=0;if(NATIVE)await eng({op:'seek',t:0});updTime();
     if(autoplay&&!pendLoad)await play();
     // prepara in anticipo il brano successivo
-    if(!NATIVE)nxtReady=i+1;updNext();if(NATIVE&&songs[i+1])setTimeout(()=>preloadNext(i+1),500);
+    if(!NATIVE)nxtReady=i+1;updNext();if(NATIVE&&songs[i+1])setTimeout(()=>preloadNext(i+1),autoplay?400:50);
   }finally{busy=false;prog(null);songLoading=false;songProg=null;
     if(pendLoad){const [j,a]=pendLoad;pendLoad=null;await stop();setTimeout(()=>loadSong(j,a),0);}}
 }
 let nxtReady=-1;
 function nxtIdx(){return cur>=0&&cur+1<songs.length?cur+1:-1;}
 function updNext(f){const j=nxtIdx(),s=songs[j];$('nxtL').textContent=s?((LANG==='en'?'Next: ':'Prossimo: ')+s.name+(nxtReady===j&&f==null?' ✓':'')):(LANG==='en'?'Next: — (end of playlist)':'Prossimo: — (fine playlist)');$('nxtBar').style.width=(!s?0:f!=null?f*100:nxtReady===j?100:0)+'%';}
-async function preloadNext(j){const s=songs[j];if(!s||busy)return;try{updNext(0.05);await ensureNative(s.tracks.map(t=>t.fid).concat(s.video?[s.video.fid]:[]));updNext(0.3);let k=0;for(const t of s.tracks){await eng({op:'load',id:t.fid});updNext(0.3+0.7*(++k)/s.tracks.length);}nxtReady=j;updNext();status('Pronto anche il successivo: «'+s.name+'».');}catch(e){}}
+let preT=0;function schedPreload(){if(!NATIVE)return;clearTimeout(preT);preT=setTimeout(()=>{const j=nxtIdx();if(j>=0&&nxtReady!==j)preloadNext(j);},300);}
+async function preloadNext(j){const s=songs[j];if(!s||busy||j!==nxtIdx())return;try{updNext(0.05);await ensureNative(s.tracks.map(t=>t.fid).concat(s.video?[s.video.fid]:[]));updNext(0.3);let k=0;for(const t of s.tracks){await eng({op:'load',id:t.fid});updNext(0.3+0.7*(++k)/s.tracks.length);}nxtReady=j;updNext();status('Pronto anche il successivo: «'+s.name+'».');}catch(e){}}
 
 // ===== Video =====
 const vid=$('vid');

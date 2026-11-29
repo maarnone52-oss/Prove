@@ -26,6 +26,7 @@ final class StageEngine {
     }
 
     private var tracks: [String: Track] = [:]
+    private var waiting: [String: [(Any?) -> Void]] = [:]
     private var voices: [Voice] = []
     private var stripIds: [String] = []
 
@@ -261,12 +262,16 @@ final class StageEngine {
             guard let id = m["id"] as? String else { reply(["ok": false]); return }
             if let t = tracks[id] { reply(["ok": true, "dur": t.duration, "ch": t.ch]); return }
             guard let u = MediaStore.url(for: id) else { reply(["ok": false, "err": "missing"]); return }
+            // se la stessa traccia si sta già preparando (precaricamento), aspetta quella invece di rifarla
+            if waiting[id] != nil { waiting[id]!.append(reply); return }
+            waiting[id] = [reply]
             DispatchQueue.global(qos: .userInitiated).async {
                 let t = StageEngine.decode(url: u)
                 DispatchQueue.main.async {
-                    guard let t = t else { reply(["ok": false, "err": "decode"]); return }
+                    let rs = self.waiting.removeValue(forKey: id) ?? []
+                    guard let t = t else { rs.forEach { $0(["ok": false, "err": "decode"]) }; return }
                     self.tracks[id] = t
-                    reply(["ok": true, "dur": t.duration, "ch": t.ch])
+                    rs.forEach { $0(["ok": true, "dur": t.duration, "ch": t.ch]) }
                 }
             }
         case "keep":   // libera la memoria delle tracce che non servono più
