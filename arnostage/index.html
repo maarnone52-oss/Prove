@@ -90,6 +90,7 @@ body.pgLive .livetag{display:block;background:#d00;color:#fff;font-weight:900;fo
 #goLive .gl2{display:none}body.fromLive #goLive .gl1{display:none}body.fromLive #goLive .gl2{display:inline}
 body.fromLive #goLive{background:#d00!important;color:#fff!important;border:1px solid #f44!important;font-size:14px!important;font-weight:700;padding:7px 12px!important}
 #mFile #miSave,#mFile #miStart,#mFile #miClear,#mFile label:has(#fMany){display:none!important}
+label:has(#fZip),label:has(#fZip2),label:has(#fZip3),label:has(#fMany3){display:none!important}
 .nxtR{display:flex;align-items:center;gap:8px;margin-bottom:4px}.nxtR .nxtL{margin:0;flex:1}
 .lvprev{flex:none;font-size:15px;font-weight:800;padding:6px 12px;border-radius:9px;border:1px solid #888;background:#333;color:#fff;letter-spacing:.3px}
 body.fromLive.pgMix #addClk,body.fromLive.pgMix #addIn{display:none!important}
@@ -611,7 +612,7 @@ body.wide.leftV:not(.pgMix) #songT{flex:none}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='0.6.9';
+const VERSION='0.7.0';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -752,7 +753,7 @@ const isClk=t=>t.click!=null?t.click:isClick(t.name);
 const clickIdx=s=>s?s.tracks.findIndex(isClk):-1;
 function renderMix(){
   const s=songs[cur],m=$('mix');
-  if(!s){m.innerHTML='<div class="empty">Importa un progetto ARNOCLICK (File › Importa) o dei file audio.</div>';return;}
+  if(!s){m.innerHTML='<div class="empty">Aggiungi i brani dalla Playlist: 🎵 Nuovo brano o 📁 Cartella.</div>';return;}
   const B={},K=[];const add=(k,x)=>{B[k]=x;K.push(k);};
   const ord=k=>`<div class="ord"><button data-a="up" data-k="${k}">◀</button><button data-a="dn" data-k="${k}">▶</button></div>`;
   const dbs=v=>v<=-60?'-∞':(v>0?'+':'')+(+v).toFixed(1);
@@ -1425,7 +1426,7 @@ const EN_P=[
  ['🎚 Mixer stile ARNOCLICK','🎚 ARNOCLICK-style mixer'],['🌐 Lingua: Italiano','🌐 Language: Italiano'],['🌐 Language: English','🌐 Language: English'],
  ['Nessun video abbinato','No video attached'],['(File › Abbina un video al brano)','(File › Attach a video to the song)'],['Nessun video caricato','No video loaded'],
  ['Anteprima spenta (Vista › Anteprima del video)','Preview off (View › Video preview)'],['Nessuna importazione o esportazione in corso.','No import or export in progress.'],
- ['Importa un progetto ARNOCLICK (File › Importa) o dei file audio.','Import an ARNOCLICK project (File › Import) or some audio files.'],
+ ['Aggiungi i brani dalla Playlist: 🎵 Nuovo brano o 📁 Cartella.','Import an ARNOCLICK project (File › Import) or some audio files.'],
  ['La playlist è vuota: aggiungi brani dalla raccolta qui sotto (＋).','The playlist is empty: add songs from the library below (＋).'],
  ['Nessun brano: «🎵 Nuovi brani» (un file audio = un brano con la sua Base) o File › Importa .zip di ARNOCLICK.','No songs: «🎵 New» (one audio file = one song with its backing) or File › Import an ARNOCLICK .zip.'],
  ['Nessun progetto salvato (File › Salva progetto).','No saved projects (File › Save project).'],['Nessun progetto salvato: usa File › Salva progetto con nome.','No saved projects: use File › Save project as.'],
@@ -1449,7 +1450,7 @@ const EN_P=[
  ['Avanzamento automatico ACCESO: a fine brano parte il successivo','Auto advance ON: the next song starts at the end'],['Avanzamento automatico SPENTO: a fine brano si ferma e aspetta ⏭','Auto advance OFF: stops at the end and waits for ⏭'],
  ['A fine brano parte da solo il successivo.','The next song starts automatically at the end.'],['A fine brano si ferma.','Stops at the end of the song.'],['Master in MONO.','Master in MONO.'],['Master in stereo.','Master in stereo.'],
  ['Fine brano. Tocca ⏭ per il successivo: «','End of song. Tap ⏭ for the next one: «'],['Fine della playlist.','End of the playlist.'],
- ['Benvenuto: File › Importa .zip di ARNOCLICK o 🎵 Nuovi brani per iniziare.','Welcome: File › Import an ARNOCLICK .zip or 🎵 New songs to start.'],['Scegli o aggiungi i brani nella playlist (☰ Playlist).','Choose or add songs in the playlist (☰ Playlist).'],
+ ['Benvenuto: 🎵 Nuovo brano o 📁 Cartella nella Playlist per iniziare.','Welcome: File › Import an ARNOCLICK .zip or 🎵 New songs to start.'],['Scegli o aggiungi i brani nella playlist (☰ Playlist).','Choose or add songs in the playlist (☰ Playlist).'],
  ['Brano importato senza click: aggiungilo con «＋ Click» nel mixer.','Song imported without a click: add it with «＋ Click» in the mixer.'],
  ['Gli ingressi della scheda funzionano nell\'app per iPhone/iPad.','Interface inputs work in the iPhone/iPad app.'],['La condivisione del progetto .zip funziona nell\'app per iPhone/iPad.','Sharing the project .zip works in the iPhone/iPad app.'],
  ['Permesso per gli ingressi negato: Impostazioni › ArnoStage › Microfono.','Input permission denied: Settings › ArnoStage › Microphone.'],['Prima apri un brano della playlist.','First open a song in the playlist.'],
@@ -1486,7 +1487,7 @@ const EN_P=[
  ['Progetto: ','Project: '],['(non salvato)','(not saved)'],['● in playlist','● in playlist'],['● aperto','● open'],[' brani in raccolta',' songs in library'],
  ['La raccolta aperta (','The open library ('],[') non è ancora salvata in un progetto.',') is not saved in a project yet.'],['Hai modifiche non salvate in «','You have unsaved changes in «'],
 
- ['La raccolta è vuota.','The library is empty.'],['‹ Torna a LIVE','‹ Back to LIVE'],['⇤ Precedente','⇤ Previous'],['🎛 Vai al mixer','🎛 Go to mixer'],['DA CAPO','RESTART'],['PROSSIMO','NEXT'],['Eliminare il progetto «','Delete the project «'],['»? (Sparisce da tutte le pagine.)','»? (It disappears from every page.)'],['💾 Salva una copia con nome…','💾 Save a copy as…'],['⏱ Time code sul video','⏱ Time code on video'],['Time code rosso','Red time code'],['SHUTTLE · tieni premuto e trascina','SHUTTLE · hold and drag'],['Brano precedente della playlist','Previous song in the playlist'],['Brano successivo della playlist','Next song in the playlist'],['Torna all\'inizio del brano','Back to the start of the song'],['Tieni premuto e trascina a destra o a sinistra per scorrere il brano ascoltando','Hold and drag right or left to scrub through the song while listening'],['🎵 Nuovo brano','🎵 New song'],['📁 Cartella','📁 Folder'],['🎚 Mixer: stile classico','🎚 Mixer: classic style'],['🎚 Mixer: stile ARNOCLICK','🎚 Mixer: ARNOCLICK style'],['🎚 Mixer: barra piena colorata','🎚 Mixer: coloured full bar'],['🎚 Mixer: barra con bordo luminoso','🎚 Mixer: bar with glowing border'],['Ultimo aperto · Continua','Last opened · Continue'],['Passando a Brano o Mixer la riproduzione continua','Keep playing when switching to Song or Mixer'],['Passando dalla playlist a Brano o Mixer la riproduzione continua.','Switching from the playlist to Song or Mixer keeps playing.'],['Passando dalla playlist a Brano o Mixer il brano si ferma e torna all\'inizio.','Switching from the playlist to Song or Mixer stops and rewinds the song.'],['La raccolta aperta non è salvata in un progetto e verrà chiusa. Continuare?','The open library is not saved in a project and will be closed. Continue?'],['Tocca la copertina per aprire un progetto. I progetti si salvano da soli.','Tap the cover to open a project. Projects save automatically.'],['__x',' (the open one is replaced: save it first if you need it).'],['Progetti recenti','Recent projects'],['Nuovo progetto','New project'],['Apri progetto','Open project'],['Importa .zip','Import .zip'],['Importa brani','Import songs'],['Continua','Continue'],['Nessun altro progetto salvato.','No other saved projects.'],['🏠 Menu iniziale','🏠 Start menu'],['La raccolta aperta non è salvata. Aprire comunque «','The open library is not saved. Open «'],['versione ','version '],['tieni premuto un brano e trascinalo per spostarlo','press and hold a song, then drag it to move it'],['Aggiungi brani già presenti nel progetto','Add songs already in the project'],
+ ['La raccolta è vuota.','The library is empty.'],['Benvenuto: 🎵 Nuovo brano o 📁 Cartella nella Playlist per iniziare.','Welcome: 🎵 New song or 📁 Folder in the Playlist to start.'],['Aggiungi i brani dalla Playlist: 🎵 Nuovo brano o 📁 Cartella.','Add songs from the Playlist: 🎵 New song or 📁 Folder.'],['‹ Torna a LIVE','‹ Back to LIVE'],['⇤ Precedente','⇤ Previous'],['🎛 Vai al mixer','🎛 Go to mixer'],['DA CAPO','RESTART'],['PROSSIMO','NEXT'],['Eliminare il progetto «','Delete the project «'],['»? (Sparisce da tutte le pagine.)','»? (It disappears from every page.)'],['💾 Salva una copia con nome…','💾 Save a copy as…'],['⏱ Time code sul video','⏱ Time code on video'],['Time code rosso','Red time code'],['SHUTTLE · tieni premuto e trascina','SHUTTLE · hold and drag'],['Brano precedente della playlist','Previous song in the playlist'],['Brano successivo della playlist','Next song in the playlist'],['Torna all\'inizio del brano','Back to the start of the song'],['Tieni premuto e trascina a destra o a sinistra per scorrere il brano ascoltando','Hold and drag right or left to scrub through the song while listening'],['🎵 Nuovo brano','🎵 New song'],['📁 Cartella','📁 Folder'],['🎚 Mixer: stile classico','🎚 Mixer: classic style'],['🎚 Mixer: stile ARNOCLICK','🎚 Mixer: ARNOCLICK style'],['🎚 Mixer: barra piena colorata','🎚 Mixer: coloured full bar'],['🎚 Mixer: barra con bordo luminoso','🎚 Mixer: bar with glowing border'],['Ultimo aperto · Continua','Last opened · Continue'],['Passando a Brano o Mixer la riproduzione continua','Keep playing when switching to Song or Mixer'],['Passando dalla playlist a Brano o Mixer la riproduzione continua.','Switching from the playlist to Song or Mixer keeps playing.'],['Passando dalla playlist a Brano o Mixer il brano si ferma e torna all\'inizio.','Switching from the playlist to Song or Mixer stops and rewinds the song.'],['La raccolta aperta non è salvata in un progetto e verrà chiusa. Continuare?','The open library is not saved in a project and will be closed. Continue?'],['Tocca la copertina per aprire un progetto. I progetti si salvano da soli.','Tap the cover to open a project. Projects save automatically.'],['__x',' (the open one is replaced: save it first if you need it).'],['Progetti recenti','Recent projects'],['Nuovo progetto','New project'],['Apri progetto','Open project'],['Importa .zip','Import .zip'],['Importa brani','Import songs'],['Continua','Continue'],['Nessun altro progetto salvato.','No other saved projects.'],['🏠 Menu iniziale','🏠 Start menu'],['La raccolta aperta non è salvata. Aprire comunque «','The open library is not saved. Open «'],['versione ','version '],['tieni premuto un brano e trascinalo per spostarlo','press and hold a song, then drag it to move it'],['Aggiungi brani già presenti nel progetto','Add songs already in the project'],
  ['La playlist è vuota: «🎵 Nuovo brano» (un file audio = un brano) o «📁 Cartella» (una cartella di brani).','The playlist is empty: «🎵 New song» (one audio file = one song) or «📁 Folder» (a folder of songs).'],
  ['» da questa playlist? (resta nelle altre)','» from this playlist? (it stays in the others)'],['＋ Aggiungi a «','＋ Add to «'],['Brani del progetto che non sono in questa playlist:','Project songs not in this playlist:'],['Aggiungi','Add'],[' aggiunti in fondo a «',' added to the end of «'],['Elimina','Delete'],['＋ Ingresso','＋ Input'],['Esci','Exit']
 ].sort((a,b)=>b[0].length-a[0].length);
@@ -1594,7 +1595,7 @@ window.appResume=()=>{if(!bgAt)return;bgAt=0;if(playing)return;runSplash();showS
   await refreshCard();
   if(NATIVE&&cfg.inOn)await sendInput();
   renderList();renderMix();showTitle();
-  if(songs.length){await loadSong(0,false);}else status(lib.length?'Scegli o aggiungi i brani nella playlist (☰ Playlist).':'Benvenuto: File › Importa .zip di ARNOCLICK o 🎵 Nuovi brani per iniziare.');
+  if(songs.length){await loadSong(0,false);}else status(lib.length?'Scegli o aggiungi i brani nella playlist (☰ Playlist).':'Benvenuto: 🎵 Nuovo brano o 📁 Cartella nella Playlist per iniziare.');
   if(cfg.inOn)tick();
   showStart();
 })();
