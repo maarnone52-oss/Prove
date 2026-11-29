@@ -9,7 +9,17 @@ enum MediaStore {
         return d
     }()
     static func safe(_ s: String) -> String { String(s.unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) || $0 == "-" || $0 == "_" }) }
-    static func safeName(_ s: String) -> String { let b = s.components(separatedBy: CharacterSet(charactersIn: "/\\:?*\"<>|")).joined(separator: "-").trimmingCharacters(in: .whitespaces); return b.isEmpty ? "Progetto" : String(b.prefix(80)) }
+    static func safeName(_ s: String) -> String {
+        // nome del file del pacchetto: solo lettere, cifre, - _ e spazi normali (AirDrop è delicato con caratteri speciali)
+        let ok = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-_ "))
+        var out = ""
+        for u in s.folding(options: [.diacriticInsensitive, .widthInsensitive], locale: nil).unicodeScalars {
+            if CharacterSet.whitespacesAndNewlines.contains(u) { out += " " } else if ok.contains(u) && u.isASCII { out.unicodeScalars.append(u) } else { out += "-" }
+        }
+        while out.contains("  ") { out = out.replacingOccurrences(of: "  ", with: " ") }
+        let b = out.trimmingCharacters(in: CharacterSet(charactersIn: " -"))
+        return b.isEmpty ? "Progetto" : String(b.prefix(60))
+    }
     static func url(for id: String) -> URL? {
         let p = safe(id) + "."
         let list = (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []
