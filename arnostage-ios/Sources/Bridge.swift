@@ -138,6 +138,19 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKScriptMessageHandlerWith
             }
         case "inbox":     // pacchetto ricevuto (AirDrop, «Apri con ArnoStage») in attesa
             if let r = Inbox.pending { Inbox.pending = nil; replyHandler(r, nil) } else { replyHandler(nil, nil) }
+        case "unzip":     // apre un pacchetto ArnoStage direttamente nell'archivio dell'app (senza passare dalla pagina)
+            guard let p = m["p"] as? String else { replyHandler(nil, "percorso mancante"); return }
+            DispatchQueue.global(qos: .userInitiated).async {
+                var last = Date.distantPast
+                let r = Unzip.project(DirPick.tmp.appendingPathComponent(p)) { done, total in
+                    let now = Date(); if now.timeIntervalSince(last) < 0.2 && done < total { return }; last = now
+                    DispatchQueue.main.async { self.control?.evaluateJavaScript("window.unzipProg&&window.unzipProg(\(done),\(total))", completionHandler: nil) }
+                }
+                DispatchQueue.main.async { replyHandler(r, nil) }
+            }
+        case "pickzip":   // sceglie un pacchetto .zip da File e lo mette nella cartella temporanea
+            guard let vc = webVC else { replyHandler(nil, "nessuna finestra"); return }
+            ZipPick.shared.pick(from: vc) { r in replyHandler(r, nil) }
         case "rdclear":
             try? FileManager.default.removeItem(at: DirPick.tmp)
             replyHandler(true, nil)
@@ -268,7 +281,7 @@ enum ZipOut {
         FileManager.default.createFile(atPath: out.path, contents: nil)
         guard let w = try? FileHandle(forWritingTo: out) else { return nil }
         defer { try? w.close() }
-        var central = Data(), off: UInt64 = 0
+        var central = Data(), off: UInt64 = 0, written = 0
         func le16(_ v: Int) -> Data { var x = UInt16(truncatingIfNeeded: v).littleEndian; return Data(bytes: &x, count: 2) }
         func le32(_ v: UInt64) -> Data { var x = UInt32(truncatingIfNeeded: v).littleEndian; return Data(bytes: &x, count: 4) }
         for (path, u) in entries {
@@ -288,8 +301,9 @@ enum ZipOut {
             ch += le32(0); ch += le32(off); ch += nm
             central += ch
             off += UInt64(lh.count) + size
+            written += 1
         }
-        var end = Data(); end += le32(0x06054b50); end += le16(0); end += le16(0); end += le16(entries.count); end += le16(entries.count)
+        var end = Data(); end += le32(0x06054b50); end += le16(0); end += le16(0); end += le16(written); end += le16(written)
         end += le32(UInt64(central.count)); end += le32(off); end += le16(0)
         w.write(central); w.write(end)
         return out
@@ -370,6 +384,95 @@ enum Inbox {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
             guard pending != nil, let w = Bridge.shared.control else { return }
             w.evaluateJavaScript(js, completionHandler: nil)
+        }
+    }
+}
+
+
+/// Legge un pacchetto .zip «stored» (come quelli creati da ArnoStage) e copia i file media nell'archivio dell'app
+enum Unzip {
+    static func project(_ url: URL, progress: (UInt64, UInt64) -> Void) -> [String: Any] {
+        guard let h = try? FileHandle(forReadingFrom: url) else { return ["ok": false, "err": "open"] }
+        defer { try? h.close() }
+        let size = (try? h.seekToEnd()) ?? 0
+        let tailLen = min(size, 65558)
+        try? h.seek(toOffset: size - tailLen)
+        let tail = h.readData(ofLength: Int(tailLen))
+        func u16(_ d: Data, _ i: Int) -> Int { Int(d[d.startIndex + i]) | Int(d[d.startIndex + i + 1]) << 8 }
+        func u32(_ d: Data, _ i: Int) -> UInt64 { UInt64(u16(d, i)) | UInt64(u16(d, i + 2)) << 16 }
+        var eocd = -1
+        if tail.count >= 22 { var i = tail.count - 22; while i >= 0 { if u32(tail, i) == 0x06054b50 { eocd = i; break }; i -= 1 } }
+        guard eocd >= 0 else { return ["ok": false, "err": "zip"] }
+        let n = u16(tail, eocd + 10), cdSize = u32(tail, eocd + 12), cdOff = u32(tail, eocd + 16)
+        try? h.seek(toOffset: cdOff)
+        let cd = h.readData(ofLength: Int(cdSize))
+        struct E { let name: String; let method: Int; let size: UInt64; let off: UInt64 }
+        var list: [E] = []; var q = 0
+        for _ in 0..<n {
+            guard q + 46 <= cd.count, u32(cd, q) == 0x02014b50 else { break }
+            let meth = u16(cd, q + 10), csz = u32(cd, q + 20), nl = u16(cd, q + 28), xl = u16(cd, q + 30), cl = u16(cd, q + 32), lo = u32(cd, q + 42)
+            let nm = String(data: cd.subdata(in: (cd.startIndex + q + 46)..<(cd.startIndex + q + 46 + nl)), encoding: .utf8) ?? ""
+            list.append(E(name: nm, method: meth, size: csz, off: lo)); q += 46 + nl + xl + cl
+        }
+        guard let je = list.first(where: { $0.name == "arnostage.json" }), je.method == 0 else { return ["ok": false, "err": "notproject"] }
+        func dataStart(_ e: E) -> UInt64 { try? h.seek(toOffset: e.off); let lh = h.readData(ofLength: 30); guard lh.count == 30 else { return e.off }; return e.off + 30 + UInt64(u16(lh, 26)) + UInt64(u16(lh, 28)) }
+        try? h.seek(toOffset: dataStart(je))
+        let json = String(data: h.readData(ofLength: Int(je.size)), encoding: .utf8) ?? ""
+        let media = list.filter { $0.name.hasPrefix("media/") && !$0.name.hasSuffix("/") }
+        let total = media.reduce(UInt64(0)) { $0 + $1.size }
+        var done: UInt64 = 0
+        var got: [String: UInt64] = [:]; var bad: [String] = []
+        for e in media {
+            let fname = (e.name as NSString).lastPathComponent
+            let id = (fname as NSString).deletingPathExtension, ext = (fname as NSString).pathExtension
+            if e.method != 0 { bad.append(id); continue }
+            if MediaStore.has(id) { got[id] = e.size; done += e.size; progress(done, total); continue }
+            let part = MediaStore.dir.appendingPathComponent(MediaStore.safe(id) + ".part")
+            try? FileManager.default.removeItem(at: part)
+            FileManager.default.createFile(atPath: part.path, contents: nil)
+            guard let w = try? FileHandle(forWritingTo: part) else { bad.append(id); continue }
+            try? h.seek(toOffset: dataStart(e))
+            var left = e.size
+            while left > 0 {
+                let d = h.readData(ofLength: Int(min(left, 4 << 20))); if d.isEmpty { break }
+                w.write(d); left -= UInt64(d.count); done += UInt64(d.count); progress(done, total)
+            }
+            try? w.close()
+            if left > 0 { try? FileManager.default.removeItem(at: part); bad.append(id); continue }
+            let e2 = MediaStore.safe(ext).isEmpty ? "bin" : MediaStore.safe(ext).lowercased()
+            try? FileManager.default.moveItem(at: part, to: MediaStore.dir.appendingPathComponent(MediaStore.safe(id) + "." + e2))
+            got[id] = e.size
+        }
+        return ["ok": true, "json": json, "got": got, "bad": bad]
+    }
+}
+
+/// Selettore di un pacchetto .zip da File
+final class ZipPick: NSObject, UIDocumentPickerDelegate {
+    static let shared = ZipPick()
+    private var done: (([String: Any]) -> Void)?
+    func pick(from vc: UIViewController, done: @escaping ([String: Any]) -> Void) {
+        self.done = done
+        let p = UIDocumentPickerViewController(forOpeningContentTypes: [.zip], asCopy: true)
+        p.delegate = self
+        var top: UIViewController = vc
+        while let q = top.presentedViewController { top = q }
+        top.present(p, animated: true)
+    }
+    func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) { done?(["ok": false]); done = nil }
+    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        guard let u = urls.first else { done?(["ok": false]); done = nil; return }
+        let cb = done; done = nil
+        DispatchQueue.global(qos: .userInitiated).async {
+            let fm = FileManager.default
+            let dir = DirPick.tmp.appendingPathComponent("inbox", isDirectory: true)
+            try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+            let dst = dir.appendingPathComponent(u.lastPathComponent)
+            try? fm.removeItem(at: dst)
+            var ok = (try? fm.moveItem(at: u, to: dst)) != nil
+            if !ok { ok = (try? fm.copyItem(at: u, to: dst)) != nil }
+            let sz = ((try? fm.attributesOfItem(atPath: dst.path))?[.size] as? NSNumber)?.intValue ?? 0
+            DispatchQueue.main.async { cb?(ok ? ["ok": true, "p": "inbox/" + u.lastPathComponent, "size": sz, "name": u.lastPathComponent] : ["ok": false]) }
         }
     }
 }

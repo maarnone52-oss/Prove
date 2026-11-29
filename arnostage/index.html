@@ -641,7 +641,7 @@ body.wide.leftV:not(.pgMix) #songT{flex:none}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='0.8.0';
+const VERSION='0.8.1';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -733,7 +733,7 @@ async function ensureNative(ids,label,cb){
   if(!NS||!ids.length)return;
   const have=await NS.postMessage({op:'has',ids})||[];
   const miss=ids.filter(i=>have.indexOf(i)<0);const fs=[];let tot=0,done=0;
-  for(const id of miss){const f=await fGet(id);if(f){fs.push(f);tot+=f.blob.size;}}
+  for(const id of miss){const f=await fGet(id);if(f&&f.blob&&f.blob.size>0){fs.push(f);tot+=f.blob.size;}}
   for(const f of fs){const CH=1536*1024,n=Math.max(1,Math.ceil(f.blob.size/CH));
     for(let k=0;k<n;k++){const sl=f.blob.slice(k*CH,(k+1)*CH),b=await b64Of(sl);
       await NS.postMessage({op:'put',id:f.id,ext:extOf(f.name),seq:k,last:k===n-1,b64:b});done+=sl.size;
@@ -1245,7 +1245,7 @@ async function importProject(P,files){const name=P.name||'Progetto importato',D=
   // il progetto ricevuto entra direttamente tra i progetti, senza domande e senza chiudere quello aperto
   const ids=Object.keys(P.files||{});let tot=0,done=0;ids.forEach(id=>{const b=files[P.files[id]];if(b)tot+=b.size;});
   for(const id of ids){const b=files[P.files[id]];if(!b)continue;const nm=(P.names||{})[id]||id;
-    jobSet(0.1+0.85*(tot?done/tot:0),en?'Copying files':'Copio i file nel progetto',nm+' · '+mb(done)+(en?' of ':' di ')+mb(tot));await fPut(id,nm,b);done+=b.size;}
+    jobSet(0.1+0.85*(tot?done/tot:0),en?'Copying files':'Copio i file nel progetto',nm+' · '+mb(done)+(en?' of ':' di ')+mb(tot));await fPut(id,nm,b._nat?new Blob([]):b);done+=b.size;}
   const miss=D.lib.filter(x=>songFids(x).some(id=>!files[(P.files||{})[id]])).map(x=>x.name);
   const PR=await projects();let n=name,k=2;while(PR[n])n=name+' ('+(k++)+')';
   PR[n]=Object.assign(JSON.parse(JSON.stringify(D)),{cover:P.cover||D.cover||genCover(n),saved:Date.now(),created:P.created||Date.now(),shared:{at:Date.now(),from:name}});
@@ -1340,12 +1340,22 @@ async function nativeDir(){if(JOB.on)return;const r=await NS.postMessage({op:'pi
       ent.push({n:f.p,blob:new Blob(parts)});}
     await importBatch(ent,r.name);}catch(e){const msg=(LANG==='en'?'Folder not imported: ':'Cartella non importata: ')+e.message;if(JOB.on)jobEnd(msg,true);else status(msg,true);}
   NS.postMessage({op:'rdclear'}).catch(()=>{});}
-window.inboxZip=async(p,size,name,claimed)=>{if(!NATIVE||!NS)return;if(!claimed){const c=await NS.postMessage({op:'inbox'}).catch(()=>null);if(!c)return;}$('start').classList.remove('on');
+window.unzipProg=(d,t)=>jobSet(0.03+0.6*(t?d/t:1),LANG==='en'?'Copying files':'Copio i file',mb(d)+(LANG==='en'?' of ':' di ')+mb(t));
+window.inboxZip=async(p,size,name,claimed)=>{if(!NATIVE||!NS)return;if(!claimed){const c=await NS.postMessage({op:'inbox'}).catch(()=>null);if(!c)return;}
+  // pacchetto ArnoStage: lo apre l'app direttamente (veloce e senza limiti di memoria)
+  {$('start').classList.remove('on');jobStart((LANG==='en'?'Receiving «':'Ricevo «')+name+'» ('+mb(size)+')');
+   const r=await NS.postMessage({op:'unzip',p}).catch(()=>null);
+   if(r&&r.ok){let P=null;try{P=JSON.parse(r.json);}catch(e){}
+     if(P&&(P.format==='arnostage'||P.format==='arnostage-backup')){const files={};Object.entries(P.files||{}).forEach(([id,path])=>{if(r.got&&r.got[id]!=null)files[path]={size:r.got[id],_nat:true};});
+       busy=true;try{if(P.format==='arnostage-backup')await restoreBackup(P,files);else await importProject(P,files);}catch(e){jobEnd((LANG==='en'?'Import failed: ':'Importazione non riuscita: ')+e,true);}finally{busy=false;}
+       NS.postMessage({op:'rdclear'}).catch(()=>{});return;}}
+   JOB.on=false;}$('start').classList.remove('on');
   jobStart((LANG==='en'?'Receiving «':'Ricevo «')+name+'» ('+mb(size)+')');const parts=[],CH=4*1024*1024;
   try{for(let o=0;o<size;o+=CH){const b=await NS.postMessage({op:'rd',p,off:o,len:Math.min(CH,size-o)});const bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);parts.push(u);jobSet(0.02*o/size,(LANG==='en'?'Reading ':'Leggo ')+Math.round(100*o/size)+'%',name);}
     JOB.on=false;await importZip(new File(parts,name));}catch(e){jobEnd((LANG==='en'?'Could not receive: ':'Ricezione non riuscita: ')+e.message,true);}
   NS.postMessage({op:'rdclear'}).catch(()=>{});};
 setTimeout(()=>{if(NATIVE&&NS)NS.postMessage({op:'inbox'}).then(r=>{if(r&&r.p)window.inboxZip(r.p,r.size,r.name,true);}).catch(()=>{});},2500);
+{const i=$('fZip2'),l=i&&i.closest('label');if(l)l.addEventListener('click',async e=>{if(!NATIVE||!NS)return;e.preventDefault();e.stopPropagation();const r=await NS.postMessage({op:'pickzip'}).catch(()=>null);if(r&&r.ok)window.inboxZip(r.p,r.size,r.name,true);},true);}
 ['fDir','fDir2'].forEach(id=>{const i=$(id);if(!i)return;const l=i.closest('label')||i;l.addEventListener('click',e=>{if(!NATIVE||!NS)return;e.preventDefault();e.stopPropagation();closeMenus&&closeMenus();nativeDir();},true);});
 onPick('fZip',l=>importZip(l[0]));onPick('fDir',importFolder);onPick('fDir2',importFolder);onPick('fMany',importFolder);onPick('fAud',newFromAudio);onPick('fAud2',newFromAudio);onPick('fAdd',addClick);onPick('fAdd2',addClick);onPick('fVid',l=>addVideo(l[0]));
 // trascinamento (Mac/iPad)
@@ -1433,7 +1443,7 @@ async function backupAll(){const en=LANG==='en';if(busy)return;if(!NATIVE){statu
     jobEnd(en?'Backup ready: choose «Save to Files» (iCloud Drive or On My iPhone) to keep it safe.':'Backup pronto: scegli «Salva in File» (iCloud Drive o Sul mio iPhone) per conservarlo al sicuro.');
   }catch(e){jobEnd((en?'Backup failed: ':'Backup non riuscito: ')+e,true);}finally{busy=false;}}
 async function restoreBackup(B,files){const en=LANG==='en';const ids=Object.keys(B.files||{});let tot=0,done=0;ids.forEach(id=>{const b=files[B.files[id]];if(b)tot+=b.size;});
-  for(const id of ids){const b=files[B.files[id]];if(!b)continue;const nm=(B.names||{})[id]||id;jobSet(0.1+0.8*(tot?done/tot:0),en?'Restoring files':'Ripristino i file',nm);if(!(await fGet(id)))await fPut(id,nm,b);done+=b.size;}
+  for(const id of ids){const b=files[B.files[id]];if(!b)continue;const nm=(B.names||{})[id]||id;jobSet(0.1+0.8*(tot?done/tot:0),en?'Restoring files':'Ripristino i file',nm);if(!(await fGet(id)))await fPut(id,nm,b._nat?new Blob([]):b);done+=b.size;}
   const PR=await projects();let added=0,same=0;
   for(const [n,d] of Object.entries(B.projects||{})){if(PR[n]&&PR[n].saved===d.saved){same++;continue;}let k=n,i=2;if(PR[k]){k=n+' (backup)';while(PR[k])k=n+' (backup '+(i++)+')';}
     PR[k]=Object.assign({},d);if(!PR[k].shared)delete PR[k].shared;added++;}
