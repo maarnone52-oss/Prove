@@ -152,6 +152,7 @@ body.hasclk #ledT{display:inline-block}
 .empty{color:var(--mut);font-size:13px;padding:10px;text-align:center}
 #status{flex:none;font-size:12px;color:var(--mut);padding:5px 10px;border-top:1px solid var(--line);min-height:26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #status.err{color:var(--del)}
+#list .ldb{position:absolute;left:8px;bottom:3px;height:4px;border-radius:2px;background:linear-gradient(90deg,#ffd000,#ff8a00);box-shadow:0 0 6px #ff9a00;width:0;transition:width .15s;pointer-events:none}
 #prog{position:fixed;left:0;right:0;top:0;height:3px;background:var(--acc);transform-origin:left;transform:scaleX(0);z-index:50;transition:transform .1s}
 #sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:60}
 #sheet.on{display:flex}
@@ -568,7 +569,7 @@ body.wide.leftV:not(.pgMix) #songT{flex:none}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='0.5.5';
+const VERSION='0.5.6';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -593,7 +594,8 @@ const L=t=>{const g=looks[lkey(t)]||{};return {col:t.col!=null?t.col:(g.col||'')
 const defIco=n=>isClick(n)?'♩':'🎼';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function status(s,err){const e=$('status');e.textContent=s;e.classList.toggle('err',!!err);}
-function prog(f){$('prog').style.transform='scaleX('+(f==null?0:Math.max(0,Math.min(1,f)))+')';}
+let songProg=null,songLoading=false;
+function prog(f){if(songLoading){songProg=f;const b=document.querySelector('#list .it.cur .ldb');if(b)b.style.width=f==null?'0':'calc('+(Math.max(0,Math.min(1,f))*100)+'% - 16px)';$('prog').style.transform='scaleX(0)';return;}$('prog').style.transform='scaleX('+(f==null?0:Math.max(0,Math.min(1,f)))+')';}
 const isClick=n=>/click|clic|metronom/i.test(n);
 const AUD=/\.(wav|wave|aif|aiff|mp3|m4a|aac|caf|flac)$/i, VID=/\.(mp4|mov|m4v)$/i;
 
@@ -818,7 +820,7 @@ let durQ=false;async function fillDur(){if(durQ)return;durQ=true;
 function renderList(){setTimeout(fillDur,300);
   renderSets();const l=$('list');
   if(!songs.length)l.innerHTML='<div class="empty">La playlist è vuota: «🎵 Nuovo brano» (un file audio = un brano) o «📁 Cartella» (una cartella di brani).</div>';
-  else l.innerHTML=songs.map((s,i)=>`<div class="it${i===cur?' cur':''}" data-i="${i}"><span class="n">${i+1}</span><span class="t">${esc(s.name)}<br><small>${songInfo(s)}</small>${i===cur?'<span class="runt" id="runT"></span>':''}</span>
+  else l.innerHTML=songs.map((s,i)=>`<div class="it${i===cur?' cur':''}" data-i="${i}"><span class="n">${i+1}</span><span class="t">${esc(s.name)}<br><small>${songInfo(s)}</small>${i===cur?'<span class="runt" id="runT"></span>':''}</span>${i===cur?'<i class="ldb"'+(songLoading&&songProg!=null?' style="width:calc('+songProg*100+'% - 16px)"':'')+'></i>':''}
     <button data-a="ren" title="Rinomina il brano">✎</button><button data-a="rm" title="Elimina">🗑</button></div>`).join('');
   renderLib();}
 function renderLib(){const st=curSetObj();$('libN').textContent='('+lib.length+')';
@@ -887,7 +889,7 @@ let vUrl=null,vFid=null;
 function showTitle(){const s=songs[cur];$('songT').innerHTML=s?esc(s.name)+' <small>'+(cur+1)+'/'+songs.length+' · '+esc(curSetObj().title)+'</small>':'—';}
 let pendLoad=null;
 async function loadSong(i,autoplay){
-  if(busy){pendLoad=[i,autoplay];return;}busy=true;pendLoad=null;
+  if(busy){pendLoad=[i,autoplay];return;}busy=true;pendLoad=null;songLoading=true;songProg=0;
   try{
     const s=songs[i];if(!s)return;cur=i;pos=0;showTitle();renderList();renderMix();
     status('Carico «'+s.name+'»…');
@@ -915,7 +917,7 @@ async function loadSong(i,autoplay){
     if(autoplay&&!pendLoad)await play();
     // prepara in anticipo il brano successivo
     if(NATIVE&&songs[i+1])setTimeout(()=>preloadNext(i+1),500);
-  }finally{busy=false;prog(null);
+  }finally{busy=false;prog(null);songLoading=false;songProg=null;
     if(pendLoad){const [j,a]=pendLoad;pendLoad=null;await stop();setTimeout(()=>loadSong(j,a),0);}}
 }
 async function preloadNext(j){const s=songs[j];if(!s||busy)return;try{await ensureNative(s.tracks.map(t=>t.fid).concat(s.video?[s.video.fid]:[]));for(const t of s.tracks)await eng({op:'load',id:t.fid});status('Pronto anche il successivo: «'+s.name+'».');}catch(e){}}
