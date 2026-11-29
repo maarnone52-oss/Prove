@@ -96,6 +96,17 @@ label:has(#fZip),label:has(#fZip2),label:has(#fZip3),label:has(#fMany3){display:
 body.selMode #bSel{background:#2f6fed;color:#fff;border-color:#2f6fed}.selbar .sgo{background:#3a2c08;border-color:#ffb020;color:#ffd060;font-weight:700}
 #list .ck{display:none;flex:none;width:26px;height:26px;border-radius:7px;border:2px solid #888;margin-right:6px;align-items:center;justify-content:center;font-weight:900;color:#fff}
 body.selMode #list .ck{display:flex}body.selMode #list .it button{display:none}#list .it.sel{background:rgba(47,111,237,.22);outline:2px solid #2f6fed}#list .it.sel .ck{background:#2f6fed;border-color:#2f6fed}
+/* cornici colorate pagina Playlist */
+#projEd{border:1.5px solid #a78bfa!important;color:#d6c9ff!important;background:#241d3a!important}
+.setbar [data-s="new"]{border:1.5px solid #2ecc71!important;color:#8ff5b8!important;background:#0f2a1a!important}
+.setbar [data-s="ren"]{border:1.5px solid #4c8dff!important;color:#a9c8ff!important;background:#0f1d36!important}
+.setbar [data-s="dup"]{border:1.5px solid #ffb020!important;color:#ffd060!important;background:#3a2c08!important}
+.setbar label.btn{border:1.5px solid #22d3ee!important;color:#a5f3fc!important;background:#08262c!important}
+.setbar [data-s="del"]{border:1.5px solid #e33!important;color:#ff8080!important;background:#3a0d0d!important}
+.sech label.btn:has(#fAud2){border:1.5px solid #2ecc71!important;color:#8ff5b8!important;background:#0f2a1a!important}
+.sech label.btn:has(#fDir2){border:1.5px solid #ffb020!important;color:#ffd060!important;background:#3a2c08!important}
+#bSel{border:1.5px solid #4c8dff!important;color:#a9c8ff!important;background:#0f1d36!important}#bSelAll{border:1.5px solid #9ca3af!important}
+body.selMode #bSel{background:#2f6fed!important;color:#fff!important}
 .nxtR{display:flex;align-items:center;gap:8px;margin-bottom:4px}.nxtR .nxtL{margin:0;flex:1}
 .lvprev{flex:none;font-size:15px;font-weight:800;padding:6px 12px;border-radius:9px;border:1px solid #888;background:#333;color:#fff;letter-spacing:.3px}
 body.fromLive.pgMix #addClk,body.fromLive.pgMix #addIn{display:none!important}
@@ -620,7 +631,7 @@ body.wide.leftV:not(.pgMix) #songT{flex:none}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='0.7.4';
+const VERSION='0.7.5';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
