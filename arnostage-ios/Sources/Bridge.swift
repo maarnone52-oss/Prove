@@ -1,6 +1,7 @@
 import UIKit
 import WebKit
 import AVFoundation
+import UniformTypeIdentifiers
 
 /// Collega la pagina di ArnoStage al motore audio nativo, all'archivio dei file e al monitor HDMI.
 final class Bridge: NSObject, WKScriptMessageHandler, WKScriptMessageHandlerWithReply, WKNavigationDelegate {
@@ -119,6 +120,25 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKScriptMessageHandlerWith
                     replyHandler(["ok": true, "size": sz], nil)
                 }
             }
+        case "pickdir":   // sceglie una cartella intera da File e ne copia i brani in una cartella temporanea
+            guard let vc = webVC else { replyHandler(nil, "nessuna finestra"); return }
+            DirPick.shared.pick(from: vc) { r in replyHandler(r, nil) }
+        case "rd":        // legge un pezzo di un file copiato dalla cartella scelta
+            guard let p = m["p"] as? String else { replyHandler(nil, "percorso mancante"); return }
+            let off = (m["off"] as? Int) ?? 0, len = (m["len"] as? Int) ?? 0
+            DispatchQueue.global(qos: .userInitiated).async {
+                let u = DirPick.tmp.appendingPathComponent(p)
+                var out: String? = nil
+                if let h = try? FileHandle(forReadingFrom: u) {
+                    try? h.seek(toOffset: UInt64(off))
+                    out = h.readData(ofLength: len).base64EncodedString()
+                    try? h.close()
+                }
+                DispatchQueue.main.async { replyHandler(out, out == nil ? "lettura non riuscita" : nil) }
+            }
+        case "rdclear":
+            try? FileManager.default.removeItem(at: DirPick.tmp)
+            replyHandler(true, nil)
         case "del":
             if let id = m["id"] as? String { MediaStore.remove(id) }
             replyHandler(true, nil)
@@ -271,5 +291,58 @@ enum ZipOut {
         end += le32(UInt64(central.count)); end += le32(off); end += le16(0)
         w.write(central); w.write(end)
         return out
+    }
+}
+
+
+/// Selettore di una cartella intera (File di iOS): copia i file audio/video/zip in una cartella temporanea
+final class DirPick: NSObject, UIDocumentPickerDelegate {
+    static let shared = DirPick()
+    static var tmp: URL { FileManager.default.temporaryDirectory.appendingPathComponent("dirpick", isDirectory: true) }
+    private var done: (([String: Any]) -> Void)?
+    private let exts: Set<String> = ["wav","aif","aiff","mp3","m4a","aac","caf","flac","mp4","mov","m4v","zip","json"]
+
+    func pick(from vc: UIViewController, done: @escaping ([String: Any]) -> Void) {
+        self.done = done
+        let p = UIDocumentPickerViewController(forOpeningContentTypes: [.folder])
+        p.delegate = self
+        p.allowsMultipleSelection = false
+        var top: UIViewController = vc
+        while let q = top.presentedViewController { top = q }
+        top.present(p, animated: true)
+    }
+    func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+        done?(["ok": false]); done = nil
+    }
+    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        guard let dir = urls.first else { done?(["ok": false]); done = nil; return }
+        let cb = done; done = nil
+        DispatchQueue.global(qos: .userInitiated).async {
+            let fm = FileManager.default
+            try? fm.removeItem(at: DirPick.tmp)
+            try? fm.createDirectory(at: DirPick.tmp, withIntermediateDirectories: true)
+            let acc = dir.startAccessingSecurityScopedResource()
+            defer { if acc { dir.stopAccessingSecurityScopedResource() } }
+            var files: [[String: Any]] = []
+            let name = dir.lastPathComponent
+            var coordErr: NSError?
+            NSFileCoordinator().coordinate(readingItemAt: dir, options: [], error: &coordErr) { root in
+                guard let en = fm.enumerator(at: root, includingPropertiesForKeys: [.isRegularFileKey, .fileSizeKey], options: [.skipsHiddenFiles]) else { return }
+                let base = root.standardizedFileURL.path
+                for case let u as URL in en {
+                    guard (try? u.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true,
+                          self.exts.contains(u.pathExtension.lowercased()) else { continue }
+                    var rel = u.standardizedFileURL.path
+                    if rel.hasPrefix(base) { rel = String(rel.dropFirst(base.count)) }
+                    rel = rel.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+                    let dst = DirPick.tmp.appendingPathComponent(name).appendingPathComponent(rel)
+                    try? fm.createDirectory(at: dst.deletingLastPathComponent(), withIntermediateDirectories: true)
+                    do { try fm.copyItem(at: u, to: dst) } catch { continue }
+                    let sz = ((try? fm.attributesOfItem(atPath: dst.path))?[.size] as? NSNumber)?.intValue ?? 0
+                    files.append(["p": name + "/" + rel, "size": sz])
+                }
+            }
+            DispatchQueue.main.async { cb?(["ok": true, "name": name, "files": files]) }
+        }
     }
 }

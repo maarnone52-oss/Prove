@@ -610,7 +610,7 @@ body.wide.leftV:not(.pgMix) #songT{flex:none}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='0.6.7';
+const VERSION='0.6.8';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1252,6 +1252,16 @@ async function addVideo(f){const s=songs[cur];if(!s){status('Prima crea o scegli
   status('Importo il video '+f.name+'…');const fid=await addFile(f.name,f);s.tracks=s.tracks.filter(t=>!t.vid);s.video={fid,name:f.name,off:0};
   s.tracks.push({fid,name:'Audio del video',vid:true,ico:'🎬',db:0,pan:0,mute:s.tracks.some(t=>!isClick(t.name)),solo:false,out:'s0'});saveSongs();await stop();await loadSong(cur,false);}
 const onPick=(id,fn)=>$(id).addEventListener('change',async e=>{const l=[...e.target.files];e.target.value='';closeMenus();if(l.length)await fn(l);});
+// cartella intera dall'app File (iOS non permette di sceglierla dalla pagina)
+async function nativeDir(){if(JOB.on)return;const r=await NS.postMessage({op:'pickdir'}).catch(()=>null);if(!r||!r.ok)return;
+  if(!r.files.length){status(LANG==='en'?'No audio or video files in that folder.':'In quella cartella non ci sono file audio o video.',true);return;}
+  jobStart((LANG==='en'?'Reading folder «':'Leggo la cartella «')+r.name+'»');const ent=[],tot=r.files.reduce((a,f)=>a+f.size,0)||1;let got=0;
+  try{for(const f of r.files){const parts=[],CH=4*1024*1024;for(let o=0;o<f.size;o+=CH){const b=await NS.postMessage({op:'rd',p:f.p,off:o,len:Math.min(CH,f.size-o)});
+        const bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);parts.push(u);got+=u.length;jobSet(0.1*got/tot,(LANG==='en'?'Reading ':'Leggo ')+Math.round(100*got/tot)+'%',f.p.split('/').pop());}
+      ent.push({n:f.p,blob:new Blob(parts)});}
+    await importBatch(ent,r.name);}catch(e){const msg=(LANG==='en'?'Folder not imported: ':'Cartella non importata: ')+e.message;if(JOB.on)jobEnd(msg,true);else status(msg,true);}
+  NS.postMessage({op:'rdclear'}).catch(()=>{});}
+['fDir','fDir2'].forEach(id=>{const i=$(id);if(!i)return;const l=i.closest('label')||i;l.addEventListener('click',e=>{if(!NATIVE||!NS)return;e.preventDefault();e.stopPropagation();closeMenus&&closeMenus();nativeDir();},true);});
 onPick('fZip',l=>importZip(l[0]));onPick('fDir',importFolder);onPick('fDir2',importFolder);onPick('fMany',importFolder);onPick('fAud',newFromAudio);onPick('fAud2',newFromAudio);onPick('fAdd',addClick);onPick('fAdd2',addClick);onPick('fVid',l=>addVideo(l[0]));
 // trascinamento (Mac/iPad)
 document.addEventListener('dragover',e=>e.preventDefault());
