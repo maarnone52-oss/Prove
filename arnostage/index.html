@@ -638,7 +638,7 @@ body.wide.leftV:not(.pgMix) #songT{flex:none}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='0.7.7';
+const VERSION='0.7.8';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1232,14 +1232,16 @@ async function readZip(file,cb){
 const base=n=>String(n).split('/').pop();
 const strip=n=>base(n).replace(/\.[^.]+$/,'');
 function trackName(n,songName){let t=strip(n);if(songName&&t.indexOf(songName)===0&&t.length>songName.length)t=t.slice(songName.length).replace(/^[\s\-–_]+/,'');return t||strip(n);}
-async function importProject(P,files){const name=P.name||'Progetto importato',D=projData(P);
-  if(lib.length&&!confirm('Aprire il progetto «'+name+'» ('+D.lib.length+' brani, '+D.sets.length+' playlist'+')?')){jobEnd('Importazione annullata.',true);return;}
+async function importProject(P,files){const name=P.name||'Progetto importato',D=projData(P),en=LANG==='en';
+  // il progetto ricevuto entra direttamente tra i progetti, senza domande e senza chiudere quello aperto
   const ids=Object.keys(P.files||{});let tot=0,done=0;ids.forEach(id=>{const b=files[P.files[id]];if(b)tot+=b.size;});
   for(const id of ids){const b=files[P.files[id]];if(!b)continue;const nm=(P.names||{})[id]||id;
-    jobSet(0.1+0.85*(tot?done/tot:0),'Copio i file nel progetto',nm+' · '+mb(done)+(LANG==='en'?' of ':' di ')+mb(tot));await fPut(id,nm,b);done+=b.size;}
-  jobSet(0.97,'Apro il progetto','');await stop();setProject(D);
-  const PR=await projects();let n=name;if(PR[n]&&!confirm('Esiste già un progetto «'+n+'». Sostituirlo?'))n=name+' (importato)';
-  await saveProj(n);{const PP=await projects();if(PP[n]){PP[n].shared={at:Date.now(),from:P.name||n};if(P.created)PP[n].created=P.created;await kvSet('projects',PP);}}saveSongs();renderList();renderMix();showTitle();jobEnd('Progetto «'+n+'» ricevuto da condivisione e aggiunto ai tuoi progetti ('+lib.length+' brani, '+sets.length+' playlist'+', '+mb(tot)+').');busy=false;if(songs.length)await loadSong(0,false);}
+    jobSet(0.1+0.85*(tot?done/tot:0),en?'Copying files':'Copio i file nel progetto',nm+' · '+mb(done)+(en?' of ':' di ')+mb(tot));await fPut(id,nm,b);done+=b.size;}
+  const PR=await projects();let n=name,k=2;while(PR[n])n=name+' ('+(k++)+')';
+  PR[n]=Object.assign(JSON.parse(JSON.stringify(D)),{cover:P.cover||D.cover||genCover(n),saved:Date.now(),created:P.created||Date.now(),shared:{at:Date.now(),from:name}});
+  await kvSet('projects',PR);busy=false;
+  jobEnd((en?'Project «':'Progetto «')+n+(en?'» received and added to your projects (':'» ricevuto e aggiunto ai tuoi progetti (')+D.lib.length+(en?' songs, ':' brani, ')+D.sets.length+' playlist, '+mb(tot)+').');
+  renderProj();if(document.getElementById('start').classList.contains('on'))showStart();}
 async function importZip(f){
   if(busy)return;busy=true;jobStart('Importo «'+f.name+'» ('+mb(f.size)+')');jobSet(0.02,'Leggo lo .zip','');
   let files,meta=null;
