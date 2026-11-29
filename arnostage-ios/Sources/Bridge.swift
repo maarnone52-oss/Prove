@@ -164,6 +164,10 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKScriptMessageHandlerWith
     func share(_ url: URL) {
         guard let vc = webVC else { return }
         let a = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        // l'invio (AirDrop) di pacchetti grandi può durare minuti: l'app resta attiva finché la condivisione non è finita
+        var bg = UIBackgroundTaskIdentifier.invalid
+        bg = UIApplication.shared.beginBackgroundTask(withName: "condivisione") { UIApplication.shared.endBackgroundTask(bg); bg = .invalid }
+        a.completionWithItemsHandler = { _, _, _, _ in if bg != .invalid { UIApplication.shared.endBackgroundTask(bg); bg = .invalid } }
         if let pop = a.popoverPresentationController { pop.sourceView = vc.view; pop.sourceRect = CGRect(x: vc.view.bounds.midX, y: 60, width: 1, height: 1) }
         var top: UIViewController = vc
         while let p = top.presentedViewController { top = p }
@@ -266,7 +270,8 @@ enum ZipOut {
         return (c ^ 0xFFFFFFFF, n)
     }
     static func make(name: String, json: String, files: [[String: String]], progress: (UInt64, UInt64, String) -> Void = { _, _, _ in }) -> URL? {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("export", isDirectory: true)
+        // i pacchetti stanno in Documenti › Pacchetti (visibili anche nell'app File): più affidabili per AirDrop dei file temporanei
+        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("Pacchetti", isDirectory: true)
         try? FileManager.default.removeItem(at: dir)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let jsonURL = dir.appendingPathComponent("arnostage.json")
