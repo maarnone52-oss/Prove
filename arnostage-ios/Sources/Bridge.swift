@@ -60,6 +60,7 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKScriptMessageHandlerWith
               let m = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] else { return }
         if (m["t"] as? String) == "rect" { webVC?.preview.place(m); return }
         if (m["t"] as? String) == "tc" { webVC?.preview.setTC(m); return }
+        if (m["t"] as? String) == "lock" { webVC?.locked = (m["on"] as? Bool) ?? false; return }
         VideoHub.shared.handle(m)
     }
 
@@ -204,6 +205,16 @@ final class WebVC: UIViewController {
         web.addSubview(preview)   // sopra la pagina, segue il riquadro del video
         Bridge.shared.webVC = self
     }
+    /// blocco LIVE: i gesti dai bordi (per uscire dall'app o aprire il Centro di Controllo) chiedono un secondo trascinamento
+    var locked = false {
+        didSet {
+            setNeedsUpdateOfScreenEdgesDeferringSystemGestures()
+            setNeedsUpdateOfHomeIndicatorAutoHidden()
+            UIApplication.shared.isIdleTimerDisabled = locked
+        }
+    }
+    override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { locked ? .all : [] }
+    override var prefersHomeIndicatorAutoHidden: Bool { locked }
 }
 
 /// Serve la pagina: copia scaricata se più recente, altrimenti quella inclusa nell'app.
