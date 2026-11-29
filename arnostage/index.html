@@ -89,6 +89,7 @@ body.pgLive .nxt{display:block;margin:2px 2px 8px}
 body.pgLive .livetag{display:block;background:#d00;color:#fff;font-weight:900;font-size:20px;letter-spacing:4px;text-align:center;border-radius:10px;padding:5px 0;margin:0 0 8px;box-shadow:0 0 12px rgba(255,0,0,.45)}
 #goLive .gl2{display:none}body.fromLive #goLive .gl1{display:none}body.fromLive #goLive .gl2{display:inline}
 body.fromLive #goLive{background:#d00!important;color:#fff!important;border:1px solid #f44!important;font-size:14px!important;font-weight:700;padding:7px 12px!important}
+#mFile #miSave,#mFile #miStart,#mFile #miClear,#mFile label:has(#fMany){display:none!important}
 .nxtR{display:flex;align-items:center;gap:8px;margin-bottom:4px}.nxtR .nxtL{margin:0;flex:1}
 .lvprev{flex:none;font-size:15px;font-weight:800;padding:6px 12px;border-radius:9px;border:1px solid #888;background:#333;color:#fff;letter-spacing:.3px}
 body.fromLive.pgMix #addClk,body.fromLive.pgMix #addIn{display:none!important}
@@ -520,7 +521,7 @@ body.wide.leftV:not(.pgMix) #songT{flex:none}
       <button id="miShare">📤 Condividi progetto (.zip: AirDrop, Messaggi, File)…</button>
       <button id="miStart">🏠 Menu iniziale</button>
       <button id="miNew">🆕 Nuovo progetto</button>
-      <hr>
+      <hr style="display:none">
       <button id="miClear">🧹 Svuota la playlist (i brani restano nella raccolta)…</button>
     </div></div>
   <div style="position:relative"><button class="mbtn" data-m="mList">Playlist</button>
@@ -610,7 +611,7 @@ body.wide.leftV:not(.pgMix) #songT{flex:none}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='0.6.8';
+const VERSION='0.6.9';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
