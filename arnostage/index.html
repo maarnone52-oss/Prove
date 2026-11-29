@@ -571,7 +571,7 @@ body.wide.leftV:not(.pgMix) #songT{flex:none}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='0.5.8';
+const VERSION='0.5.9';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -614,7 +614,7 @@ const kvSet=(k,v)=>tx('kv','readwrite',s=>s.put(v,k));
 const kvGet=k=>tx('kv','readonly',s=>s.get(k));
 let saveT=0;function saveSongs(){clearTimeout(saveT);saveT=setTimeout(()=>{kvSet('lib',lib).catch(()=>{});kvSet('sets',sets).catch(()=>{});kvSet('curSet',curSet).catch(()=>{});kvSet('looks',looks).catch(()=>{});kvSet('pcover',pcover||'').catch(()=>{});autoSave();},250);}
 let autoT=0;function autoSave(){clearTimeout(autoT);autoT=setTimeout(doAuto,700);}
-async function doAuto(){clearTimeout(autoT);{if(!lib.length&&!sets.length&&!cfg.proj)return;let n=cfg.proj;if(!n){const P=await projects(),d=new Date();n='Progetto '+d.toLocaleDateString();let k=n,i=2;while(P[k])k=n+' ('+(i++)+')';n=k;}try{await saveProj(n,true);}catch(e){}}}
+async function doAuto(){clearTimeout(autoT);{if(!cfg.proj&&!lib.length)return;if(cfg.proj&&!(await projects())[cfg.proj]&&!lib.length)return;let n=cfg.proj;if(!n){const P=await projects(),d=new Date();n='Progetto '+d.toLocaleDateString();let k=n,i=2;while(P[k])k=n+' ('+(i++)+')';n=k;}try{await saveProj(n,true);}catch(e){}}}
 // ===== Raccolta brani e playlist =====
 // Un brano ha solo: Base (audio), Click, Video e Audio del video. Le altre strisce del mixer sono gli ingressi della scheda.
 function normSong(s){const T=s.tracks||[];const v=T.find(t=>t.vid),c=T.find(t=>!t.vid&&(t.click!=null?t.click:isClick(t.name))),b=T.find(t=>t!==v&&t!==c);
