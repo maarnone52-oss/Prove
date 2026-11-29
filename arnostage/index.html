@@ -115,6 +115,7 @@ body.icC .ic{border:2px solid var(--icc);border-radius:50%;color:var(--icc);filt
 .shb{display:inline-block;font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:6px;background:#0f2a36;border:1px solid #22d3ee;color:#a5f3fc;vertical-align:middle;letter-spacing:.3px}
 #pgProjSec .sech .btn,.bkb,label.btn:has(#fZip2){font-size:13px!important;white-space:nowrap;padding:6px 9px!important}
 .bkb{border:1.5px solid #22d3ee!important;color:#a5f3fc!important;background:#08262c!important;margin-left:6px}
+.bdg.miss{background:#3a0d0d;border:1px solid #e33;color:#ff8080;font-weight:800}
 .nxtR{display:flex;align-items:center;gap:8px;margin-bottom:4px}.nxtR .nxtL{margin:0;flex:1}
 .lvprev{flex:none;font-size:15px;font-weight:800;padding:6px 12px;border-radius:9px;border:1px solid #888;background:#333;color:#fff;letter-spacing:.3px}
 body.fromLive.pgMix #addClk,body.fromLive.pgMix #addIn{display:none!important}
@@ -640,7 +641,7 @@ body.wide.leftV:not(.pgMix) #songT{flex:none}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='0.7.9';
+const VERSION='0.8.0';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -880,7 +881,13 @@ $('mix').addEventListener('click',async e=>{if(Date.now()-($('mix')._nd||0)<500)
 
 // ===== Playlist (più playlist per progetto) e Raccolta brani =====
 let editMode=false;
-const songInfo=x=>{const T=x.tracks||[];return `<span class="dur">${x.dur?fmt(x.dur):'–:––'}</span>${x.video?'<span class="bdg v" title="Video abbinato">🎬 Video</span>':''}${T.some(t=>t.click)?'<span class="bdg c" title="Click presente">♩ Click</span>':''}`;};
+let MISS=new Set(),missT=0;
+const songFids=x=>(x.tracks||[]).map(t=>t.fid).concat(x.video?[x.video.fid]:[]);
+async function checkMissing(){const ids=[...new Set(lib.flatMap(songFids))];if(!ids.length){MISS=new Set();return;}
+  const keys=new Set(await tx('files','readonly',s=>s.getAllKeys()).catch(()=>[]));let nat=[];if(NATIVE&&NS)nat=await NS.postMessage({op:'has',ids}).catch(()=>[])||[];
+  const m=new Set(ids.filter(id=>!keys.has(id)&&nat.indexOf(id)<0));const ch=[...m].join()!==[...MISS].join();MISS=m;if(ch)renderList();}
+function schedMiss(){clearTimeout(missT);missT=setTimeout(checkMissing,600);}
+const songInfo=x=>{const T=x.tracks||[];return (songFids(x).some(id=>MISS.has(id))?'<span class="bdg miss" title="File audio o video mancanti">⚠ file mancanti</span> ':'')+`<span class="dur">${x.dur?fmt(x.dur):'–:––'}</span>${x.video?'<span class="bdg v" title="Video abbinato">🎬 Video</span>':''}${T.some(t=>t.click)?'<span class="bdg c" title="Click presente">♩ Click</span>':''}`;};
 function renderSets(){const st=curSetObj();renderCover();$('setSel').innerHTML=sets.map(x=>`<option value="${x.id}"${x.id===st.id?' selected':''}>${esc(x.title)} (${x.items.length})</option>`).join('');$('setT').textContent=st.title;}
 // durata dei brani non ancora aperti (letta dai metadati del file, senza decodificarlo)
 let durQ=false;async function fillDur(){if(durQ)return;durQ=true;
@@ -896,7 +903,7 @@ async function undo(){const u=UNDO.pop();if(!u)return;const id=songs[cur]&&songs
   SEL.clear();saveSongs();renderList();status((LANG==='en'?'Undone: ':'Annullato: ')+u.what+'.');}
 function selUI(){const n=SEL.size,en=LANG==='en';document.body.classList.toggle('hasUndo',UNDO.length>0);$('bUndo').textContent='↶ '+(en?'Undo':'Annulla')+(UNDO.length?' ('+UNDO[UNDO.length-1].what+')':'');$('bCopy').textContent='📋 '+(en?'Copy':'Copia')+(n?' ('+n+')':'');const c=CLIP.filter(id=>lib.some(x=>x.id===id)).length;
   document.body.classList.toggle('hasClip',c>0);$('bPaste').textContent='📥 '+(en?'Paste':'Incolla')+' ('+c+')';$('bSel').textContent=document.body.classList.contains('selMode')?(en?'✕ Done':'✕ Fine'):(en?'☑ Select':'☑ Seleziona');}
-function renderList(){setTimeout(fillDur,300);setTimeout(selUI,0);
+function renderList(){setTimeout(fillDur,300);schedMiss();setTimeout(selUI,0);
   renderSets();const l=$('list');
   if(!songs.length)l.innerHTML='<div class="empty">La playlist è vuota: «🎵 Nuovo brano» (un file audio = un brano) o «📁 Cartella» (una cartella di brani).</div>';
   else l.innerHTML=songs.map((s,i)=>`<div class="it${i===cur?' cur':''}${SEL.has(i)?' sel':''}" data-i="${i}"><span class="ck">${SEL.has(i)?'✓':''}</span><span class="n">${i+1}</span><span class="t">${esc(s.name)}<br><small>${songInfo(s)}</small>${i===cur?'<span class="runt" id="runT"></span>':''}</span>${i===cur?'<i class="ldb"'+(songLoading&&songProg!=null?' style="width:calc('+songProg*100+'% - 16px)"':'')+'></i>':''}
@@ -1239,10 +1246,11 @@ async function importProject(P,files){const name=P.name||'Progetto importato',D=
   const ids=Object.keys(P.files||{});let tot=0,done=0;ids.forEach(id=>{const b=files[P.files[id]];if(b)tot+=b.size;});
   for(const id of ids){const b=files[P.files[id]];if(!b)continue;const nm=(P.names||{})[id]||id;
     jobSet(0.1+0.85*(tot?done/tot:0),en?'Copying files':'Copio i file nel progetto',nm+' · '+mb(done)+(en?' of ':' di ')+mb(tot));await fPut(id,nm,b);done+=b.size;}
+  const miss=D.lib.filter(x=>songFids(x).some(id=>!files[(P.files||{})[id]])).map(x=>x.name);
   const PR=await projects();let n=name,k=2;while(PR[n])n=name+' ('+(k++)+')';
   PR[n]=Object.assign(JSON.parse(JSON.stringify(D)),{cover:P.cover||D.cover||genCover(n),saved:Date.now(),created:P.created||Date.now(),shared:{at:Date.now(),from:name}});
   await kvSet('projects',PR);busy=false;
-  jobEnd((en?'Project «':'Progetto «')+n+(en?'» received and added to your projects (':'» ricevuto e aggiunto ai tuoi progetti (')+D.lib.length+(en?' songs, ':' brani, ')+D.sets.length+' playlist, '+mb(tot)+').');
+  jobEnd((en?'Project «':'Progetto «')+n+(en?'» received and added to your projects (':'» ricevuto e aggiunto ai tuoi progetti (')+D.lib.length+(en?' songs, ':' brani, ')+D.sets.length+' playlist, '+mb(tot)+').'+(miss.length?(en?' Missing files for: ':' Nel pacchetto mancano i file di: ')+miss.join(', ')+(en?' (ask for them again).':' (fatteli rimandare).'):''),miss.length>0);
   renderProj();if(document.getElementById('start').classList.contains('on'))showStart();}
 async function importZip(f){
   if(busy)return;busy=true;jobStart('Importo «'+f.name+'» ('+mb(f.size)+')');jobSet(0.02,'Leggo lo .zip','');
@@ -1446,11 +1454,14 @@ async function doExport(name,PJ,withVideo){const SG=PJ.lib,LK=PJ.looks;
         const r=await NS.postMessage({op:'extract',id,nid});if(r&&r.ok){map[id]=nid;names[nid]=strip(names[id]||id)+'.m4a';}}
       S.forEach(x=>x.tracks.forEach(t=>{if(map[t.fid]){t.fid=map[t.fid];t.vid=false;}}));
       ids=[...new Set(S.flatMap(x=>x.tracks.map(t=>t.fid)))];}
-    const files=ids.map(id=>({id,path:'media/'+id+'.'+extOf(names[id])}));
+    const hv=await NS.postMessage({op:'has',ids})||[],lost=ids.filter(id=>hv.indexOf(id)<0);
+    const lostSongs=S.filter(x=>x.tracks.some(t=>lost.includes(t.fid))||(x.video&&lost.includes(x.video.fid))).map(x=>x.name);
+    const files=ids.filter(id=>hv.indexOf(id)>=0).map(id=>({id,path:'media/'+id+'.'+extOf(names[id])}));
     const json=JSON.stringify({format:'arnostage',v:2,version:VERSION,name,cover:PJ.cover||'',created:PJ.created||Date.now(),video:withVideo,lib:S,sets:PJ.sets,curSet:PJ.curSet,looks:LK,names,files:Object.fromEntries(files.map(f=>[f.id,f.path]))});
     jobSet(0.35,'Creo lo .zip','');
     await NS.postMessage({op:'export',name,json,files});
-    jobEnd('«'+name+'.arnostage.zip» pronto: scegli AirDrop, Messaggi o Salva in File.');
+    if(lostSongs.length)jobEnd('«'+name+'.arnostage.zip» pronto, ma senza i file di: '+lostSongs.join(', ')+' (mancano anche su questo dispositivo: reimportali).',true);
+    else jobEnd('«'+name+'.arnostage.zip» pronto con tutti i file: scegli AirDrop, Messaggi o Salva in File.');
   }catch(e){jobEnd('Esportazione non riuscita: '+e,true);}finally{busy=false;}
 }
 // copertina del progetto: toccandola il progetto si apre
