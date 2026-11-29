@@ -610,7 +610,7 @@ body.wide.leftV:not(.pgMix) #songT{flex:none}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='0.6.6';
+const VERSION='0.6.7';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1384,7 +1384,7 @@ function page(l){const p=l===true?'list':l||'song';
   lastPage=p;document.body.classList.remove('fromLive');document.body.classList.toggle('pgLive',p==='live');$('tbLive').classList.toggle('on',p==='live');if(p==='live')updNext();document.body.classList.toggle('pgList',p==='list');document.body.classList.toggle('pgMix',p==='mix');document.body.classList.toggle('pgProj',p==='proj');$('tbProj').classList.toggle('on',p==='proj');if(p==='proj')renderProj();
   $('tbList').classList.toggle('on',p==='list');$('tbSong').classList.toggle('on',p==='song');setTimeout(sendRect,30);$('tbMix').classList.toggle('on',p==='mix');setTimeout(fitFaders,30);}
 $('tbProj').onclick=()=>page('proj');$('tbLive').onclick=()=>page('live');$('goMix').onclick=()=>{page('mix');document.body.classList.add('fromLive');};$('goLive').onclick=()=>page('live');
-$('lvPlay').onclick=()=>$('bPlay').click();$('lvBack').onclick=()=>$('bBack').click();$('lvNext').onclick=()=>$('bNext').click();$('lvPrev').onclick=()=>$('bPrev').click();$('tbSong').onclick=()=>page('song');$('tbList').onclick=()=>page('list');$('tbMix').onclick=()=>page('mix');$('tbPlay').onclick=()=>$('bPlay').click();
+$('lvPlay').onclick=()=>$('bPlay').click();$('lvBack').onclick=()=>$('bBack').click();$('lvNext').onclick=()=>$('bNext').click();$('lvPrev').onclick=async()=>{if(cur>0){const p=playing;await stop();await loadSong(cur-1,p);}else seekTo(0);};$('tbSong').onclick=()=>page('song');$('tbList').onclick=()=>page('list');$('tbMix').onclick=()=>page('mix');$('tbPlay').onclick=()=>$('bPlay').click();
 new MutationObserver(()=>{$('tbPlay').textContent=$('bPlay').textContent;$('tbPlay').classList.toggle('on',playing);$('lvPlay').textContent=$('bPlay').textContent;$('lvPlay').classList.toggle('on',playing);updNext();}).observe($('bPlay'),{childList:true,attributes:true});
 // ===== Lingua: italiano / English (traduzione dell'interfaccia al volo) =====
 const LANG=(cfg.lang||((navigator.language||'it').slice(0,2)==='it'?'it':'en'));
