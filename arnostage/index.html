@@ -116,6 +116,8 @@ body.icC .ic{border:2px solid var(--icc);border-radius:50%;color:var(--icc);filt
 #pgProjSec .sech .btn,.bkb,label.btn:has(#fZip2){font-size:13px!important;white-space:nowrap;padding:6px 9px!important}
 .bkb{border:1.5px solid #22d3ee!important;color:#a5f3fc!important;background:#08262c!important;margin-left:6px}
 .bdg.miss{background:#3a0d0d;border:1px solid #e33;color:#ff8080;font-weight:800}
+#jobSec{display:none}#jobSec.show{display:block;animation:jfade .25s}#jobSec.hide{opacity:0;transition:opacity .6s}@keyframes jfade{from{opacity:0}to{opacity:1}}
+.pj.newp{outline:2px solid #22d3ee;box-shadow:0 0 12px rgba(34,211,238,.4);transition:outline-color 1s}
 .nxtR{display:flex;align-items:center;gap:8px;margin-bottom:4px}.nxtR .nxtL{margin:0;flex:1}
 .lvprev{flex:none;font-size:15px;font-weight:800;padding:6px 12px;border-radius:9px;border:1px solid #888;background:#333;color:#fff;letter-spacing:.3px}
 body.fromLive.pgMix #addClk,body.fromLive.pgMix #addIn{display:none!important}
@@ -618,7 +620,7 @@ body.wide.leftV:not(.pgMix) #songT{flex:none}
   </div>
  </div>
  <div id="colP">
-  <div class="sec" id="jobSec"><div class="sech">Attività<span class="sp"></span></div><div id="jobBox"><div class="empty">Nessuna importazione o esportazione in corso.</div></div></div>
+  <div class="sec" id="jobSec"><div class="sech">Attività<span class="sp"></span><button class="btn" id="jobX" title="Chiudi">✕</button></div><div id="jobBox"><div class="empty">Nessuna importazione o esportazione in corso.</div></div></div>
   <div class="sec"><div class="sech">Progetti<span class="sp"></span><label class="btn"><input type="file" id="fZip2" accept=".zip,application/zip" hidden>📥 Ricevi progetto</label><button class="btn bkb" id="bBackup">🛟 Backup</button></div><div id="projList"></div></div>
  </div>
 </main>
@@ -641,7 +643,7 @@ body.wide.leftV:not(.pgMix) #songT{flex:none}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='0.8.2';
+const VERSION='0.8.3';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -715,9 +717,10 @@ async function addFile(name,blob){const id=uid();await fPut(id,name,blob);return
 // ===== Attività (importazione / esportazione) con barra di avanzamento =====
 const JOB={};
 const mb=b=>b>=1073741824?(b/1073741824).toFixed(2)+' GB':(b/1048576).toFixed(1)+' MB';
-function jobStart(title){Object.assign(JOB,{on:true,title,pct:0,phase:'',detail:'',t0:Date.now(),res:null,err:false});page('proj');renderJob();}
+let jobHideT=0;function jobShow(on){clearTimeout(jobHideT);const j=$('jobSec');j.classList.remove('hide');j.classList.toggle('show',on);}
+function jobStart(title){jobShow(true);Object.assign(JOB,{on:true,title,pct:0,phase:'',detail:'',t0:Date.now(),res:null,err:false});page('proj');renderJob();}
 function jobSet(pct,phase,detail){if(!JOB.on)return;JOB.pct=Math.max(0,Math.min(1,pct));if(phase!=null)JOB.phase=phase;if(detail!=null)JOB.detail=detail;prog(JOB.pct);renderJobSoon();}
-function jobEnd(res,err){JOB.on=false;JOB.res=res;JOB.err=!!err;JOB.pct=err?JOB.pct:1;prog(null);renderJob();status(res,err);if(!err)renderProj();}
+function jobEnd(res,err){JOB.on=false;JOB.res=res;JOB.err=!!err;JOB.pct=err?JOB.pct:1;prog(null);renderJob();status(res,err);if(!err){renderProj().then?.(()=>{});clearTimeout(jobHideT);jobHideT=setTimeout(()=>{$('jobSec').classList.add('hide');jobHideT=setTimeout(()=>jobShow(false),650);},3500);}}
 let rjT=0;function renderJobSoon(){if(!rjT)rjT=setTimeout(()=>{rjT=0;renderJob();},100);}
 function renderJob(){const b=$('jobBox');if(!JOB.title){b.innerHTML='<div class="empty">Nessuna importazione o esportazione in corso.</div>';return;}
   const el=(Date.now()-JOB.t0)/1000,left=JOB.on&&JOB.pct>0.03?el*(1-JOB.pct)/JOB.pct:null;
@@ -912,7 +915,7 @@ function renderList(){setTimeout(fillDur,300);schedMiss();setTimeout(selUI,0);
   renderLib();}
 function renderLib(){const st=curSetObj();$('libN').textContent='('+lib.length+')';
   $('libList').innerHTML=lib.length?lib.map(x=>`<div class="li" data-id="${x.id}"><span class="t">${esc(x.name)}${st.items.includes(x.id)?' <span class="in">● in playlist</span>':''}<br><small>${songInfo(x)}</small></span><button data-a="add" title="Aggiungi in fondo alla playlist">＋</button><button data-a="ren" title="Rinomina">✎</button><button data-a="del" title="Elimina dalla raccolta">🗑</button></div>`).join(''):'<div class="empty">Nessun brano: «🎵 Nuovi brani» (un file audio = un brano con la sua Base) o File › Importa .zip di ARNOCLICK.</div>';}
-$('bUndo').onclick=()=>undo();$('bBackup').onclick=()=>backupAll();
+$('bUndo').onclick=()=>undo();$('jobX').onclick=()=>jobShow(false);$('bBackup').onclick=()=>backupAll();
 $('bDel').onclick=async()=>{const en=LANG==='en';if(!SEL.size){status(en?'Select one or more songs first.':'Prima seleziona uno o più brani.',true);return;}
   const st=curSetObj(),idx=[...SEL].sort((a,b)=>b-a),n=idx.length;snap(en?'delete':'elimina');const curId=songs[cur]&&songs[cur].id,curGone=SEL.has(cur);
   idx.forEach(i=>st.items.splice(i,1));SEL.clear();if(curGone){await stop();cur=-1;}rebuild();if(!curGone&&curId)cur=songs.findIndex(x=>x.id===curId);
@@ -1250,7 +1253,7 @@ async function importProject(P,files){const name=P.name||'Progetto importato',D=
   const miss=D.lib.filter(x=>songFids(x).some(id=>!files[(P.files||{})[id]])).map(x=>x.name);
   const PR=await projects();let n=name,k=2;while(PR[n])n=name+' ('+(k++)+')';
   PR[n]=Object.assign(JSON.parse(JSON.stringify(D)),{cover:P.cover||D.cover||genCover(n),saved:Date.now(),created:P.created||Date.now(),shared:{at:Date.now(),from:name}});
-  await kvSet('projects',PR);busy=false;
+  await kvSet('projects',PR);busy=false;window.newProj=n;
   jobEnd((en?'Project «':'Progetto «')+n+(en?'» received and added to your projects (':'» ricevuto e aggiunto ai tuoi progetti (')+nSongs(D)+(en?' songs, ':' brani, ')+D.sets.length+' playlist, '+mb(tot)+').'+(miss.length?(en?' Missing files for: ':' Nel pacchetto mancano i file di: ')+miss.join(', ')+(en?' (ask for them again).':' (fatteli rimandare).'):''),miss.length>0);
   renderProj();if(document.getElementById('start').classList.contains('on'))showStart();}
 async function importZip(f){
@@ -1486,7 +1489,7 @@ async function renderProj(){const P=await projects(),names=Object.keys(P).sort((
   else if(cfg.proj&&P[cfg.proj]&&!same(cfg.proj))h+=`<div class="warnx">Hai modifiche non salvate in «${esc(cfg.proj)}». <button class="btn acc" data-a="save">💾 Salva</button></div>`;
   h+=names.map(n=>`<div class="pj${n===cfg.proj?' curp':''}"><div class="h">${pcov(P[n],n,'a')}<span data-a="open" data-n="${esc(n)}"><b>${esc(n)}</b>${P[n].shared?' <span class="shb">⇩ condiviso</span>':''}<br><small>${nSongs(projData(P[n]))} ${nSongs(projData(P[n]))===1?'brano':'brani'} · ${projData(P[n]).sets.length} playlist · ${new Date(P[n].saved).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})}</small></span><button data-a="sh" data-n="${esc(n)}">📤</button><button data-a="del" data-n="${esc(n)}">🗑</button></div>${li(projData(P[n]))}</div>`).join('');
   if(!names.length)h+='<div class="empty">Nessun progetto salvato (File › Salva progetto).</div>';
-  $('projList').innerHTML=h;}
+  $('projList').innerHTML=h;if(window.newProj){const el=[...document.querySelectorAll('#projList [data-n]')].find(x=>x.dataset.n===window.newProj);const pj=el&&el.closest('.pj');window.newProj=null;if(pj){pj.classList.add('newp');pj.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>pj.classList.remove('newp'),4000);}}}
 $('projList').onclick=async e=>{const b=e.target.closest('button,[data-a]');if(!b)return;const a=b.dataset.a,n=b.dataset.n;
   if(a==='save')$('miSave').onclick();
   else if(a==='shc')exportSheet(cfg.proj||'',projNow());
