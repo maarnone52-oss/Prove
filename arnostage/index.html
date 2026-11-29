@@ -118,6 +118,9 @@ body.icC .ic{border:2px solid var(--icc);border-radius:50%;color:var(--icc);filt
 .bdg.miss{background:#3a0d0d;border:1px solid #e33;color:#ff8080;font-weight:800}
 #jobSec{display:none}#jobSec.show{display:block;animation:jfade .25s}#jobSec.hide{opacity:0;transition:opacity .6s}@keyframes jfade{from{opacity:0}to{opacity:1}}
 .pj.newp{outline:2px solid #22d3ee;box-shadow:0 0 12px rgba(34,211,238,.4);transition:outline-color 1s}
+#mView,#mAudio{right:0;left:auto}#mFile>hr{display:none}.menu .sub{border-radius:8px}.menu .subh{font-weight:700}.menu .subh::after{content:"›";color:var(--mut);transition:transform .2s;display:inline-block}
+.menu .sub.open>.subh::after{transform:rotate(90deg)}.menu .subb{display:none;margin:0 0 4px 10px;padding-left:6px;border-left:2px solid var(--line)}.menu .sub.open>.subb{display:block}
+.menu .sub.open{background:rgba(255,255,255,.04)}
 .nxtR{display:flex;align-items:center;gap:8px;margin-bottom:4px}.nxtR .nxtL{margin:0;flex:1}
 .lvprev{flex:none;font-size:15px;font-weight:800;padding:6px 12px;border-radius:9px;border:1px solid #888;background:#333;color:#fff;letter-spacing:.3px}
 body.fromLive.pgMix #addClk,body.fromLive.pgMix #addIn{display:none!important}
@@ -537,19 +540,22 @@ body.wide.leftV:not(.pgMix) #songT{flex:none}
   <div class="brand"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><rect x="4" y="3" width="3" height="18" rx="1.5"/><rect x="10.5" y="3" width="3" height="18" rx="1.5"/><rect x="17" y="3" width="3" height="18" rx="1.5"/><rect x="2" y="13" width="7" height="4" rx="1.5"/><rect x="8.5" y="6" width="7" height="4" rx="1.5"/><rect x="15" y="10" width="7" height="4" rx="1.5"/></svg></i><b>Arno<span>Stage</span></b></div>
   <div style="position:relative"><button class="mbtn" data-m="mFile">File</button>
     <div class="menu" id="mFile">
+      <div class="sub"><button class="subh">Brani</button><div class="subb"><label><input type="file" id="fDir" webkitdirectory multiple hidden>📁 Importa una cartella di brani…</label><label><input type="file" id="fAud" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" multiple hidden>🎵 Nuovi brani (la base) da file audio…</label><label><input type="file" id="fAdd" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" hidden>♩ Click del brano (aggiungi o sostituisci)…</label><label><input type="file" id="fVid" accept="video/*,.mp4,.mov,.m4v" hidden>🎬 Abbina un video al brano…</label></div></div>
+      <div class="sub"><button class="subh">Progetto</button><div class="subb"><button id="miNew">🆕 Nuovo progetto</button><button id="miOpen">📂 Apri progetto…</button><button id="miSaveAs">💾 Salva progetto con nome…</button></div></div>
+      
       <label><input type="file" id="fZip" accept=".zip,application/zip" hidden>📦 Importa .zip (ARNOCLICK o progetto ArnoStage)…</label>
-      <label><input type="file" id="fDir" webkitdirectory multiple hidden>📁 Importa una cartella di brani…</label>
+      
       <label><input type="file" id="fMany" accept="audio/*,video/*,.zip,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac,.mp4,.mov,.m4v" multiple hidden>🗂 Importa più brani (file audio, video e .zip)…</label>
-      <label><input type="file" id="fAud" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" multiple hidden>🎵 Nuovi brani (la base) da file audio…</label>
+      
       <hr>
-      <label><input type="file" id="fAdd" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" hidden>♩ Click del brano (aggiungi o sostituisci)…</label>
-      <label><input type="file" id="fVid" accept="video/*,.mp4,.mov,.m4v" hidden>🎬 Abbina un video al brano…</label>
+      
+      
       <hr>
       <button id="miSave" hidden>💾 Salva progetto</button>
-      <button id="miSaveAs">💾 Salva progetto con nome…</button>
-      <button id="miOpen">📂 Apri progetto…</button>
+      
+      
       <button id="miStart">🏠 Menu iniziale</button>
-      <button id="miNew">🆕 Nuovo progetto</button>
+      
       <hr style="display:none">
       <button id="miClear">🧹 Svuota la playlist (i brani restano nella raccolta)…</button>
     </div></div>
@@ -567,17 +573,9 @@ body.wide.leftV:not(.pgMix) #songT{flex:none}
     </div></div>
   <div style="position:relative"><button class="mbtn" data-m="mView">Vista</button>
     <div class="menu" id="mView">
-      <div class="mh" style="padding:6px 12px 2px;font-size:11px;color:var(--mut)">Stile icone</div><button class="chk" id="miIcemoji">Icone: classiche (emoji)</button><button class="chk" id="miIcB">Icone: simbolo in riquadro colorato</button><button class="chk" id="miIcC">Icone: contorno con anello colorato</button><hr>
-      <button class="chk" id="miTC">⏱ Time code sul video</button>
-      <button class="chk" id="miTCR">Time code rosso</button>
-      <button class="chk" id="miPrev">Anteprima del video sull'iPhone</button>
-      <button class="chk" id="miPrevH">Anteprima anche con l'HDMI acceso</button>
-      <button class="chk" id="miSTD">🎚 Mixer: stile classico</button>
-      <button class="chk" id="miAC">🎚 Mixer: stile ARNOCLICK</button>
-      <button class="chk" id="miBAR">🎚 Mixer: barra piena colorata</button>
-      <button class="chk" id="miGLOW">🎚 Mixer: barra con bordo luminoso</button>
-      <button class="chk" id="miGray">Tema grigio</button>
-      <button id="miLang">🌐 Lingua: Italiano</button>
+      <div class="sub"><button class="subh">Video e time code</button><div class="subb"><button class="chk" id="miPrev">Anteprima del video sull'iPhone</button><button class="chk" id="miPrevH">Anteprima anche con l'HDMI acceso</button><button class="chk" id="miTC">⏱ Time code sul video</button><button class="chk" id="miTCR">Time code rosso</button></div></div>
+      <div class="sub"><button class="subh">Stile del mixer</button><div class="subb"><button class="chk" id="miSTD">🎚 Mixer: stile classico</button><button class="chk" id="miAC">🎚 Mixer: stile ARNOCLICK</button><button class="chk" id="miBAR">🎚 Mixer: barra piena colorata</button><button class="chk" id="miGLOW">🎚 Mixer: barra con bordo luminoso</button></div></div>
+      <div class="sub"><button class="subh">Aspetto</button><div class="subb"><button class="chk" id="miGray">Tema grigio</button><button class="chk" id="miIcemoji">Icone: classiche (emoji)</button><button class="chk" id="miIcB">Icone: simbolo in riquadro colorato</button><button class="chk" id="miIcC">Icone: contorno con anello colorato</button></div></div> <button id="miLang">🌐 Lingua: Italiano</button>
       <hr>
       <button id="miAbout">Informazioni</button>
     </div></div>
@@ -643,7 +641,7 @@ body.wide.leftV:not(.pgMix) #songT{flex:none}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='0.8.3';
+const VERSION='0.8.4';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1374,6 +1372,7 @@ document.addEventListener('drop',async e=>{e.preventDefault();const l=[...e.data
 function closeMenus(){document.querySelectorAll('.menu.open,.mbtn.open').forEach(x=>x.classList.remove('open'));document.body.classList.remove('menuopen');sendRect();}
 document.querySelectorAll('.mbtn').forEach(b=>b.onclick=e=>{e.stopPropagation();const m=$(b.dataset.m),o=m.classList.contains('open');closeMenus();if(!o){m.classList.add('open');b.classList.add('open');}document.body.classList.toggle('menuopen',!!document.querySelector('.menu.open'));sendRect();});
 document.addEventListener('click',e=>{if(!e.target.closest('.menu'))closeMenus();});
+document.querySelectorAll('.menu .subh').forEach(h=>h.onclick=e=>{e.stopPropagation();const sb=h.parentNode,o=sb.classList.contains('open');sb.parentNode.querySelectorAll(':scope>.sub.open').forEach(x=>x.classList.remove('open'));if(!o)sb.classList.add('open');});
 function sheet(h,lk){document.body.classList.toggle('lkopen',!!lk);$('sbox').innerHTML=h;$('sheet').classList.toggle('lk',!!lk);$('sheet').classList.add('on');sendRect();}
 function closeSheet(){setTimeout(sendRect,30);document.body.classList.remove('lkopen');document.querySelectorAll('#mix .editing').forEach(x=>x.classList.remove('editing'));setTimeout(fitFaders,30);$('sheet').classList.remove('on');}
 $('sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet();};
@@ -1611,7 +1610,7 @@ const EN_P=[
  ['Progetto: ','Project: '],['(non salvato)','(not saved)'],['● in playlist','● in playlist'],['● aperto','● open'],[' brani in raccolta',' songs in library'],
  ['La raccolta aperta (','The open library ('],[') non è ancora salvata in un progetto.',') is not saved in a project yet.'],['Hai modifiche non salvate in «','You have unsaved changes in «'],
 
- ['La raccolta è vuota.','The library is empty.'],['Eliminare la playlist «','Delete the playlist «'],['🛟 Backup','🛟 Backup'],['⇩ condiviso','⇩ shared'],['📥 Ricevi progetto','📥 Receive project'],['Stile icone','Icon style'],['Icone: classiche (emoji)','Icons: classic (emoji)'],['Icone: simbolo in riquadro colorato','Icons: symbol in coloured square'],['Icone: contorno con anello colorato','Icons: outline with coloured ring'],['⧉ Duplica','⧉ Duplicate'],['🗑 Elimina','🗑 Delete'],['☑ Seleziona','☑ Select'],['Tutti','All'],['Benvenuto: 🎵 Nuovo brano o 📁 Cartella nella Playlist per iniziare.','Welcome: 🎵 New song or 📁 Folder in the Playlist to start.'],['Aggiungi i brani dalla Playlist: 🎵 Nuovo brano o 📁 Cartella.','Add songs from the Playlist: 🎵 New song or 📁 Folder.'],['‹ Torna a LIVE','‹ Back to LIVE'],['⇤ Precedente','⇤ Previous'],['🎛 Vai al mixer','🎛 Go to mixer'],['DA CAPO','RESTART'],['PROSSIMO','NEXT'],['Eliminare il progetto «','Delete the project «'],['»? (Sparisce da tutte le pagine.)','»? (It disappears from every page.)'],['💾 Salva una copia con nome…','💾 Save a copy as…'],['⏱ Time code sul video','⏱ Time code on video'],['Time code rosso','Red time code'],['SHUTTLE · tieni premuto e trascina','SHUTTLE · hold and drag'],['Brano precedente della playlist','Previous song in the playlist'],['Brano successivo della playlist','Next song in the playlist'],['Torna all\'inizio del brano','Back to the start of the song'],['Tieni premuto e trascina a destra o a sinistra per scorrere il brano ascoltando','Hold and drag right or left to scrub through the song while listening'],['🎵 Nuovo brano','🎵 New song'],['📁 Cartella','📁 Folder'],['🎚 Mixer: stile classico','🎚 Mixer: classic style'],['🎚 Mixer: stile ARNOCLICK','🎚 Mixer: ARNOCLICK style'],['🎚 Mixer: barra piena colorata','🎚 Mixer: coloured full bar'],['🎚 Mixer: barra con bordo luminoso','🎚 Mixer: bar with glowing border'],['Ultimo aperto · Continua','Last opened · Continue'],['Passando a Brano o Mixer la riproduzione continua','Keep playing when switching to Song or Mixer'],['Passando dalla playlist a Brano o Mixer la riproduzione continua.','Switching from the playlist to Song or Mixer keeps playing.'],['Passando dalla playlist a Brano o Mixer il brano si ferma e torna all\'inizio.','Switching from the playlist to Song or Mixer stops and rewinds the song.'],['La raccolta aperta non è salvata in un progetto e verrà chiusa. Continuare?','The open library is not saved in a project and will be closed. Continue?'],['Tocca la copertina per aprire un progetto. I progetti si salvano da soli.','Tap the cover to open a project. Projects save automatically.'],['__x',' (the open one is replaced: save it first if you need it).'],['Progetti recenti','Recent projects'],['✈️ Concerto dal vivo: attiva la modalità aereo','✈️ Live concert: turn on Airplane Mode'],['È indispensabile: una chiamata, una notifica o un avviso può interrompere o disturbare l\'audio e il video durante lo spettacolo.','It is essential: a call, a notification or an alert can interrupt or disturb audio and video during the show.'],['Nuovo progetto','New project'],['Apri progetto','Open project'],['Importa .zip','Import .zip'],['Importa brani','Import songs'],['Continua','Continue'],['Nessun altro progetto salvato.','No other saved projects.'],['🏠 Menu iniziale','🏠 Start menu'],['La raccolta aperta non è salvata. Aprire comunque «','The open library is not saved. Open «'],['versione ','version '],['tieni premuto un brano e trascinalo per spostarlo','press and hold a song, then drag it to move it'],['Aggiungi brani già presenti nel progetto','Add songs already in the project'],
+ ['La raccolta è vuota.','The library is empty.'],['Video e time code','Video and time code'],['Stile del mixer','Mixer style'],['Aspetto','Appearance'],['Brani','Songs'],['Progetto','Project'],['Eliminare la playlist «','Delete the playlist «'],['🛟 Backup','🛟 Backup'],['⇩ condiviso','⇩ shared'],['📥 Ricevi progetto','📥 Receive project'],['Stile icone','Icon style'],['Icone: classiche (emoji)','Icons: classic (emoji)'],['Icone: simbolo in riquadro colorato','Icons: symbol in coloured square'],['Icone: contorno con anello colorato','Icons: outline with coloured ring'],['⧉ Duplica','⧉ Duplicate'],['🗑 Elimina','🗑 Delete'],['☑ Seleziona','☑ Select'],['Tutti','All'],['Benvenuto: 🎵 Nuovo brano o 📁 Cartella nella Playlist per iniziare.','Welcome: 🎵 New song or 📁 Folder in the Playlist to start.'],['Aggiungi i brani dalla Playlist: 🎵 Nuovo brano o 📁 Cartella.','Add songs from the Playlist: 🎵 New song or 📁 Folder.'],['‹ Torna a LIVE','‹ Back to LIVE'],['⇤ Precedente','⇤ Previous'],['🎛 Vai al mixer','🎛 Go to mixer'],['DA CAPO','RESTART'],['PROSSIMO','NEXT'],['Eliminare il progetto «','Delete the project «'],['»? (Sparisce da tutte le pagine.)','»? (It disappears from every page.)'],['💾 Salva una copia con nome…','💾 Save a copy as…'],['⏱ Time code sul video','⏱ Time code on video'],['Time code rosso','Red time code'],['SHUTTLE · tieni premuto e trascina','SHUTTLE · hold and drag'],['Brano precedente della playlist','Previous song in the playlist'],['Brano successivo della playlist','Next song in the playlist'],['Torna all\'inizio del brano','Back to the start of the song'],['Tieni premuto e trascina a destra o a sinistra per scorrere il brano ascoltando','Hold and drag right or left to scrub through the song while listening'],['🎵 Nuovo brano','🎵 New song'],['📁 Cartella','📁 Folder'],['🎚 Mixer: stile classico','🎚 Mixer: classic style'],['🎚 Mixer: stile ARNOCLICK','🎚 Mixer: ARNOCLICK style'],['🎚 Mixer: barra piena colorata','🎚 Mixer: coloured full bar'],['🎚 Mixer: barra con bordo luminoso','🎚 Mixer: bar with glowing border'],['Ultimo aperto · Continua','Last opened · Continue'],['Passando a Brano o Mixer la riproduzione continua','Keep playing when switching to Song or Mixer'],['Passando dalla playlist a Brano o Mixer la riproduzione continua.','Switching from the playlist to Song or Mixer keeps playing.'],['Passando dalla playlist a Brano o Mixer il brano si ferma e torna all\'inizio.','Switching from the playlist to Song or Mixer stops and rewinds the song.'],['La raccolta aperta non è salvata in un progetto e verrà chiusa. Continuare?','The open library is not saved in a project and will be closed. Continue?'],['Tocca la copertina per aprire un progetto. I progetti si salvano da soli.','Tap the cover to open a project. Projects save automatically.'],['__x',' (the open one is replaced: save it first if you need it).'],['Progetti recenti','Recent projects'],['✈️ Concerto dal vivo: attiva la modalità aereo','✈️ Live concert: turn on Airplane Mode'],['È indispensabile: una chiamata, una notifica o un avviso può interrompere o disturbare l\'audio e il video durante lo spettacolo.','It is essential: a call, a notification or an alert can interrupt or disturb audio and video during the show.'],['Nuovo progetto','New project'],['Apri progetto','Open project'],['Importa .zip','Import .zip'],['Importa brani','Import songs'],['Continua','Continue'],['Nessun altro progetto salvato.','No other saved projects.'],['🏠 Menu iniziale','🏠 Start menu'],['La raccolta aperta non è salvata. Aprire comunque «','The open library is not saved. Open «'],['versione ','version '],['tieni premuto un brano e trascinalo per spostarlo','press and hold a song, then drag it to move it'],['Aggiungi brani già presenti nel progetto','Add songs already in the project'],
  ['La playlist è vuota: «🎵 Nuovo brano» (un file audio = un brano) o «📁 Cartella» (una cartella di brani).','The playlist is empty: «🎵 New song» (one audio file = one song) or «📁 Folder» (a folder of songs).'],
  ['» da questa playlist? (resta nelle altre)','» from this playlist? (it stays in the others)'],['＋ Aggiungi a «','＋ Add to «'],['Brani del progetto che non sono in questa playlist:','Project songs not in this playlist:'],['Aggiungi','Add'],[' aggiunti in fondo a «',' added to the end of «'],['Elimina','Delete'],['＋ Ingresso','＋ Input'],['Esci','Exit']
 ].sort((a,b)=>b[0].length-a[0].length);
