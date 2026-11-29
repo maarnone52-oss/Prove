@@ -614,7 +614,7 @@ body.wide.leftV:not(.pgMix) #songT{flex:none}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='0.7.1';
+const VERSION='0.7.2';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1587,10 +1587,10 @@ const SPLASH_HTML="<div id=\"splash\"><div class=\"spl\"><i><svg width=\"70\" he
 function runSplash(){let sp=$('splash');if(!sp){document.body.insertAdjacentHTML('afterbegin',SPLASH_HTML);sp=$('splash');}
   const end=()=>{if(sp.parentNode)sp.remove();};sp.addEventListener('animationend',e=>{if(e.animationName==='splBg')end();});sp.addEventListener('click',end);setTimeout(end,3200);}
 runSplash();
-// riapertura dell'app: se non sta suonando, ripulisce e riparte da logo + menu di accesso
+// riapertura dell'app: si ritrova esattamente dove si era (nessun ritorno al menu iniziale)
 let bgAt=0;
-window.appBackground=()=>{bgAt=Date.now();if(!playing){closeSheet();closeMenus();$('start').classList.add('on');sendRect();}};
-window.appResume=()=>{if(!bgAt)return;bgAt=0;if(playing)return;runSplash();showStart();};
+window.appBackground=()=>{bgAt=Date.now();closeMenus();};
+window.appResume=()=>{bgAt=0;};
 // ===== Avvio =====
 (async()=>{
   $('miKeep').classList.toggle('on',cfg.keepPlay!==false);leftUI();layout();applyVW();applyTheme();autoUI();$('miPrevH').classList.toggle('on',!!cfg.prevHdmi);$('miPrev').classList.toggle('on',cfg.prev);$('miIn').classList.toggle('on',cfg.inOn&&NATIVE);
