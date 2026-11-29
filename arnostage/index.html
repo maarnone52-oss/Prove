@@ -75,7 +75,7 @@ body.wide #colR{flex:0 0 min(42%,420px);border-left:1px solid var(--line)}
 /* ===== pagina LIVE ===== */
 .ltr,.nxt,#goMix,#goLive{display:none}
 body.pgLive #colL #grip,body.pgLive .transport,body.pgLive #shut,body.pgLive #grip,body.pgLive #addClk,body.pgLive #addIn,body.pgLive #mix .isva,body.pgLive #mix [data-k="video"],body.pgLive #mixSec .sech .lbl{display:none!important}
-body.pgLive #goMix,body.pgMix #goLive{display:inline-flex;align-items:center}
+body.pgLive #goMix,body.fromLive.pgMix #goLive{display:inline-flex;align-items:center}
 .bigb{font-size:17px!important;font-weight:800;padding:10px 16px!important;border-radius:12px!important}
 .bigb.live{background:#c00!important;color:#fff!important;border-color:#f33!important}
 body.pgLive #stage,body.pgLive #novid{width:62%!important;margin-left:auto;margin-right:auto}
@@ -88,7 +88,7 @@ body.pgLive .nxt{display:block;margin:2px 2px 8px}
 .livetag{display:none}
 body.pgLive .livetag{display:block;background:#d00;color:#fff;font-weight:900;font-size:20px;letter-spacing:4px;text-align:center;border-radius:10px;padding:5px 0;margin:0 0 8px;box-shadow:0 0 12px rgba(255,0,0,.45)}
 #goLive .gl2{display:none}body.fromLive #goLive .gl1{display:none}body.fromLive #goLive .gl2{display:inline}
-body.fromLive #goLive{background:#2a2a2a!important;color:#ff6b6b!important;border:1px solid #a33!important;font-size:14px!important;font-weight:700;padding:7px 12px!important}
+body.fromLive #goLive{background:#d00!important;color:#fff!important;border:1px solid #f44!important;font-size:14px!important;font-weight:700;padding:7px 12px!important}
 .nxtR{display:flex;align-items:center;gap:8px;margin-bottom:4px}.nxtR .nxtL{margin:0;flex:1}
 .lvprev{flex:none;font-size:15px;font-weight:800;padding:6px 12px;border-radius:9px;border:1px solid #888;background:#333;color:#fff;letter-spacing:.3px}
 body.fromLive.pgMix #addClk,body.fromLive.pgMix #addIn{display:none!important}
@@ -598,7 +598,7 @@ body.wide.leftV:not(.pgMix) #songT{flex:none}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='0.6.4';
+const VERSION='0.6.5';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
