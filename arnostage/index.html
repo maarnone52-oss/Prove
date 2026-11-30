@@ -196,6 +196,8 @@ body.pgTit #titB{pointer-events:auto;touch-action:none;z-index:8}#titB.on{backgr
 }
 .strip .mtb{display:inline-flex;align-items:center;gap:1px;background:#f97316;border-radius:6px;padding:2px 4px;margin-right:3px;box-shadow:0 0 6px rgba(249,115,22,.5)}.strip .mtb i{font-style:normal;font-size:10px;font-weight:900;color:#fff}
 .strip.ismt{box-shadow:inset 0 3px 0 #f97316}.bdg.mt{background:#3a1d08;border:1px solid #f97316;color:#fdba74;font-weight:800}
+#tabs #tbMT{font-size:11px;font-weight:900;color:#fdba74}#tabs #tbMT.on{color:#fff;background:#f97316;border-radius:8px}
+body.mtk #addClk,body.mtk #addIn{display:none!important}.strip.isbus{box-shadow:inset 0 3px 0 #f97316,0 0 0 1px #f97316}
 .nxtR{display:flex;align-items:center;gap:8px;margin-bottom:4px}.nxtR .nxtL{margin:0;flex:1}
 .lvprev{flex:none;font-size:15px;font-weight:800;padding:6px 12px;border-radius:9px;border:1px solid #888;background:#333;color:#fff;letter-spacing:.3px}
 body.fromLive.pgMix #addClk,body.fromLive.pgMix #addIn{display:none!important}
@@ -693,7 +695,7 @@ label:has(#fZip2){display:none!important}
   <div class="nxt" id="nxtBox"><div class="nxtR"><button class="lvprev" id="lvPrev" title="Brano precedente">⇤ Precedente</button><div class="nxtL" id="nxtL">Prossimo: —</div></div><div class="nxtB"><i id="nxtBar"></i></div></div>
   <div class="shuttle" id="shut" title="Tieni premuto e trascina a destra o a sinistra per scorrere il brano ascoltando"><span class="sl">◀◀</span><span class="sm" id="shutT">SHUTTLE</span><span class="sl">▶▶</span><i id="shutK"></i></div>
   <div class="sec" id="mixSec">
-    <div class="sech">Mixer<span class="sp"></span><span class="lbl" style="font-weight:400">tieni premuto e trascina per spostare</span><button class="btn bigb" id="goMix">🎛 Vai al mixer</button><button class="btn bigb live" id="goLive"><span class="gl1">🔴 LIVE</span><span class="gl2">‹ Torna a LIVE</span></button><label class="btn" id="addClk"><input type="file" id="fAdd2" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" hidden>＋ Click</label><button class="btn" id="addIn">＋ Ingresso</button></div>
+    <div class="sech"><span id="mixTitle">Mixer</span><span class="sp"></span><span class="lbl" style="font-weight:400">tieni premuto e trascina per spostare</span><button class="btn bigb" id="goMix">🎛 Vai al mixer</button><button class="btn bigb live" id="goLive"><span class="gl1">🔴 LIVE</span><span class="gl2">‹ Torna a LIVE</span></button><label class="btn" id="addClk"><input type="file" id="fAdd2" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" hidden>＋ Click</label><button class="btn" id="addIn">＋ Ingresso</button></div>
     <div id="mix"></div>
   </div>
   <div class="sec" id="titSec">
@@ -721,7 +723,7 @@ label:has(#fZip2){display:none!important}
   <div class="sec"><div class="sech">Progetti<span class="sp"></span><label class="btn"><input type="file" id="fZip2" accept=".zip,application/zip" hidden>📥 Ricevi progetto</label><button class="btn bkb" id="bBackup">🛟 Backup</button></div><div id="projList"></div></div>
  </div>
 </main>
-<div id="tabs"><button id="tbLive">🔴 LIVE</button><button id="tbList">☰ Playlist</button><button class="tp" id="tbPlay">▶</button><button id="tbSong" class="on">🎚 Brano</button><button id="tbMix">🎛 Mixer</button><button id="tbProj">📁 Progetti</button><button id="tbHome" title="Menu principale">Home</button></div>
+<div id="tabs"><button id="tbLive">🔴 LIVE</button><button id="tbList">☰ Playlist</button><button class="tp" id="tbPlay">▶</button><button id="tbSong" class="on">🎚 Brano</button><button id="tbMix">🎛 Mixer</button><button id="tbMT" title="Mixer delle tracce multitraccia">MTrk</button><button id="tbProj">📁 Progetti</button><button id="tbHome" title="Menu principale">Home</button></div>
 <div id="fxSheet"><div id="fxBox"></div></div><div id="status">Pronto.</div>
 <div id="splash"><div class="spl"><i><svg width="70" height="70" viewBox="0 0 24 24" fill="#fff"><rect x="4" y="3" width="3" height="18" rx="1.5"/><rect x="10.5" y="3" width="3" height="18" rx="1.5"/><rect x="17" y="3" width="3" height="18" rx="1.5"/><rect x="2" y="13" width="7" height="4" rx="1.5"/><rect x="8.5" y="6" width="7" height="4" rx="1.5"/><rect x="15" y="10" width="7" height="4" rx="1.5"/></svg></i><b>Arno<span>Stage</span></b></div></div>
 <div id="start" class="on"><div class="sbox">
@@ -740,7 +742,7 @@ label:has(#fZip2){display:none!important}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.0.5';
+const VERSION='1.0.6';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -866,8 +868,13 @@ function waPeaks(){return WA.nodes.map(n=>{if(!n)return 0;n.an.getFloatTimeDomai
 
 // ===== Mixer =====
 function sendMono(){if(NATIVE)eng({op:'mono',on:!!cfg.mono});else if(WA.ctx){const d=WA.ctx.destination;try{d.channelCount=cfg.mono?1:2;d.channelCountMode='explicit';d.channelInterpretation='speakers';}catch(e){}}}
-const anySolo=s=>s.tracks.some(t=>t.solo);
-const effGain=(s,t)=>(t.mute||(anySolo(s)&&!t.solo))?0:dbg(t.db);
+const MTSVG='<svg viewBox="0 0 24 24" width="14" height="14"><path d="M3 6h3M3 12h5M3 18h2M9 4v4M9 10v4M9 16v4M14 3v6M14 11v2M14 15v6M19 5v2M19 9v6M19 17v2" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>';
+const hasMT=s=>!!(s&&s.tracks.some(t=>t.mt));
+const mtBus=s=>s.mtb||(s.mtb={name:'MTrk',db:0,pan:0,out:'s0',mute:false,solo:false,ico:'🎚️'});
+// assoli: nel mixer principale contano base, click, video e la traccia MTrk; nella pagina MTrk contano le sue tracce
+const anySolo=s=>s.tracks.some(t=>t.solo&&!t.mt)||(hasMT(s)&&mtBus(s).solo);
+const effGain=(s,t)=>{if(!t.mt)return (t.mute||(anySolo(s)&&!t.solo))?0:dbg(t.db);const B=mtBus(s);
+  if(B.mute||(anySolo(s)&&!B.solo))return 0;const ms=s.tracks.some(x=>x.mt&&x.solo);return (t.mute||(ms&&!t.solo))?0:dbg(t.db)*dbg(B.db);};
 function outVal(o){const m=/^([sm])(\d+)$/.exec(o||'s0')||['','s','0'];return {out:+m[2],om:m[1]==='m'?'mono':'st'};}
 function outOptions(sel,withMono=true){let h='';
   for(let c=0;c+1<outs;c+=2)h+=`<option value="s${c}"${sel==='s'+c?' selected':''}>Out ${c+1}-${c+2}</option>`;
@@ -875,7 +882,7 @@ function outOptions(sel,withMono=true){let h='';
   if(!/^[sm]\d+$/.test(sel||'')||+(sel||'s0').slice(1)>=outs)h=h.replace('value="s0"','value="s0" selected');
   return h;}
 const vOff=(s,t)=>t.vid&&s.video?(s.video.off||0)/1000:0;
-function stripMsg(s,t){const o=outVal(t.out);return {g:effGain(s,t),pan:t.pan||0,mute:false,out:o.out,om:o.om,off:vOff(s,t)};}
+function stripMsg(s,t){const B=t.mt?mtBus(s):null,o=outVal(B?B.out:t.out);return {g:effGain(s,t),pan:B?Math.max(-1,Math.min(1,(t.pan||0)+(B.pan||0))):(t.pan||0),mute:false,out:o.out,om:o.om,off:vOff(s,t)};}
 function sendStrips(){const s=songs[cur];if(!s)return;
   if(NATIVE)s.tracks.forEach((t,i)=>eng(Object.assign({op:'strip',i},stripMsg(s,t))));else waMix();}
 function defaultOut(name){return isClick(name)&&outs>2?'m2':'s0';}
@@ -883,6 +890,13 @@ function defaultOut(name){return isClick(name)&&outs>2?'m2':'s0';}
 let mixKeys=[];
 const isClk=t=>t.click!=null?t.click:isClick(t.name);
 const clickIdx=s=>s?s.tracks.findIndex(isClk):-1;
+function busStrip(s,B,fad,dbs,inPage){return `<div class="strip ismt isbus" data-k="mtb" data-i="mtb" style="${stripBg(B.col||'#f97316',B.int==null?35:B.int)}">
+    <div class="hd" data-a="${inPage?'look':'gomt'}" title="${inPage?'Colore e icona':'Apri la pagina MTrk'}"><span class="mtb">${MTSVG}<i>${s.tracks.filter(t=>t.mt).length}</i></span><span class="ico">${B.ico||'🎚️'}</span><b>MTrk</b><span class="lbl">${inPage?(LANG==='en'?'group':'gruppo'):(LANG==='en'?'open ›':'apri ›')}</span></div>
+    <div class="tg"><button class="m${B.mute?' on':''}" data-a="mute">M</button><button class="s${B.solo?' on':''}" data-a="solo">S</button></div>
+    <select data-a="out">${outOptions(B.out)}</select>
+    <div class="pn"><input type="range" class="pan" data-a="pan" min="-1" max="1" step="0.05" value="${B.pan||0}" title="Panorama"><span class="panc${Math.abs(B.pan||0)>0.001?' off':''}">C</span></div>
+    <div class="body">${fad('db',-60,6,B.db,'#f97316')}<div class="vm"><i></i></div></div>
+    <div class="db">${dbs(B.db)} dB</div></div>`;}
 function renderMix(){
   const s=songs[cur],m=$('mix');
   if(!s){m.innerHTML='<div class="empty">Aggiungi i brani dalla Playlist: 🎵 Nuovo brano o 📁 Cartella.</div>';return;}
@@ -890,8 +904,9 @@ function renderMix(){
   const ord=k=>`<div class="ord"><button data-a="up" data-k="${k}">◀</button><button data-a="dn" data-k="${k}">▶</button></div>`;
   const dbs=v=>v<=-60?'-∞':(v>0?'+':'')+(+v).toFixed(1);
   const fad=(a,min,max,v,c)=>`<div class="fad" style="--tc:${c||'#8b8b95'}"><input type="range" data-a="${a}" min="${min}" max="${max}" step="0.5" value="${v}"></div>`;
-  const ci=clickIdx(s);
-  s.tracks.forEach((t,i)=>{const lk=L(t);add('t:'+t.fid,`<div class="strip${i===ci?' isclk':''}${t.vid?' isva':''}${t.mt?' ismt':''}" data-k="t:${t.fid}" data-i="${i}" style="${stripBg(lk.col,lk.int)}">
+  const ci=clickIdx(s),MTV=document.body.classList.contains('mtk');
+  if(MTV&&hasMT(s)){const B=mtBus(s);add('mtb',busStrip(s,B,fad,dbs,true));}
+  s.tracks.forEach((t,i)=>{if(!!t.mt!==MTV)return;const lk=L(t);add('t:'+t.fid,`<div class="strip${i===ci?' isclk':''}${t.vid?' isva':''}${t.mt?' ismt':''}" data-k="t:${t.fid}" data-i="${i}" style="${stripBg(lk.col,lk.int)}">
     ${t.click||t.vid||t.mt?'<button class="x" data-a="del" title="Togli la traccia dal brano">✕</button>':''}
     <div class="hd" data-a="look" title="Colore e icona">${t.mt?'<span class="mtb" title="Traccia multitraccia '+t.mt+'"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M3 6h3M3 12h5M3 18h2M9 4v4M9 10v4M9 16v4M14 3v6M14 11v2M14 15v6M19 5v2M19 9v6M19 17v2" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg><i>'+t.mt+'</i></span>':''}<span class="ico">${lk.ico}</span><b>${esc(t.name)}</b><span class="lbl">${t.dur?fmtL(t.dur):''}</span></div>
     ${i===ci?'<div class="clkl"><i class="led" id="ledS"></i>CLICK</div>':''}
@@ -900,7 +915,8 @@ function renderMix(){
     <div class="pn"><input type="range" class="pan" data-a="pan" min="-1" max="1" step="0.05" value="${t.pan||0}" title="Panorama"><span class="panc${Math.abs(t.pan||0)>0.001?' off':''}" title="Rosso = panorama non al centro (doppio tocco sul cursore per centrarlo)">C</span></div>
     <div class="body">${fad('db',-60,6,t.db,trackColor(t))}<div class="vm"><i></i></div></div>
     <div class="db">${dbs(t.db)} dB</div>${ord('t:'+t.fid)}</div>`);});
-  if(cfg.inOn)cfg.inputs.forEach((x,k)=>add('in'+k,`<div class="strip" data-k="in${k}" data-i="in${k}" style="${stripBg(x.col,x.int)}">
+  if(!MTV&&hasMT(s))add('mtb',busStrip(s,mtBus(s),fad,dbs,false));
+  if(MTV){/* pagina MTrk: solo le sue tracce */}else if(cfg.inOn)cfg.inputs.forEach((x,k)=>add('in'+k,`<div class="strip" data-k="in${k}" data-i="in${k}" style="${stripBg(x.col,x.int)}">
     <button class="x" data-a="idel" title="Togli l'ingresso">✕</button>
     <div class="hd" data-a="look" title="Colore e icona"><span class="ico">${x.ico||'🎤'}</span><b>${esc(x.name||((LANG==='en'?'Input ':'Ingresso ')+(k+1)))}</b><span class="lbl">In ${x.a+1}${x.b>=0&&x.b!==x.a?'-'+(x.b+1):''}</span></div>
     <div class="tg"><button class="m${x.mute?' on':''}" data-a="imute">M</button><button class="fxb${x.fx&&x.fx.on?' on':''}" data-a="ifx" title="Effetti">FX</button><button data-a="icfg">⚙</button></div>
@@ -920,7 +936,7 @@ function renderMix(){
     ${s.tracks.some(t=>t.vid||t.fid===s.video.fid)?'':'<button class="btn" data-a="vaud" style="font-size:11px">＋ Audio</button>'}
     <div class="body"><div class="fad"><input type="range" data-a="voffr" min="-2000" max="2000" step="10" value="${s.video.off||0}" title="Sync del video (doppio tocco: 0)"></div></div>
     <div class="db">${s.video.off>0?'+':''}${s.video.off||0} ms</div>${ord('video')}</div>`);
-  const O=(s.order||[]).filter(k=>B[k]);K.forEach(k=>{if(!O.includes(k)){const f=O.findIndex(x=>!x.startsWith('t:'));O.splice(k==='master'?0:(k.startsWith('t:')&&f>=0?f:O.length),0,k);}});
+  const O=MTV?['master','mtb'].filter(k=>B[k]):(s.order||[]).filter(k=>B[k]);K.forEach(k=>{if(!O.includes(k)){const f=O.findIndex(x=>!x.startsWith('t:'));O.splice(k==='master'?0:(k.startsWith('t:')&&f>=0?f:O.length),0,k);}});
   mixKeys=O;document.body.classList.toggle('hasclk',ci>=0);
   $('addClk').classList.toggle('hide',ci>=0);$('addIn').classList.toggle('hide',!(NATIVE&&cfg.inOn&&cfg.inputs.length<Math.max(1,ins)));
   m.innerHTML=O.map(k=>B[k]).join('');fitFaders();
@@ -939,14 +955,14 @@ function fitFaders(){paintAll();const m=$('mix'),H=m.clientHeight;if(!H)return;c
 if(window.ResizeObserver)new ResizeObserver(()=>fitFaders()).observe($('mix'));
 $('mix').addEventListener('input',e=>{const el=e.target,a=el.dataset.a,s=songs[cur];if(!s)return;
   const row=el.closest('.strip'),i=row&&+row.dataset.i;
-  if(a==='db'||a==='pan'){const t=s.tracks[i];if(a==='pan'&&Math.abs(+el.value)<0.08)el.value=0;t[a]=+el.value;if(a==='pan'){const c=row.querySelector('.panc');if(c)c.classList.toggle('off',Math.abs(t.pan)>0.001);}if(a==='db')row.querySelector('.db').textContent=(t.db<=-60?'-∞':(t.db>0?'+':'')+t.db.toFixed(1))+' dB';sendStrips();saveSongs();}
+  if(a==='db'||a==='pan'){const t=row.dataset.i==='mtb'?mtBus(s):s.tracks[i];if(a==='pan'&&Math.abs(+el.value)<0.08)el.value=0;t[a]=+el.value;if(a==='pan'){const c=row.querySelector('.panc');if(c)c.classList.toggle('off',Math.abs(t.pan)>0.001);}if(a==='db')row.querySelector('.db').textContent=(t.db<=-60?'-∞':(t.db>0?'+':'')+t.db.toFixed(1))+' dB';sendStrips();saveSongs();}
   else if(a==='mdb'){cfg.master=+el.value;row.querySelector('.db').textContent=(cfg.master<=-60?'-∞':(cfg.master>0?'+':'')+cfg.master.toFixed(1))+' dB';if(NATIVE)eng({op:'master',g:dbg(cfg.master)});else waMix();saveCfg();}
   else if(a==='idb'){const x=cfg.inputs[+row.dataset.i.slice(2)];x.db=+el.value;row.querySelector('.db').textContent=(x.db<=-60?'-∞':(x.db>0?'+':'')+x.db.toFixed(1))+' dB';sendInput();saveCfg();}
   else if(a==='voffr'){s.video.off=+el.value;const st=el.closest('.strip');st.querySelector('input[type=number]').value=s.video.off;st.querySelector('.db').textContent=(s.video.off>0?'+':'')+s.video.off+' ms';saveSongs();sendStrips();if(!NATIVE&&playing)waPlay(waPos());syncVideo(true);}
   else if(a==='voffn'){s.video.off=+el.value||0;saveSongs();sendStrips();if(!NATIVE&&playing)waPlay(waPos());syncVideo(true);}
 });
 $('mix').addEventListener('change',e=>{const el=e.target,a=el.dataset.a,s=songs[cur];if(!s)return;const row=el.closest('.strip');
-  if(a==='out'){s.tracks[+row.dataset.i].out=el.value;sendStrips();saveSongs();}
+  if(a==='out'){(row.dataset.i==='mtb'?mtBus(s):s.tracks[+row.dataset.i]).out=el.value;sendStrips();saveSongs();}
   else if(a==='iout'){cfg.inputs[+row.dataset.i.slice(2)].out=el.value;sendInput();saveCfg();}});
 (()=>{let lt={el:null,t:0};const DEF={db:0,pan:0,idb:0,mdb:0,voffr:0};
   const reset=el=>{const v=DEF[el.dataset.a];if(v==null)return;const go=()=>{el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));};go();setTimeout(go,60);setTimeout(go,250);};
@@ -964,12 +980,13 @@ $('mix').addEventListener('dblclick',e=>{if(e.target.dataset.a==='voffr'){songs[
   const end=()=>{stop();if(!drag)return;const d=drag;drag=null;mx._nd=Date.now();mx.classList.remove('dragmode');d.st.classList.remove('dragging');d.st.style.transform='';
     if(d.x==null)return;const O=mixKeys.filter(k=>k!==d.k);let at=O.length;
     for(let j=0;j<O.length;j++){const el=mx.querySelector(`.strip[data-k="${O[j]}"]`);if(!el)continue;const b=el.getBoundingClientRect();if(d.x<b.left+b.width/2){at=j;break;}}
-    O.splice(at,0,d.k);const s=songs[cur];if(s){s.order=O;saveSongs();renderMix();}};
+    O.splice(at,0,d.k);const s=songs[cur];if(s){if(document.body.classList.contains('mtk')){const mts=O.filter(k=>k.startsWith('t:')).map(k=>s.tracks.find(t=>t.fid===k.slice(2))).filter(Boolean);s.tracks=s.tracks.filter(t=>!t.mt).concat(mts);mts.forEach((t,j)=>t.mt=j+1);sendStrips();}else s.order=O;saveSongs();renderMix();}};
   window.addEventListener('pointerup',end);mx.addEventListener('pointercancel',()=>{if(!drag)stop();});
   mx.addEventListener('contextmenu',e=>e.preventDefault());})();
 $('mix').addEventListener('click',async e=>{if(Date.now()-($('mix')._nd||0)<500)return;const el=e.target.closest('[data-a]');if(!el||el.tagName==='INPUT'||el.tagName==='SELECT')return;
   const a=el.dataset.a,s=songs[cur];if(!s)return;const row=el.closest('.strip'),i=row?+row.dataset.i:-1;
-  if(a==='mute'||a==='solo'){s.tracks[i][a]=!s.tracks[i][a];renderMix();sendStrips();saveSongs();}
+  if(a==='mute'||a==='solo'){const t=row.dataset.i==='mtb'?mtBus(s):s.tracks[i];t[a]=!t[a];renderMix();sendStrips();saveSongs();}
+  else if(a==='gomt')page('mtrk');
   else if(a==='del'){const t=s.tracks[i];if(!t.click&&!t.vid&&!t.mt)return;if(!confirm('Togliere «'+t.name+'» dal brano?'))return;s.tracks.splice(i,1);saveSongs();await stop();await loadSong(cur,false);}
   else if(a==='up'||a==='dn'){const k=el.dataset.k,O=mixKeys.slice(),j=O.indexOf(k),n=a==='up'?j-1:j+1;if(j<0||n<0||n>=O.length)return;[O[j],O[n]]=[O[n],O[j]];s.order=O;saveSongs();renderMix();}
   else if(a==='look')lookSheet(row.dataset.i);
@@ -1420,6 +1437,7 @@ const lv=p=>p<=0.0001?0:Math.max(0,Math.min(100,(20*Math.log10(p)+48)/48*100));
 function meters(pk,ip,ml,mr){const rows=$('mix').querySelectorAll('.strip[data-i]');
   rows.forEach(r=>{const i=r.dataset.i,b=r.querySelectorAll('.vm i');if(!b[0])return;
     if(i==='master'){b[0].style.height=lv(ml||0)+'%';if(b[1])b[1].style.height=lv(mr||0)+'%';return;}
+    if(i==='mtb'){const s=songs[cur];let m=0;if(s)s.tracks.forEach((t,j)=>{if(t.mt)m=Math.max(m,pk[j]||0);});b[0].style.height=lv(m)+'%';return;}
     b[0].style.height=(/^in\d+$/.test(i)?lv((ip||[])[+i.slice(2)]||0):lv(pk[+i]||0))+'%';});}
 
 // ===== Shuttle: tieni premuto e trascina; più ti allontani dal centro più va veloce, ascoltando in tempo reale =====
@@ -1454,10 +1472,11 @@ function inputSheet(k){closeMenus();if(k==null)k=0;if(!cfg.inputs[k]){if(!cfg.in
   $('iOk').onclick=async()=>{x.name=$('iN').value.trim();x.a=+$('iA').value;x.b=+$('iB').value;x.out=$('iO').value;saveCfg();await sendInput();closeSheet();renderMix();};}
 $('miInCfg').onclick=()=>inputSheet(0);
 // ===== Colore, intensità e icona di una striscia =====
-function lookSheet(i){const s=songs[cur],mst=i==='master',isIn=/^in\d+$/.test(i),inp=mst||isIn,IO=isIn?cfg.inputs[+i.slice(2)]:null,t=inp?null:s.tracks[+i];
+function lookSheet(i){const s=songs[cur],mst=i==='master',isIn=/^in\d+$/.test(i),inp=mst||isIn,IO=isIn?cfg.inputs[+i.slice(2)]:null,t=inp?null:(i==='mtb'?mtBus(s):s.tracks[+i]);
   const get=()=>mst?{col:cfg.mCol||'',int:cfg.mInt==null?35:cfg.mInt,ico:cfg.mIco||'🔊',lab:cfg.mLab,name:''}:isIn?{col:IO.col||'',int:IO.int==null?35:IO.int,ico:IO.ico||'🎤',lab:IO.lab,name:IO.name||''}:Object.assign(L(t),{name:t.name});
   const set=o=>{if(mst){if('col'in o)cfg.mCol=o.col;if('int'in o)cfg.mInt=o.int;if('ico'in o){cfg.mIco=o.ico;cfg.mLab=o.lab;}saveCfg();}
     else if(isIn){Object.assign(IO,o);saveCfg();}
+    else if(i==='mtb'){delete o.name;Object.assign(t,o);saveSongs();}
     else if(cfg.lookAll!==false){const nm=o.name;delete o.name;if(nm)t.name=nm;
       if(Object.keys(o).length){const k=lkey(t);looks[k]=Object.assign(L(t),looks[k]||{},o);
         lib.forEach(x=>x.tracks.forEach(y=>{if(lkey(y)===k){delete y.col;delete y.int;delete y.ico;delete y.lab;}}));}
@@ -1822,13 +1841,13 @@ function layout(){const w=innerWidth>innerHeight&&innerWidth>=640,was=document.b
   if(w&&!was&&document.body.classList.contains('pgList'))page('song');setTimeout(fitFaders,60);}
 addEventListener('resize',layout);
 let lastPage='song',listArmed=false;
-function page(l){const p=l===true?'list':l||'song';
+function page(l){const mtk=l==='mtrk';document.body.classList.toggle('mtk',mtk);if(mtk)l='mix';const p=l===true?'list':l||'song';
   // dalla playlist al brano/mixer: il brano si ferma e torna all'inizio (riparte solo con ▶)
   if(lastPage==='list'&&(p==='song'||p==='mix'||p==='live')&&songs[cur]&&cfg.keepPlay===false){(async()=>{if(playing)await stop();await seekTo(0);})();}
   if(p==='list'&&lastPage!=='list')listArmed=false;
   lastPage=p;document.body.classList.remove('fromLive');document.body.classList.toggle('pgTit',p==='tit');if(p==='tit')renderTit();document.body.classList.toggle('pgLive',p==='live');$('tbLive').classList.toggle('on',p==='live');if(p==='live')updNext();document.body.classList.toggle('pgList',p==='list');document.body.classList.toggle('pgMix',p==='mix');document.body.classList.toggle('pgProj',p==='proj');$('tbProj').classList.toggle('on',p==='proj');if(p==='proj')renderProj();
-  $('tbList').classList.toggle('on',p==='list');$('tbSong').classList.toggle('on',p==='song');setTimeout(sendRect,30);$('tbMix').classList.toggle('on',p==='mix');setTimeout(fitFaders,30);}
-$('tbProj').onclick=()=>page('proj');$('tbLive').onclick=()=>page('live');$('goMix').onclick=()=>{page('mix');document.body.classList.add('fromLive');};$('goLive').onclick=()=>page('live');
+  $('tbList').classList.toggle('on',p==='list');$('tbSong').classList.toggle('on',p==='song');setTimeout(sendRect,30);$('tbMix').classList.toggle('on',p==='mix'&&!mtk);$('tbMT').classList.toggle('on',mtk);if(p==='mix'){renderMix();$('mixTitle')&&($('mixTitle').textContent=mtk?'MTrk':'Mixer');}setTimeout(fitFaders,30);}
+$('tbProj').onclick=()=>page('proj');$('tbMT').onclick=()=>page('mtrk');$('tbLive').onclick=()=>page('live');$('goMix').onclick=()=>{page('mix');document.body.classList.add('fromLive');};$('goLive').onclick=()=>page('live');
 $('lvPlay').onclick=()=>$('bPlay').click();$('lvBack').onclick=()=>$('bBack').click();$('lvNext').onclick=()=>$('bNext').click();
 document.body.appendChild($('lockShield'));document.body.appendChild($('lockBar'));
 function setLock(on){document.body.classList.toggle('locked',on);if(on)closeMenus();if(NATIVE)mon({t:'lock',on});status(on?(LANG==='en'?'Screen locked: only play, restart, next and previous work.':'Schermo bloccato: funzionano solo play, da capo, prossimo e precedente.'):(LANG==='en'?'Screen unlocked.':'Schermo sbloccato.'));}
