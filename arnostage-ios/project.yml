@@ -6,7 +6,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.9.2"
+    MARKETING_VERSION: "0.9.3"
     CURRENT_PROJECT_VERSION: "1"
 targets:
   ArnoStage:
@@ -30,6 +30,9 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         ITSAppUsesNonExemptEncryption: false
+        NSCameraUsageDescription: ArnoStage usa la fotocamera per scattare le foto delle copertine di progetti e playlist. / ArnoStage uses the camera to take cover photos for projects and playlists.
+        NSPhotoLibraryUsageDescription: ArnoStage apre le tue foto per scegliere le copertine di progetti e playlist. / ArnoStage opens your photos to choose cover images for projects and playlists.
+        NSPhotoLibraryAddUsageDescription: ArnoStage può salvare immagini nella tua libreria foto. / ArnoStage can save images to your photo library.
         NSMicrophoneUsageDescription: ArnoStage usa gli ingressi della scheda audio per farti suonare sulle basi. / ArnoStage uses your audio interface inputs so you can play along with the backing tracks.
         UIBackgroundModes: [audio]
         UIFileSharingEnabled: true
