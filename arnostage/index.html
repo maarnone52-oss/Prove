@@ -937,6 +937,7 @@ function renderMix(){
     <div class="body"><div class="fad"><input type="range" data-a="voffr" min="-2000" max="2000" step="10" value="${s.video.off||0}" title="Sync del video (doppio tocco: 0)"></div></div>
     <div class="db">${s.video.off>0?'+':''}${s.video.off||0} ms</div>${ord('video')}</div>`);
   const O=MTV?['master','mtb'].filter(k=>B[k]):(s.order||[]).filter(k=>B[k]);K.forEach(k=>{if(!O.includes(k)){const f=O.findIndex(x=>!x.startsWith('t:'));O.splice(k==='master'?0:(k.startsWith('t:')&&f>=0?f:O.length),0,k);}});
+  if(MTV){O.length=0;['master','mtb'].concat(K.filter(k=>k.startsWith('t:'))).forEach(k=>{if(B[k])O.push(k);});}
   mixKeys=O;document.body.classList.toggle('hasclk',ci>=0);
   $('addClk').classList.toggle('hide',ci>=0);$('addIn').classList.toggle('hide',!(NATIVE&&cfg.inOn&&cfg.inputs.length<Math.max(1,ins)));
   m.innerHTML=O.map(k=>B[k]).join('');fitFaders();
