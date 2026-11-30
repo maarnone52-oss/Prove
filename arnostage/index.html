@@ -753,7 +753,7 @@ label:has(#fZip2){display:none!important}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.0.8';
+const VERSION='1.0.9';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1857,7 +1857,7 @@ function layout(){const w=innerWidth>innerHeight&&innerWidth>=640,was=document.b
   if(w&&!was&&document.body.classList.contains('pgList'))page('song');setTimeout(fitFaders,60);}
 addEventListener('resize',layout);
 let lastPage='song',listArmed=false;
-function page(l){const mtk=l==='mtrk';document.body.classList.toggle('mtk',mtk);if(mtk)l='mix';const p=l===true?'list':l||'song';
+function page(l){const mtk=l==='mtrk',mtWas=document.body.classList.contains('mtk');document.body.classList.toggle('mtk',mtk);if(mtWas!==mtk)setTimeout(()=>{renderMix();$('mixTitle')&&($('mixTitle').textContent=mtk?'MTrk':'Mixer');},0);if(mtk)l='mix';const p=l===true?'list':l||'song';
   // dalla playlist al brano/mixer: il brano si ferma e torna all'inizio (riparte solo con ▶)
   if(lastPage==='list'&&(p==='song'||p==='mix'||p==='live')&&songs[cur]&&cfg.keepPlay===false){(async()=>{if(playing)await stop();await seekTo(0);})();}
   if(p==='list'&&lastPage!=='list')listArmed=false;
