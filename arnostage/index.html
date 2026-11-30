@@ -729,7 +729,7 @@ label:has(#fZip2){display:none!important}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.0.2';
+const VERSION='1.0.3';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1182,7 +1182,7 @@ function updTime(){const rt=$('runT');if(rt){rt.textContent=fmt(pos);rt.classLis
 updTC();titlesTick();$('tCur').textContent=fmt(pos);$('tDur').textContent=fmt(dur);if(!seeking)$('seek').value=dur?Math.round(pos/dur*1000):0;}
 function tcStr(t){const F=25,n=Math.max(0,Math.floor(t*F+1e-6)),f=n%F,S=Math.floor(n/F),p=x=>String(x).padStart(2,'0');return p(Math.floor(S/3600))+':'+p(Math.floor(S/60)%60)+':'+p(S%60)+':'+p(f);}
 let lastTC='';
-function placeTCB(){const st=$('stage');if(st.getClientRects().length){const R=st.getBoundingClientRect();$('tcV').style.fontSize=Math.max(10,Math.min(R.height*.22,R.width*.12))+'px';}const b=document.querySelector('#novid .bars'),n=$('novid'),t=$('tcB');if(!b||!n.getClientRects().length||!b.getClientRects().length){t.style.visibility='hidden';return;}t.style.visibility='';const R=b.getBoundingClientRect(),N=(t.offsetParent||n).getBoundingClientRect();Object.assign(t.style,{left:(R.left-N.left)+'px',top:(R.top-N.top)+'px',width:R.width+'px',height:R.height+'px',fontSize:Math.max(8,Math.min(R.height*.3,R.width*.12))*(cfg.tcS||1)+'px'});}
+function placeTCB(){const st=$('stage');if(st.getClientRects().length){const R=st.getBoundingClientRect();$('tcV').style.fontSize=Math.max(10,Math.min(R.height*.2,R.width*.1))*(cfg.tcS||1)+'px';}const b=document.querySelector('#novid .bars'),n=$('novid'),t=$('tcB');if(!b||!n.getClientRects().length||!b.getClientRects().length){t.style.visibility='hidden';return;}t.style.visibility='';const R=b.getBoundingClientRect(),N=(t.offsetParent||n).getBoundingClientRect();Object.assign(t.style,{left:(R.left-N.left)+'px',top:(R.top-N.top)+'px',width:R.width+'px',height:R.height+'px',fontSize:Math.max(8,Math.min(R.height*.3,R.width*.12))*(cfg.tcS||1)+'px'});}
 function tcMsg(t){return {t:'tc',on:!!cfg.tc,red:!!cfg.tcRed,txt:t,x:cfg.tcX??50,y:cfg.tcY??50,s:cfg.tcS||1};}
 function tcPlace(){const x=cfg.tcX??50,y=cfg.tcY??50,S=cfg.tcS||1,st=$('stage').getBoundingClientRect(),v=$('tcV');Object.assign(v.style,{left:x+'%',top:y+'%',fontSize:Math.max(10,Math.min(st.height*.2,st.width*.1))*S+'px'});const b=$('tcBs');b.style.left=x+'%';b.style.top=y+'%';placeTCB();if(NATIVE)mon(tcMsg(lastTC||tcStr(pos)));}
 function updTC(){if(!cfg.tc)return;placeTCB();const t=tcStr(pos);if(t===lastTC)return;lastTC=t;$('tcV').textContent=t;$('tcBs').textContent=t;if(NATIVE)mon(tcMsg(t));}
