@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ARNOSTEMS – copia dell'interfaccia (per ARNOCANVAS)</title>
+<style>
+/* Copia fedele dell'interfaccia dell'app nativa ARNOSTEMS (SwiftUI), solo per modificarla in ARNOCANVAS */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:-apple-system,"SF Pro Text",Helvetica,Arial,sans-serif;background:#f2f2f7;color:#000;
+ display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 8px);gap:16px;overflow:hidden}
+#titolo{font-size:34px;font-weight:700;letter-spacing:.3px;padding-top:44px}
+#brano{font-size:17px;font-weight:600;text-align:center}
+#prog{display:none}
+#prog .lab{font-size:15px;margin-bottom:6px}
+#prog .bar{height:4px;border-radius:2px;background:#d1d1d6;overflow:hidden}
+#prog .bar i{display:block;height:100%;width:42%;background:#007aff}
+#tracce{display:none;flex-direction:column;gap:16px}
+.traccia{background:rgba(255,255,255,.75);border-radius:12px;padding:10px}
+.riga{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.nome{font-size:15px;font-weight:600}
+.btn{font:inherit;border:0;border-radius:8px;padding:6px 12px;font-size:15px}
+.att{background:rgba(52,199,89,.15);color:#34c759}
+.mut{background:rgba(255,59,48,.15);color:#ff3b30}
+.slider{position:relative;height:28px}
+.slider:before{content:"";position:absolute;left:0;right:0;top:12px;height:4px;border-radius:2px;background:#007aff}
+.slider i{position:absolute;right:0;top:0;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+#play{display:none;align-self:center;background:#007aff;color:#fff;font-size:17px;font-weight:600;padding:12px 28px;border-radius:12px}
+#esporta{display:none;align-self:center;color:#007aff;font-size:17px}
+#spazio{flex:1}
+#modalita{align-self:center;color:#007aff;font-size:17px}
+#scegli{background:#007aff;color:#fff;font-size:17px;font-weight:600;padding:14px;border-radius:12px;text-align:center}
+#versione{font-size:11px;color:#8e8e93;text-align:center}
+</style>
+</head>
+<body>
+<div id="titolo">ARNOSTEMS</div>
+<div id="brano">Nessun brano</div>
+<div id="prog"><div class="lab">Separazione in corso… 42%</div><div class="bar"><i></i></div></div>
+<div id="tracce">
+ <div class="traccia"><div class="riga"><span class="nome">Voce</span><button class="btn att">Attivo</button></div><div class="slider"><i></i></div></div>
+ <div class="traccia"><div class="riga"><span class="nome">Batteria</span><button class="btn att">Attivo</button></div><div class="slider"><i></i></div></div>
+ <div class="traccia"><div class="riga"><span class="nome">Basso</span><button class="btn mut">Muto</button></div><div class="slider"><i></i></div></div>
+ <div class="traccia"><div class="riga"><span class="nome">Altro</span><button class="btn att">Attivo</button></div><div class="slider"><i></i></div></div>
+</div>
+<button id="play" class="btn">Play</button>
+<div id="esporta">⬆︎ Esporta le tracce (WAV)</div>
+<div id="spazio"></div>
+<div id="modalita">4 tracce ⌃⌄</div>
+<div id="scegli">♪ Scegli un brano</div>
+<div id="versione">Versione di prova 0.6 – Demucs 4/6 tracce</div>
+</body>
+</html>

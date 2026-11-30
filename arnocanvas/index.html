@@ -274,7 +274,9 @@ var APPS=[
  {k:'arnodesign',n:'ARNODESIGN',u:'../arnodesign/',d:'versione di prova',fixed:true,panels:['#app > header','#canvasWrap','#palette','#props','#app > footer'],
   names:{'#canvasWrap':'Area di lavoro','#palette':'Elementi','#props':'Proprietà','#app > footer':'Barra dei comandi'}},
  {k:'arnoshow',n:'ARNOSHOW',u:'../arnoshow/',d:'versione di prova',samples:[{box:'#list',has:'.tile',n:4,html:function(i){var e=['▶','🖼','🎵','🎬🎵'][i];return '<div class="tile'+(i===0?' on':'')+'"><div class="th" style="background-color:hsl('+(i*70+20)+',35%,32%)">'+e+'</div><div class="nm">Esempio '+(i+1)+'</div><div class="num">'+(i+1)+'</div></div>'}}],fixed:true,panels:['body > header','#stage','#prog','#bar','#ctl','#listwrap','#foot','#curnum','#mu'],fill:{'#curnum':{t:'1',left:'#stage'}},
-  names:{'body > header':'Barra dei menu','#stage':'Schermo video','#prog':'Barra del tempo','#bar':'Titolo e audio','#ctl':'Pausa e cestino','#listwrap':'Miniature','#foot':'HDMI e Avvia','#curnum':'Numero della clip in corso','#mu':'Tasto audio (muto)'}}
+  names:{'body > header':'Barra dei menu','#stage':'Schermo video','#prog':'Barra del tempo','#bar':'Titolo e audio','#ctl':'Pausa e cestino','#listwrap':'Miniature','#foot':'HDMI e Avvia','#curnum':'Numero della clip in corso','#mu':'Tasto audio (muto)'}},
+ {k:'arnostems',n:'ARNOSTEMS',u:'../arnostems/',d:'copia dell\'app iPhone',fixed:true,panels:['#titolo','#brano','#prog','#tracce','#play','#esporta','#modalita','#scegli','#versione'],
+  names:{'#titolo':'Titolo','#brano':'Nome del brano','#prog':'Barra di avanzamento','#tracce':'Tracce (volume e muto)','#play':'Play / Stop','#esporta':'Esporta','#modalita':'Modalità (4/6 tracce)','#scegli':'Scegli un brano','#versione':'Versione'}}
 ];
 var DEVS=[
  {k:'iphone16e',n:'iPhone 16e',w:390,h:844,ic:'📱',x:'anche iPhone 13 e 14'},
