@@ -696,7 +696,7 @@ label:has(#fZip2){display:none!important}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='0.9.4';
+const VERSION='0.9.5';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1208,9 +1208,10 @@ $('titForm').addEventListener('click',async e=>{const b=e.target.closest('[data-
   saveSongs();renderTit();});
 $('titNew').onclick=()=>{const s=curSong();if(!s){status(LANG==='en'?'Choose a song first.':'Prima scegli un brano.',true);return;}
   const L=songTit(s),last=L.slice().sort((a,b)=>b.t-a.t)[0],base=last?{font:last.font,size:last.size,color:last.color,bg:last.bg,pos:last.pos,align:last.align,fade:last.fade}:{font:'system',size:8,color:'#ffffff',bg:'shadow',pos:'bottom',align:'center',fade:true};
-  const x=Object.assign({id:uid(),text:LANG==='en'?'New title':'Nuovo titolo',t:Math.round(pos*10)/10,d:4},base);L.push(x);titSel=x.id;saveSongs();renderTit();setTimeout(()=>{const t=document.querySelector('#titForm textarea');if(t){t.focus();t.select();}},50);};
+  const x=Object.assign({id:uid(),text:LANG==='en'?'New title':'Nuovo titolo',t:Math.round(pos*10)/10,d:4},base);L.push(x);titSel=x.id;saveSongs();renderTit();setTimeout(()=>{const t=document.querySelector('#titForm textarea');if(t){t.scrollIntoView({block:'start',behavior:'smooth'});if(!titNoFocus){t.focus();t.select();}}titNoFocus=false;},50);};
 
-$('titSongT').onclick=()=>{const s=curSong();if(!s){status(LANG==='en'?'Choose a song first.':'Prima scegli un brano.',true);return;}$('titNew').onclick();const x=songTit(s).find(y=>y.id===titSel);if(x){x.text=s.name;saveSongs();renderTit();}};
+let titNoFocus=false;
+$('titSongT').onclick=()=>{const s=curSong();titNoFocus=true;if(!s){status(LANG==='en'?'Choose a song first.':'Prima scegli un brano.',true);return;}$('titNew').onclick();const x=songTit(s).find(y=>y.id===titSel);if(x){x.text=s.name;saveSongs();renderTit();}};
 // trascinamento del titolo selezionato sul video, con aggancio al reticolo (ogni 5%, linee guida ogni 10% e al centro)
 [$('titDrag'),$('titB')].forEach(D=>{let on=false;const pt=e=>{const R=D.getBoundingClientRect();let px=(e.clientX-R.left)/R.width*100,py=(e.clientY-R.top)/R.height*100;
    const sn=v=>{v=Math.max(2,Math.min(98,v));const g=Math.round(v/5)*5;return Math.abs(v-g)<2.6?g:Math.round(v);};return [sn(px),sn(py)];};
