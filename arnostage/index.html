@@ -555,6 +555,23 @@ body.wide.leftV.novid:not(.pgMix) #colL>#novid{flex:none;margin:0 0 6px}
 body.wide.leftV.novid:not(.pgMix) #novid .bars{width:auto;height:min(24vh,110px);aspect-ratio:16/9}
 body.wide.leftV:not(.pgMix) #songT{flex:none}
 .x22{}
+/* Titolatrice in orizzontale: titolatrice a sinistra; video, avanzamento, tasti e shuttle a destra */
+body.wide.pgTit #colR{display:none!important}
+body.wide.pgTit #colL:not(#z){flex:1 1 auto;width:100%;max-width:none;display:grid!important;grid-template-columns:minmax(0,1fr) clamp(260px,46%,560px);grid-template-rows:repeat(5,min-content) 1fr;column-gap:12px;row-gap:6px;overflow:hidden;align-content:stretch}
+body.wide.pgTit #colL>#titSec:not(#z){grid-column:1;grid-row:1/-1;min-height:0;margin:0;overflow-y:auto}
+body.wide.pgTit #colL>#stage:not(#z),body.wide.pgTit #colL>#novid:not(#z){grid-column:2;grid-row:1;display:flex!important;position:relative!important;width:100%!important;height:auto!important;aspect-ratio:16/9;flex:none;margin:0}
+body.wide.pgTit.novid #colL>#stage:not(#z){display:none!important}body.wide.pgTit:not(.novid) #colL>#novid:not(#z){display:none!important}
+body.wide.pgTit #colL>#seek:not(#z){grid-column:2;grid-row:2;width:100%;margin:0}
+body.wide.pgTit #colL>.trow:not(#z){grid-column:2;grid-row:3}
+body.wide.pgTit #colL>.transport:not(#z){grid-column:2;grid-row:4;margin:0}
+body.wide.pgTit #colL>.shuttle:not(#z){grid-column:2;grid-row:5;margin:2px 0 0}
+body.wide.pgTit #colL>#songT,body.wide.pgTit #colL>#grip,body.wide.pgTit #bLeft{display:none!important}
+body.wide.pgTit #novid .bars{width:100%!important;height:100%!important}
+body.wide.pgTit #colL>#stage:not(#z),body.wide.pgTit #colL>#novid:not(#z){aspect-ratio:auto!important;height:max(110px,calc(100dvh - 300px))!important}
+body.wide.pgTit #colL>.transport .tb:not(#z){height:44px;min-height:0;font-size:18px}body.wide.pgTit #colL>.transport .tb small{font-size:8px}
+body.wide.pgTit #colL>.shuttle:not(#z){height:34px}
+label:has(#fZip2){display:none!important}
+.x23{}
 .shuttle .sm{position:absolute;left:46px;right:calc(50% + 40px);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
@@ -672,7 +689,7 @@ body.wide.leftV:not(.pgMix) #songT{flex:none}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='0.9.1';
+const VERSION='0.9.2';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
