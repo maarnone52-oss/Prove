@@ -67,6 +67,8 @@ final class StageEngine {
     /// strisce degli ingressi (per suonare sulle basi): canali della scheda, volume, uscita
     private struct InStrip { var a = 0, b = -1, g: Float = 1, out = 0, st = true, mute = false }
     private var inStrips: [InStrip] = []
+    private var fxs: [FXChain] = []
+    private var fxRate = 0.0
     private let maxIn = 32
     private var capCh = 0
     private var inChannels = 0
@@ -349,7 +351,14 @@ final class StageEngine {
                 list.append(InStrip(a: max(0, min(maxIn - 1, Int(n("a")))), b: min(maxIn - 1, Int(n("b"))), g: Float(n("gain")), out: max(0, Int(n("out"))),
                                     st: (d["om"] as? String) != "mono", mute: (d["mute"] as? Bool) ?? false))
             }
-            os_unfair_lock_lock(ringLock); inStrips = list; os_unfair_lock_unlock(ringLock)
+            // effetti: le catene restano (non si interrompono code di delay e riverbero), cambiano solo le regolazioni
+            let fxList = ((m["list"] as? [[String: Any]]) ?? []).map { $0["fx"] as? [String: Any] }
+            let rate = hwRate > 0 ? hwRate : 48000
+            var chains = fxs
+            if fxRate != rate { chains = []; fxRate = rate }
+            while chains.count < fxList.count { chains.append(FXChain(sr: rate)) }
+            for (i, f) in fxList.enumerated() { chains[i].configure(f) }
+            os_unfair_lock_lock(ringLock); inStrips = list; fxs = chains; os_unfair_lock_unlock(ringLock)
             if on != inOn {
                 inOn = on
                 needRebuild = true
@@ -427,13 +436,15 @@ final class StageEngine {
             let o0 = min(s.out, nOut - 1), o1 = min(s.out + 1, nOut - 1)
             let g = s.mute ? 0 : s.g
             var pk: Float = 0
+            let fx: FXChain? = si < fxs.count && fxs[si].on ? fxs[si] : nil
             for f in 0..<k {
                 let r = (ringR + f) & mask
                 let xa = ra[r], xb = rb[r]
                 let a = abs(xa) > abs(xb) ? abs(xa) : abs(xb); if a > pk { pk = a }
-                let va = xa * g, vb = xb * g
+                var va = xa * g, vb = xb * g
+                if let c = fx { (va, vb) = c.process(va, two ? vb : va) }
                 if s.st && o1 != o0 { if mono { let mm = (va + vb) * 0.5; outs[o0][f] += mm; outs[o1][f] += mm } else { outs[o0][f] += va; outs[o1][f] += vb } }
-                else { outs[o0][f] += two ? (va + vb) * 0.5 : va }
+                else { outs[o0][f] += (two || fx != nil) ? (va + vb) * 0.5 : va }
             }
             if si < 32 && pk > inPeaks[si] { inPeaks[si] = pk }
         }
