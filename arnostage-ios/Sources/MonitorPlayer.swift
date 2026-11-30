@@ -157,11 +157,14 @@ final class VideoHub {
 /// Schermo esterno (HDMI): il livello video del lettore condiviso, a tutto schermo.
 final class MonitorVC: UIViewController {
     private var layer: AVPlayerLayer!
+    let titles = TitlesView(frame: .zero)
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .black
         layer = VideoHub.shared.makeLayer()
         view.layer.addSublayer(layer)
+        titles.frame = view.bounds; titles.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(titles)
         VideoHub.shared.monitorLayer = layer
         VideoHub.shared.monitorEnabled = VideoHub.shared.monitorEnabled
     }
@@ -195,8 +198,10 @@ final class PreviewView: UIView {
         tc.layer.shadowOpacity = 1
         tc.layer.shadowOffset = .zero
         tc.isHidden = true
+        addSubview(titles)
         addSubview(tc)
     }
+    let titles = TitlesView(frame: .zero)
     required init?(coder: NSCoder) { fatalError() }
     private let tc = UILabel()
     /// time code solo sull'anteprima interna (mai su HDMI)
@@ -223,7 +228,78 @@ final class PreviewView: UIView {
         CATransaction.begin(); CATransaction.setDisableActions(true)
         frame = clip
         pl.frame = r.offsetBy(dx: -clip.minX, dy: -clip.minY)
+        titles.frame = pl.frame
         layoutTC()
         CATransaction.commit()
     }
+}
+
+
+/// Titoli in sovrimpressione (titolatrice): stessi titoli sull'anteprima e sul monitor HDMI
+final class TitlesView: UIView {
+    private var labels: [String: (UILabel, [String: Any])] = [:]
+    override init(frame: CGRect) { super.init(frame: frame); isUserInteractionEnabled = false; backgroundColor = .clear; clipsToBounds = true }
+    required init?(coder: NSCoder) { fatalError() }
+    private static func color(_ h: String?) -> UIColor {
+        guard var s = h, s.hasPrefix("#") else { return .white }
+        s.removeFirst(); guard s.count == 6, let v = UInt32(s, radix: 16) else { return .white }
+        return UIColor(red: CGFloat((v >> 16) & 255) / 255, green: CGFloat((v >> 8) & 255) / 255, blue: CGFloat(v & 255) / 255, alpha: 1)
+    }
+    private static func font(_ f: String?, _ size: CGFloat) -> UIFont {
+        switch f ?? "system" {
+        case "serif": return UIFont(name: "Georgia-Bold", size: size) ?? .boldSystemFont(ofSize: size)
+        case "mono": return .monospacedSystemFont(ofSize: size, weight: .bold)
+        case "rounded":
+            let b = UIFont.systemFont(ofSize: size, weight: .heavy)
+            if let d = b.fontDescriptor.withDesign(.rounded) { return UIFont(descriptor: d, size: size) }
+            return b
+        case "condensed": return UIFont(name: "AvenirNextCondensed-Heavy", size: size) ?? .boldSystemFont(ofSize: size)
+        case "script": return UIFont(name: "SnellRoundhand-Black", size: size) ?? UIFont(name: "SnellRoundhand-Bold", size: size) ?? .italicSystemFont(ofSize: size)
+        case "light": return .systemFont(ofSize: size, weight: .light)
+        default: return .systemFont(ofSize: size, weight: .heavy)
+        }
+    }
+    func set(_ items: [[String: Any]]) {
+        var keep = Set<String>()
+        for it in items {
+            guard let id = it["id"] as? String else { continue }
+            keep.insert(id)
+            if let (l, _) = labels[id] { labels[id] = (l, it); style(l, it); continue }
+            let l = UILabel(); l.numberOfLines = 0; l.layer.cornerRadius = 8; l.clipsToBounds = false
+            addSubview(l); labels[id] = (l, it); style(l, it)
+            if (it["fade"] as? Bool) ?? false { l.alpha = 0; UIView.animate(withDuration: 0.4) { l.alpha = 1 } }
+        }
+        for (id, (l, it)) in labels where !keep.contains(id) {
+            labels[id] = nil
+            if (it["fade"] as? Bool) ?? false { UIView.animate(withDuration: 0.4, animations: { l.alpha = 0 }) { _ in l.removeFromSuperview() } } else { l.removeFromSuperview() }
+        }
+    }
+    private func style(_ l: UILabel, _ it: [String: Any]) {
+        let h = max(bounds.height, 1)
+        let size = h * CGFloat((it["size"] as? NSNumber)?.doubleValue ?? 8) / 100
+        l.font = TitlesView.font(it["font"] as? String, size)
+        l.textColor = TitlesView.color(it["color"] as? String)
+        l.text = it["text"] as? String
+        let al = it["align"] as? String ?? "center"
+        l.textAlignment = al == "left" ? .left : al == "right" ? .right : .center
+        let bg = it["bg"] as? String ?? "shadow"
+        l.backgroundColor = bg == "box" ? UIColor.black.withAlphaComponent(0.6) : .clear
+        l.layer.shadowColor = UIColor.black.cgColor
+        l.layer.shadowOpacity = bg == "shadow" ? 0.9 : 0; l.layer.shadowRadius = size * 0.12; l.layer.shadowOffset = .zero
+        let w = bounds.width * 0.9
+        var fit = l.sizeThatFits(CGSize(width: w, height: .greatestFiniteMagnitude))
+        if bg == "box" { fit.width += size * 0.8; fit.height += size * 0.3 }
+        fit.width = min(fit.width, bounds.width * 0.96)
+        let x: CGFloat = al == "left" ? bounds.width * 0.05 : al == "right" ? bounds.width * 0.95 - fit.width : (bounds.width - fit.width) / 2
+        let pos = it["pos"] as? String ?? "bottom"
+        let y: CGFloat
+        switch pos {
+        case "top": y = h * 0.06
+        case "center": y = (h - fit.height) / 2
+        case "third": y = h * 0.70 - fit.height / 2
+        default: y = h * 0.94 - fit.height
+        }
+        l.frame = CGRect(x: x, y: y, width: fit.width, height: fit.height)
+    }
+    override func layoutSubviews() { super.layoutSubviews(); for (_, (l, it)) in labels { style(l, it) } }
 }

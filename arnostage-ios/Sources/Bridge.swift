@@ -60,6 +60,12 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKScriptMessageHandlerWith
               let m = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] else { return }
         if (m["t"] as? String) == "rect" { webVC?.preview.place(m); return }
         if (m["t"] as? String) == "tc" { webVC?.preview.setTC(m); return }
+        if (m["t"] as? String) == "titles" {
+            let it = (m["items"] as? [[String: Any]]) ?? []
+            webVC?.preview.titles.set(it)
+            monitorVC?.titles.set((m["hdmi"] as? Bool) == false ? [] : it)
+            return
+        }
         if (m["t"] as? String) == "lock" { webVC?.locked = (m["on"] as? Bool) ?? false; return }
         VideoHub.shared.handle(m)
     }
