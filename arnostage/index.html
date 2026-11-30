@@ -198,6 +198,17 @@ body.pgTit #titB{pointer-events:auto;touch-action:none;z-index:8}#titB.on{backgr
 .strip.ismt{box-shadow:inset 0 3px 0 #f97316}.bdg.mt{background:#3a1d08;border:1px solid #f97316;color:#fdba74;font-weight:800}
 #tabs #tbMT{font-size:11px;font-weight:900;color:#fdba74}#tabs #tbMT.on{color:#fff;background:#f97316;border-radius:8px}
 body.mtk #addClk,body.mtk #addIn{display:none!important}.strip.isbus{box-shadow:inset 0 3px 0 #f97316,0 0 0 1px #f97316}
+/* pagina MTrk in verticale: le strisce (gruppo + fino a 6 tracce) entrano tutte nello schermo */
+body.mtk:not(.wide) #mix{overflow-x:hidden!important;gap:3px!important}
+body.mtk:not(.wide) #mix .strip{flex:1 1 0!important;min-width:0!important;width:auto!important;max-width:none!important;padding:4px 2px!important}
+body.mtk:not(.wide) #mix .strip .hd b{font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+body.mtk:not(.wide) #mix .strip .hd .lbl{font-size:8.5px}body.mtk:not(.wide) #mix .strip .ico{font-size:17px}
+body.mtk:not(.wide) #mix .strip .mtb{padding:1px 2px}body.mtk:not(.wide) #mix .strip .mtb svg{width:10px;height:10px}
+body.mtk:not(.wide) #mix .strip .tg{gap:2px}body.mtk:not(.wide) #mix .strip .tg button{min-width:0;padding:4px 0;font-size:11px;flex:1}
+body.mtk:not(.wide) #mix .strip select{font-size:9px;padding:2px 0;width:100%;min-width:0}
+body.mtk:not(.wide) #mix .strip .pn{gap:1px}body.mtk:not(.wide) #mix .strip .panc{width:16px;height:16px;font-size:9px}
+body.mtk:not(.wide) #mix .strip .db{font-size:9px}body.mtk:not(.wide) #mix .strip .x{width:16px;height:16px;font-size:10px;top:1px;right:1px}
+body.mtk:not(.wide) #mix .strip .vm{width:5px}body.mtk:not(.wide) #mix .strip .ord{display:none}
 .nxtR{display:flex;align-items:center;gap:8px;margin-bottom:4px}.nxtR .nxtL{margin:0;flex:1}
 .lvprev{flex:none;font-size:15px;font-weight:800;padding:6px 12px;border-radius:9px;border:1px solid #888;background:#333;color:#fff;letter-spacing:.3px}
 body.fromLive.pgMix #addClk,body.fromLive.pgMix #addIn{display:none!important}
@@ -742,7 +753,7 @@ label:has(#fZip2){display:none!important}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.0.6';
+const VERSION='1.0.7';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -937,7 +948,7 @@ function renderMix(){
     <div class="body"><div class="fad"><input type="range" data-a="voffr" min="-2000" max="2000" step="10" value="${s.video.off||0}" title="Sync del video (doppio tocco: 0)"></div></div>
     <div class="db">${s.video.off>0?'+':''}${s.video.off||0} ms</div>${ord('video')}</div>`);
   const O=MTV?['master','mtb'].filter(k=>B[k]):(s.order||[]).filter(k=>B[k]);K.forEach(k=>{if(!O.includes(k)){const f=O.findIndex(x=>!x.startsWith('t:'));O.splice(k==='master'?0:(k.startsWith('t:')&&f>=0?f:O.length),0,k);}});
-  if(MTV){O.length=0;['master','mtb'].concat(K.filter(k=>k.startsWith('t:'))).forEach(k=>{if(B[k])O.push(k);});}
+  if(MTV){O.length=0;['mtb'].concat(K.filter(k=>k.startsWith('t:'))).forEach(k=>{if(B[k])O.push(k);});}
   mixKeys=O;document.body.classList.toggle('hasclk',ci>=0);
   $('addClk').classList.toggle('hide',ci>=0);$('addIn').classList.toggle('hide',!(NATIVE&&cfg.inOn&&cfg.inputs.length<Math.max(1,ins)));
   m.innerHTML=O.map(k=>B[k]).join('');fitFaders();
