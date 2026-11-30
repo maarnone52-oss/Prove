@@ -63,7 +63,7 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKScriptMessageHandlerWith
         if (m["t"] as? String) == "titles" {
             let it = (m["items"] as? [[String: Any]]) ?? []
             webVC?.preview.titles.set(it)
-            monitorVC?.titles.set((m["hdmi"] as? Bool) == false ? [] : it)
+            monitorVC?.titles.set((m["hdmi"] as? Bool) == false ? [] : ((m["hitems"] as? [[String: Any]]) ?? it))
             return
         }
         if (m["t"] as? String) == "lock" { webVC?.locked = (m["on"] as? Bool) ?? false; return }

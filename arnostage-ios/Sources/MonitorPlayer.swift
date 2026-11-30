@@ -290,9 +290,15 @@ final class TitlesView: UIView {
         var fit = l.sizeThatFits(CGSize(width: w, height: .greatestFiniteMagnitude))
         if bg == "box" { fit.width += size * 0.8; fit.height += size * 0.3 }
         fit.width = min(fit.width, bounds.width * 0.96)
-        let x: CGFloat = al == "left" ? bounds.width * 0.05 : al == "right" ? bounds.width * 0.95 - fit.width : (bounds.width - fit.width) / 2
+        var x: CGFloat = al == "left" ? bounds.width * 0.05 : al == "right" ? bounds.width * 0.95 - fit.width : (bounds.width - fit.width) / 2
         let pos = it["pos"] as? String ?? "bottom"
-        let y: CGFloat
+        var y: CGFloat
+        if pos == "free" {
+            let px = CGFloat((it["px"] as? NSNumber)?.doubleValue ?? 50) / 100, py = CGFloat((it["py"] as? NSNumber)?.doubleValue ?? 50) / 100
+            x = min(max(0, bounds.width * px - fit.width / 2), bounds.width - fit.width)
+            y = min(max(0, h * py - fit.height / 2), h - fit.height)
+            l.frame = CGRect(x: x, y: y, width: fit.width, height: fit.height); return
+        }
         switch pos {
         case "top": y = h * 0.06
         case "center": y = (h - fit.height) / 2
