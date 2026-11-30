@@ -696,7 +696,7 @@ label:has(#fZip2){display:none!important}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='0.9.5';
+const VERSION='0.9.6';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1169,13 +1169,13 @@ function setIcons(k){if((cfg.icons||'emoji')===k)return;const was=cfg.icons||'em
 const TFONT={system:'system-ui,-apple-system,sans-serif;font-weight:900',serif:'Georgia,serif;font-weight:700',mono:'ui-monospace,Menlo,monospace;font-weight:700',rounded:'ui-rounded,system-ui;font-weight:900',condensed:"'Avenir Next Condensed',system-ui;font-weight:900",script:"'Snell Roundhand',cursive;font-weight:900",light:'system-ui;font-weight:300'};
 let titSel=null,titKey='';
 const curSong=()=>songs[cur]||null,songTit=s=>s?(s.titles||(s.titles=[])):[];
-function titActive(prev){const s=curSong();if(!s||!s.titles)return [];const L=s.titles.filter(x=>pos>=x.t&&pos<x.t+x.d);if(prev&&titSel&&document.body.classList.contains('pgTit')){const x=s.titles.find(y=>y.id===titSel);if(x&&!L.includes(x))L.push(x);}return L;}
+function titActive(prev){const s=curSong();if(!s||!s.titles)return [];const L=s.titles.filter(x=>pos>=x.t&&pos<x.t+x.d);if(prev&&!playing&&titSel&&document.body.classList.contains('pgTit')){const x=s.titles.find(y=>y.id===titSel);if(x&&!L.includes(x))L.push(x);}return L;}
 function titHTML(items,h){return items.map(x=>{const fs=Math.max(8,h*(x.size||8)/100),f=(TFONT[x.font]||TFONT.system).split(';');
   if(x.pos==='free'){const al=x.align||'center',tx=al==='left'?'0':al==='right'?'-100%':'-50%';return `<div class="${x.id===titSel&&document.body.classList.contains('pgTit')?'tsel':''}" style="left:${x.px??50}%;right:auto;top:${x.py??50}%;transform:translate(${tx},-50%);max-width:92%;text-align:${al};font-family:${f[0]};${f[1]||''};font-size:${fs}px;color:${x.color||'#fff'};${x.bg==='shadow'?'text-shadow:0 0 '+(fs*.15)+'px #000,0 0 '+(fs*.3)+'px #000':''}"><span style="${x.bg==='box'?'background:rgba(0,0,0,.6)':''}">${esc(x.text||'')}</span></div>`;}
   const top=x.pos==='top'?'top:6%':x.pos==='center'?'top:50%;transform:translateY(-50%)':x.pos==='third'?'top:70%;transform:translateY(-50%)':'bottom:6%';
   const sp=x.bg==='box'?'background:rgba(0,0,0,.6)':'';const sh=x.bg==='shadow'?'text-shadow:0 0 '+(fs*.15)+'px #000,0 0 '+(fs*.3)+'px #000':'';
   return `<div class="${x.id===titSel&&document.body.classList.contains('pgTit')?'tsel':''}" style="${top};text-align:${x.align||'center'};font-family:${f[0]};${f[1]||''};font-size:${fs}px;color:${x.color||'#fff'};${sh}"><span style="${sp}">${esc(x.text||'')}</span></div>`;}).join('');}
-function titlesTick(force){const it=titActive(true),hit=titActive(false),k=JSON.stringify(it)+titSel;if(!force&&k===titKey)return;titKey=k;
+function titlesTick(force){const it=titActive(true),hit=titActive(false),k=JSON.stringify(it)+titSel+playing;if(!force&&k===titKey)return;titKey=k;
   const st=$('stage'),hv=st.getBoundingClientRect().height||200;$('titV').innerHTML=titHTML(it,hv);
   const b=document.querySelector('#novid .bars'),tb=$('titB');if(b&&b.getClientRects().length){const R=b.getBoundingClientRect(),N=(tb.offsetParent||$('novid')).getBoundingClientRect();Object.assign(tb.style,{left:(R.left-N.left)+'px',top:(R.top-N.top)+'px',width:R.width+'px',height:R.height+'px'});tb.innerHTML=titHTML(it,R.height);}else tb.innerHTML='';
   if(NATIVE)mon({t:'titles',items:it,hitems:hit,hdmi:cfg.titHdmi!==false});
@@ -1737,7 +1737,7 @@ const EN_P=[
 ].sort((a,b)=>b[0].length-a[0].length);
 const EN_R=[[/(\d+) brani\b/g,'$1 songs'],[/\b1 brano\b/g,'1 song'],[/(\d+) tracce\b/g,'$1 tracks'],[/(\d+) playlist\b/g,'$1 playlists'],[/(\d+) playlist\b/g,'$1 playlist'],[/^Brano (\d+) di (\d+)$/,'Song $1 of $2'],[/ · (\d+) di ([\d.]+ [MG]B)$/,' · $1 of $2']];
 function tr(x){if(LANG!=='en'||x==null)return x;x=String(x);if(!/[A-Za-zÀ-ú]/.test(x))return x;const t=x.trim();
-  if(EN_X[t]!=null)return x.replace(t,EN_X[t]);let y=x;for(const [a,b] of EN_P)if(y.includes(a))y=y.split(a).join(b);for(const [r,b] of EN_R)y=y.replace(r,b);return y;}
+  if(EN_X[t]!=null)return x.replace(t,EN_X[t]);let y=x;for(const [a,b] of EN_P)if(y.includes(a)&&!(b.startsWith(a)&&y.includes(b)))y=y.split(a).join(b);for(const [r,b] of EN_R)y=y.replace(r,b);return y;}
 function trNode(n){if(n.nodeType===3){if(n.parentNode&&/^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode.nodeName))return;const v=tr(n.data);if(v!==n.data)n.data=v;}
   else if(n.nodeType===1){for(const a of ['title','placeholder'])if(n.hasAttribute&&n.hasAttribute(a)){const v=tr(n.getAttribute(a));if(v!==n.getAttribute(a))n.setAttribute(a,v);}
     for(const c of n.childNodes)trNode(c);}}
