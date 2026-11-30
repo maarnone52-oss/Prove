@@ -148,18 +148,12 @@ final class PreviewView: NSView {
         tc.isHidden = !((m["on"] as? Bool) ?? false)
         tc.textColor = ((m["red"] as? Bool) ?? false) ? NSColor(red: 1, green: 0.16, blue: 0.16, alpha: 1) : .white
         if let t = m["txt"] as? String { tc.stringValue = t }
-        if let v = m["x"] as? NSNumber { tcX = CGFloat(v.doubleValue) }
-        if let v = m["y"] as? NSNumber { tcY = CGFloat(v.doubleValue) }
-        if let v = m["s"] as? NSNumber { tcS = CGFloat(v.doubleValue) }
         layoutTC()
     }
-    private var tcX: CGFloat = 50, tcY: CGFloat = 50, tcS: CGFloat = 1
     private func layoutTC() {
-        let v = box.frame.width > 4 ? box.frame : bounds
-        let h = max(10, min(v.height * 0.2, v.width * 0.1)) * tcS
+        let h = max(14, min(bounds.height * 0.22, bounds.width * 0.11))
         tc.font = NSFont.monospacedDigitSystemFont(ofSize: h, weight: .heavy)
-        let sz = tc.sizeThatFits(NSSize(width: 4000, height: 4000))
-        tc.frame = CGRect(x: v.minX + v.width * tcX / 100 - sz.width / 2, y: v.minY + v.height * tcY / 100 - sz.height / 2, width: sz.width, height: sz.height)
+        tc.frame = CGRect(x: 0, y: (bounds.height - h * 1.25) / 2, width: bounds.width, height: h * 1.25)
     }
 }
 
