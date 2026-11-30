@@ -5,7 +5,7 @@ name: ArnoStage PROVA per Mac
 on:
   push:
     branches: [main]
-    paths: ['arnostage-mac/**', '.github/workflows/arnostage-mac.yml']
+    paths: ['arnostage-mac/**', 'arnostage-ios/Sources/**', '.github/workflows/arnostage-mac.yml']
   workflow_dispatch:
 
 permissions:
@@ -27,21 +27,21 @@ jobs:
       - name: Icona
         run: iconutil -c icns arnostage-mac/AppIcon.iconset -o AppIcon.icns
 
-      - name: Compila l'app (Intel + chip Apple)
+      - name: Compila l'app (Intel + chip Apple) con il motore di iPhone/iPad
         run: |
           set -e
-          SRC=arnostage-mac/Mac
-          xcrun -sdk macosx swiftc -O -target x86_64-apple-macos10.15 $SRC/*.swift -o ArnoStage-x86_64
-          xcrun -sdk macosx swiftc -O -target arm64-apple-macos11 $SRC/*.swift -o ArnoStage-arm64
+          SRC="arnostage-ios/Sources/StageEngine.swift arnostage-ios/Sources/MonitorPlayer.swift arnostage-ios/Sources/Bridge.swift arnostage-mac/Native/main.swift arnostage-mac/Native/MacApp.swift"
+          xcrun -sdk macosx swiftc -O -target x86_64-apple-macos10.15 -module-name ArnoStage $SRC -o ArnoStage-x86_64
+          xcrun -sdk macosx swiftc -O -target arm64-apple-macos11 -module-name ArnoStage $SRC -o ArnoStage-arm64
           APP="ArnoStage PROVA.app"
           mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
           lipo -create ArnoStage-x86_64 ArnoStage-arm64 -output "$APP/Contents/MacOS/ArnoStage"
-          sed "s/__VER__/$VER/g" $SRC/Info.plist > "$APP/Contents/Info.plist"
+          sed "s/__VER__/$VER/g" arnostage-mac/Mac/Info.plist > "$APP/Contents/Info.plist"
           printf 'APPL????' > "$APP/Contents/PkgInfo"
           cp AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+          cp arnostage/index.html "$APP/Contents/Resources/index.html"
           plutil -lint "$APP/Contents/Info.plist"
           lipo -archs "$APP/Contents/MacOS/ArnoStage"
-          otool -l "$APP/Contents/MacOS/ArnoStage" | grep -A4 -E "LC_BUILD_VERSION|LC_VERSION_MIN_MACOSX" | grep -E "minos|version" | head -4
           codesign --force --deep --sign - "$APP"
 
       - name: File di installazione (.dmg e .pkg)
@@ -67,7 +67,7 @@ jobs:
           sleep 3
           gh release create arnostage-mac --target main --prerelease \
             --title "ArnoStage PROVA per Mac ${VER}" \
-            --notes "Versione di prova di ArnoStage per Mac (Catalina e successivi, Intel e chip Apple). Si aggiorna da sola.
+            --notes "Versione di prova di ArnoStage per Mac (Catalina e successivi, Intel e chip Apple), con lo stesso motore audio e video di iPhone e iPad. La pagina si aggiorna da sola.
           - ArnoStage-Prova-${VER}-Catalina.pkg: doppio clic per installare.
           - ArnoStage-Prova-${VER}-Catalina.dmg: aprilo e trascina l'app in Applicazioni.
           La prima volta: clic destro sull'app > Apri." \

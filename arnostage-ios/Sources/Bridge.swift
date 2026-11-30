@@ -1,15 +1,19 @@
+#if os(iOS)
 import UIKit
+import UniformTypeIdentifiers
+#else
+import Cocoa
+#endif
 import WebKit
 import AVFoundation
-import UniformTypeIdentifiers
 
 /// Collega la pagina di ArnoStage al motore audio nativo, all'archivio dei file e al monitor HDMI.
-final class Bridge: NSObject, WKScriptMessageHandler, WKScriptMessageHandlerWithReply, WKNavigationDelegate {
+final class Bridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
     static let shared = Bridge()
     static let base = URL(string: "arnostage://app/index.html")!
     /// Da qui l'app scarica in silenzio l'ultima versione della pagina (prova).
     static let remote = URL(string: "https://raw.githubusercontent.com/maarnone52-oss/Prove/main/arnostage/index.html")!
-    static let local: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("index.html")
+    static let local: URL = AppDirs.support.appendingPathComponent("index.html")
 
     static func updatePage() {
         var r = URLRequest(url: remote, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
@@ -29,21 +33,33 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKScriptMessageHandlerWith
 
     func makeWebView() -> WKWebView {
         let c = WKWebViewConfiguration()
+        #if os(iOS)
         c.allowsInlineMediaPlayback = true
+        #endif
         c.mediaTypesRequiringUserActionForPlayback = []
         c.websiteDataStore = WKWebsiteDataStore.default()
         c.setURLSchemeHandler(PageScheme(), forURLScheme: "arnostage")
         c.userContentController.add(self, name: "mon")
+        #if os(iOS)
         c.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "store")
         c.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "eng")
+        #else
+        // Catalina non ha le risposte dirette: la pagina riceve le risposte con window.__arnoReply
+        c.userContentController.add(self, name: "q")
+        c.userContentController.addUserScript(WKUserScript(source: Bridge.macShim, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        #endif
         let w = WKWebView(frame: .zero, configuration: c)
         w.navigationDelegate = self
         w.uiDelegate = self
+        #if os(iOS)
         w.isOpaque = false
         w.backgroundColor = .black
         w.scrollView.backgroundColor = .black
         w.scrollView.contentInsetAdjustmentBehavior = .never
         w.scrollView.bounces = false
+        #else
+        w.setValue(false, forKey: "drawsBackground")
+        #endif
         w.load(URLRequest(url: Bridge.base))
         StageEngine.shared.onInterrupt = { [weak self] began, was in
             self?.control?.evaluateJavaScript("window.engInterrupted&&window.engInterrupted(\(began),\(was))", completionHandler: nil)
@@ -56,6 +72,12 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKScriptMessageHandlerWith
 
     // Monitor: {t:"show"/"state"/"black", ...}
     func userContentController(_ ucc: WKUserContentController, didReceive message: WKScriptMessage) {
+        #if os(macOS)
+        if message.name == "q", let q = message.body as? [String: Any], let id = q["id"] as? Int, let name = q["h"] as? String, let m = q["m"] as? [String: Any] {
+            handleOp(name, m) { [weak self] r, err in self?.macReply(id, r, err) }
+            return
+        }
+        #endif
         guard message.name == "mon", let json = message.body as? String, let d = json.data(using: .utf8),
               let m = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] else { return }
         if (m["t"] as? String) == "rect" { webVC?.preview.place(m); return }
@@ -68,11 +90,14 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKScriptMessageHandlerWith
         }
         if (m["t"] as? String) == "lock" { webVC?.locked = (m["on"] as? Bool) ?? false; return }
         VideoHub.shared.handle(m)
+        #if os(macOS)
+        if (m["t"] as? String) == "hdmi" { MacMonitor.update((m["on"] as? Bool) ?? true) }
+        #endif
     }
 
-    func userContentController(_ ucc: WKUserContentController, didReceive message: WKScriptMessage, replyHandler: @escaping (Any?, String?) -> Void) {
-        guard let m = message.body as? [String: Any], let op = m["op"] as? String else { replyHandler(nil, "messaggio non valido"); return }
-        if message.name == "eng" {
+    func handleOp(_ name: String, _ body: Any, _ replyHandler: @escaping (Any?, String?) -> Void) {
+        guard let m = body as? [String: Any], let op = m["op"] as? String else { replyHandler(nil, "messaggio non valido"); return }
+        if name == "eng" {
             StageEngine.shared.handle(m) { r in replyHandler(r, nil) }
             return
         }
@@ -168,6 +193,7 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKScriptMessageHandlerWith
         }
     }
 
+    #if os(iOS)
     func share(_ url: URL) {
         guard let vc = webVC else { return }
         let a = UIActivityViewController(activityItems: [url], applicationActivities: nil)
@@ -180,6 +206,7 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKScriptMessageHandlerWith
         while let p = top.presentedViewController { top = p }
         top.present(a, animated: true)
     }
+    #endif
 
     func notifyControl() {
         control?.evaluateJavaScript("window.nativeMonitor&&window.nativeMonitor(\(monitorAttached ? "true" : "false"))", completionHandler: nil)
@@ -195,6 +222,13 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKScriptMessageHandlerWith
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
 
     func monitorDidDisconnect() { monitorAttached = false; notifyControl() }
+}
+
+#if os(iOS)
+extension Bridge: WKScriptMessageHandlerWithReply {
+    func userContentController(_ ucc: WKUserContentController, didReceive message: WKScriptMessage, replyHandler: @escaping (Any?, String?) -> Void) {
+        handleOp(message.name, message.body, replyHandler)
+    }
 }
 
 final class WebVC: UIViewController {
@@ -222,6 +256,7 @@ final class WebVC: UIViewController {
     override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { locked ? .all : [] }
     override var prefersHomeIndicatorAutoHidden: Bool { locked }
 }
+#endif
 
 /// Serve la pagina: copia scaricata se più recente, altrimenti quella inclusa nell'app.
 final class PageScheme: NSObject, WKURLSchemeHandler {
@@ -241,6 +276,7 @@ final class PageScheme: NSObject, WKURLSchemeHandler {
     func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {}
 }
 
+#if os(iOS)
 extension Bridge: WKUIDelegate {
     private func topVC(_ w: WKWebView) -> UIViewController? {
         var vc = w.window?.rootViewController
@@ -269,6 +305,7 @@ extension Bridge: WKUIDelegate {
         vc.present(a, animated: true)
     }
 }
+#endif
 
 /// Scrive un .zip «senza compressione» (i file audio/video sono già compressi o grandi): arnostage.json + media/.
 enum ZipOut {
@@ -334,12 +371,13 @@ enum ZipOut {
 
 
 /// Selettore di una cartella intera (File di iOS): copia i file audio/video/zip in una cartella temporanea
-final class DirPick: NSObject, UIDocumentPickerDelegate {
+final class DirPick: NSObject {
     static let shared = DirPick()
     static var tmp: URL { FileManager.default.temporaryDirectory.appendingPathComponent("dirpick", isDirectory: true) }
-    private var done: (([String: Any]) -> Void)?
+    fileprivate var done: (([String: Any]) -> Void)?
     private let exts: Set<String> = ["wav","aif","aiff","mp3","m4a","aac","caf","flac","mp4","mov","m4v","zip","json"]
 
+    #if os(iOS)
     func pick(from vc: UIViewController, done: @escaping ([String: Any]) -> Void) {
         self.done = done
         let p = UIDocumentPickerViewController(forOpeningContentTypes: [.folder])
@@ -349,12 +387,8 @@ final class DirPick: NSObject, UIDocumentPickerDelegate {
         while let q = top.presentedViewController { top = q }
         top.present(p, animated: true)
     }
-    func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
-        done?(["ok": false]); done = nil
-    }
-    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
-        guard let dir = urls.first else { done?(["ok": false]); done = nil; return }
-        let cb = done; done = nil
+    #endif
+    func copyFolder(_ dir: URL, _ cb: (([String: Any]) -> Void)?) {
         DispatchQueue.global(qos: .userInitiated).async {
             let fm = FileManager.default
             try? fm.removeItem(at: DirPick.tmp)
@@ -384,6 +418,18 @@ final class DirPick: NSObject, UIDocumentPickerDelegate {
         }
     }
 }
+#if os(iOS)
+extension DirPick: UIDocumentPickerDelegate {
+    func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+        done?(["ok": false]); done = nil
+    }
+    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        guard let dir = urls.first else { done?(["ok": false]); done = nil; return }
+        let cb = done; done = nil
+        copyFolder(dir, cb)
+    }
+}
+#endif
 
 
 /// Pacchetti .zip ricevuti da altre app: copiati nella cartella temporanea e passati alla pagina
@@ -469,6 +515,7 @@ enum Unzip {
     }
 }
 
+#if os(iOS)
 /// Selettore di un pacchetto .zip da File
 final class ZipPick: NSObject, UIDocumentPickerDelegate {
     static let shared = ZipPick()
@@ -498,3 +545,24 @@ final class ZipPick: NSObject, UIDocumentPickerDelegate {
         }
     }
 }
+#endif
+
+#if os(macOS)
+extension Bridge {
+    /// Sostituto di WKScriptMessageHandlerWithReply (non c'è su Catalina): stesso uso dalla pagina, con promesse.
+    static let macShim = """
+    (function(){var n=0,P={};window.__arnoReply=function(id,v,e){var p=P[id];if(!p)return;delete P[id];e?p[1](new Error(e)):p[0](v);};
+    function H(h){return{postMessage:function(m){return new Promise(function(ok,ko){var id=++n;P[id]=[ok,ko];window.webkit.messageHandlers.q.postMessage({id:id,h:h,m:m});});}};}
+    window.__arnoMH={eng:H('eng'),store:H('store'),mon:window.webkit.messageHandlers.mon};})();
+    """
+    func macReply(_ id: Int, _ r: Any?, _ err: String?) {
+        var js = "window.__arnoReply(\(id),null,null)"
+        let v: Any = r ?? NSNull()
+        if let d = try? JSONSerialization.data(withJSONObject: [v], options: [.fragmentsAllowed]), let t = String(data: d, encoding: .utf8) {
+            let e = err.map { "'" + $0.replacingOccurrences(of: "'", with: " ") + "'" } ?? "null"
+            js = "window.__arnoReply(\(id),\(t)[0],\(e))"
+        }
+        control?.evaluateJavaScript(js, completionHandler: nil)
+    }
+}
+#endif

@@ -1,10 +1,26 @@
+#if os(iOS)
 import UIKit
+#endif
 import AVFoundation
+
+/// Cartella dei dati dell'app (su Mac una sottocartella propria, perché l'app non è in una «sandbox»).
+enum AppDirs {
+    static let support: URL = {
+        let b = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        #if os(macOS)
+        let d = b.appendingPathComponent(Bundle.main.bundleIdentifier ?? "it.arnone.arnostage.mac", isDirectory: true)
+        try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        return d
+        #else
+        return b
+        #endif
+    }()
+}
 
 /// Archivio dei file (tracce audio e video) nella memoria dell'app.
 enum MediaStore {
     static let dir: URL = {
-        let d = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("media", isDirectory: true)
+        let d = AppDirs.support.appendingPathComponent("media", isDirectory: true)
         try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
         return d
     }()
@@ -61,7 +77,7 @@ final class VideoHub {
         player.automaticallyWaitsToMinimizeStalling = false
         player.actionAtItemEnd = .pause
     }
-    func makeLayer() -> AVPlayerLayer { let l = AVPlayerLayer(player: player); l.videoGravity = .resizeAspect; l.backgroundColor = UIColor.black.cgColor; return l }
+    func makeLayer() -> AVPlayerLayer { let l = AVPlayerLayer(player: player); l.videoGravity = .resizeAspect; l.backgroundColor = CGColor(red: 0, green: 0, blue: 0, alpha: 1); return l }
 
     private func apply() {
         CATransaction.begin(); CATransaction.setDisableActions(true)
@@ -138,6 +154,19 @@ final class VideoHub {
     /// Solo la traccia video del file (niente audio da decodificare).
     static func videoOnlyItem(_ u: URL, done: @escaping (AVPlayerItem) -> Void) {
         let a = AVURLAsset(url: u)
+        guard #available(iOS 15, macOS 12, *) else {
+            var item = AVPlayerItem(asset: a)
+            if let vt = a.tracks(withMediaType: .video).first {
+                let comp = AVMutableComposition()
+                if let ct = comp.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid),
+                   (try? ct.insertTimeRange(CMTimeRange(start: .zero, duration: a.duration), of: vt, at: .zero)) != nil {
+                    ct.preferredTransform = vt.preferredTransform
+                    item = AVPlayerItem(asset: comp)
+                }
+            }
+            DispatchQueue.main.async { done(item) }
+            return
+        }
         Task {
             var item = AVPlayerItem(asset: a)
             if let vt = try? await a.loadTracks(withMediaType: .video).first, let dur = try? await a.load(.duration) {
@@ -154,6 +183,7 @@ final class VideoHub {
     }
 }
 
+#if os(iOS)
 /// Schermo esterno (HDMI): il livello video del lettore condiviso, a tutto schermo.
 final class MonitorVC: UIViewController {
     private var layer: AVPlayerLayer!
@@ -309,3 +339,4 @@ final class TitlesView: UIView {
     }
     override func layoutSubviews() { super.layoutSubviews(); for (_, (l, it)) in labels { style(l, it) } }
 }
+#endif

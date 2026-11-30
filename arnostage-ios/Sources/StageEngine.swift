@@ -1,6 +1,8 @@
 import Foundation
 import AVFoundation
+#if os(iOS)
 import UIKit
+#endif
 
 /// Motore audio di ArnoStage: suona insieme tutte le tracce del brano (base stereo, click, ecc.),
 /// ognuna con volume, panorama, muto e uscita della scheda audio scelti dal mixer della pagina.
@@ -84,6 +86,7 @@ final class StageEngine {
 
     @discardableResult
     func prepare() -> Bool {
+        #if os(iOS)
         let s = AVAudioSession.sharedInstance()
         if inOn {
             if s.category != .playAndRecord {
@@ -99,6 +102,9 @@ final class StageEngine {
         if inOn && s.maximumInputNumberOfChannels > 1 && s.inputNumberOfChannels < s.maximumInputNumberOfChannels {
             try? s.setPreferredInputNumberOfChannels(s.maximumInputNumberOfChannels)
         }
+        #else
+        MacAudio.applyOutputDevice(engine)
+        #endif
         let hw = engine.outputNode.outputFormat(forBus: 0)
         let n = max(2, Int(hw.channelCount))
         let rate = hw.sampleRate > 0 ? hw.sampleRate : 48000
@@ -111,9 +117,13 @@ final class StageEngine {
         if !inOn && engineUsedInput {
             if let old = source { engine.detach(old) }; if let old = sink { engine.detach(old) }
             source = nil; sink = nil; engine = AVAudioEngine(); engineUsedInput = false
+            #if os(iOS)
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
             try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [])
             try? AVAudioSession.sharedInstance().setActive(true); sessionActive = true
+            #else
+            MacAudio.applyOutputDevice(engine)
+            #endif
         }
         if let old = source { engine.detach(old); source = nil }
         if let old = sink { engine.disconnectNodeInput(old); engine.detach(old); sink = nil }
@@ -169,6 +179,7 @@ final class StageEngine {
                 self.lastRebuild = Date()
                 self.prepare(); self.onChange?()
             }
+            #if os(iOS)
             // telefonate, sveglie, Siri: iOS interrompe l'audio; alla fine si riattiva tutto e si resta in pausa al punto giusto
             NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] n in
                 guard let self = self, let raw = n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
@@ -191,6 +202,7 @@ final class StageEngine {
             NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] _ in
                 self?.onChange?()
             }
+            #endif
         }
         engine.prepare()
         do { try engine.start() } catch { return false }
@@ -198,12 +210,17 @@ final class StageEngine {
     }
 
     func info() -> [String: Any] {
+        #if os(macOS)
+        let d = MacAudio.current()
+        return ["outs": MacAudio.outputs().map { $0.name }, "out": channels, "in": inOn ? inChannels : MacAudio.inputChannels(), "name": d.name, "inName": MacAudio.inputName(), "rate": hwRate, "inOn": inOn]
+        #else
         let s = AVAudioSession.sharedInstance()
         let name = s.currentRoute.outputs.first?.portName ?? "iPhone"
         let inName = s.currentRoute.inputs.first?.portName ?? ""
         let ic = inOn ? max(inChannels, s.inputNumberOfChannels) : s.maximumInputNumberOfChannels
         let all = s.currentRoute.outputs.map { $0.portName }
         return ["outs": all, "out": channels, "in": ic, "name": name, "inName": inName, "rate": hwRate, "inOn": inOn]
+        #endif
     }
 
     // MARK: - Decodifica (fuori dal thread principale)
@@ -338,7 +355,7 @@ final class StageEngine {
                 needRebuild = true
                 os_unfair_lock_lock(ringLock); ringW = 0; ringR = 0; os_unfair_lock_unlock(ringLock)
                 if on {
-                    AVAudioSession.sharedInstance().requestRecordPermission { ok in
+                    StageEngine.askMic { ok in
                         DispatchQueue.main.async {
                             if !ok { self.inOn = false }
                             self.prepare(); self.onChange?()
@@ -352,6 +369,17 @@ final class StageEngine {
             reply(["ok": true])
         default: reply(nil)
         }
+    }
+
+    /// scheda d'uscita cambiata (Mac): rifà il collegamento al dispositivo
+    func rebuildOutput() { needRebuild = true; prepare(); onChange?() }
+
+    static func askMic(_ done: @escaping (Bool) -> Void) {
+        #if os(iOS)
+        AVAudioSession.sharedInstance().requestRecordPermission(done)
+        #else
+        AVCaptureDevice.requestAccess(for: .audio, completionHandler: done)
+        #endif
     }
 
     private static func apply(_ v: Voice, _ s: [String: Any]) {
@@ -466,6 +494,7 @@ final class StageEngine {
     }
 }
 
+#if os(iOS)
 import AVKit
 /// Pulsante di sistema (invisibile) per scegliere dove esce l'audio.
 enum RoutePicker {
@@ -475,3 +504,4 @@ enum RoutePicker {
         for sub in view.subviews { if let b = sub as? UIButton { b.sendActions(for: .touchUpInside); return } }
     }
 }
+#endif
