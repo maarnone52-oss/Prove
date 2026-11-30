@@ -33,5 +33,10 @@
   "cartella": "arnostage",
   "nome": "ARNOSTAGE",
   "stato": "Prima prova 0.1.0: basi multitraccia + click, video in sync su HDMI, mixer, uscite separate, ingressi, import zip ARNOCLICK"
+ },
+ {
+  "cartella": "arnostems",
+  "nome": "ARNOSTEMS",
+  "stato": "Copia dell'interfaccia dell'app iPhone 0.6, da modificare in ARNOCANVAS"
  }
 ]
