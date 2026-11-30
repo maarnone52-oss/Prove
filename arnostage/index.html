@@ -753,7 +753,7 @@ label:has(#fZip2){display:none!important}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.0.7';
+const VERSION='1.0.8';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -902,6 +902,7 @@ let mixKeys=[];
 const isClk=t=>t.click!=null?t.click:isClick(t.name);
 const clickIdx=s=>s?s.tracks.findIndex(isClk):-1;
 function busStrip(s,B,fad,dbs,inPage){return `<div class="strip ismt isbus" data-k="mtb" data-i="mtb" style="${stripBg(B.col||'#f97316',B.int==null?35:B.int)}">
+    <button class="x" data-a="mtdel" title="Elimina la traccia MTrk e i suoi file">✕</button>
     <div class="hd" data-a="${inPage?'look':'gomt'}" title="${inPage?'Colore e icona':'Apri la pagina MTrk'}"><span class="mtb">${MTSVG}<i>${s.tracks.filter(t=>t.mt).length}</i></span><span class="ico">${B.ico||'🎚️'}</span><b>MTrk</b><span class="lbl">${inPage?(LANG==='en'?'group':'gruppo'):(LANG==='en'?'open ›':'apri ›')}</span></div>
     <div class="tg"><button class="m${B.mute?' on':''}" data-a="mute">M</button><button class="s${B.solo?' on':''}" data-a="solo">S</button></div>
     <select data-a="out">${outOptions(B.out)}</select>
@@ -916,7 +917,6 @@ function renderMix(){
   const dbs=v=>v<=-60?'-∞':(v>0?'+':'')+(+v).toFixed(1);
   const fad=(a,min,max,v,c)=>`<div class="fad" style="--tc:${c||'#8b8b95'}"><input type="range" data-a="${a}" min="${min}" max="${max}" step="0.5" value="${v}"></div>`;
   const ci=clickIdx(s),MTV=document.body.classList.contains('mtk');
-  if(MTV&&hasMT(s)){const B=mtBus(s);add('mtb',busStrip(s,B,fad,dbs,true));}
   s.tracks.forEach((t,i)=>{if(!!t.mt!==MTV)return;const lk=L(t);add('t:'+t.fid,`<div class="strip${i===ci?' isclk':''}${t.vid?' isva':''}${t.mt?' ismt':''}" data-k="t:${t.fid}" data-i="${i}" style="${stripBg(lk.col,lk.int)}">
     ${t.click||t.vid||t.mt?'<button class="x" data-a="del" title="Togli la traccia dal brano">✕</button>':''}
     <div class="hd" data-a="look" title="Colore e icona">${t.mt?'<span class="mtb" title="Traccia multitraccia '+t.mt+'"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M3 6h3M3 12h5M3 18h2M9 4v4M9 10v4M9 16v4M14 3v6M14 11v2M14 15v6M19 5v2M19 9v6M19 17v2" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg><i>'+t.mt+'</i></span>':''}<span class="ico">${lk.ico}</span><b>${esc(t.name)}</b><span class="lbl">${t.dur?fmtL(t.dur):''}</span></div>
@@ -948,7 +948,7 @@ function renderMix(){
     <div class="body"><div class="fad"><input type="range" data-a="voffr" min="-2000" max="2000" step="10" value="${s.video.off||0}" title="Sync del video (doppio tocco: 0)"></div></div>
     <div class="db">${s.video.off>0?'+':''}${s.video.off||0} ms</div>${ord('video')}</div>`);
   const O=MTV?['master','mtb'].filter(k=>B[k]):(s.order||[]).filter(k=>B[k]);K.forEach(k=>{if(!O.includes(k)){const f=O.findIndex(x=>!x.startsWith('t:'));O.splice(k==='master'?0:(k.startsWith('t:')&&f>=0?f:O.length),0,k);}});
-  if(MTV){O.length=0;['mtb'].concat(K.filter(k=>k.startsWith('t:'))).forEach(k=>{if(B[k])O.push(k);});}
+  if(MTV){O.length=0;K.filter(k=>k.startsWith('t:')).forEach(k=>{if(B[k])O.push(k);});}
   mixKeys=O;document.body.classList.toggle('hasclk',ci>=0);
   $('addClk').classList.toggle('hide',ci>=0);$('addIn').classList.toggle('hide',!(NATIVE&&cfg.inOn&&cfg.inputs.length<Math.max(1,ins)));
   m.innerHTML=O.map(k=>B[k]).join('');fitFaders();
@@ -999,6 +999,10 @@ $('mix').addEventListener('click',async e=>{if(Date.now()-($('mix')._nd||0)<500)
   const a=el.dataset.a,s=songs[cur];if(!s)return;const row=el.closest('.strip'),i=row?+row.dataset.i:-1;
   if(a==='mute'||a==='solo'){const t=row.dataset.i==='mtb'?mtBus(s):s.tracks[i];t[a]=!t[a];renderMix();sendStrips();saveSongs();}
   else if(a==='gomt')page('mtrk');
+  else if(a==='mtdel'){const en=LANG==='en',mts=s.tracks.filter(t=>t.mt);if(!mts.length)return;
+    if(!confirm(en?'Delete the MTrk track and its '+mts.length+' multitrack files from «'+s.name+'»?':'Eliminare la traccia MTrk e i suoi '+mts.length+' file multitraccia da «'+s.name+'»?'))return;
+    s.tracks=s.tracks.filter(t=>!t.mt);delete s.mtb;saveSongs();await stop();await loadSong(cur,false);purge({tracks:mts});renderList();
+    status(en?'MTrk track and its files deleted.':'Traccia MTrk e i suoi file eliminati.');}
   else if(a==='del'){const t=s.tracks[i];if(!t.click&&!t.vid&&!t.mt)return;if(!confirm('Togliere «'+t.name+'» dal brano?'))return;s.tracks.splice(i,1);saveSongs();await stop();await loadSong(cur,false);}
   else if(a==='up'||a==='dn'){const k=el.dataset.k,O=mixKeys.slice(),j=O.indexOf(k),n=a==='up'?j-1:j+1;if(j<0||n<0||n>=O.length)return;[O[j],O[n]]=[O[n],O[j]];s.order=O;saveSongs();renderMix();}
   else if(a==='look')lookSheet(row.dataset.i);
