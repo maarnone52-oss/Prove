@@ -462,7 +462,7 @@ enum Unzip {
     static func project(_ url: URL, progress: (UInt64, UInt64) -> Void) -> [String: Any] {
         guard let h = try? FileHandle(forReadingFrom: url) else { return ["ok": false, "err": "open"] }
         defer { try? h.close() }
-        let size = (try? h.seekToEnd()) ?? 0
+        let size = h.seekToEndOfFile()
         let tailLen = min(size, 65558)
         try? h.seek(toOffset: size - tailLen)
         let tail = h.readData(ofLength: Int(tailLen))
