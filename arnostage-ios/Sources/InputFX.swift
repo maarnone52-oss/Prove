@@ -10,7 +10,7 @@ struct Biquad {
     var z1L: Float = 0, z2L: Float = 0, z1R: Float = 0, z2R: Float = 0
     @inline(__always) mutating func l(_ x: Float) -> Float { let y = b0 * x + z1L; z1L = b1 * x - a1 * y + z2L; z2L = b2 * x - a2 * y; return y }
     @inline(__always) mutating func r(_ x: Float) -> Float { let y = b0 * x + z1R; z1R = b1 * x - a1 * y + z2R; z2R = b2 * x - a2 * y; return y }
-    enum Kind { case hp, lowShelf, peak, highShelf }
+    enum Kind { case hp, lp, lowShelf, peak, highShelf }
     mutating func set(_ k: Kind, f: Double, gainDb: Double, q: Double, sr: Double) {
         let fr = max(10, min(f, sr * 0.45))
         let A = pow(10, gainDb / 40), w = 2 * Double.pi * fr / sr, c = cos(w), s = sin(w)
@@ -19,6 +19,8 @@ struct Biquad {
         switch k {
         case .hp:
             B0 = (1 + c) / 2; B1 = -(1 + c); B2 = (1 + c) / 2; A0 = 1 + alpha; A1 = -2 * c; A2 = 1 - alpha
+        case .lp:
+            B0 = (1 - c) / 2; B1 = 1 - c; B2 = (1 - c) / 2; A0 = 1 + alpha; A1 = -2 * c; A2 = 1 - alpha
         case .peak:
             B0 = 1 + alpha * A; B1 = -2 * c; B2 = 1 - alpha * A; A0 = 1 + alpha / A; A1 = -2 * c; A2 = 1 - alpha / A
         case .lowShelf:
@@ -81,6 +83,7 @@ final class FXChain {
     private let dl: DLine, dr: DLine; private var dlyN = 1, fb: Float = 0.3, dmix: Float = 0.2
     // riverbero
     private let verb: Verb; private var rmix: Float = 0.2
+    private var rHP = Biquad(), rLP = Biquad()   // equalizzazione del solo riverbero
     private let sr: Double
     private(set) var gr: Float = 0   // riduzione del compressore (per un eventuale indicatore)
 
@@ -115,6 +118,8 @@ final class FXChain {
         let r = fx?["rev"] as? [String: Any]; let wasR = revOn; revOn = FXChain.b(r, "on")
         verb.room = Float(0.7 + 0.28 * max(0, min(1, FXChain.n(r, "size", 0.6)))); verb.damp = Float(max(0, min(1, FXChain.n(r, "damp", 0.35))))
         rmix = Float(max(0, min(1, FXChain.n(r, "mix", 0.2))))
+        rHP.set(.hp, f: FXChain.n(r, "lo", 150), gainDb: 0, q: 0.707, sr: sr)
+        rLP.set(.lp, f: FXChain.n(r, "hi", 7000), gainDb: 0, q: 0.707, sr: sr)
         if revOn && !wasR { verb.clear() }
     }
 
@@ -139,7 +144,8 @@ final class FXChain {
             l += yl * dmix; r += yr * dmix
         }
         if revOn {
-            let (vl, vr) = verb.process((l + r) * 0.5)
+            var (vl, vr) = verb.process((l + r) * 0.5)
+            vl = rLP.l(rHP.l(vl)); vr = rLP.r(rHP.r(vr))
             l += vl * rmix * 3; r += vr * rmix * 3
         }
         return (l, r)

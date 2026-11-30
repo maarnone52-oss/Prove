@@ -721,7 +721,7 @@ label:has(#fZip2){display:none!important}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.0.0';
+const VERSION='1.0.1';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1290,7 +1290,7 @@ function renderFX(){const x=cfg.inputs[fxK],F=x.fx,en=LANG==='en';const nm=x.nam
   <div class="fs${F.eq.on?'':' off'}"><label class="t">${sw('eq.on',F.eq.on)} ${en?'Parametric EQ':'Equalizzatore parametrico'}</label><div class="eqb">${bands}</div></div>
   <div class="fs${F.comp.on?'':' off'}"><label class="t">${sw('comp.on',F.comp.on)} ${en?'Compressor':'Compressore'}</label>${rw(en?'Threshold':'Soglia','comp.thr',-50,0,1,F.comp.thr,F.comp.thr+' dB')}${rw(en?'Ratio':'Rapporto','comp.ratio',1,10,0.5,F.comp.ratio,F.comp.ratio+':1')}${rw(en?'Gain':'Guadagno','comp.gain',0,18,0.5,F.comp.gain,'+'+F.comp.gain+' dB')}</div>
   <div class="fs${F.dly.on?'':' off'}"><label class="t">${sw('dly.on',F.dly.on)} Delay</label>${rw(en?'Time':'Tempo','dly.ms',40,1500,10,F.dly.ms,F.dly.ms+' ms')}${rw(en?'Repeats':'Ripetizioni','dly.fb',0,0.9,0.05,F.dly.fb,Math.round(F.dly.fb*100)+'%')}${rw(en?'Amount':'Quantità','dly.mix',0,1,0.05,F.dly.mix,Math.round(F.dly.mix*100)+'%')}${x.bpm||curSong()&&curSong().bpm?`<button class="btn" id="fxBpm" style="margin-top:6px;font-size:12px">♩ ${en?'Time from song BPM':'Tempo dal BPM del brano'}</button>`:''}</div>
-  <div class="fs${F.rev.on?'':' off'}"><label class="t">${sw('rev.on',F.rev.on)} ${en?'Reverb':'Riverbero'}</label><div class="rw" style="grid-template-columns:92px 1fr"><span>${en?'Type':'Tipo'}</span><select id="fxRevT">${[['stanza',en?'Room':'Stanza'],['sala',en?'Hall':'Sala'],['plate','Plate'],['cattedrale',en?'Cathedral':'Cattedrale']].map(([k,n])=>`<option value="${k}"${F.rev.t===k?' selected':''}>${n}</option>`).join('')}</select></div>${rw(en?'Amount':'Quantità','rev.mix',0,1,0.02,F.rev.mix,Math.round(F.rev.mix*100)+'%')}</div>`;}
+  <div class="fs${F.rev.on?'':' off'}"><label class="t">${sw('rev.on',F.rev.on)} ${en?'Reverb':'Riverbero'}</label><div class="rw" style="grid-template-columns:92px 1fr"><span>${en?'Type':'Tipo'}</span><select id="fxRevT">${[['stanza',en?'Room':'Stanza'],['sala',en?'Hall':'Sala'],['plate','Plate'],['cattedrale',en?'Cathedral':'Cattedrale']].map(([k,n])=>`<option value="${k}"${F.rev.t===k?' selected':''}>${n}</option>`).join('')}</select></div>${rw(en?'Amount':'Quantità','rev.mix',0,1,0.02,F.rev.mix,Math.round(F.rev.mix*100)+'%')}${rw(en?'Reverb low cut':'Bassi riverbero','rev.lo',20,1000,10,F.rev.lo??150,'✂ '+(F.rev.lo??150)+' Hz')}${rw(en?'Reverb high cut':'Alti riverbero','rev.hi',1000,16000,100,F.rev.hi??7000,'✂ '+((F.rev.hi??7000)/1000).toFixed(1)+' kHz')}</div>`;}
 $('fxSheet').addEventListener('click',e=>{if(e.target.id==='fxSheet'||e.target.closest('#fxClose')){$('fxSheet').classList.remove('on');renderMix();return;}
  const s=e.target.closest('[data-sw]');if(s){const F=cfg.inputs[fxK].fx,p=s.dataset.sw.split('.');if(p.length===1)F.on=!F.on;else{F[p[0]].on=!F[p[0]].on;F.on=true;}fxSend();renderFX();return;}
  if(e.target.closest('#fxBpm')){const s2=curSong(),bpm=(s2&&s2.bpm)||120;cfg.inputs[fxK].fx.dly.ms=Math.round(60000/bpm);cfg.inputs[fxK].fx.dly.on=true;fxSend();renderFX();}});
@@ -1299,7 +1299,7 @@ $('fxSheet').addEventListener('input',e=>{const t=e.target,F=cfg.inputs[fxK]&&cf
  if(t.id==='fxRevT'){F.rev.t=t.value;[F.rev.size,F.rev.damp]=REVT[t.value];fxSend();return;}
  const k=t.dataset.k;if(!k)return;const p=k.split('.');let v=+t.value;
  if(p[0]==='eq'){const b=F.eq.b[+p[1]];if(p[2]==='f')v=lf(v,40,16000);b[p[2]]=v;}else F[p[0]][p[1]]=v;
- const lab=t.nextElementSibling;if(lab&&lab.tagName==='B'){const u=p[0]==='eq'?(p[2]==='g'?(v>0?'+':'')+v+' dB':(v>=1000?(v/1000).toFixed(1)+' kHz':v+' Hz')):p[1]==='f'?v+' Hz':p[1]==='thr'?v+' dB':p[1]==='ratio'?v+':1':p[1]==='gain'?'+'+v+' dB':p[1]==='ms'?v+' ms':Math.round(v*100)+'%';lab.textContent=u;}
+ const lab=t.nextElementSibling;if(lab&&lab.tagName==='B'){const u=p[0]==='eq'?(p[2]==='g'?(v>0?'+':'')+v+' dB':(v>=1000?(v/1000).toFixed(1)+' kHz':v+' Hz')):p[1]==='f'?v+' Hz':p[1]==='thr'?v+' dB':p[1]==='ratio'?v+':1':p[1]==='gain'?'+'+v+' dB':p[1]==='ms'?v+' ms':p[1]==='lo'?'✂ '+v+' Hz':p[1]==='hi'?'✂ '+(v/1000).toFixed(1)+' kHz':Math.round(v*100)+'%';lab.textContent=u;}
  clearTimeout(fxK._t);window.__fxT&&clearTimeout(window.__fxT);window.__fxT=setTimeout(fxSend,60);});
 let ticking=false;
 async function tick(){if(ticking)return;ticking=true;
