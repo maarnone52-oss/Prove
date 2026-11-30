@@ -1,0 +1,74 @@
+# ArnoStage PROVA per Mac (Catalina e successivi): crea l'app, il .pkg e il .dmg e li pubblica
+# nella pagina Releases «arnostage-mac». L'app apre la pagina delle prove e si aggiorna da sola.
+name: ArnoStage PROVA per Mac
+
+on:
+  push:
+    branches: [main]
+    paths: ['arnostage-mac/**', '.github/workflows/arnostage-mac.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Legge la versione di ArnoStage
+        run: |
+          VER=$(sed -n "s/.*VERSION='\([0-9.]*\)'.*/\1/p" arnostage/index.html | head -1)
+          test -n "$VER"
+          echo "VER=$VER" >> "$GITHUB_ENV"
+          echo "Versione $VER"
+
+      - name: Icona
+        run: iconutil -c icns arnostage-mac/AppIcon.iconset -o AppIcon.icns
+
+      - name: Compila l'app (Intel + chip Apple)
+        run: |
+          set -e
+          SRC=arnostage-mac/Mac
+          xcrun -sdk macosx swiftc -O -target x86_64-apple-macos10.15 $SRC/*.swift -o ArnoStage-x86_64
+          xcrun -sdk macosx swiftc -O -target arm64-apple-macos11 $SRC/*.swift -o ArnoStage-arm64
+          APP="ArnoStage PROVA.app"
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          lipo -create ArnoStage-x86_64 ArnoStage-arm64 -output "$APP/Contents/MacOS/ArnoStage"
+          sed "s/__VER__/$VER/g" $SRC/Info.plist > "$APP/Contents/Info.plist"
+          printf 'APPL????' > "$APP/Contents/PkgInfo"
+          cp AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+          plutil -lint "$APP/Contents/Info.plist"
+          lipo -archs "$APP/Contents/MacOS/ArnoStage"
+          otool -l "$APP/Contents/MacOS/ArnoStage" | grep -A4 -E "LC_BUILD_VERSION|LC_VERSION_MIN_MACOSX" | grep -E "minos|version" | head -4
+          codesign --force --deep --sign - "$APP"
+
+      - name: File di installazione (.dmg e .pkg)
+        run: |
+          set -e
+          LEGGIMI="arnostage-mac/LEGGIMI - Come installare.txt"
+          APP="ArnoStage PROVA.app"
+          mkdir -p dmg && cp -R "$APP" dmg/ && ln -s /Applications dmg/Applicazioni && cp "$LEGGIMI" dmg/
+          hdiutil create -volname "ArnoStage PROVA" -srcfolder dmg -ov -format UDZO "ArnoStage-Prova-${VER}-Catalina.dmg"
+          mkdir -p pkgroot && cp -R "$APP" pkgroot/
+          pkgbuild --analyze --root pkgroot comp.plist
+          plutil -replace 0.BundleIsRelocatable -bool NO comp.plist
+          pkgbuild --root pkgroot --component-plist comp.plist --identifier it.arnone.arnostage.prova.mac.pkg --version "$VER" \
+            --install-location /Applications comp.pkg
+          productbuild --package comp.pkg "ArnoStage-Prova-${VER}-Catalina.pkg"
+          ls -lh *.dmg *.pkg
+
+      - name: Pubblica nella pagina Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete arnostage-mac --yes --cleanup-tag >/dev/null 2>&1 || true
+          sleep 3
+          gh release create arnostage-mac --target main --prerelease \
+            --title "ArnoStage PROVA per Mac ${VER}" \
+            --notes "Versione di prova di ArnoStage per Mac (Catalina e successivi, Intel e chip Apple). Si aggiorna da sola.
+          - ArnoStage-Prova-${VER}-Catalina.pkg: doppio clic per installare.
+          - ArnoStage-Prova-${VER}-Catalina.dmg: aprilo e trascina l'app in Applicazioni.
+          La prima volta: clic destro sull'app > Apri." \
+            ArnoStage-Prova-${VER}-Catalina.dmg ArnoStage-Prova-${VER}-Catalina.pkg

@@ -1,0 +1,15 @@
+ArnoStage PROVA per Mac (macOS Catalina 10.15 e successivi)
+
+INSTALLAZIONE
+- File .pkg: doppio clic e segui le istruzioni. L'app va in Applicazioni.
+- File .dmg: aprilo e trascina «ArnoStage PROVA» nella cartella Applicazioni.
+
+PRIMA APERTURA
+L'app non è firmata da Apple: la prima volta fai clic destro (o ctrl+clic) sull'app in Applicazioni > Apri > Apri.
+Dalla volta dopo si apre normalmente.
+
+AGGIORNAMENTI
+L'app apre la versione di prova di ArnoStage e si aggiorna da sola: non serve reinstallarla.
+Alla prima apertura e per gli aggiornamenti serve internet.
+
+© 2026 Maurizio Arnone. Tutti i diritti riservati.
