@@ -240,12 +240,19 @@ final class PreviewView: UIView {
         tc.isHidden = !on
         tc.textColor = ((m["red"] as? Bool) ?? false) ? UIColor(red: 1, green: 0.16, blue: 0.16, alpha: 1) : .white
         if let t = m["txt"] as? String { tc.text = t }
+        if let v = m["x"] as? NSNumber { tcX = CGFloat(v.doubleValue) }
+        if let v = m["y"] as? NSNumber { tcY = CGFloat(v.doubleValue) }
+        if let v = m["s"] as? NSNumber { tcS = CGFloat(v.doubleValue) }
         layoutTC()
     }
+    private var tcX: CGFloat = 50, tcY: CGFloat = 50, tcS: CGFloat = 1
+    /// time code: posizione (in % del video) e grandezza scelte con le dita
     private func layoutTC() {
-        let h = max(14, min(bounds.height * 0.22, bounds.width * 0.12))
+        let v = pl.frame.width > 4 ? pl.frame : bounds
+        let h = max(10, min(v.height * 0.2, v.width * 0.1)) * tcS
         tc.font = UIFont.monospacedDigitSystemFont(ofSize: h, weight: .heavy)
-        tc.frame = bounds.insetBy(dx: 6, dy: 0)
+        let sz = tc.sizeThatFits(CGSize(width: 4000, height: 4000))
+        tc.frame = CGRect(x: v.minX + v.width * tcX / 100 - sz.width / 2, y: v.minY + v.height * tcY / 100 - sz.height / 2, width: sz.width, height: sz.height)
     }
     override func layoutSubviews() { super.layoutSubviews(); layoutTC() }
     /// clip = parte visibile; r = riquadro intero (coordinate della pagina)
