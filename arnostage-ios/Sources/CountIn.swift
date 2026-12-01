@@ -23,25 +23,51 @@ final class CountIn {
         let u = AVSpeechUtterance(string: w)
         u.voice = (voiceId.isEmpty ? nil : AVSpeechSynthesisVoice(identifier: voiceId)) ?? AVSpeechSynthesisVoice(language: "en-US")
         u.rate = 0.56; u.preUtteranceDelay = 0; u.postUtteranceDelay = 0
-        let fmt = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: sr, channels: 1, interleaved: false)!
-        var out: [Float] = []
+        // raccoglie tutta la parola alla frequenza della voce, poi la converte UNA volta sola
+        // (convertire a pezzetti azzerava il filtro a ogni pezzo e la voce usciva sporca)
+        var raw: [Float] = []
+        var srcRate = 0.0
         var finished = false
         let q = DispatchQueue(label: "countin")
-        let finish = { q.sync { if finished { return }; finished = true; let r = CountIn.trim(out); DispatchQueue.main.async { cb(r) } } }
+        let finish = {
+            q.sync {
+                if finished { return }; finished = true
+                let r = CountIn.trim(CountIn.resample(raw, from: srcRate, to: sr))
+                DispatchQueue.main.async { cb(r) }
+            }
+        }
         synth.write(u) { buf in
             guard let pcm = buf as? AVAudioPCMBuffer else { return }
-            if pcm.frameLength == 0 { finish(); return }
-            guard let conv = AVAudioConverter(from: pcm.format, to: fmt) else { return }
-            let cap = AVAudioFrameCount(Double(pcm.frameLength) * sr / pcm.format.sampleRate + 256)
-            guard let ob = AVAudioPCMBuffer(pcmFormat: fmt, frameCapacity: cap) else { return }
-            var given = false
-            _ = conv.convert(to: ob, error: nil) { _, st in
-                if given { st.pointee = .noDataNow; return nil }
-                given = true; st.pointee = .haveData; return pcm
-            }
-            if let p = ob.floatChannelData?[0] { let a = Array(UnsafeBufferPointer(start: p, count: Int(ob.frameLength))); q.sync { out.append(contentsOf: a) } }
+            let n = Int(pcm.frameLength)
+            if n == 0 { finish(); return }
+            var a = [Float](repeating: 0, count: n)
+            if let f = pcm.floatChannelData?[0] { for i in 0..<n { a[i] = f[i] } }
+            else if let s = pcm.int16ChannelData?[0] { for i in 0..<n { a[i] = Float(s[i]) / 32768 } }
+            else if let s = pcm.int32ChannelData?[0] { for i in 0..<n { a[i] = Float(s[i]) / 2147483648 } }
+            q.sync { srcRate = pcm.format.sampleRate; raw.append(contentsOf: a) }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 4) { finish() }   // sicurezza: non resta mai in attesa
+    }
+
+    /// cambio di frequenza fatto in un colpo solo, con il convertitore di qualità di Apple
+    private static func resample(_ a: [Float], from: Double, to: Double) -> [Float] {
+        if a.isEmpty || from <= 0 || abs(from - to) < 1 { return a }
+        guard let fi = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: from, channels: 1, interleaved: false),
+              let fo = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: to, channels: 1, interleaved: false),
+              let conv = AVAudioConverter(from: fi, to: fo),
+              let ib = AVAudioPCMBuffer(pcmFormat: fi, frameCapacity: AVAudioFrameCount(a.count)) else { return a }
+        conv.sampleRateConverterQuality = AVAudioQuality.max.rawValue
+        ib.frameLength = AVAudioFrameCount(a.count)
+        for i in 0..<a.count { ib.floatChannelData![0][i] = a[i] }
+        let cap = AVAudioFrameCount(Double(a.count) * to / from + 4096)
+        guard let ob = AVAudioPCMBuffer(pcmFormat: fo, frameCapacity: cap) else { return a }
+        var given = false
+        _ = conv.convert(to: ob, error: nil) { _, st in
+            if given { st.pointee = .endOfStream; return nil }
+            given = true; st.pointee = .haveData; return ib
+        }
+        guard let p = ob.floatChannelData?[0] else { return a }
+        return Array(UnsafeBufferPointer(start: p, count: Int(ob.frameLength)))
     }
 
     /// toglie il silenzio prima e dopo la parola
