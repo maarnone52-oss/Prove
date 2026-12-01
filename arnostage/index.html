@@ -735,6 +735,10 @@ body.wide.pgList #colR{overflow:hidden!important;display:flex!important;flex-dir
 body.wide.pgList #colR>.sec:first-child{flex:1 1 auto;min-height:0;grid-template-rows:repeat(8,min-content) minmax(0,1fr);overflow:hidden}
 body.wide.pgList #colR>.sec:first-child>#list{grid-row:1/-1!important;max-height:none!important;min-height:0;height:100%}
 body.wide.pgList #colR>.sec:not(:first-child){display:none!important}
+
+/* 1.3.0: l'ultimo brano si può portare tutto in vista */
+#list,#liveList,#libList{padding-bottom:110px!important;scroll-padding-bottom:110px;box-sizing:border-box}
+body.wide.pgList #colR>.sec:first-child>#list{padding-bottom:70px!important}
 </style>
 </head>
 <body>
@@ -866,7 +870,7 @@ body.wide.pgList #colR>.sec:not(:first-child){display:none!important}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.2.9';
+const VERSION='1.3.0';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
