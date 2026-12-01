@@ -665,6 +665,25 @@ body.wide.pgTit #colL>.shuttle:not(#z){height:34px}
 label:has(#fZip2){display:none!important}
 .x23{}
 .shuttle .sm{position:absolute;left:46px;right:calc(50% + 40px);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* LIVE: etichetta compatta a sinistra (anche a schermo bloccato) */
+body.pgLive .livetag{display:flex!important;justify-content:space-between;align-items:center;background:transparent!important;box-shadow:none!important;padding:0!important;margin:0 0 6px!important;font-size:13px!important;letter-spacing:2px!important}
+body.pgLive .livetag>span{background:#d00;color:#fff;border-radius:6px;padding:3px 10px;font-weight:900;box-shadow:0 0 8px rgba(255,0,0,.4)}
+body.pgLive #lvLock{position:static!important;transform:none!important;background:transparent!important;color:#f55!important;border:1px solid #a22!important;box-shadow:none!important;font-size:12px!important;padding:4px 10px!important}
+body.locked #lockBar{background:rgba(10,10,12,.92)!important;min-height:calc(var(--sat,0px) + 48px)!important;padding:calc(var(--sat,0px) + 6px) 12px 6px!important;font-size:13px}
+body.locked #lockBar>span{background:#d00;color:#fff;border-radius:6px;padding:3px 10px;letter-spacing:2px}
+body.locked #lvUnlock{padding:8px 12px!important;font-size:13px!important}
+/* LIVE orizzontale: pulsantiera a sinistra, video e mixer/brani a destra */
+body.wide.pgLive #colR{display:none!important}
+body.wide.pgLive #colL{display:grid!important;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);grid-auto-rows:min-content;grid-auto-flow:row dense;column-gap:14px;align-content:start;overflow-y:auto!important;flex:1 1 auto!important;width:auto!important;max-width:none!important}
+body.wide.pgLive #colL>*{grid-column:2;min-width:0}
+body.wide.pgLive #colL{position:relative}body.wide.pgLive #colL>.livetag{grid-column:1;grid-row:1;position:absolute;left:0;top:0;width:calc((100% - 14px) * 0.512);box-sizing:border-box;z-index:2}
+body.wide.pgLive #colL>.ltr{grid-column:1;grid-row:1/span 40;align-self:start;margin:32px 0 0}
+body.wide.pgLive .pd{height:calc((100dvh - var(--sat,0px) - var(--sab,0px) - 200px)/3)!important;min-height:58px}
+body.wide.pgLive .pd .ic{font-size:26px}
+body.wide.pgLive #colL>#stage:not(#z),body.wide.pgLive #colL>#novid:not(#z){display:flex!important;position:relative!important;width:auto!important;max-width:100%;height:min(34vh,200px)!important;aspect-ratio:16/9!important;margin:0 auto 4px!important;top:auto}
+body.wide.pgLive.novid #colL>#stage:not(#z){display:none!important}body.wide.pgLive:not(.novid) #colL>#novid:not(#z){display:none!important}
+body.wide.pgLive #novid .bars{width:100%!important;height:100%!important}body.wide.pgLive #colL>#songT{display:none}
 </style>
 </head>
 <body>
@@ -717,7 +736,7 @@ label:has(#fZip2){display:none!important}
 </header>
 <main>
  <div id="colL">
-  <div class="livetag"><button id="lvView" title="Mixer o brani della playlist" style="display:none">☰ BRANI</button><span>● LIVE</span><button id="lvLock" title="Blocca lo schermo">🔒 BLOCCA</button></div><div id="lockShield"></div><div id="recPop"><button id="recPause">⏸ Pausa</button><button id="recStop">⏹ Ferma e salva</button><button id="recX">Chiudi</button></div><div id="lockBar"><span>🔒 Schermo bloccato</span><button id="lvUnlock">Tieni premuto per sbloccare</button></div><div id="stage"><video id="vid" playsinline muted preload="auto"></video><div class="titov" id="titV"></div><div id="titDrag"><div class="tgrid"></div></div><div id="tcDrag"></div><div class="tco" id="tcV">00:00:00:00</div><div class="ph" id="vph">Nessun video abbinato<br>(File › Abbina un video al brano)</div></div>
+  <div class="livetag"><button id="lvView" title="Mixer o brani della playlist" style="display:none">☰ BRANI</button><span>● LIVE</span><button id="lvLock" title="Blocca lo schermo">🔒 BLOCCA</button></div><div id="lockShield"></div><div id="recPop"><button id="recPause">⏸ Pausa</button><button id="recStop">⏹ Ferma e salva</button><button id="recX">Chiudi</button></div><div id="lockBar"><span>🔒 LIVE</span><button id="lvUnlock">Tieni premuto per sbloccare</button></div><div id="stage"><video id="vid" playsinline muted preload="auto"></video><div class="titov" id="titV"></div><div id="titDrag"><div class="tgrid"></div></div><div id="tcDrag"></div><div class="tco" id="tcV">00:00:00:00</div><div class="ph" id="vph">Nessun video abbinato<br>(File › Abbina un video al brano)</div></div>
   <div id="grip" title="Trascina per ridimensionare il video"><i></i></div>
   <div id="novid"><div class="titov" id="titB"></div><div class="tco" id="tcB"><span id="tcBs">00:00:00:00</span></div><svg class="bars" viewBox="0 0 160 90" preserveAspectRatio="none"><g><rect x="0" width="23" height="60" fill="#c0c0c0"/><rect x="23" width="23" height="60" fill="#c0c000"/><rect x="46" width="23" height="60" fill="#00c0c0"/><rect x="69" width="22" height="60" fill="#00c000"/><rect x="91" width="23" height="60" fill="#c000c0"/><rect x="114" width="23" height="60" fill="#c00000"/><rect x="137" width="23" height="60" fill="#0000c0"/><rect y="60" width="160" height="8" fill="#111"/><rect y="68" x="0" width="40" height="22" fill="#00214c"/><rect y="68" x="40" width="40" height="22" fill="#fff"/><rect y="68" x="80" width="40" height="22" fill="#32006a"/><rect y="68" x="120" width="40" height="22" fill="#131313"/></g></svg><span>Nessun video caricato</span></div>
   <div id="songT">—</div>
@@ -796,7 +815,7 @@ label:has(#fZip2){display:none!important}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.2.1';
+const VERSION='1.2.2';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
