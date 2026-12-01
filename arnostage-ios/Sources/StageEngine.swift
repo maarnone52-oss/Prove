@@ -23,6 +23,7 @@ final class StageEngine {
     private final class Voice {
         let tr: Track
         var gL: Float = 1, gR: Float = 1, out = 0, st = true
+        var rec = true  // va nella registrazione (no click e start)
         var off = 0.0   // ritardo in secondi (audio del video spostato col sync)
         init(_ t: Track) { tr = t }
     }
@@ -81,14 +82,32 @@ final class StageEngine {
         src.installTap(onBus: 0, bufferSize: 4096, format: fmt) { [weak self] buf, _ in self?.recWrite(buf) }
     }
 
+    private var recOn = false
+    private let recL = UnsafeMutablePointer<Float>.allocate(capacity: 8192)
+    private let recR = UnsafeMutablePointer<Float>.allocate(capacity: 8192)
+    private let recRingN = 1 << 18
+    private lazy var recRing: UnsafeMutablePointer<Float> = { let p = UnsafeMutablePointer<Float>.allocate(capacity: 2 << 18); p.initialize(repeating: 0, count: 2 << 18); return p }()
+    private var recW = 0, recRd = 0
+
+    /// thread audio: mette i campioni da registrare nell'anello
+    private func recPush(_ n: Int) {
+        var w = recW
+        for f in 0..<n { let k = (w & (recRingN - 1)) * 2; recRing[k] = recL[f]; recRing[k + 1] = recR[f]; w += 1 }
+        recW = w
+    }
+
+    /// chiamata dal «tap» (non dal thread audio): scrive nel file quello che è arrivato
     private func recWrite(_ buf: AVAudioPCMBuffer) {
         recQ.sync {
-            guard let f = recFile, !recPaused, let ch = buf.floatChannelData else { return }
-            let n = buf.frameLength, c = Int(buf.format.channelCount)
-            guard n > 0, let out = AVAudioPCMBuffer(pcmFormat: f.processingFormat, frameCapacity: n), let o = out.floatChannelData else { return }
-            out.frameLength = n
-            let l = ch[0], r = c > 1 ? ch[1] : ch[0]
-            for i in 0..<Int(n) { o[0][i] = l[i]; o[1][i] = r[i] }
+            let w = recW
+            var avail = w - recRd
+            if avail > recRingN { recRd = w - recRingN; avail = recRingN }
+            guard avail > 0 else { return }
+            guard let f = recFile, !recPaused else { recRd = w; return }
+            guard let out = AVAudioPCMBuffer(pcmFormat: f.processingFormat, frameCapacity: AVAudioFrameCount(avail)), let o = out.floatChannelData else { recRd = w; return }
+            out.frameLength = AVAudioFrameCount(avail)
+            for i in 0..<avail { let k = ((recRd + i) & (recRingN - 1)) * 2; o[0][i] = recRing[k]; o[1][i] = recRing[k + 1] }
+            recRd = w
             try? f.write(from: out)
         }
     }
@@ -349,12 +368,15 @@ final class StageEngine {
                 var f = try? AVAudioFile(forWriting: url, settings: set, commonFormat: .pcmFormatFloat32, interleaved: false)
                 if f == nil { set[AVEncoderBitRateKey] = nil; f = try? AVAudioFile(forWriting: url, settings: set, commonFormat: .pcmFormatFloat32, interleaved: false) }
                 guard let file = f else { reply(["ok": false]); return }
-                recQ.sync { recFile = file; recPaused = false; recRate = rate }
+                _ = recRing
+                recQ.sync { recFile = file; recPaused = false; recRate = rate; recRd = recW }
+                recOn = true
                 installRecTap()
                 reply(["ok": true])
             case "pause", "resume":
                 recQ.sync { recPaused = cmd == "pause" }; reply(["ok": true])
             case "stop":
+                recOn = false
                 source?.removeTap(onBus: 0)
                 var dur = 0.0
                 recQ.sync { if let f = recFile { dur = Double(f.length) / recRate }; recFile = nil }
@@ -463,6 +485,7 @@ final class StageEngine {
         v.out = max(0, Int((s["out"] as? NSNumber)?.intValue ?? 0))
         v.st = (s["om"] as? String) != "mono"
         v.off = (s["off"] as? NSNumber)?.doubleValue ?? 0
+        v.rec = (s["rec"] as? Bool) ?? true
     }
 
     // MARK: - Thread audio
@@ -534,6 +557,12 @@ final class StageEngine {
         }
         guard nOut > 0 else { return }
         mixInputs(n, nOut)
+        let rn = min(n, 8192), rOn = recOn
+        if rOn {   // registrazione: ingressi (uscite 1-2) + tracce tranne click e start
+            let r1 = min(1, nOut - 1)
+            for f in 0..<rn { recL[f] = outs[0][f]; recR[f] = outs[r1][f] }
+        }
+        defer { if rOn { recPush(rn) } }
         guard os_unfair_lock_trylock(lockP) else { return }
         defer { os_unfair_lock_unlock(lockP) }
         guard playing else { return }
@@ -552,6 +581,7 @@ final class StageEngine {
                 let a = abs(l) > abs(r) ? abs(l) : abs(r); if a > pk { pk = a }
                 if stereo { if mono { let mm = (l * gl + r * gr) * 0.5; outs[o0][f] += mm; outs[o1][f] += mm } else { outs[o0][f] += l * gl; outs[o1][f] += r * gr } }
                 else { outs[o0][f] += (l * gl + r * gr) * 0.5 }
+                if rOn && v.rec && f < rn { if mono { let mm = (l * gl + r * gr) * 0.5; recL[f] += mm; recR[f] += mm } else { recL[f] += l * gl; recR[f] += r * gr } }
                 p += step
             }
             let lv = pk * max(v.gL, v.gR) * mg

@@ -95,6 +95,7 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
         #endif
     }
 
+    static var recPlayer: AVAudioPlayer?
     func handleOp(_ name: String, _ body: Any, _ replyHandler: @escaping (Any?, String?) -> Void) {
         guard let m = body as? [String: Any], let op = m["op"] as? String else { replyHandler(nil, "messaggio non valido"); return }
         if name == "eng" {
@@ -132,6 +133,12 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
                     replyHandler(true, nil)
                 }
             }
+        case "recplay":   // ascolta una registrazione dall'archivio (id vuoto = ferma)
+            Bridge.recPlayer?.stop(); Bridge.recPlayer = nil
+            if let id = m["id"] as? String, !id.isEmpty, let u = MediaStore.url(for: id) {
+                Bridge.recPlayer = try? AVAudioPlayer(contentsOf: u); Bridge.recPlayer?.play()
+            }
+            replyHandler(true, nil)
         case "sharefile":   // condivide un file dell'archivio (es. una registrazione) con un nome leggibile
             guard let id = m["id"] as? String, let src = MediaStore.url(for: id) else { replyHandler(false, nil); return }
             let name = MediaStore.safeName((m["name"] as? String) ?? id) + "." + src.pathExtension
