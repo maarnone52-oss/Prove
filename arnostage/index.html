@@ -764,7 +764,7 @@ label:has(#fZip2){display:none!important}
   <div id="stCont"></div>
   <div class="sgrid">
     <button data-st="new"><span>🆕</span>Nuovo progetto</button>
-    <button data-st="open"><span>📂</span>Apri progetto</button>
+    <button data-st="open"><span>📂</span>Carica progetto</button>
     <button data-st="recs"><span>⏺</span>Registrazioni</button>
     <button data-st="restore"><span>🛟</span>Recupera backup</button>
     <label><input type="file" id="fZip3" accept=".zip,application/zip" hidden><span>📦</span>Importa .zip</label>
@@ -777,7 +777,7 @@ label:has(#fZip2){display:none!important}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.1.6';
+const VERSION='1.1.7';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1677,6 +1677,7 @@ async function importProject(P,files){const name=P.name||'Progetto importato',D=
   const PR=await projects();let n=name,k=2;while(PR[n])n=name+' ('+(k++)+')';
   PR[n]=Object.assign(JSON.parse(JSON.stringify(D)),{cover:P.cover||D.cover||genCover(n),saved:Date.now(),created:P.created||Date.now(),shared:{at:Date.now(),from:name}});
   await kvSet('projects',PR);busy=false;window.newProj=n;
+  if(window.openAfter){window.openAfter=false;await openProj(n);jobEnd((en?'Project «':'Progetto «')+n+(en?'» loaded.':'» caricato.')+(miss.length?(en?' Missing files for: ':' Mancano i file di: ')+miss.join(', '):''),miss.length>0);return;}
   jobEnd((en?'Project «':'Progetto «')+n+(en?'» received and added to your projects (':'» ricevuto e aggiunto ai tuoi progetti (')+nSongs(D)+(en?' songs, ':' brani, ')+D.sets.length+' playlist, '+mb(tot)+').'+(miss.length?(en?' Missing files for: ':' Nel pacchetto mancano i file di: ')+miss.join(', ')+(en?' (ask for them again).':' (fatteli rimandare).'):''),miss.length>0);
   renderProj();if(document.getElementById('start').classList.contains('on'))showStart();}
 async function importZip(f){
@@ -2013,7 +2014,7 @@ const EN_P=[
  ['📦 Importa .zip (ARNOCLICK o progetto ArnoStage)…','📦 Import .zip (ARNOCLICK or ArnoStage project)…'],['📁 Importa una cartella di brani…','📁 Import a folder of songs…'],
  ['🗂 Importa più brani (file audio, video e .zip)…','🗂 Import several songs (audio, video and .zip files)…'],['🎵 Nuovi brani (la base) da file audio…','🎵 New songs (backing) from audio files…'],
  ['♩ Click del brano (aggiungi o sostituisci)…','♩ Song click (add or replace)…'],['🎬 Abbina un video al brano…','🎬 Attach a video to the song…'],['💾 Salva progetto con nome…','💾 Save project as…'],['Salva progetto con nome…','Save project as…'],
- ['💾 Salva progetto','💾 Save project'],['📂 Apri progetto…','📂 Open project…'],['📂 Apri progetto','📂 Open project'],['📤 Condividi progetto (.zip: AirDrop, Messaggi, File)…','📤 Share project (.zip: AirDrop, Messages, Files)…'],
+ ['💾 Salva progetto','💾 Save project'],['📂 Apri progetto…','📂 Open project…'],['📂 Carica progetto','📂 Load project'],['📂 Apri progetto','📂 Open project'],['📤 Condividi progetto (.zip: AirDrop, Messaggi, File)…','📤 Share project (.zip: AirDrop, Messages, Files)…'],
  ['📤 Condividi progetto','📤 Share project'],['🆕 Nuovo progetto','🆕 New project'],['🧹 Svuota la playlist (i brani restano nella raccolta)…','🧹 Clear the playlist (songs stay in the library)…'],
  ['Passa da sola al brano successivo','Go to the next song automatically'],['Modifica la playlist (sposta, rinomina, elimina)','Edit the playlist (move, rename, delete)'],
  ['🎛 Scheda audio e uscite','🎛 Audio interface and outputs'],['🔈 Scegli dove esce l\'audio','🔈 Choose the audio output'],['🎸 Ingressi: suona sulle basi','🎸 Inputs: play along'],
@@ -2171,7 +2172,7 @@ function hideStart(){$('start').classList.remove('on');setTimeout(sendRect,30);}
 $('start').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.st==='cont'){hideStart();}
   else if(b.dataset.st==='new'){showNewProject();}
-  else if(b.dataset.st==='open'){showOpenList();}
+  else if(b.dataset.st==='open'){if(!NATIVE||!NS){showOpenList();return;}const r=await NS.postMessage({op:'pickzip',folder:'Progetti ArnoStage'}).catch(()=>null);if(r&&r.ok){window.openAfter=true;hideStart();window.inboxZip(r.p,r.size,r.name,true);}}
   else if(b.dataset.st==='recs'){showRecs();}
   else if(b.dataset.st==='restore'){const en=LANG==='en';if(!NATIVE||!NS){status(en?'Backup restore works in the app.':'Il recupero del backup funziona nell\'app.',true);return;}const r=await NS.postMessage({op:'pickzip'}).catch(()=>null);if(r&&r.ok){hideStart();window.inboxZip(r.p,r.size,r.name,true);}}
   else if(b.dataset.st==='back'){showStart();}

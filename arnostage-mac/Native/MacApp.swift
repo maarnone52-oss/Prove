@@ -456,8 +456,9 @@ extension DirPick {
 
 final class ZipPick: NSObject {
     static let shared = ZipPick()
-    func pick(from vc: NSViewController, done: @escaping ([String: Any]) -> Void) {
+    func pick(from vc: NSViewController, folder: String? = nil, done: @escaping ([String: Any]) -> Void) {
         let p = NSOpenPanel(); p.canChooseDirectories = false; p.allowsMultipleSelection = false; p.allowedFileTypes = ["zip"]
+        if let f = folder { let d = Bridge.docDir(f); if FileManager.default.fileExists(atPath: d.path) { p.directoryURL = d } }
         p.begin { r in
             guard r == .OK, let u = p.url else { done(["ok": false]); return }
             DispatchQueue.global(qos: .userInitiated).async {

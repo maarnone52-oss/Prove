@@ -219,7 +219,7 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
             }
         case "pickzip":   // sceglie un pacchetto .zip da File e lo mette nella cartella temporanea
             guard let vc = webVC else { replyHandler(nil, "nessuna finestra"); return }
-            ZipPick.shared.pick(from: vc) { r in replyHandler(r, nil) }
+            ZipPick.shared.pick(from: vc, folder: m["folder"] as? String) { r in replyHandler(r, nil) }
         case "rdclear":
             try? FileManager.default.removeItem(at: DirPick.tmp)
             replyHandler(true, nil)
@@ -565,9 +565,10 @@ enum Unzip {
 final class ZipPick: NSObject, UIDocumentPickerDelegate {
     static let shared = ZipPick()
     private var done: (([String: Any]) -> Void)?
-    func pick(from vc: UIViewController, done: @escaping ([String: Any]) -> Void) {
+    func pick(from vc: UIViewController, folder: String? = nil, done: @escaping ([String: Any]) -> Void) {
         self.done = done
         let p = UIDocumentPickerViewController(forOpeningContentTypes: [.zip], asCopy: true)
+        if let f = folder { let d = Bridge.docDir(f); if FileManager.default.fileExists(atPath: d.path) { p.directoryURL = d } }
         p.delegate = self
         var top: UIViewController = vc
         while let q = top.presentedViewController { top = q }
