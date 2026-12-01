@@ -121,7 +121,7 @@ body.selMode #bSel{background:#2f6fed!important;color:#fff!important}
 body.icB .ic{background:var(--icc);border-radius:.38em;color:#fff}body.icB .ic svg{width:1.05em;height:1.05em}
 body.icC .ic{border:2px solid var(--icc);border-radius:50%;color:var(--icc);filter:brightness(1.35)}body.icC .ic svg{width:.95em;height:.95em}
 #tabs .ic{width:1.45em;height:1.45em}
-.shb{display:inline-block;font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:6px;background:#0f2a36;border:1px solid #22d3ee;color:#a5f3fc;vertical-align:middle;letter-spacing:.3px}
+.shb{display:none!important;font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:6px;background:#0f2a36;border:1px solid #22d3ee;color:#a5f3fc;vertical-align:middle;letter-spacing:.3px}
 #pgProjSec .sech .btn,.bkb,label.btn:has(#fZip2){font-size:13px!important;white-space:nowrap;padding:6px 9px!important}
 .bkb{border:1.5px solid #22d3ee!important;color:#a5f3fc!important;background:#08262c!important;margin-left:6px}
 .bdg.miss{background:#3a0d0d;border:1px solid #e33;color:#ff8080;font-weight:800}
@@ -918,7 +918,7 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.4.0';
+const VERSION='1.4.1';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
