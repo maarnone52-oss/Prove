@@ -796,7 +796,7 @@ label:has(#fZip2){display:none!important}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.2.0';
+const VERSION='1.2.1';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1335,14 +1335,14 @@ $('bStart').onclick=async()=>{const s=songs[cur],en=LANG==='en';if(!s)return;if(
   await loadSong(cur,false);};
 async function play(){const s=songs[cur];if(!s||!s.tracks.length)return;
   if(pos>=dur-0.05)pos=0;
-  let from=pos;if(NATIVE&&s.countIn&&s._ciOff!=null&&pos<0.05)from=Math.min(0,s._ciOff);
+  let from=pos;if(NATIVE&&s.countIn&&s._ciOff!=null&&pos<0.05)from=Math.min(0,s._ciOff)-1;
   if(NATIVE)await eng({op:'play',from});else waPlay(pos);
   playing=true;$('bPlay').textContent='■';$('bPlay').classList.add('on');syncVideo(true);tick();}
 async function stop(){if(NATIVE)await eng({op:'stop'});else{if(playing)pos=Math.min(dur,waPos());waStop();}
   playing=false;$('bPlay').textContent='▶';$('bPlay').classList.remove('on');syncVideo(true);}
 async function seekTo(t){pos=Math.max(0,Math.min(dur,t));if(NATIVE)await eng({op:'seek',t:pos});else if(playing)waPlay(pos);updTime();syncVideo(true);}
 $('bPlay').onclick=()=>playing?stop():play();
-$('bBack').onclick=()=>seekTo(0);
+$('bBack').onclick=async()=>{const s=songs[cur];if(playing&&NATIVE&&s&&s.countIn&&s._ciOff!=null){await stop();await seekTo(0);await play();}else seekTo(0);};
 $('bPrev').onclick=async()=>{if(pos>3){seekTo(0);return;}if(cur>0){const p=playing;await stop();await loadSong(cur-1,p);}};
 $('bNext').onclick=async()=>{if(cur<songs.length-1){const p=playing;await stop();await loadSong(cur+1,p);}};
 let seeking=false;
