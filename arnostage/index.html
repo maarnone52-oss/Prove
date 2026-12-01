@@ -770,6 +770,19 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
 #tabs .tp{flex:0 0 44px!important;margin-left:6px!important;margin-right:6px!important}body.wide #tabs .tp{flex:0 0 52px!important}
 .autotag{margin-left:8px;font-size:11px;font-weight:900;letter-spacing:1px;padding:3px 9px;border-radius:6px;border:1px solid #1f6b35;background:transparent;color:#2f7a45}
 .autotag.on{background:#22c55e;color:#04290f;border-color:#22c55e;box-shadow:0 0 10px rgba(34,197,94,.7)}
+
+/* 1.3.5: LIVE solo brani, righe più piccole, barra di scorrimento a destra */
+body.pgLive #mixSec,body.pgLive .lvt,body.pgLive #lvBar{display:none!important}
+#lvWrap{display:none}body.pgLive #lvWrap{display:flex;gap:6px;min-height:0;flex:1 1 0}
+body.pgLive #lvWrap>#liveList{display:flex!important;flex-direction:column;gap:4px;flex:1 1 auto!important;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:40px!important;scrollbar-width:none}
+body.pgLive #lvWrap>#liveList::-webkit-scrollbar{display:none}
+#liveList .li{padding:7px 10px!important;font-size:15px!important;border-radius:9px!important;gap:8px!important}
+#liveList .li .n{font-size:12px!important;width:20px!important}#liveList .li .d{font-size:12px!important}#liveList .li .pl{font-size:15px!important;width:16px!important}
+#lvTrk{flex:0 0 26px;position:relative;border-radius:13px;background:#1b1b1e;border:1px solid #333;touch-action:none}
+#lvThumb{position:absolute;left:3px;right:3px;top:0;height:40px;border-radius:10px;background:#f97316;box-shadow:0 0 8px rgba(249,115,22,.6)}
+body.pgLive:not(.wide) #colL>#lvWrap{flex:1 1 0!important;min-height:0!important}
+body.wide.pgLive #colL>#lvWrap{grid-row:3/5!important;min-height:0}
+body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList) #colL>#novid:not(#z){height:min(30vh,200px)!important}
 </style>
 </head>
 <body>
@@ -849,7 +862,7 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
   </div>
   <div class="nxt" id="nxtBox"><div class="nxtR"><div class="nxtL" id="nxtL">Prossimo: —</div></div><div class="nxtB"><i id="nxtBar"></i></div></div>
   <div id="lvBar"><button class="btn bigb lvt" id="lvView4">🎛 MIXER</button></div>
-  <div id="liveList"></div>
+  <div id="lvWrap"><div id="liveList"></div><div id="lvTrk"><i id="lvThumb"></i></div></div>
   <div class="shuttle" id="shut" title="Tieni premuto e trascina a destra o a sinistra per scorrere il brano ascoltando"><span class="sl">◀◀</span><span class="sm" id="shutT">SHUTTLE</span><span class="sl">▶▶</span><i id="shutK"></i></div>
   <div class="sec" id="mixSec">
     <div class="sech"><span id="mixTitle">Mixer</span><span class="sp"></span><span class="lbl" style="font-weight:400">tieni premuto e trascina per spostare</span><button class="btn bigb lvt" id="lvView3">☰ BRANI</button><label class="btn" id="addClk"><input type="file" id="fAdd2" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" hidden>＋ Click</label><button class="btn" id="addIn">＋ Ingresso</button></div>
@@ -901,7 +914,7 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.3.4';
+const VERSION='1.3.5';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -2117,7 +2130,7 @@ $('lvPlay').onclick=()=>$('bPlay').click();$('lvBack').onclick=()=>$('bBack').cl
 document.body.appendChild($('lockShield'));document.body.appendChild($('lockBar'));
 function setLock(on){document.body.classList.toggle('locked',on);if(on)closeMenus();if(NATIVE)mon({t:'lock',on});status(on?(LANG==='en'?'Screen locked: only play, restart, next and previous work.':'Schermo bloccato: funzionano solo play, da capo, prossimo e precedente.'):(LANG==='en'?'Screen unlocked.':'Schermo sbloccato.'));}
 $('lvLock').onclick=()=>setLock(true);
-function liveViewUI(){setTimeout(()=>{fitFaders();sendRect&&sendRect();},60);const L=cfg.liveView==='list';document.body.classList.toggle('lvList',L);$('lvView4').textContent=$('lvView3').textContent=$('lvView').textContent=L?(LANG==='en'?'🎛 MIXER':'🎛 MIXER'):(LANG==='en'?'☰ SONGS':'☰ BRANI');if(L)renderLive();}
+function liveViewUI(){cfg.liveView='list';setTimeout(()=>{fitFaders();sendRect&&sendRect();},60);const L=cfg.liveView==='list';document.body.classList.toggle('lvList',L);$('lvView4').textContent=$('lvView3').textContent=$('lvView').textContent=L?(LANG==='en'?'🎛 MIXER':'🎛 MIXER'):(LANG==='en'?'☰ SONGS':'☰ BRANI');if(L)renderLive();}
 function renderLive(){if(!document.body.classList.contains('lvList'))return;const el=$('liveList');
   el.innerHTML=songs.length?songs.map((x,i)=>`<div class="li${i===cur?' cur':''}${i===cur&&playing?' run':''}" data-i="${i}"><span class="pl">▶</span><span class="n">${i+1}</span><span class="nm">${esc(x.name)}</span><span class="d">${x.dur?fmt(x.dur):''}</span></div>`).join(''):'<div class="empty">'+(LANG==='en'?'The playlist is empty.':'La playlist è vuota.')+'</div>';
   const c=el.querySelector('.li.cur');if(c)c.scrollIntoView({block:'nearest'});}
@@ -2337,6 +2350,17 @@ window.appResume=()=>{bgAt=0;};
   if(cfg.inOn)tick();
   showStart();
 })();
+
+// barra di scorrimento a destra dell'elenco LIVE
+(()=>{const L=$('liveList'),T=$('lvTrk'),H=$('lvThumb');
+  function upd(){const r=L.clientHeight/Math.max(1,L.scrollHeight),th=Math.max(36,T.clientHeight*r),mx=T.clientHeight-th;H.style.height=th+'px';
+    const k=L.scrollHeight-L.clientHeight;H.style.top=(k>0?mx*L.scrollTop/k:0)+'px';T.style.opacity=k>2?1:.35;}
+  L.addEventListener('scroll',upd,{passive:true});addEventListener('resize',upd);new MutationObserver(()=>setTimeout(upd,0)).observe(L,{childList:true});
+  let drag=false,off=0;
+  const mv=e=>{const R=T.getBoundingClientRect(),th=H.offsetHeight,mx=R.height-th;const y=Math.max(0,Math.min(mx,e.clientY-R.top-off));L.scrollTop=(mx>0?y/mx:0)*(L.scrollHeight-L.clientHeight);};
+  T.addEventListener('pointerdown',e=>{e.preventDefault();drag=true;T.setPointerCapture(e.pointerId);const hr=H.getBoundingClientRect();off=(e.clientY>=hr.top&&e.clientY<=hr.bottom)?e.clientY-hr.top:H.offsetHeight/2;mv(e);});
+  T.addEventListener('pointermove',e=>{if(drag)mv(e);});['pointerup','pointercancel'].forEach(k=>T.addEventListener(k,()=>drag=false));
+  setInterval(()=>{if(document.body.classList.contains('pgLive'))upd();},700);})();
 </script>
 </body>
 </html>
