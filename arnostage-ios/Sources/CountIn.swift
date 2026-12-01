@@ -164,9 +164,10 @@ final class CountIn {
             var marks: [(Int, String)] = [(0, "one")]
             if n > 1 { marks.append((n / 2, "two")) }
             for b in 0..<n { marks.append((n + b, CountIn.names[b])) }
+            // bacchette su TUTTI i colpi delle due battute (accento sul primo di ogni battuta)
+            for b in 0..<(n * 2) { put(st, b * bl, st.count, b % n == 0 ? 0.4 : 0.3) }
             for (b, w) in marks {
                 let at = b * bl
-                put(st, at, st.count, 0.32)
                 if let s = W[w] {
                     let pk = s.map { abs($0) }.max() ?? 1
                     put(s, at, Int(Double(bl) * 0.92), 0.5 / max(pk, 0.05))
