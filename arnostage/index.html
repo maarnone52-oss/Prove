@@ -248,7 +248,7 @@ body.pgLive #tbLive{color:#ff4040}
 #grip{height:22px;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:ns-resize;margin-bottom:4px}
 #grip i{width:48px;height:5px;border-radius:3px;background:var(--line)}
 .tco{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:800 clamp(18px,9vw,64px)/1 ui-monospace,Menlo,monospace;color:#fff;text-shadow:0 0 6px #000,0 2px 4px #000;pointer-events:none;z-index:5;display:none;white-space:nowrap;letter-spacing:1px}
-body.tcOn .tco{display:block}body.tcRed .tco{color:#ff2a2a}
+body.tcOn .tco{display:block}html.nat #stage>.tco{display:none!important}body.tcRed .tco{color:#ff2a2a}
 #novid .tco{transform:none;display:none;align-items:center;justify-content:center;overflow:hidden}body.tcOn #novid .tco{display:flex}
 .tcb{font-size:11px;padding:2px 7px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--mut)}body.tcOn #bTC{background:#c00;color:#fff;border-color:#c00}
 #novid{position:relative}#novid{display:none;align-items:center;gap:12px;margin:0 0 8px}
@@ -851,11 +851,11 @@ body.wide.pgLive #colL>.ltr{grid-row:1/span 4!important}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.2.6';
+const VERSION='1.2.7';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
-const NATIVE=!!NE;
+const NATIVE=!!NE;if(NATIVE)document.documentElement.classList.add('nat');
 const eng=o=>NE.postMessage(o);
 function mon(o){if(!NATIVE&&cfg.hdmi===false&&o.t!=='black')return;if(NM)try{NM.postMessage(JSON.stringify(o));}catch(e){}}
 
