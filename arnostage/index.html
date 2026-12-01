@@ -783,6 +783,7 @@ body.pgLive #lvWrap>#liveList::-webkit-scrollbar{display:none}
 body.pgLive:not(.wide) #colL>#lvWrap{flex:1 1 0!important;min-height:0!important}
 body.wide.pgLive #colL>#lvWrap{grid-row:3/5!important;min-height:0}
 body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList) #colL>#novid:not(#z){height:min(30vh,200px)!important}
+.dsync{display:flex;gap:8px;align-items:center;margin:-2px 0 8px;font-size:12px}.dsync .btn{font-size:12px}.dsync .btn.on{background:#38bdf8;color:#04121c;border-color:#38bdf8}.dsync select{font-size:13px;padding:3px 6px}
 </style>
 </head>
 <body>
@@ -914,7 +915,7 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.3.5';
+const VERSION='1.3.6';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1584,6 +1585,15 @@ const REVT={stanza:[.3,.5],sala:[.7,.35],plate:[.55,.15],cattedrale:[.95,.25]};
 let fxK=-1;
 const lf=(v,a,b)=>Math.round(a*Math.pow(b/a,v/1000)),ilf=(f,a,b)=>Math.round(1000*Math.log(f/a)/Math.log(b/a));
 function fxSend(){saveCfg();sendInput();}
+const DDIV={'1/2':2,'1/4.':1.5,'1/4':1,'1/4T':2/3,'1/8.':.75,'1/8':.5,'1/8T':1/3,'1/16':.25};
+function songBpm(){const s=curSong();if(!s)return 0;return (s.ci&&s.ci.bpm)||s.bpm||0;}
+let _dsK='';
+async function delaySync(force){const s=curSong();if(!s||!cfg.inputs)return;
+  if(!s.ci&&s.tracks&&s.tracks.some(t=>isClk(t))&&!s._ciTry){s._ciTry=1;try{await detectClick(s);}catch(e){}}
+  const bpm=songBpm();if(!bpm)return;const k=s.id+'|'+bpm;if(!force&&k===_dsK)return;_dsK=k;let ch=false;
+  cfg.inputs.forEach(x=>{const D=x.fx&&x.fx.dly;if(!D||!D.sync)return;const ms=Math.max(40,Math.min(1500,Math.round(60000/bpm*(DDIV[D.div||'1/4']||1))));if(ms!==D.ms){D.ms=ms;ch=true;}});
+  if(ch){fxSend();if($('fxBox')&&$('fxBox').offsetParent)renderFX();}}
+setInterval(()=>delaySync(false),1000);
 function openFX(k){const x=cfg.inputs[k];if(!x)return;fxK=k;if(!x.fx)x.fx=JSON.parse(JSON.stringify(FXP.nessuno));renderFX();$('fxSheet').classList.add('on');}
 // --- pannello effetti: per ogni effetto si sceglie la vista: A grafico, B manopole, C blocco ---
 const FXM={'hp.f':[20,400,5,'Hz',1],'eq.0.g':[-12,12,.5,'dB'],'eq.1.g':[-12,12,.5,'dB'],'eq.2.g':[-12,12,.5,'dB'],'eq.3.g':[-12,12,.5,'dB'],
@@ -1648,7 +1658,7 @@ function renderFX(){const x=cfg.inputs[fxK],F=x.fx,en=LANG==='en';const nm=x.nam
   ${sec('hp',en?'Low cut':'Taglia-bassi',['hp.f'],gHP,()=>fxFmt('hp.f',F.hp.f))}
   ${sec('eq',en?'Parametric EQ':'Equalizzatore',eqK,()=>gEQ(false),()=>F.eq.b.map(b=>(b.g>0?'+':'')+b.g).join(' · ')+' dB')}
   ${sec('comp',en?'Compressor':'Compressore',['comp.thr','comp.ratio','comp.gain'],gComp,()=>F.comp.thr+' dB · '+F.comp.ratio+':1 · +'+F.comp.gain+' dB')}
-  ${sec('dly','Delay',['dly.ms','dly.fb','dly.mix'],gDly,()=>F.dly.ms+' ms · '+Math.round(F.dly.fb*100)+'% · '+Math.round(F.dly.mix*100)+'%')+((curSong()&&curSong().bpm)?`<button class="btn" id="fxBpm" style="margin:-2px 0 6px;font-size:12px">♩ ${en?'Delay time from song BPM':'Tempo del delay dal BPM del brano'}</button>`:'')}
+  ${sec('dly','Delay',['dly.ms','dly.fb','dly.mix'],gDly,()=>F.dly.ms+' ms · '+Math.round(F.dly.fb*100)+'% · '+Math.round(F.dly.mix*100)+'%')+`<div class="dsync"><button class="btn${F.dly.sync?' on':''}" id="fxSync">🔗 ${en?'Sync to click':'Sync al click'}</button><select id="fxDiv">${Object.keys(DDIV).map(k=>`<option${(F.dly.div||'1/4')===k?' selected':''}>${k}</option>`).join('')}</select><span class="mut">${songBpm()?Math.round(songBpm()*10)/10+' BPM':(en?'no click':'nessun click')}</span></div>`}
   ${sec('rev',en?'Reverb':'Riverbero',['rev.mix','rev.lo','rev.hi'],()=>`<div class="rw" style="grid-template-columns:70px 1fr"><span>${en?'Type':'Tipo'}</span><select id="fxRevT">${[['stanza',en?'Room':'Stanza'],['sala',en?'Hall':'Sala'],['plate','Plate'],['cattedrale',en?'Cathedral':'Cattedrale']].map(([k,n])=>`<option value="${k}"${F.rev.t===k?' selected':''}>${n}</option>`).join('')}</select></div>`+gRev(),()=>(F.rev.t||'sala')+' · '+Math.round(F.rev.mix*100)+'%')}</div>`;}
 function fxRefresh(){const F=cfg.inputs[fxK]&&cfg.inputs[fxK].fx;if(!F)return;
  document.querySelectorAll('#fxBox [data-lb]').forEach(b=>b.textContent=fxFmt(b.dataset.lb,fxGet(b.dataset.lb)));
@@ -1663,7 +1673,8 @@ $('fxSheet').addEventListener('click',e=>{if(e.target.id==='fxSheet'||e.target.c
  const v=e.target.closest('[data-vw]');if(v){const [id,st]=v.dataset.vw.split(':');cfg.fxView=cfg.fxView||{};cfg.fxView[id]=st;saveCfg();renderFX();return;}
  const b=e.target.closest('[data-blk]');if(b){fxOpen[b.dataset.blk]=!fxOpen[b.dataset.blk];renderFX();return;}
  const c=e.target.closest('[data-ch]');if(c){const el=document.querySelector(`#fxBox [data-sec="${c.dataset.ch}"]`);const bd=$('fxBody');if(el&&bd)bd.scrollTo({top:el.offsetTop-bd.offsetTop-4,behavior:'smooth'});return;}
- if(e.target.closest('#fxBpm')){const s2=curSong(),bpm=(s2&&s2.bpm)||120;F.dly.ms=Math.round(60000/bpm);F.dly.on=true;fxSend();renderFX();}});
+ if(e.target.closest('#fxSync')){F.dly.sync=!F.dly.sync;if(F.dly.sync)F.dly.on=true;fxSend();delaySync(true).then(renderFX);renderFX();}});
+document.addEventListener('change',e=>{if(e.target.id==='fxDiv'){const F=cfg.inputs[fxK].fx;F.dly.div=e.target.value;fxSend();delaySync(true).then(renderFX);}});
 $('fxSheet').addEventListener('input',e=>{const t=e.target,F=cfg.inputs[fxK]&&cfg.inputs[fxK].fx;if(!F)return;
  if(t.id==='fxPre'){if(!t.value)return;cfg.inputs[fxK].fx=JSON.parse(JSON.stringify(FXP[t.value]));fxSend();renderFX();return;}
  if(t.id==='fxRevT'){F.rev.t=t.value;[F.rev.size,F.rev.damp]=REVT[t.value];fxSend();fxRefresh();return;}
