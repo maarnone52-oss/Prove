@@ -107,7 +107,7 @@ final class CountIn {
             var g = ""
             if v.gender == .female || (v.gender == .unspecified && fem.contains(base)) { g = "f" }
             if v.gender == .male || (v.gender == .unspecified && mal.contains(base)) { g = "m" }
-            let q = v.quality == .premium ? "premium" : (v.quality == .enhanced ? "enhanced" : "")
+            let q = v.quality.rawValue >= 3 ? "premium" : (v.quality == .enhanced ? "enhanced" : "")
             let item = ["id": v.identifier, "name": v.name + " (" + v.language.replacingOccurrences(of: "en-", with: "") + ")", "g": g, "q": q]
             if g == "f" && f.count < 3 { f.append(item); seen.insert(base) }
             if g == "m" && m.count < 3 { m.append(item); seen.insert(base) }
