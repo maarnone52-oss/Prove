@@ -720,6 +720,21 @@ body.wide.pgLive #colL>#lvBar{grid-row:3;margin:0 0 4px!important}body.wide.pgLi
 body.wide.pgLive #colL>#liveList,body.wide.pgLive #colL>#mixSec{grid-row:4;min-height:0;overflow-y:auto}
 body.wide.pgLive #colL>#mixSec{overflow-y:hidden!important;display:flex;flex-direction:column;margin:0}
 body.wide.pgLive #colL>.ltr{grid-row:1/span 4!important}
+
+/* 1.2.8: orizzontale senza tagli e pagine ferme */
+html,body{overscroll-behavior:none}
+body.wide.pgMix #colL:not(#z){grid-template-columns:minmax(0,1fr) clamp(200px,29%,310px)!important}
+body.wide.pgMix #colL>.trow:not(#z),body.wide.pgSong #colL>.trow{flex-wrap:wrap!important;justify-content:center;row-gap:4px;column-gap:6px;height:auto!important;min-width:0}
+body.wide.pgMix .trow .tcb,body.wide.pgSong .trow .tcb{padding:2px 6px;font-size:11px}
+body.wide.pgMix .trow .ciK,body.wide.pgSong .trow .ciK{width:32px;height:32px}
+body.wide.pgMix .trow .ciK i,body.wide.pgSong .trow .ciK i{height:9px;transform-origin:50% 12px}
+body.wide.pgMix #colL>#stage:not(#z),body.wide.pgMix #colL>#novid:not(#z){width:auto!important;max-width:100%;height:min(30vh,170px)!important;aspect-ratio:16/9!important;justify-self:center}
+body.wide.pgMix #colL>*:not(#mixSec){min-width:0;max-width:100%;box-sizing:border-box}
+body.wide.pgSong #colL{overflow:hidden!important;height:100%}
+body.wide.pgList #colR{overflow:hidden!important;display:flex!important;flex-direction:column}
+body.wide.pgList #colR>.sec:first-child{flex:1 1 auto;min-height:0;grid-template-rows:repeat(8,min-content) minmax(0,1fr);overflow:hidden}
+body.wide.pgList #colR>.sec:first-child>#list{grid-row:1/-1!important;max-height:none!important;min-height:0;height:100%}
+body.wide.pgList #colR>.sec:not(:first-child){display:none!important}
 </style>
 </head>
 <body>
@@ -851,7 +866,7 @@ body.wide.pgLive #colL>.ltr{grid-row:1/span 4!important}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.2.7';
+const VERSION='1.2.8';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
