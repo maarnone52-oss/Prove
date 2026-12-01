@@ -61,3 +61,7 @@ Per averne una sulla Home: aprila, tocca Condividi › Aggiungi alla schermata H
 <p>© 2026 Maurizio Arnone. Tutti i diritti riservati.</p></body></html>''')
 open(os.path.join(OUT, '.nojekyll'), 'w').close()
 print('Pronto:', ', '.join(a['cartella'] for a in APPS))
+
+# pagina di presentazione di ARNOCLICK (l'app web non è più pubblica)
+if os.path.isdir(os.path.join(ROOT, 'sito-arnoclick')):
+    shutil.copytree(os.path.join(ROOT, 'sito-arnoclick'), os.path.join(OUT, 'arnoclick'))
