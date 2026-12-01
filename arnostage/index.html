@@ -885,7 +885,7 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
     <div class="setbar"><span class="lbl">Playlist</span><select id="setSel"></select><button class="btn" data-s="new" title="Nuova playlist">＋</button><button class="btn" data-s="ren" title="Rinomina">✎</button><button class="btn" data-s="dup" title="Duplica">⧉</button><label class="btn" title="Copertina (foto)"><input type="file" id="fCover" accept="image/*" hidden>🖼</label><button class="btn" data-s="del" title="Elimina la playlist">🗑</button></div>
     <div class="cover" id="coverBox"></div>
     <div class="sech"><span id="setT">Playlist</span><button class="autotag" id="plAuto" title="Avanzamento automatico">AUTO</button><span class="sp"></span><label class="btn"><input type="file" id="fAud2" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" multiple hidden>🎵 Nuovo brano</label><label class="btn"><input type="file" id="fDir2" webkitdirectory multiple hidden>📁 Cartella</label><button class="btn" id="bFromLib" style="display:none!important"></button></div>
-    <div class="ncrow"><button class="btn" id="bNewClk">🥁 Nuovo click</button></div>
+    <div class="ncrow"><label class="btn"><input type="file" id="fClkImp" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" hidden>📥 Importa click</label><button class="btn" id="bNewClk">🥁 Nuovo click</button></div>
     <div class="selbar"><button class="btn" id="bSel">☑ Seleziona</button><button class="btn" id="bSelAll">Tutti</button><button class="btn sgo" id="bCopy">📋 Copia</button><button class="btn sgo" id="bDup">⧉ Duplica</button><button class="btn sdel" id="bDel">🗑 Elimina</button><button class="btn" id="bUndo">↶ Annulla</button><button class="btn sgo" id="bPaste">📥 Incolla</button></div>
     <div class="lbl" style="margin:-2px 4px 6px">tieni premuto un brano e trascinalo per spostarlo</div>
     <div id="list"></div>
@@ -918,7 +918,7 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.3.7';
+const VERSION='1.3.8';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1934,6 +1934,19 @@ function newClickUI(){const en=LANG==='en';
     lib.push(x);curSetObj().items.push(x.id);rebuild();saveSongs();renderList();if(cur<0)await loadSong(first,false);
     status((en?'Created «':'Creato «')+nm+(en?'» at the end of the playlist.':'» in fondo alla playlist.'));};}
 $('bNewClk').onclick=newClickUI;
+// IMPORTA CLICK: chiede a quale brano assegnarlo (proposto quello selezionato)
+function importClickUI(list){const f=list&&list[0],en=LANG==='en';if(!f)return;
+  if(!songs.length){status(en?'The playlist is empty: add a song first.':'La playlist è vuota: prima aggiungi un brano.',true);return;}
+  const sel=cur>=0?cur:0;
+  sheet(`<h3>📥 ${en?'Import click':'Importa click'}</h3><p style="margin:4px 0 10px">«${esc(f.name)}» ${en?'will be assigned to the song:':'verrà assegnato al brano:'}</p>
+   <select id="icS" style="width:100%;font-size:17px;padding:8px;border-radius:8px">${songs.map((x,i)=>`<option value="${i}"${i===sel?' selected':''}>${i+1}. ${esc(x.name)}${x.tracks.some(t=>t.click)?(en?' (has a click)':' (ha già un click)'):''}</option>`).join('')}</select>
+   <p class="mut" style="font-size:12px;margin:8px 0 0">${en?'Change the selection to choose another song. An existing click is replaced.':'Cambia la selezione per scegliere un altro brano. Un click già presente viene sostituito.'}</p>
+   <div style="display:flex;gap:10px;margin-top:14px"><button class="btn" id="icX">${en?'Cancel':'Annulla'}</button><button class="btn" id="icGo" style="flex:1;background:#22c55e;color:#04290f;font-weight:800">${en?'Assign':'Conferma'}</button></div>`);
+  $('icX').onclick=closeSheet;
+  $('icGo').onclick=async()=>{const i=+$('icS').value;closeSheet();if(playing)await stop();if(i!==cur)await loadSong(i,false);
+    const s=songs[cur];if(s&&s.tracks.some(t=>t.click)){s.tracks=s.tracks.filter(t=>!t.click).concat(s.tracks.filter(t=>t.click));}
+    const old=s&&s.tracks.find(t=>t.click),C=window.confirm;window.confirm=()=>true;try{await addClick([f]);}finally{window.confirm=C;}
+    if(s){s.ci=null;s._ciTry=0;}renderList();status((en?'Click assigned to «':'Click assegnato a «')+(s?s.name:'')+'».');};}
 // click del brano aperto (uno solo: se c'è già viene sostituito)
 async function addClick(list){const s=songs[cur],f=list[0];if(!s){status('Prima apri un brano della playlist.',true);return;}
   const old=s.tracks.find(t=>t.click);if(old&&!confirm('Il brano ha già un click. Sostituirlo con «'+f.name+'»?'))return;
@@ -1982,7 +1995,7 @@ window.inboxZip=async(p,size,name,claimed)=>{if(!NATIVE||!NS)return;if(!claimed)
 setTimeout(()=>{if(NATIVE&&NS)NS.postMessage({op:'inbox'}).then(r=>{if(r&&r.p)window.inboxZip(r.p,r.size,r.name,true);}).catch(()=>{});},2500);
 {const i=$('fZip2'),l=i&&i.closest('label');if(l)l.addEventListener('click',async e=>{if(!NATIVE||!NS)return;e.preventDefault();e.stopPropagation();const r=await NS.postMessage({op:'pickzip'}).catch(()=>null);if(r&&r.ok)window.inboxZip(r.p,r.size,r.name,true);},true);}
 ['fDir','fDir2'].forEach(id=>{const i=$(id);if(!i)return;const l=i.closest('label')||i;l.addEventListener('click',e=>{if(!NATIVE||!NS)return;e.preventDefault();e.stopPropagation();closeMenus&&closeMenus();nativeDir();},true);});
-onPick('fZip',l=>importZip(l[0]));onPick('fDir',importFolder);onPick('fDir2',importFolder);onPick('fMany',importFolder);onPick('fAud',newFromAudio);onPick('fAud2',newFromAudio);onPick('fAdd',addClick);onPick('fMT',addMulti);onPick('fAdd2',addClick);onPick('fVid',l=>addVideo(l[0]));
+onPick('fClkImp',importClickUI);onPick('fZip',l=>importZip(l[0]));onPick('fDir',importFolder);onPick('fDir2',importFolder);onPick('fMany',importFolder);onPick('fAud',newFromAudio);onPick('fAud2',newFromAudio);onPick('fAdd',addClick);onPick('fMT',addMulti);onPick('fAdd2',addClick);onPick('fVid',l=>addVideo(l[0]));
 // trascinamento (Mac/iPad)
 document.addEventListener('dragover',e=>e.preventDefault());
 document.addEventListener('drop',async e=>{e.preventDefault();const l=[...e.dataTransfer.files];if(!l.length)return;
