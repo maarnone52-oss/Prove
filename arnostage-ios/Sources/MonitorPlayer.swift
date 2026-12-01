@@ -69,6 +69,8 @@ final class VideoHub {
     private var pending: [String: Any]?
     private var lastState: [String: Any]?
     private var ended = false
+    private var pre = false            // durante lo start (tempo negativo): schermo nero
+    private var startWork: DispatchWorkItem?
     private var loading = false
     var monitorEnabled = true { didSet { apply() } }
 
@@ -81,8 +83,8 @@ final class VideoHub {
 
     private func apply() {
         CATransaction.begin(); CATransaction.setDisableActions(true)
-        monitorLayer?.isHidden = ended || !monitorEnabled || curId == nil
-        previewLayer?.isHidden = ended || curId == nil
+        monitorLayer?.isHidden = ended || pre || !monitorEnabled || curId == nil
+        previewLayer?.isHidden = ended || pre || curId == nil
         CATransaction.commit()
     }
 
@@ -130,10 +132,32 @@ final class VideoHub {
         let isEnd = vd.isFinite && vd > 0 && t >= vd - 0.05
         if isEnd != ended { ended = isEnd; apply() }
         if isEnd { if player.rate != 0 { player.pause() }; return }
-        let playing = ((m["playing"] as? Bool) ?? false) && t >= 0
+        let wants = (m["playing"] as? Bool) ?? false
+        let isPre = t < -0.005
+        if isPre != pre { pre = isPre; apply() }
+        if isPre {
+            // start in corso: nero, video fermo sul primo fotogramma e partenza programmata esattamente a 0
+            if player.rate != 0 { player.pause() }
+            let now0 = player.currentTime().seconds
+            if !now0.isFinite || now0 > 0.05 { player.seek(to: .zero, toleranceBefore: .zero, toleranceAfter: .zero) }
+            startWork?.cancel(); startWork = nil
+            if wants {
+                let w = DispatchWorkItem { [weak self] in
+                    guard let self = self else { return }
+                    self.pre = false; self.apply(); self.player.rate = 1
+                }
+                startWork = w
+                DispatchQueue.main.asyncAfter(deadline: .now() + (-t), execute: w)
+            }
+            return
+        }
+        if startWork != nil && wants && t < 0.5 { return }   // la partenza programmata è già in corso
+        startWork = nil
+        let playing = wants && t >= 0
         let now = player.currentTime().seconds
         let tt = max(0, t)
         if !playing {
+            startWork?.cancel(); startWork = nil
             if player.rate != 0 { player.pause() }
             if now.isFinite, abs(now - tt) > 0.15 { player.seek(to: CMTime(seconds: tt, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero) }
             return

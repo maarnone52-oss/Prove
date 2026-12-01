@@ -835,7 +835,7 @@ body.wide #tabs button.on{margin:2px 0}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.2.3';
+const VERSION='1.2.4';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1282,7 +1282,7 @@ const previewOff=()=>!NATIVE&&hdmiOn&&cfg.hdmi!==false&&!cfg.prevHdmi;
 function syncVideo(force){const s=songs[cur];if(!s||!s.video)return;const vt=pos-(s.video.off||0)/1000;
   const vd=vid.duration;
   if(vUrl&&isFinite(vd)&&vd>0&&vt>=vd-0.05){if(!vid.paused)vid.pause();vid.style.visibility='hidden';}
-  else if(vUrl){vid.style.visibility='';if(vt<0||!playing){if(!vid.paused)vid.pause();if(Math.abs(vid.currentTime-Math.max(0,vt))>0.08)vid.currentTime=Math.max(0,vt);}
+  else if(vUrl){vid.style.visibility=vt<0?'hidden':'';if(vt<0||!playing){if(!vid.paused)vid.pause();if(Math.abs(vid.currentTime-Math.max(0,vt))>0.08)vid.currentTime=Math.max(0,vt);}
     else{if(previewOff()){if(!vid.paused)vid.pause();}
       else{if(vid.paused)vid.play().catch(()=>{});const d=vid.currentTime-vt;
         // come sul monitor: piccoli scarti si recuperano cambiando appena la velocità, salto solo se molto fuori tempo
