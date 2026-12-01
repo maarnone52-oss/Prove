@@ -68,6 +68,7 @@ final class StageEngine {
     private struct InStrip { var a = 0, b = -1, g: Float = 1, out = 0, st = true, mute = false }
     private var inStrips: [InStrip] = []
     private var fxs: [FXChain] = []
+    private var countKey = ""
     private var fxRate = 0.0
     private let maxIn = 32
     private var capCh = 0
@@ -296,8 +297,17 @@ final class StageEngine {
         case "keep":   // libera la memoria delle tracce che non servono più
             let keep = Set((m["ids"] as? [String]) ?? [])
             let inUse = Set(stripIds)
-            for k in tracks.keys where !keep.contains(k) && !inUse.contains(k) { tracks[k] = nil }
+            for k in tracks.keys where !keep.contains(k) && !inUse.contains(k) && k != "countin" { tracks[k] = nil }
             reply(true)
+        case "countin":   // prepara lo start parlato (traccia «countin»)
+            let bpm = max(30, min(300, num("bpm"))), beats = max(1, min(9, Int(num("beats"))))
+            let sr = hwRate > 0 ? hwRate : 48000
+            let key = "\(Int(bpm * 100))-\(beats)-\(Int(sr))"
+            if countKey == key, let t = tracks["countin"] { reply(["ok": true, "dur": t.duration]); return }
+            CountIn.shared.make(bpm: bpm, beats: beats, sr: sr) { tr in
+                self.tracks["countin"] = tr; self.countKey = key
+                reply(["ok": true, "dur": tr.duration])
+            }
         case "song":
             let list = (m["strips"] as? [[String: Any]]) ?? []
             var vs: [Voice] = [], ids: [String] = [], len = 0.0
@@ -323,7 +333,7 @@ final class StageEngine {
         case "play":
             prepare()
             lock()
-            if m["from"] != nil { pos = max(0, num("from")) }
+            if m["from"] != nil { pos = max(-30, num("from")) }   // negativo = start (preroll) prima del brano
             if pos >= length { pos = 0 }
             playing = !voices.isEmpty; ended = false
             unlock()

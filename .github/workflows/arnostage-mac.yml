@@ -30,7 +30,7 @@ jobs:
       - name: Compila l'app (Intel + chip Apple) con il motore di iPhone/iPad
         run: |
           set -e
-          SRC="arnostage-ios/Sources/StageEngine.swift arnostage-ios/Sources/InputFX.swift arnostage-ios/Sources/MonitorPlayer.swift arnostage-ios/Sources/Bridge.swift arnostage-mac/Native/main.swift arnostage-mac/Native/MacApp.swift"
+          SRC="arnostage-ios/Sources/StageEngine.swift arnostage-ios/Sources/InputFX.swift arnostage-ios/Sources/CountIn.swift arnostage-ios/Sources/MonitorPlayer.swift arnostage-ios/Sources/Bridge.swift arnostage-mac/Native/main.swift arnostage-mac/Native/MacApp.swift"
           xcrun -sdk macosx swiftc -O -target x86_64-apple-macos10.15 -module-name ArnoStage $SRC -o ArnoStage-x86_64
           xcrun -sdk macosx swiftc -O -target arm64-apple-macos11 -module-name ArnoStage $SRC -o ArnoStage-arm64
           APP="ArnoStage PROVA.app"

@@ -219,6 +219,10 @@ body.pgLive.lvList #mixSec{display:none!important}
 #liveList .li.cur.run .pl{animation:lvblink 1s steps(2,start) infinite}@keyframes lvblink{to{visibility:hidden}}
 body.pgLive .ltr .tb{height:92px!important}body.pgLive .ltr .lplay{font-size:52px}
 .lvv2{background:#f97316;color:#fff;border:0;border-radius:10px;font-weight:900;font-size:14px;padding:10px 12px}
+.stb{display:none;margin-left:6px}body.hasclk .stb{display:inline-block}.stb.on{background:#f97316!important;color:#fff!important;border-color:#f97316!important}
+.lvt{display:none;background:#f97316!important;color:#fff!important;border-color:#f97316!important}body.pgLive .lvt{display:inline-flex}
+#lvBar{display:none}body.pgLive.lvList #lvBar{display:flex;justify-content:flex-end;margin:0 0 6px}
+#tabs button.on{background:#f97316!important;color:#fff!important;border-radius:8px}#tabs #tbPlay.on{background:#22c55e!important}
 .nxtR{display:flex;align-items:center;gap:8px;margin-bottom:4px}.nxtR .nxtL{margin:0;flex:1}
 .lvprev{flex:none;font-size:15px;font-weight:800;padding:6px 12px;border-radius:9px;border:1px solid #888;background:#333;color:#fff;letter-spacing:.3px}
 body.fromLive.pgMix #addClk,body.fromLive.pgMix #addIn{display:none!important}
@@ -698,12 +702,12 @@ label:has(#fZip2){display:none!important}
 </header>
 <main>
  <div id="colL">
-  <div class="livetag"><button id="lvView" title="Mixer o brani della playlist">☰ BRANI</button><span>● LIVE</span><button id="lvLock" title="Blocca lo schermo">🔒 BLOCCA</button></div><div id="lockShield"></div><div id="lockBar"><span>🔒 Schermo bloccato</span><button id="lvView2" class="lvv2">☰ BRANI</button><button id="lvUnlock">Tieni premuto per sbloccare</button></div><div id="stage"><video id="vid" playsinline muted preload="auto"></video><div class="titov" id="titV"></div><div id="titDrag"><div class="tgrid"></div></div><div id="tcDrag"></div><div class="tco" id="tcV">00:00:00:00</div><div class="ph" id="vph">Nessun video abbinato<br>(File › Abbina un video al brano)</div></div>
+  <div class="livetag"><button id="lvView" title="Mixer o brani della playlist" style="display:none">☰ BRANI</button><span>● LIVE</span><button id="lvLock" title="Blocca lo schermo">🔒 BLOCCA</button></div><div id="lockShield"></div><div id="lockBar"><span>🔒 Schermo bloccato</span><button id="lvView2" class="lvv2">☰ BRANI</button><button id="lvUnlock">Tieni premuto per sbloccare</button></div><div id="stage"><video id="vid" playsinline muted preload="auto"></video><div class="titov" id="titV"></div><div id="titDrag"><div class="tgrid"></div></div><div id="tcDrag"></div><div class="tco" id="tcV">00:00:00:00</div><div class="ph" id="vph">Nessun video abbinato<br>(File › Abbina un video al brano)</div></div>
   <div id="grip" title="Trascina per ridimensionare il video"><i></i></div>
   <div id="novid"><div class="titov" id="titB"></div><div class="tco" id="tcB"><span id="tcBs">00:00:00:00</span></div><svg class="bars" viewBox="0 0 160 90" preserveAspectRatio="none"><g><rect x="0" width="23" height="60" fill="#c0c0c0"/><rect x="23" width="23" height="60" fill="#c0c000"/><rect x="46" width="23" height="60" fill="#00c0c0"/><rect x="69" width="22" height="60" fill="#00c000"/><rect x="91" width="23" height="60" fill="#c000c0"/><rect x="114" width="23" height="60" fill="#c00000"/><rect x="137" width="23" height="60" fill="#0000c0"/><rect y="60" width="160" height="8" fill="#111"/><rect y="68" x="0" width="40" height="22" fill="#00214c"/><rect y="68" x="40" width="40" height="22" fill="#fff"/><rect y="68" x="80" width="40" height="22" fill="#32006a"/><rect y="68" x="120" width="40" height="22" fill="#131313"/></g></svg><span>Nessun video caricato</span></div>
   <div id="songT">—</div>
   <input type="range" id="seek" min="0" max="1000" value="0" step="1">
-  <div class="trow"><span id="tCur">0:00</span><span style="flex:1"></span><button class="tcb" id="bTC" title="Time code">⏱ TC</button><button class="tcb titb" id="bTit" title="Titolatrice">🅣 TITOLI</button><i class="led" id="ledT" title="Click"></i><span style="flex:1"></span><span id="tDur">0:00</span></div>
+  <div class="trow"><span id="tCur">0:00</span><span style="flex:1"></span><button class="tcb" id="bTC" title="Time code">⏱ TC</button><button class="tcb titb" id="bTit" title="Titolatrice">🅣 TITOLI</button><button class="tcb stb" id="bStart" title="Start parlato prima del brano">🥢 START</button><i class="led" id="ledT" title="Click"></i><span style="flex:1"></span><span id="tDur">0:00</span></div>
   <div class="transport">
     <button class="tb lab" id="bPrev" title="Brano precedente della playlist">⇤<small>BRANO</small></button>
     <button class="tb lab" id="bBack" title="Torna all'inizio del brano">↺<small>INIZIO</small></button>
@@ -714,10 +718,11 @@ label:has(#fZip2){display:none!important}
   </div>
   <div class="ltr"><button class="tb lplay" id="lvPlay">▶</button><button class="tb lbig" id="lvBack">↺<small>DA CAPO</small></button><button class="tb lbig" id="lvNext">⇥<small>PROSSIMO</small></button></div>
   <div class="nxt" id="nxtBox"><div class="nxtR"><button class="lvprev" id="lvPrev" title="Brano precedente">⇤ Precedente</button><div class="nxtL" id="nxtL">Prossimo: —</div></div><div class="nxtB"><i id="nxtBar"></i></div></div>
+  <div id="lvBar"><button class="btn bigb lvt" id="lvView4">🎛 MIXER</button></div>
   <div id="liveList"></div>
   <div class="shuttle" id="shut" title="Tieni premuto e trascina a destra o a sinistra per scorrere il brano ascoltando"><span class="sl">◀◀</span><span class="sm" id="shutT">SHUTTLE</span><span class="sl">▶▶</span><i id="shutK"></i></div>
   <div class="sec" id="mixSec">
-    <div class="sech"><span id="mixTitle">Mixer</span><span class="sp"></span><span class="lbl" style="font-weight:400">tieni premuto e trascina per spostare</span><button class="btn bigb" id="goMix">🎛 Vai al mixer</button><button class="btn bigb live" id="goLive"><span class="gl1">🔴 LIVE</span><span class="gl2">‹ Torna a LIVE</span></button><label class="btn" id="addClk"><input type="file" id="fAdd2" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" hidden>＋ Click</label><button class="btn" id="addIn">＋ Ingresso</button></div>
+    <div class="sech"><span id="mixTitle">Mixer</span><span class="sp"></span><span class="lbl" style="font-weight:400">tieni premuto e trascina per spostare</span><button class="btn bigb lvt" id="lvView3">☰ BRANI</button><label class="btn" id="addClk"><input type="file" id="fAdd2" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" hidden>＋ Click</label><button class="btn" id="addIn">＋ Ingresso</button></div>
     <div id="mix"></div>
   </div>
   <div class="sec" id="titSec">
@@ -764,7 +769,7 @@ label:has(#fZip2){display:none!important}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.1.0';
+const VERSION='1.1.1';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -906,7 +911,7 @@ function outOptions(sel,withMono=true){let h='';
 const vOff=(s,t)=>t.vid&&s.video?(s.video.off||0)/1000:0;
 function stripMsg(s,t){const B=t.mt?mtBus(s):null,o=outVal(B?B.out:t.out);return {g:effGain(s,t),pan:B?Math.max(-1,Math.min(1,(t.pan||0)+(B.pan||0))):(t.pan||0),mute:false,out:o.out,om:o.om,off:vOff(s,t)};}
 function sendStrips(){const s=songs[cur];if(!s)return;
-  if(NATIVE)s.tracks.forEach((t,i)=>eng(Object.assign({op:'strip',i},stripMsg(s,t))));else waMix();}
+  if(NATIVE){s.tracks.forEach((t,i)=>eng(Object.assign({op:'strip',i},stripMsg(s,t))));const c=s.tracks.find(t=>t.click);if(s._ciOff!=null&&c)eng(Object.assign({op:'strip',i:s.tracks.length},stripMsg(s,c),{off:s._ciOff}));}else waMix();}
 function defaultOut(name){return isClick(name)&&outs>2?'m2':'s0';}
 
 let mixKeys=[];
@@ -960,7 +965,7 @@ function renderMix(){
     <div class="db">${s.video.off>0?'+':''}${s.video.off||0} ms</div>${ord('video')}</div>`);
   const O=MTV?['master','mtb'].filter(k=>B[k]):(s.order||[]).filter(k=>B[k]);K.forEach(k=>{if(!O.includes(k)){const f=O.findIndex(x=>!x.startsWith('t:'));O.splice(k==='master'?0:(k.startsWith('t:')&&f>=0?f:O.length),0,k);}});
   if(MTV){O.length=0;K.filter(k=>k.startsWith('t:')).forEach(k=>{if(B[k])O.push(k);});}
-  mixKeys=O;document.body.classList.toggle('hasclk',ci>=0);
+  mixKeys=O;document.body.classList.toggle('hasclk',ci>=0);try{startUI();}catch(e){}
   $('addClk').classList.toggle('hide',ci>=0);$('addIn').classList.toggle('hide',!(NATIVE&&cfg.inOn&&cfg.inputs.length<Math.max(1,ins)));
   m.innerHTML=O.map(k=>B[k]).join('');fitFaders();
 }
@@ -1153,7 +1158,8 @@ async function loadSong(i,autoplay){
       for(let k=0;k<ids.length;k++){status('Preparo «'+s.tracks[k].name+'» ('+(k+1)+'/'+ids.length+')…');prog((k+.5)/ids.length);
         const r=await (lp[k]||eng({op:'load',id:ids[k]}));if(!r||!r.ok){status('Non riesco a leggere «'+s.tracks[k].name+'»',true);}else{d=Math.max(d,r.dur);s.tracks[k].dur=r.dur;}}
       prog(null);
-      const r=await eng({op:'song',strips:s.tracks.map(t=>Object.assign({id:t.fid},stripMsg(s,t)))});
+      const ciV=await countInVoice(s);
+      const r=await eng({op:'song',strips:s.tracks.map(t=>Object.assign({id:t.fid},stripMsg(s,t))).concat(ciV?[ciV]:[])});
       dur=r&&r.dur||d;
       eng({op:'master',g:dbg(cfg.master)});sendMono();
       // tiene in memoria il brano attuale e il successivo
@@ -1220,9 +1226,32 @@ function syncVideo(force){const s=songs[cur];if(!s||!s.video)return;const vt=pos
   const now=performance.now();if(force||now-lastMon>1000){lastMon=now;mon({t:'state',time:vt,playing,seek:!!force});}}
 
 // ===== Trasporto =====
+// ===== Start parlato: tempo e misura ricavati dalle prime battute del click =====
+async function detectClick(s){const c=s.tracks.find(t=>t.click);if(!c)return null;if(s.ci&&s.ci.fid===c.fid)return s.ci;
+  const f=await fGet(c.fid);if(!f||!f.blob||!f.blob.size)return null;
+  try{const AC=window.OfflineAudioContext||window.webkitOfflineAudioContext,ac=new AC(1,44100,44100);
+    const ab=await f.blob.arrayBuffer(),buf=await new Promise((ok,ko)=>{const r=ac.decodeAudioData(ab,ok,ko);if(r&&r.then)r.then(ok,ko);});
+    const sr=buf.sampleRate,d=buf.getChannelData(0),N=Math.min(d.length,Math.floor(sr*20)),W=Math.floor(sr*0.004);
+    const env=[];for(let i=0;i<N;i+=W){let m=0;for(let j=i;j<Math.min(N,i+W);j++){const a=Math.abs(d[j]);if(a>m)m=a;}env.push(m);}
+    const mx=Math.max(...env);if(mx<0.01)return null;const thr=mx*0.3,ons=[];let last=-1e9;
+    for(let i=1;i<env.length;i++){const t=i*W/sr;if(env[i]>thr&&env[i-1]<=thr&&t-last>0.12){let pk=0;for(let k=i;k<Math.min(env.length,i+8);k++)pk=Math.max(pk,env[k]);ons.push([t,pk]);last=t;}}
+    if(ons.length<4)return null;const dif=ons.slice(1).map((o,i)=>o[0]-ons[i][0]).sort((a,b)=>a-b),beat=dif[Math.floor(dif.length/2)];
+    const amps=ons.map(o=>o[1]),am=[...amps].sort((a,b)=>a-b)[Math.floor(amps.length/2)],acc=ons.filter(o=>o[1]>am*1.12);
+    let beats=4;if(acc.length>=2){const g=acc.slice(1).map((o,i)=>Math.round((o[0]-acc[i][0])/beat)).filter(x=>x>=2&&x<=9).sort((a,b)=>a-b);if(g.length)beats=g[Math.floor(g.length/2)];}
+    s.ci={fid:c.fid,bpm:Math.round(600/beat)/10,beats,t0:ons[0][0]};saveSongs();return s.ci;}catch(e){return null;}}
+async function countInVoice(s){s._ciOff=null;if(!NATIVE||!s.countIn)return null;const c=s.tracks.find(t=>t.click);if(!c)return null;
+  const ci=await detectClick(s);if(!ci)return null;const r=await eng({op:'countin',bpm:ci.bpm,beats:ci.beats});if(!r||!r.ok)return null;
+  s._ciOff=ci.t0-r.dur;return Object.assign({id:'countin'},stripMsg(s,c),{off:s._ciOff});}
+function startUI(){const s=songs[cur];$('bStart').classList.toggle('on',!!(s&&s.countIn));}
+$('bStart').onclick=async()=>{const s=songs[cur],en=LANG==='en';if(!s)return;if(!NATIVE){status(en?'The spoken start works in the iPhone/iPad/Mac app.':'Lo start parlato funziona nell\'app per iPhone, iPad e Mac.',true);return;}
+  s.countIn=!s.countIn;saveSongs();startUI();if(playing)await stop();
+  if(s.countIn){const ci=await detectClick(s);if(!ci){s.countIn=false;saveSongs();startUI();status(en?'I could not read the tempo from the click.':'Non riesco a ricavare il tempo dal click.',true);return;}
+    status((en?'Start on: ':'Start attivo: ')+ci.beats+'/4 · '+ci.bpm+' BPM — '+(en?'press ▶':'premi ▶'));}else status(en?'Start off.':'Start spento.');
+  await loadSong(cur,false);};
 async function play(){const s=songs[cur];if(!s||!s.tracks.length)return;
   if(pos>=dur-0.05)pos=0;
-  if(NATIVE)await eng({op:'play',from:pos});else waPlay(pos);
+  let from=pos;if(NATIVE&&s.countIn&&s._ciOff!=null&&pos<0.05)from=Math.min(0,s._ciOff);
+  if(NATIVE)await eng({op:'play',from});else waPlay(pos);
   playing=true;$('bPlay').textContent='■';$('bPlay').classList.add('on');syncVideo(true);tick();}
 async function stop(){if(NATIVE)await eng({op:'stop'});else{if(playing)pos=Math.min(dur,waPos());waStop();}
   playing=false;$('bPlay').textContent='▶';$('bPlay').classList.remove('on');syncVideo(true);}
@@ -1874,16 +1903,16 @@ function page(l){const mtk=l==='mtrk',mtWas=document.body.classList.contains('mt
   if(p==='list'&&lastPage!=='list')listArmed=false;
   lastPage=p;document.body.classList.remove('fromLive');if(p==='live')setTimeout(renderLive,0);document.body.classList.toggle('pgTit',p==='tit');if(p==='tit')renderTit();document.body.classList.toggle('pgLive',p==='live');$('tbLive').classList.toggle('on',p==='live');if(p==='live')updNext();document.body.classList.toggle('pgList',p==='list');document.body.classList.toggle('pgMix',p==='mix');document.body.classList.toggle('pgProj',p==='proj');$('tbProj').classList.toggle('on',p==='proj');if(p==='proj')renderProj();
   $('tbList').classList.toggle('on',p==='list');$('tbSong').classList.toggle('on',p==='song');setTimeout(sendRect,30);$('tbMix').classList.toggle('on',p==='mix'&&!mtk);$('tbMT').classList.toggle('on',mtk);if(p==='mix'){renderMix();$('mixTitle')&&($('mixTitle').textContent=mtk?'MTrk':'Mixer');}setTimeout(fitFaders,30);}
-$('tbProj').onclick=()=>page('proj');$('tbMT').onclick=()=>page('mtrk');$('tbLive').onclick=()=>page('live');$('goMix').onclick=()=>{page('mix');document.body.classList.add('fromLive');};$('goLive').onclick=()=>page('live');
+$('tbProj').onclick=()=>page('proj');$('tbMT').onclick=()=>page('mtrk');$('tbLive').onclick=()=>page('live');
 $('lvPlay').onclick=()=>$('bPlay').click();$('lvBack').onclick=()=>$('bBack').click();$('lvNext').onclick=()=>$('bNext').click();
 document.body.appendChild($('lockShield'));document.body.appendChild($('lockBar'));
 function setLock(on){document.body.classList.toggle('locked',on);if(on)closeMenus();if(NATIVE)mon({t:'lock',on});status(on?(LANG==='en'?'Screen locked: only play, restart, next and previous work.':'Schermo bloccato: funzionano solo play, da capo, prossimo e precedente.'):(LANG==='en'?'Screen unlocked.':'Schermo sbloccato.'));}
 $('lvLock').onclick=()=>setLock(true);
-function liveViewUI(){const L=cfg.liveView==='list';document.body.classList.toggle('lvList',L);$('lvView2').textContent=$('lvView').textContent=L?(LANG==='en'?'🎛 MIXER':'🎛 MIXER'):(LANG==='en'?'☰ SONGS':'☰ BRANI');if(L)renderLive();}
+function liveViewUI(){const L=cfg.liveView==='list';document.body.classList.toggle('lvList',L);$('lvView4').textContent=$('lvView3').textContent=$('lvView2').textContent=$('lvView').textContent=L?(LANG==='en'?'🎛 MIXER':'🎛 MIXER'):(LANG==='en'?'☰ SONGS':'☰ BRANI');if(L)renderLive();}
 function renderLive(){if(!document.body.classList.contains('lvList'))return;const el=$('liveList');
   el.innerHTML=songs.length?songs.map((x,i)=>`<div class="li${i===cur?' cur':''}${i===cur&&playing?' run':''}" data-i="${i}"><span class="pl">▶</span><span class="n">${i+1}</span><span class="nm">${esc(x.name)}</span><span class="d">${x.dur?fmt(x.dur):''}</span></div>`).join(''):'<div class="empty">'+(LANG==='en'?'The playlist is empty.':'La playlist è vuota.')+'</div>';
   const c=el.querySelector('.li.cur');if(c)c.scrollIntoView({block:'nearest'});}
-$('lvView2').onclick=e=>$('lvView').onclick(e);
+$('lvView2').onclick=e=>$('lvView').onclick(e);$('lvView3').onclick=e=>$('lvView').onclick(e);$('lvView4').onclick=e=>$('lvView').onclick(e);
 $('lvView').onclick=e=>{e.stopPropagation();cfg.liveView=cfg.liveView==='list'?'mix':'list';saveCfg();liveViewUI();};
 $('liveList').addEventListener('click',async e=>{const it=e.target.closest('.li');if(!it)return;const i=+it.dataset.i;if(i===cur){await seekTo(0);return;}const p=playing;await stop();await loadSong(i,p||true);});
 setTimeout(liveViewUI,0);
