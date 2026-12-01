@@ -758,6 +758,13 @@ body.wide.pgTit .trow .ciK{width:32px;height:32px}body.wide.pgTit .trow .ciK i{h
 body.wide.pgTit #colL>*:not(#titSec){min-width:0;max-width:100%;box-sizing:border-box}
 body.wide.pgTit #colL>.transport .tb:not(#z){height:auto;min-height:44px;font-size:20px}body.wide.pgTit #colL>.transport .tb small{font-size:9px}
 body.wide.pgTit #colL>.shuttle:not(#z){grid-row:2!important;margin:0 0 4px!important;height:48px!important}body.wide.pgTit #colL>#seek:not(#z){grid-row:3!important}body.wide.pgTit #colL>.trow:not(#z){grid-row:4!important}body.wide.pgTit #colL>.transport:not(#z){grid-row:5!important}
+
+/* 1.3.3: LIVE, video di misura fissa (non si schiaccia con l'elenco), pad fermi, mixer più grande */
+body.pgLive:not(.wide) #colL>#stage,body.pgLive:not(.wide) #colL>#novid{flex:none!important;height:auto!important;aspect-ratio:16/9!important}
+body.pgLive:not(.wide) #colL>.ltr,body.pgLive:not(.wide) #colL>#nxtBox,body.pgLive:not(.wide) #colL>#seek,body.pgLive:not(.wide) #colL>.trow,body.pgLive:not(.wide) #colL>#songT{flex:none!important}
+body.pgLive:not(.wide) #colL>#liveList,body.pgLive:not(.wide) #colL>#mixSec{flex:1 1 0!important;min-height:0!important}
+body.pgLive:not(.wide) #mixSec{display:flex;flex-direction:column}body.pgLive:not(.wide) #mixSec #mix{flex:1 1 auto!important;min-height:0!important;height:auto!important}
+body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList) #colL>#novid:not(#z){height:min(22vh,130px)!important}
 </style>
 </head>
 <body>
@@ -889,7 +896,7 @@ body.wide.pgTit #colL>.shuttle:not(#z){grid-row:2!important;margin:0 0 4px!impor
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.3.2';
+const VERSION='1.3.3';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -2104,7 +2111,7 @@ $('lvPlay').onclick=()=>$('bPlay').click();$('lvBack').onclick=()=>$('bBack').cl
 document.body.appendChild($('lockShield'));document.body.appendChild($('lockBar'));
 function setLock(on){document.body.classList.toggle('locked',on);if(on)closeMenus();if(NATIVE)mon({t:'lock',on});status(on?(LANG==='en'?'Screen locked: only play, restart, next and previous work.':'Schermo bloccato: funzionano solo play, da capo, prossimo e precedente.'):(LANG==='en'?'Screen unlocked.':'Schermo sbloccato.'));}
 $('lvLock').onclick=()=>setLock(true);
-function liveViewUI(){const L=cfg.liveView==='list';document.body.classList.toggle('lvList',L);$('lvView4').textContent=$('lvView3').textContent=$('lvView').textContent=L?(LANG==='en'?'🎛 MIXER':'🎛 MIXER'):(LANG==='en'?'☰ SONGS':'☰ BRANI');if(L)renderLive();}
+function liveViewUI(){setTimeout(()=>{fitFaders();sendRect&&sendRect();},60);const L=cfg.liveView==='list';document.body.classList.toggle('lvList',L);$('lvView4').textContent=$('lvView3').textContent=$('lvView').textContent=L?(LANG==='en'?'🎛 MIXER':'🎛 MIXER'):(LANG==='en'?'☰ SONGS':'☰ BRANI');if(L)renderLive();}
 function renderLive(){if(!document.body.classList.contains('lvList'))return;const el=$('liveList');
   el.innerHTML=songs.length?songs.map((x,i)=>`<div class="li${i===cur?' cur':''}${i===cur&&playing?' run':''}" data-i="${i}"><span class="pl">▶</span><span class="n">${i+1}</span><span class="nm">${esc(x.name)}</span><span class="d">${x.dur?fmt(x.dur):''}</span></div>`).join(''):'<div class="empty">'+(LANG==='en'?'The playlist is empty.':'La playlist è vuota.')+'</div>';
   const c=el.querySelector('.li.cur');if(c)c.scrollIntoView({block:'nearest'});}
