@@ -765,6 +765,11 @@ body.pgLive:not(.wide) #colL>.ltr,body.pgLive:not(.wide) #colL>#nxtBox,body.pgLi
 body.pgLive:not(.wide) #colL>#liveList,body.pgLive:not(.wide) #colL>#mixSec{flex:1 1 0!important;min-height:0!important}
 body.pgLive:not(.wide) #mixSec{display:flex;flex-direction:column}body.pgLive:not(.wide) #mixSec #mix{flex:1 1 auto!important;min-height:0!important;height:auto!important}
 body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList) #colL>#novid:not(#z){height:min(22vh,130px)!important}
+
+/* 1.3.4 */
+#tabs .tp{flex:0 0 44px!important;margin-left:6px!important;margin-right:6px!important}body.wide #tabs .tp{flex:0 0 52px!important}
+.autotag{margin-left:8px;font-size:11px;font-weight:900;letter-spacing:1px;padding:3px 9px;border-radius:6px;border:1px solid #1f6b35;background:transparent;color:#2f7a45}
+.autotag.on{background:#22c55e;color:#04290f;border-color:#22c55e;box-shadow:0 0 10px rgba(34,197,94,.7)}
 </style>
 </head>
 <body>
@@ -839,7 +844,7 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
    <button class="pd cO" id="pdStart"><i>5</i><span class="ic">🥢</span><b>START</b></button>
    <div class="pd cO pk" id="pdVol"><i>6</i><span class="ciK" id="ciKnob2"><i></i></span><b>VOL START</b></div>
    <button class="pd cC" id="pdTC"><i>7</i><span class="ic">⏱</span><b>TC</b></button>
-   <button class="pd cP" id="pdTit"><i>8</i><span class="ic">🅣</span><b>TITOLI</b></button>
+   <button class="pd cG" id="pdAuto"><i>8</i><span class="ic">⏩</span><b>AUTO</b></button>
    <button class="pd cR" id="pdRec"><i>9</i><span class="ic">⏺</span><b>REC</b></button>
   </div>
   <div class="nxt" id="nxtBox"><div class="nxtR"><div class="nxtL" id="nxtL">Prossimo: —</div></div><div class="nxtB"><i id="nxtBar"></i></div></div>
@@ -863,7 +868,7 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
     <div class="ptrow"><img id="projC" alt="" hidden><div class="ptitle" id="projN">Progetto: —</div><button class="btn pedit" id="projEd" title="Modifica progetto">✎ Editor</button></div>
     <div class="setbar"><span class="lbl">Playlist</span><select id="setSel"></select><button class="btn" data-s="new" title="Nuova playlist">＋</button><button class="btn" data-s="ren" title="Rinomina">✎</button><button class="btn" data-s="dup" title="Duplica">⧉</button><label class="btn" title="Copertina (foto)"><input type="file" id="fCover" accept="image/*" hidden>🖼</label><button class="btn" data-s="del" title="Elimina la playlist">🗑</button></div>
     <div class="cover" id="coverBox"></div>
-    <div class="sech"><span id="setT">Playlist</span><span class="sp"></span><label class="btn"><input type="file" id="fAud2" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" multiple hidden>🎵 Nuovo brano</label><label class="btn"><input type="file" id="fDir2" webkitdirectory multiple hidden>📁 Cartella</label><button class="btn" id="bFromLib" style="display:none!important"></button></div>
+    <div class="sech"><span id="setT">Playlist</span><button class="autotag" id="plAuto" title="Avanzamento automatico">AUTO</button><span class="sp"></span><label class="btn"><input type="file" id="fAud2" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" multiple hidden>🎵 Nuovo brano</label><label class="btn"><input type="file" id="fDir2" webkitdirectory multiple hidden>📁 Cartella</label><button class="btn" id="bFromLib" style="display:none!important"></button></div>
     <div class="selbar"><button class="btn" id="bSel">☑ Seleziona</button><button class="btn" id="bSelAll">Tutti</button><button class="btn sgo" id="bCopy">📋 Copia</button><button class="btn sgo" id="bDup">⧉ Duplica</button><button class="btn sdel" id="bDel">🗑 Elimina</button><button class="btn" id="bUndo">↶ Annulla</button><button class="btn sgo" id="bPaste">📥 Incolla</button></div>
     <div class="lbl" style="margin:-2px 4px 6px">tieni premuto un brano e trascinalo per spostarlo</div>
     <div id="list"></div>
@@ -896,7 +901,7 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.3.3';
+const VERSION='1.3.4';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1377,9 +1382,9 @@ document.querySelectorAll('.ciK').forEach(k=>{let y0=0,d0=0,on=false,lt=0;
     const now=Date.now();if(now-lt<350){cfg.ciDb=0;saveCfg();knobUI();sendStrips();status('Start 0 dB');on=false;}lt=now;});
   k.addEventListener('pointermove',e=>{if(!on)return;const d=Math.max(-30,Math.min(6,Math.round((d0+(y0-e.clientY)/4)*2)/2));if(d!==cfg.ciDb){cfg.ciDb=d;knobUI();sendStrips();status((LANG==='en'?'Start volume ':'Volume start ')+(d>0?'+':'')+d+' dB');}});
   const up=()=>{if(on){on=false;saveCfg();}};k.addEventListener('pointerup',up);k.addEventListener('pointercancel',up);});
-$('pdStart').onclick=()=>$('bStart').click();$('pdRec').onclick=()=>$('bRec').click();$('pdTC').onclick=()=>$('bTC').click();$('pdTit').onclick=()=>$('bTit').click();
+$('pdStart').onclick=()=>$('bStart').click();$('pdRec').onclick=()=>$('bRec').click();$('pdTC').onclick=()=>$('bTC').click();$('pdAuto').onclick=()=>$('miAuto').onclick();
 function padUI(){const B=document.body,clk=B.classList.contains('hasclk');$('pdStart').classList.toggle('on',$('bStart').classList.contains('on'));$('pdStart').classList.toggle('off',!clk);$('pdVol').classList.toggle('off',!clk);
-  $('pdRec').classList.toggle('on',B.classList.contains('recOn'));$('pdTC').classList.toggle('on',B.classList.contains('tcOn'));}
+  $('pdRec').classList.toggle('on',B.classList.contains('recOn'));$('pdTC').classList.toggle('on',B.classList.contains('tcOn'));$('pdAuto').classList.toggle('on',!!cfg.auto);}
 setInterval(()=>{if(document.body.classList.contains('pgLive'))padUI();},300);
 let VOICES=[];
 async function fillVoices(){const b=$('ciVoices'),en=LANG==='en';if(NATIVE&&!VOICES.length){const r=await eng({op:'voices'});if(Array.isArray(r))VOICES=r;}
@@ -1551,9 +1556,10 @@ const titSelObj=()=>songTit(curSong()).find(y=>y.id===titSel);
   scale:v=>{cfg.tcS=Math.round(Math.max(0.3,Math.min(3,v))*100)/100;tcPlace();},
   end:()=>saveCfg()}));
 
-$('titBack').onclick=()=>page('song');
+let titFrom='song';function titExit(){page(titFrom||'song');}
+$('titBack').onclick=titExit;
 $('titHdmi').onchange=e=>{cfg.titHdmi=e.target.checked;saveCfg();titlesTick(true);};
-$('miTit').onclick=()=>{closeMenus();page('tit');};$('bTit').onclick=()=>page(document.body.classList.contains('pgTit')?'song':'tit');
+$('miTit').onclick=()=>{closeMenus();if(!document.body.classList.contains('pgTit'))$('bTit').onclick();};$('bTit').onclick=()=>{if(document.body.classList.contains('pgTit'))titExit();else{const B=document.body.classList;titFrom=B.contains('pgLive')?'live':B.contains('pgList')?'list':B.contains('pgMix')?(B.contains('mtk')?'mtrk':'mix'):'song';page('tit');}};
 
 // ===== Effetti sugli ingressi (FX) =====
 const FXP={
@@ -1944,8 +1950,8 @@ document.querySelectorAll('.menu .subh').forEach(h=>h.onclick=e=>{e.stopPropagat
 function sheet(h,lk){document.body.classList.toggle('lkopen',!!lk);$('sbox').innerHTML=h;$('sheet').classList.toggle('lk',!!lk);$('sheet').classList.add('on');sendRect();}
 function closeSheet(){setTimeout(sendRect,30);document.body.classList.remove('lkopen');document.querySelectorAll('#mix .editing').forEach(x=>x.classList.remove('editing'));setTimeout(fitFaders,30);$('sheet').classList.remove('on');}
 $('sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet();};
-function autoUI(){$('miAuto').classList.toggle('on',!!cfg.auto);$('bAuto').classList.toggle('on',!!cfg.auto);$('bAuto').querySelector('small').textContent=cfg.auto?'AUTO':'STOP';$('bAuto').title=cfg.auto?'Avanzamento automatico ACCESO: a fine brano parte il successivo':'Avanzamento automatico SPENTO: a fine brano si ferma e aspetta ⏭';}
-$('bAuto').onclick=()=>$('miAuto').onclick();
+function autoUI(){$('plAuto')&&$('plAuto').classList.toggle('on',!!cfg.auto);$('miAuto').classList.toggle('on',!!cfg.auto);$('bAuto').classList.toggle('on',!!cfg.auto);$('bAuto').querySelector('small').textContent=cfg.auto?'AUTO':'STOP';$('bAuto').title=cfg.auto?'Avanzamento automatico ACCESO: a fine brano parte il successivo':'Avanzamento automatico SPENTO: a fine brano si ferma e aspetta ⏭';}
+$('bAuto').onclick=()=>$('miAuto').onclick();$('plAuto').onclick=e=>{e.stopPropagation();$('miAuto').onclick();};setTimeout(autoUI,0);
 $('miKeep').onclick=()=>{cfg.keepPlay=cfg.keepPlay===false;saveCfg();$('miKeep').classList.toggle('on',cfg.keepPlay!==false);tcUI();icoUI();closeMenus();status(cfg.keepPlay!==false?'Passando dalla playlist a Brano o Mixer la riproduzione continua.':'Passando dalla playlist a Brano o Mixer il brano si ferma e torna all\'inizio.');};
 $('miAuto').onclick=()=>{cfg.auto=!cfg.auto;saveCfg();autoUI();$('miPrevH').classList.toggle('on',!!cfg.prevHdmi);closeMenus();status(cfg.auto?'A fine brano parte da solo il successivo.':'A fine brano si ferma.');};
 $('miPrev').onclick=async()=>{cfg.prev=!cfg.prev;saveCfg();lastRect='';$('miPrev').classList.toggle('on',cfg.prev);closeMenus();vFid=-1;await setVideo(songs[cur]);syncVideo(true);};
