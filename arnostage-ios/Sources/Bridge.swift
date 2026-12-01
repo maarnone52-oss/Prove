@@ -96,6 +96,7 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
     }
 
     static var recPlayer: AVAudioPlayer?
+    static var backupDir: URL { FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("Backup ArnoStage", isDirectory: true) }
     func handleOp(_ name: String, _ body: Any, _ replyHandler: @escaping (Any?, String?) -> Void) {
         guard let m = body as? [String: Any], let op = m["op"] as? String else { replyHandler(nil, "messaggio non valido"); return }
         if name == "eng" {
@@ -129,8 +130,17 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
                 }
                 DispatchQueue.main.async {
                     guard let url = url else { replyHandler(false, "zip non riuscito"); return }
-                    self.share(url)
-                    replyHandler(true, nil)
+                    switch (m["dest"] as? String) ?? "share" {
+                    case "iphone":
+                        let d = Bridge.backupDir
+                        try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+                        let dst = d.appendingPathComponent(url.lastPathComponent)
+                        try? FileManager.default.removeItem(at: dst)
+                        if (try? FileManager.default.copyItem(at: url, to: dst)) == nil { replyHandler(false, "copia non riuscita"); return }
+                        replyHandler(true, nil)
+                    case "files": self.saveToFiles(url); replyHandler(true, nil)
+                    default: self.share(url); replyHandler(true, nil)
+                    }
                 }
             }
         case "recplay":   // ascolta una registrazione dall'archivio (id vuoto = ferma)
@@ -139,6 +149,19 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
                 Bridge.recPlayer = try? AVAudioPlayer(contentsOf: u); Bridge.recPlayer?.play()
             }
             replyHandler(true, nil)
+        case "recpos":
+            let pl = Bridge.recPlayer
+            replyHandler(["t": pl?.currentTime ?? 0, "d": pl?.duration ?? 0, "playing": pl?.isPlaying ?? false], nil)
+        case "recseek":
+            if let pl = Bridge.recPlayer { pl.currentTime = max(0, min(pl.duration, (m["t"] as? NSNumber)?.doubleValue ?? 0)) }
+            replyHandler(true, nil)
+        case "recpause":
+            if let pl = Bridge.recPlayer { if pl.isPlaying { pl.pause() } else { pl.play() } }
+            replyHandler(true, nil)
+        case "bkdir":   // cartella dei backup sul dispositivo (File › Sul mio iPhone › ArnoStage)
+            let d = Bridge.backupDir
+            if (m["create"] as? Bool) == true { try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true) }
+            replyHandler(["exists": FileManager.default.fileExists(atPath: d.path)], nil)
         case "sharefile":   // condivide un file dell'archivio (es. una registrazione) con un nome leggibile
             guard let id = m["id"] as? String, let src = MediaStore.url(for: id) else { replyHandler(false, nil); return }
             let name = MediaStore.safeName((m["name"] as? String) ?? id) + "." + src.pathExtension
@@ -208,6 +231,14 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
     }
 
     #if os(iOS)
+    /// «Salva in File»: finestra di sistema dove si sceglie (o si crea) la cartella, anche su iCloud Drive
+    func saveToFiles(_ url: URL) {
+        guard let vc = webVC else { return }
+        let p = UIDocumentPickerViewController(forExporting: [url], asCopy: true)
+        p.shouldShowFileExtensions = true
+        vc.present(p, animated: true)
+    }
+
     func share(_ url: URL) {
         guard let vc = webVC else { return }
         let a = UIActivityViewController(activityItems: [url], applicationActivities: nil)

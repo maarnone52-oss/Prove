@@ -424,6 +424,16 @@ extension Bridge: WKUIDelegate {
         p.begin { r in completionHandler(r == .OK ? p.urls : nil) }
     }
 
+    /// Salva il backup dove si sceglie (si può creare una nuova cartella, anche su iCloud Drive)
+    func saveToFiles(_ url: URL) {
+        let p = NSSavePanel(); p.nameFieldStringValue = url.lastPathComponent; p.canCreateDirectories = true
+        p.begin { r in
+            guard r == .OK, let dst = p.url else { return }
+            try? FileManager.default.removeItem(at: dst); try? FileManager.default.copyItem(at: url, to: dst)
+            NSWorkspace.shared.activateFileViewerSelecting([dst])
+        }
+    }
+
     /// Pacchetto pronto: lo mostra nel Finder e apre la condivisione (AirDrop, Mail, Messaggi…).
     func share(_ url: URL) {
         NSWorkspace.shared.activateFileViewerSelecting([url])
