@@ -33,5 +33,10 @@
   "cartella": "arnostems",
   "nome": "ARNOSTEMS",
   "stato": "Copia dell'interfaccia dell'app iPhone 0.6, da modificare in ARNOCANVAS"
+ },
+ {
+  "cartella": "arnometer",
+  "nome": "ARNOMETER",
+  "stato": "Prima prova 0.1: decibel, spettro, riflessioni con sweep"
  }
 ]
