@@ -784,6 +784,8 @@ body.pgLive:not(.wide) #colL>#lvWrap{flex:1 1 0!important;min-height:0!important
 body.wide.pgLive #colL>#lvWrap{grid-row:3/5!important;min-height:0}
 body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList) #colL>#novid:not(#z){height:min(30vh,200px)!important}
 .dsync{display:flex;gap:8px;align-items:center;margin:-2px 0 8px;font-size:12px}.dsync .btn{font-size:12px}.dsync .btn.on{background:#38bdf8;color:#04121c;border-color:#38bdf8}.dsync select{font-size:13px;padding:3px 6px}
+.ncrow{display:flex;justify-content:flex-end;margin:-4px 0 8px}.ncrow .btn{border-color:#38bdf8;color:#7dd3fc}
+.ncf{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ncf label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}.ncf input,.ncf select{font-size:17px;padding:8px;border-radius:8px}
 </style>
 </head>
 <body>
@@ -883,6 +885,7 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
     <div class="setbar"><span class="lbl">Playlist</span><select id="setSel"></select><button class="btn" data-s="new" title="Nuova playlist">＋</button><button class="btn" data-s="ren" title="Rinomina">✎</button><button class="btn" data-s="dup" title="Duplica">⧉</button><label class="btn" title="Copertina (foto)"><input type="file" id="fCover" accept="image/*" hidden>🖼</label><button class="btn" data-s="del" title="Elimina la playlist">🗑</button></div>
     <div class="cover" id="coverBox"></div>
     <div class="sech"><span id="setT">Playlist</span><button class="autotag" id="plAuto" title="Avanzamento automatico">AUTO</button><span class="sp"></span><label class="btn"><input type="file" id="fAud2" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" multiple hidden>🎵 Nuovo brano</label><label class="btn"><input type="file" id="fDir2" webkitdirectory multiple hidden>📁 Cartella</label><button class="btn" id="bFromLib" style="display:none!important"></button></div>
+    <div class="ncrow"><button class="btn" id="bNewClk">🥁 Nuovo click</button></div>
     <div class="selbar"><button class="btn" id="bSel">☑ Seleziona</button><button class="btn" id="bSelAll">Tutti</button><button class="btn sgo" id="bCopy">📋 Copia</button><button class="btn sgo" id="bDup">⧉ Duplica</button><button class="btn sdel" id="bDel">🗑 Elimina</button><button class="btn" id="bUndo">↶ Annulla</button><button class="btn sgo" id="bPaste">📥 Incolla</button></div>
     <div class="lbl" style="margin:-2px 4px 6px">tieni premuto un brano e trascinalo per spostarlo</div>
     <div id="list"></div>
@@ -915,7 +918,7 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.3.6';
+const VERSION='1.3.7';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1909,6 +1912,28 @@ async function newFromAudio(list){if(!list.length)return;
   const it=$('list').querySelector(`.it[data-i="${first}"]`);if(it)it.scrollIntoView({block:'center',behavior:'smooth'});
   if(cur<0)await loadSong(first,false);
   status(fs.length===1?'«'+strip(fs[0].name)+'» aggiunto alla raccolta e in fondo alla playlist.':fs.length+' brani aggiunti alla raccolta e in fondo alla playlist.');}
+// NUOVO CLICK: crea un brano con solo il click (tempo, misura e durata scelti)
+function clickWav(bpm,beats,secs){const sr=44100,N=Math.round(sr*secs),d=new Int16Array(N),spb=60/bpm;
+  for(let k=0;;k++){const t=k*spb;if(t>=secs)break;const acc=k%beats===0,f=acc?1650:1050,a=acc?.9:.55,st=Math.round(t*sr);
+    for(let i=0;i<sr*.04&&st+i<N;i++)d[st+i]=Math.round(32767*a*Math.sin(2*Math.PI*f*i/sr)*Math.exp(-i/sr/.012));}
+  const h=new DataView(new ArrayBuffer(44)),w=(o,x)=>{for(let i=0;i<x.length;i++)h.setUint8(o+i,x.charCodeAt(i));};
+  w(0,'RIFF');h.setUint32(4,36+N*2,true);w(8,'WAVE');w(12,'fmt ');h.setUint32(16,16,true);h.setUint16(20,1,true);h.setUint16(22,1,true);h.setUint32(24,sr,true);h.setUint32(28,sr*2,true);h.setUint16(32,2,true);h.setUint16(34,16,true);w(36,'data');h.setUint32(40,N*2,true);
+  return new Blob([h.buffer,d.buffer],{type:'audio/wav'});}
+function newClickUI(){const en=LANG==='en';
+  sheet(`<h3>🥁 ${en?'New click':'Nuovo click'}</h3><div class="ncf">
+   <label>${en?'Name':'Nome'}<input id="ncN" value="Click ${120} BPM"></label>
+   <label>BPM<input id="ncB" type="number" min="30" max="300" step="0.5" value="120" inputmode="decimal"></label>
+   <label>${en?'Meter':'Tempo'}<select id="ncM">${['2/4','3/4','4/4','5/4','6/8','7/8','12/8'].map(x=>`<option${x==='4/4'?' selected':''}>${x}</option>`).join('')}</select></label>
+   <label>${en?'Length (min)':'Durata (minuti)'}<input id="ncD" type="number" min="0.5" max="20" step="0.5" value="4" inputmode="decimal"></label></div>
+   <div class="row" style="display:flex;gap:10px;margin-top:12px"><button class="btn" id="ncX">${en?'Cancel':'Annulla'}</button><button class="btn" id="ncGo" style="flex:1;background:#22c55e;color:#04290f;font-weight:800">${en?'Create':'Crea'}</button></div>`);
+  $('ncB').oninput=()=>{if(/^Click [\d.]+ BPM$/.test($('ncN').value))$('ncN').value='Click '+$('ncB').value+' BPM';};
+  $('ncX').onclick=closeSheet;
+  $('ncGo').onclick=async()=>{const bpm=Math.max(30,Math.min(300,+$('ncB').value||120)),beats=+$('ncM').value.split('/')[0],secs=Math.max(30,Math.min(1200,(+$('ncD').value||4)*60)),nm=$('ncN').value.trim()||('Click '+bpm+' BPM');closeSheet();
+    status(en?'Creating the click…':'Creo il click…');const f=new File([clickWav(bpm,beats,secs)],nm+'.wav',{type:'audio/wav'});const fid=await addFile(f.name,f);
+    const first=songs.length,x={id:uid(),name:nm,bpm,ci:{fid,bpm,beats,t0:0},tracks:[{fid,name:'Click',db:0,pan:0,mute:false,solo:false,out:'s0',click:true}],video:null};
+    lib.push(x);curSetObj().items.push(x.id);rebuild();saveSongs();renderList();if(cur<0)await loadSong(first,false);
+    status((en?'Created «':'Creato «')+nm+(en?'» at the end of the playlist.':'» in fondo alla playlist.'));};}
+$('bNewClk').onclick=newClickUI;
 // click del brano aperto (uno solo: se c'è già viene sostituito)
 async function addClick(list){const s=songs[cur],f=list[0];if(!s){status('Prima apri un brano della playlist.',true);return;}
   const old=s.tracks.find(t=>t.click);if(old&&!confirm('Il brano ha già un click. Sostituirlo con «'+f.name+'»?'))return;
