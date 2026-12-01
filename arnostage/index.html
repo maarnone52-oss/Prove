@@ -45,7 +45,7 @@ main{flex:1;min-height:0;display:flex;position:relative}
 body:not(.wide) main #colR{display:none}
 body:not(.wide).pgList main #colL{display:none}
 body:not(.wide).pgList main #colR{display:block}
-body.wide:not(.pgProj) #tbList{display:none}
+body.wide #tbList{display:block}
 body.wide #tabs button{padding:5px 4px 4px}
 body.wide #tabs .tp{margin:3px 0}
 body.pgMix #colL>*:not(#mixSec){display:none!important}
@@ -866,7 +866,7 @@ body.wide.pgList #colR>.sec:not(:first-child){display:none!important}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.2.8';
+const VERSION='1.2.9';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
