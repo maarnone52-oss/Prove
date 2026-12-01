@@ -318,7 +318,7 @@ body.hasclk #ledT{display:inline-block}
 #list .ldb{position:absolute;left:8px;bottom:3px;height:4px;border-radius:2px;background:linear-gradient(90deg,#ffd000,#ff8a00);box-shadow:0 0 6px #ff9a00;width:0;transition:width .15s;pointer-events:none}
 #prog{position:fixed;left:0;right:0;top:0;height:3px;background:var(--acc);transform-origin:left;transform:scaleX(0);z-index:50;transition:transform .1s}
 #sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:60}
-#sheet.on{display:flex}.bkd{display:flex;flex-direction:column;gap:10px}.bkd button{display:grid;grid-template-columns:44px 1fr;text-align:left;align-items:center;padding:12px;border-radius:14px;border:1px solid var(--line);background:transparent;color:inherit}.bkd span{grid-row:1/3;font-size:28px}.bkd b{font-size:16px}.bkd small{color:var(--mut)}
+#sheet.on{display:flex}.exd{display:flex;flex-direction:column;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}.exd label{font-size:14px}.exd small{color:var(--mut)}.bkd{display:flex;flex-direction:column;gap:10px}.bkd button{display:grid;grid-template-columns:44px 1fr;text-align:left;align-items:center;padding:12px;border-radius:14px;border:1px solid var(--line);background:transparent;color:inherit}.bkd span{grid-row:1/3;font-size:28px}.bkd b{font-size:16px}.bkd small{color:var(--mut)}
 #recPl{border:2px solid #ef4444;border-radius:14px;padding:10px 12px;margin:4px 0 10px}#recPl b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#recPl .tm{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;text-align:center;margin:4px 0}#recPl .tm small{font-size:16px;color:var(--mut)}#recPl input{width:100%}#recPl .rb{display:flex;gap:10px;justify-content:center;margin-top:6px}#recPl .rb button{font-size:20px;min-width:64px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;color:inherit}#sheet.rs{z-index:95}.recr{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}.recr>div{flex:1;min-width:0}.recr b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.recr small{color:var(--mut)}.recr button{font-size:18px;min-width:44px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:transparent;color:inherit}.recr .rp{color:#ef4444;border-color:#ef4444}.recclose{width:100%;margin-top:12px;padding:12px;border-radius:12px;font-weight:800}
 #sheet.lk{background:rgba(0,0,0,.15)}#sheet.lk .box{max-height:52vh}
 body.lkopen main{padding-bottom:52vh}
@@ -665,7 +665,7 @@ label:has(#fZip2){display:none!important}
   <div style="position:relative"><button class="mbtn" data-m="mFile">File</button>
     <div class="menu" id="mFile">
       <div class="sub"><button class="subh">Audio</button><div class="subb"><label><input type="file" id="fAud" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" multiple hidden>🎵 Aggiungi brani (WAV, AIFF, MP3, M4A, AAC, CAF, FLAC)…</label><label><input type="file" id="fAdd" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" hidden>♩ Click audio del brano (WAV, AIFF, MP3, M4A…)…</label><label><input type="file" id="fMT" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" multiple hidden>🎚 Aggiungi tracce multitraccia (da 1 a 6)…</label><label><input type="file" id="fDir" webkitdirectory multiple hidden>📁 Aggiungi cartella di brani…</label></div></div><div class="sub"><button class="subh">Video</button><div class="subb"><label><input type="file" id="fVid" accept="video/*,.mp4,.mov,.m4v" hidden>🎬 Aggiungi video al brano selezionato (MP4, MOV, M4V)…</label></div></div>
-      <div class="sub"><button class="subh">⏺ Registrazioni</button><div class="subb" id="recList"></div></div><div class="sub"><button class="subh">Progetto</button><div class="subb"><button id="miNew">🆕 Nuovo progetto</button><button id="miOpen">📂 Apri progetto…</button><button id="miSaveAs">💾 Salva progetto con nome…</button></div></div>
+      <div class="sub"><button class="subh">⏺ Registrazioni</button><div class="subb" id="recList"></div></div><div class="sub"><button class="subh">Progetto</button><div class="subb"><button id="miNew">🆕 Nuovo progetto</button><button id="miOpen">📂 Apri progetto…</button><button id="miSaveAs">💾 Salva progetto con nome…</button><button id="miShare">📁 Salva in File / iCloud / Condividi…</button></div></div>
       
       <label><input type="file" id="fZip" accept=".zip,application/zip" hidden>📦 Importa .zip (ARNOCLICK o progetto ArnoStage)…</label>
       
@@ -777,7 +777,7 @@ label:has(#fZip2){display:none!important}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.1.5';
+const VERSION='1.1.6';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1868,15 +1868,20 @@ async function exportSheet(name,PJ){const SG=PJ.lib;
   for(const x of SG)for(const t of x.tracks){const f=await fGet(t.fid);if(f&&(isVidFile(t.fid)||VID.test(f.name)))eB+=(t.dur||x.dur||240)*32000;}
   const LIM=4*1073741824,WARN=1.5*1073741824;
   const msg=t=>t>LIM?`<div class="warnx bad">⛔ Troppo pesante (${mb(t)}): il file .zip non può superare 4 GB. Riduci il carico: esporta solo l'audio o salva meno brani nel progetto.</div>`:t>WARN?`<div class="warnx">⚠️ Pacchetto pesante (${mb(t)}): AirDrop funziona, ma Messaggi e WhatsApp lo rifiuteranno e ci vorrà tempo. Per ridurre il carico esporta solo l'audio.</div>`:'';
-  sheet(`<h3>📤 Condividi progetto</h3><div class="frm"><span>Nome</span><input id="exN" value="${esc(name||'Concerto')}"></div>
+  sheet(`<h3>💾 Salva il progetto</h3><div class="frm"><span>Nome</span><input id="exN" value="${esc(name||'Concerto')}"></div>
    <div class="expo"><label><input type="radio" name="exK" value="a"> <span><b>Solo audio</b> — ${mb(aB+eB)}${eB?' circa':''}<br><small>Tracce, click, mixer e colori, senza video.${eB?' L\'audio dei video viene estratto in file audio leggeri (.m4a).':''}</small></span></label>
-   <label><input type="radio" name="exK" value="v" checked> <span><b>Audio e video</b> — ${mb(aB+vB)}<br><small>Tutto il progetto, video compresi.</small></span></label></div>
+   <label><input type="radio" name="exK" value="l"> <span><b>Audio + posizione dei video</b> — ${mb(aB+eB)}${eB?' circa':''}<br><small>I video non vengono copiati: il progetto ricorda quali sono (${mb(vB)} risparmiati). Funzionano su questo dispositivo; altrove vanno ricollegati.</small></span></label>
+   <label><input type="radio" name="exK" value="v" checked> <span><b>Audio e video</b> — ${mb(aB+vB)}<br><small>Tutto il progetto, video compresi, nella cartella media.</small></span></label></div>
+   <div class="exd"><b>Dove lo salvo?</b><label><input type="radio" name="exD" value="iphone"> 📱 Su questo iPhone <small>(File › Sul mio iPhone › ArnoStage › Progetti ArnoStage)</small></label><label><input type="radio" name="exD" value="files" checked> ☁️ iCloud Drive / File <small>(scegli o crea la cartella)</small></label><label><input type="radio" name="exD" value="share"> 📤 Condividi <small>(AirDrop, Mail, Messaggi…)</small></label></div>
    <div id="exW">${msg(aB+vB)}</div>
-   <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px"><button class="btn" onclick="closeSheet()">Annulla</button><button class="btn acc" id="exGo">Crea e condividi</button></div>`);
-  const kind=()=>document.querySelector('input[name=exK]:checked').value,tot=()=>kind()==='a'?aB+eB:aB+vB;
+   <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px"><button class="btn" onclick="closeSheet()">Annulla</button><button class="btn acc" id="exGo">💾 Salva</button></div>`);
+  const kind=()=>document.querySelector('input[name=exK]:checked').value,tot=()=>kind()==='v'?aB+vB:aB+eB;
+  if(vB>WARN)document.querySelector('input[name=exK][value=l]').checked=true;
   document.querySelectorAll('input[name=exK]').forEach(r=>r.onchange=()=>{$('exW').innerHTML=msg(tot());$('exGo').disabled=tot()>LIM;});
   $('exGo').disabled=tot()>LIM;
-  $('exGo').onclick=()=>{const n=$('exN').value.trim()||'Progetto',k=kind();closeSheet();doExport(n,PJ,k==='v');};
+  $('exGo').onclick=async()=>{const n=$('exN').value.trim()||'Progetto',k=kind(),d=document.querySelector('input[name=exD]:checked').value;closeSheet();
+    if(d==='iphone'){const r=await NS.postMessage({op:'bkdir',folder:'Progetti ArnoStage'});if(r&&!r.exists){if(!confirm('Sull\'iPhone non c\'è ancora la cartella «Progetti ArnoStage». La creo?'))return;await NS.postMessage({op:'bkdir',folder:'Progetti ArnoStage',create:true});}}
+    doExport(n,PJ,k==='v',k==='l',d);};
 }
 function backupAll(){const en=LANG==='en';if(busy)return;if(!NATIVE){status(en?'Backup works in the iPhone/iPad app.':'Il backup funziona nell\'app per iPhone/iPad.',true);return;}
   sheet(`<h3>🛟 ${en?'Where do I save the backup?':'Dove salvo il backup?'}</h3><div class="bkd"><button data-d="iphone"><span>📱</span><b>${en?'On this device':'Su questo iPhone'}</b><small>${en?'Files › On My iPhone › ArnoStage':'File › Sul mio iPhone › ArnoStage'}</small></button><button data-d="files"><span>☁️</span><b>iCloud Drive / File</b><small>${en?'choose or create a folder':'scegli o crea una cartella'}</small></button><button data-d="share"><span>📤</span><b>${en?'Share':'Condividi'}</b><small>AirDrop, Mail, ${en?'Messages':'Messaggi'}…</small></button></div><button class="recclose" id="bkX">${en?'Cancel':'Annulla'}</button>`);
@@ -1905,11 +1910,11 @@ async function restoreBackup(B,files){const en=LANG==='en';const ids=Object.keys
     PR[k]=Object.assign({},d);if(!PR[k].shared)delete PR[k].shared;added++;}
   await kvSet('projects',PR);busy=false;
   jobEnd(en?'Backup restored: '+added+' projects added'+(same?', '+same+' already present':'')+'.':'Backup ripristinato: '+added+(added===1?' progetto aggiunto':' progetti aggiunti')+(same?', '+same+' già presenti':'')+'.');renderProj();}
-async function doExport(name,PJ,withVideo){const SG=PJ.lib,LK=PJ.looks;
+async function doExport(name,PJ,withVideo,keepLoc,dest){dest=dest||'share';const SG=PJ.lib,LK=PJ.looks;
   if(busy)return;busy=true;jobStart('Esporto «'+name+'» ('+(withVideo?'audio e video':'solo audio')+')');
   try{const S=JSON.parse(JSON.stringify(SG));
     const vset=new Set(S.filter(x=>x.video).map(x=>x.video.fid));
-    if(!withVideo)S.forEach(x=>{x.video=null;});
+    if(!withVideo&&!keepLoc)S.forEach(x=>{x.video=null;});
     let ids=[...new Set(S.flatMap(x=>x.tracks.map(t=>t.fid).concat(x.video?[x.video.fid]:[])))];
     jobSet(0,'Preparo i file','');
     await ensureNative(ids,null,(f,n,d,t)=>jobSet(f*(withVideo?0.35:0.2),'Copio i file nell\'app',n+' · '+mb(d)+(LANG==='en'?' of ':' di ')+mb(t)));
@@ -1923,11 +1928,11 @@ async function doExport(name,PJ,withVideo){const SG=PJ.lib,LK=PJ.looks;
     const hv=await NS.postMessage({op:'has',ids})||[],lost=ids.filter(id=>hv.indexOf(id)<0);
     const lostSongs=S.filter(x=>x.tracks.some(t=>lost.includes(t.fid))||(x.video&&lost.includes(x.video.fid))).map(x=>x.name);
     const files=ids.filter(id=>hv.indexOf(id)>=0).map(id=>({id,path:'media/'+id+'.'+extOf(names[id])}));
-    const json=JSON.stringify({format:'arnostage',v:2,version:VERSION,name,cover:PJ.cover||'',created:PJ.created||Date.now(),video:withVideo,lib:S,sets:PJ.sets,curSet:PJ.curSet,looks:LK,names,files:Object.fromEntries(files.map(f=>[f.id,f.path]))});
+    const json=JSON.stringify({format:'arnostage',v:2,version:VERSION,name,cover:PJ.cover||'',created:PJ.created||Date.now(),video:withVideo,videoLoc:!!keepLoc,lib:S,sets:PJ.sets,curSet:PJ.curSet,looks:LK,names,files:Object.fromEntries(files.map(f=>[f.id,f.path]))});
     jobSet(0.35,'Creo lo .zip','');
-    await NS.postMessage({op:'export',name,json,files});
+    await NS.postMessage({op:'export',name,json,files,dest,folder:'Progetti ArnoStage'});
     if(lostSongs.length)jobEnd('«'+name+'.arnostage.zip» pronto, ma senza i file di: '+lostSongs.join(', ')+' (mancano anche su questo dispositivo: reimportali).',true);
-    else jobEnd('«'+name+'.arnostage.zip» pronto con tutti i file: scegli AirDrop, Messaggi o Salva in File.');
+    else jobEnd('«'+name+'» '+(dest==='iphone'?'salvato in File › Sul mio iPhone › ArnoStage › Progetti ArnoStage.':dest==='files'?'pronto: scegli la cartella (iCloud Drive o altra) e tocca Salva.':'pronto: scegli dove mandarlo.')+(keepLoc?' (video non copiati, solo la loro posizione)':''));
   }catch(e){jobEnd('Esportazione non riuscita: '+e,true);}finally{busy=false;}
 }
 // copertina del progetto: toccandola il progetto si apre
@@ -1981,7 +1986,7 @@ function renderLive(){if(!document.body.classList.contains('lvList'))return;cons
   const c=el.querySelector('.li.cur');if(c)c.scrollIntoView({block:'nearest'});}
 $('lvView3').onclick=e=>$('lvView').onclick(e);$('lvView4').onclick=e=>$('lvView').onclick(e);
 $('lvView').onclick=e=>{e.stopPropagation();cfg.liveView=cfg.liveView==='list'?'mix':'list';saveCfg();liveViewUI();};
-$('liveList').addEventListener('click',async e=>{const it=e.target.closest('.li');if(!it)return;const i=+it.dataset.i;if(i===cur){await seekTo(0);return;}const p=playing;await stop();await loadSong(i,p||true);});
+$('liveList').addEventListener('click',async e=>{const it=e.target.closest('.li');if(!it)return;const i=+it.dataset.i;if(playing)await stop();if(i===cur){await seekTo(0);renderLive();return;}await loadSong(i,false);renderLive();});
 setTimeout(liveViewUI,0);
 {const u=$('lvUnlock');let t=0,raf=0,t0=0;const fill=()=>{let i=u.querySelector('i');if(!i){i=document.createElement('i');u.appendChild(i);}const k=Math.min(1,(performance.now()-t0)/1200);i.style.width=k*100+'%';if(k<1)raf=requestAnimationFrame(fill);};
  const end=()=>{clearTimeout(t);cancelAnimationFrame(raf);const i=u.querySelector('i');if(i)i.style.width='0';};

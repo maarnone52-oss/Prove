@@ -96,7 +96,7 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
     }
 
     static var recPlayer: AVAudioPlayer?
-    static var backupDir: URL { FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("Backup ArnoStage", isDirectory: true) }
+    static func docDir(_ name: String) -> URL { FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent(MediaStore.safeName(name), isDirectory: true) }
     func handleOp(_ name: String, _ body: Any, _ replyHandler: @escaping (Any?, String?) -> Void) {
         guard let m = body as? [String: Any], let op = m["op"] as? String else { replyHandler(nil, "messaggio non valido"); return }
         if name == "eng" {
@@ -132,7 +132,7 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
                     guard let url = url else { replyHandler(false, "zip non riuscito"); return }
                     switch (m["dest"] as? String) ?? "share" {
                     case "iphone":
-                        let d = Bridge.backupDir
+                        let d = Bridge.docDir((m["folder"] as? String) ?? "Backup ArnoStage")
                         try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
                         let dst = d.appendingPathComponent(url.lastPathComponent)
                         try? FileManager.default.removeItem(at: dst)
@@ -159,7 +159,7 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
             if let pl = Bridge.recPlayer { if pl.isPlaying { pl.pause() } else { pl.play() } }
             replyHandler(true, nil)
         case "bkdir":   // cartella dei backup sul dispositivo (File › Sul mio iPhone › ArnoStage)
-            let d = Bridge.backupDir
+            let d = Bridge.docDir((m["folder"] as? String) ?? "Backup ArnoStage")
             if (m["create"] as? Bool) == true { try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true) }
             replyHandler(["exists": FileManager.default.fileExists(atPath: d.path)], nil)
         case "sharefile":   // condivide un file dell'archivio (es. una registrazione) con un nome leggibile
