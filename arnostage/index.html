@@ -835,7 +835,7 @@ body.wide #tabs button.on{margin:2px 0}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.2.4';
+const VERSION='1.2.5';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1323,9 +1323,16 @@ setInterval(()=>{if(document.body.classList.contains('pgLive'))padUI();},300);
 let VOICES=[];
 async function fillVoices(){const b=$('ciVoices'),en=LANG==='en';if(NATIVE&&!VOICES.length){const r=await eng({op:'voices'});if(Array.isArray(r))VOICES=r;}
   if(!VOICES.length){b.innerHTML='<button disabled>'+(en?'Voices available in the app':'Voci disponibili nell\'app')+'</button>';return;}
-  const sel=cfg.ciVoice||'',row=v=>`<button class="chk${v.id===sel?' on':''}" data-v="${v.id}">${v.g==='f'?'👩':'👨'} ${v.name}</button>`;
-  b.innerHTML=`<button class="chk${sel===''?' on':''}" data-v="">${en?'Default voice':'Voce predefinita'}</button><hr><b class="mh">${en?'Female':'Femminili'}</b>`+VOICES.filter(v=>v.g==='f').map(row).join('')+`<hr><b class="mh">${en?'Male':'Maschili'}</b>`+VOICES.filter(v=>v.g==='m').map(row).join('');
-  b.querySelectorAll('[data-v]').forEach(x=>x.onclick=async e=>{e.stopPropagation();cfg.ciVoice=x.dataset.v;saveCfg();fillVoices();closeMenus();const s=songs[cur];status((en?'Start voice: ':'Voce dello start: ')+(x.textContent.trim()));if(s&&s.countIn){if(playing)await stop();await loadSong(cur,false);}});}
+  const sel=cfg.ciVoice||'',ql={premium:' ★ Premium',enhanced:en?' · Enhanced':' · Migliorata',personal:en?' ★ your voice':' ★ la tua voce'},row=v=>`<button class="chk${v.id===sel?' on':''}" data-v="${v.id}">${v.g==='f'?'👩':v.g==='m'?'👨':'🗣'} ${esc(v.name)}<small style="color:#f97316">${ql[v.q]||''}</small></button>`;
+  const P=VOICES.filter(v=>v.g==='p');
+  b.innerHTML=`<b class="mh">${en?'Hold a voice to hear it':'Tieni premuto una voce per ascoltarla'}</b><button class="chk${sel===''?' on':''}" data-v="">${en?'Default voice':'Voce predefinita'}</button>`+(P.length?`<hr><b class="mh">${en?'Personal Voice':'Voce personale'}</b>`+P.map(row).join(''):'')+`<hr><b class="mh">${en?'Female':'Femminili'}</b>`+VOICES.filter(v=>v.g==='f').map(row).join('')+`<hr><b class="mh">${en?'Male':'Maschili'}</b>`+VOICES.filter(v=>v.g==='m').map(row).join('')+
+   `<hr><button id="pvAsk">🗣 ${en?'Use my Personal Voice…':'Usa la mia Voce personale…'}</button><b class="mh" style="white-space:normal">${en?'More natural voices: Settings › Accessibility › Spoken Content › Voices › English, download a «Premium» voice (e.g. Ava, Zoe, Evan, Nathan).':'Voci più naturali: Impostazioni › Accessibilità › Contenuto letto › Voci › Inglese, scarica una voce «Premium» (es. Ava, Zoe, Evan, Nathan) e riapri l\'app.'}</b>`;
+  $('pvAsk').onclick=async e=>{e.stopPropagation();const r=await eng({op:'pvauth'});if(r&&r.ok){VOICES=r.voices||[];fillVoices();status(en?'Personal Voice enabled.':'Voce personale abilitata.');}else status(en?'Personal Voice not available: create it in Settings › Accessibility › Personal Voice (iOS 17+) and allow apps to use it.':'Voce personale non disponibile: creala in Impostazioni › Accessibilità › Voce personale (iOS 17 o successivo) e consenti alle app di usarla.',true);};
+  b.querySelectorAll('[data-v]').forEach(x=>{let lt=0,tm=0;
+    x.addEventListener('pointerdown',()=>{lt=0;clearTimeout(tm);tm=setTimeout(()=>{lt=1;eng({op:'voiceprev',voice:x.dataset.v});},450);});
+    ['pointerup','pointerleave','pointercancel'].forEach(ev=>x.addEventListener(ev,()=>clearTimeout(tm)));
+    x.addEventListener('contextmenu',e=>e.preventDefault());x.style.webkitTouchCallout='none';x.style.userSelect='none';
+    x.onclick=async e=>{e.stopPropagation();if(lt){lt=0;return;}cfg.ciVoice=x.dataset.v;saveCfg();fillVoices();closeMenus();const s=songs[cur];status((en?'Start voice: ':'Voce dello start: ')+(x.textContent.trim()));if(s&&s.countIn){if(playing)await stop();await loadSong(cur,false);}};});}
 setTimeout(fillVoices,1500);
 // ===== Registrazione del master (⏺ REC) =====
 let REC=null;

@@ -107,11 +107,41 @@ final class CountIn {
             var g = ""
             if v.gender == .female || (v.gender == .unspecified && fem.contains(base)) { g = "f" }
             if v.gender == .male || (v.gender == .unspecified && mal.contains(base)) { g = "m" }
-            let item = ["id": v.identifier, "name": v.name + " (" + v.language.replacingOccurrences(of: "en-", with: "") + ")", "g": g]
+            let q = v.quality == .premium ? "premium" : (v.quality == .enhanced ? "enhanced" : "")
+            let item = ["id": v.identifier, "name": v.name + " (" + v.language.replacingOccurrences(of: "en-", with: "") + ")", "g": g, "q": q]
             if g == "f" && f.count < 3 { f.append(item); seen.insert(base) }
             if g == "m" && m.count < 3 { m.append(item); seen.insert(base) }
         }
-        return f + m
+        var p: [[String: String]] = []
+        #if os(iOS)
+        if #available(iOS 17.0, *) {
+            for v in AVSpeechSynthesisVoice.speechVoices() where v.voiceTraits.contains(.isPersonalVoice) {
+                p.append(["id": v.identifier, "name": v.name, "g": "p", "q": "personal"])
+            }
+        }
+        #endif
+        return p + f + m
+    }
+
+    /// ascolto di prova della voce scelta
+    private static let prevSynth = AVSpeechSynthesizer()
+    static func preview(_ id: String) {
+        prevSynth.stopSpeaking(at: .immediate)
+        let u = AVSpeechUtterance(string: "One, two, three, four")
+        u.voice = (id.isEmpty ? nil : AVSpeechSynthesisVoice(identifier: id)) ?? AVSpeechSynthesisVoice(language: "en-US")
+        u.rate = 0.5
+        prevSynth.speak(u)
+    }
+
+    /// chiede il permesso di usare la «Voce personale» dell'utente (iOS 17)
+    static func askPersonal(_ done: @escaping (Bool) -> Void) {
+        #if os(iOS)
+        if #available(iOS 17.0, *) {
+            AVSpeechSynthesizer.requestPersonalVoiceAuthorization { st in DispatchQueue.main.async { done(st == .authorized) } }
+            return
+        }
+        #endif
+        done(false)
     }
 
     /// due battute di start: nella prima «one» e «two», nella seconda tutti i movimenti

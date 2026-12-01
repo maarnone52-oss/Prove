@@ -355,6 +355,10 @@ final class StageEngine {
             }
         case "voices":
             reply(CountIn.voices())
+        case "voiceprev":
+            CountIn.preview((m["voice"] as? String) ?? ""); reply(true)
+        case "pvauth":
+            CountIn.askPersonal { ok in reply(["ok": ok, "voices": CountIn.voices()]) }
         case "rec":   // registra il master (uscite 1-2) in un file .m4a
             let cmd = (m["cmd"] as? String) ?? ""
             switch cmd {
