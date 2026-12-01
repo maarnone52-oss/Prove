@@ -101,7 +101,7 @@ body.fromLive #goLive{background:#d00!important;color:#fff!important;border:1px 
 #mFile #miSave,#mFile #miStart,#mFile #miClear,#mFile label:has(#fMany){display:none!important}
 label:has(#fZip),label:has(#fZip3),label:has(#fMany3){display:none!important}
 .selbar{display:flex;gap:6px;flex-wrap:wrap;margin:0 2px 8px}.selbar .btn{font-size:13px;padding:6px 10px}
-#bSelAll,#bCopy,#bPaste,#bDup,#bDel,#bUndo{display:none}body.selMode #bSelAll,body.selMode #bCopy,body.selMode #bDup,body.selMode #bDel{display:inline-flex}body.hasUndo #bUndo{display:inline-flex}.selbar .sdel{background:#3a0d0d;border-color:#e33;color:#ff8080;font-weight:700}#bUndo{border-color:#2ecc71;color:#7dffb0}body.hasClip #bPaste{display:inline-flex}
+#bSelAll,#bCopy,#bPaste,#bDup,#bDel,#bDelClk,#bUndo{display:none}body.selMode #bSelAll,body.selMode #bCopy,body.selMode #bDup,body.selMode #bDel,body.selMode #bDelClk{display:inline-flex}body.hasUndo #bUndo{display:inline-flex}.selbar .sdel{background:#3a0d0d;border-color:#e33;color:#ff8080;font-weight:700}#bUndo{border-color:#2ecc71;color:#7dffb0}body.hasClip #bPaste{display:inline-flex}
 body.selMode #bSel{background:#2f6fed;color:#fff;border-color:#2f6fed}.selbar .sgo{background:#3a2c08;border-color:#ffb020;color:#ffd060;font-weight:700}
 #list .ck{display:none;flex:none;width:26px;height:26px;border-radius:7px;border:2px solid #888;margin-right:6px;align-items:center;justify-content:center;font-weight:900;color:#fff}
 body.selMode #list .ck{display:flex}body.selMode #list .it button{display:none}#list .it.sel{background:rgba(47,111,237,.22);outline:2px solid #2f6fed}#list .it.sel .ck{background:#2f6fed;border-color:#2f6fed}
@@ -886,7 +886,7 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
     <div class="cover" id="coverBox"></div>
     <div class="sech"><span id="setT">Playlist</span><button class="autotag" id="plAuto" title="Avanzamento automatico">AUTO</button><span class="sp"></span><label class="btn"><input type="file" id="fAud2" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" multiple hidden>🎵 Nuovo brano</label><label class="btn"><input type="file" id="fDir2" webkitdirectory multiple hidden>📁 Cartella</label><button class="btn" id="bFromLib" style="display:none!important"></button></div>
     <div class="ncrow"><label class="btn"><input type="file" id="fClkImp" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" hidden>📥 Importa click</label><button class="btn" id="bNewClk">🥁 Nuovo click</button></div>
-    <div class="selbar"><button class="btn" id="bSel">☑ Seleziona</button><button class="btn" id="bSelAll">Tutti</button><button class="btn sgo" id="bCopy">📋 Copia</button><button class="btn sgo" id="bDup">⧉ Duplica</button><button class="btn sdel" id="bDel">🗑 Elimina</button><button class="btn" id="bUndo">↶ Annulla</button><button class="btn sgo" id="bPaste">📥 Incolla</button></div>
+    <div class="selbar"><button class="btn" id="bSel">☑ Seleziona</button><button class="btn" id="bSelAll">Tutti</button><button class="btn sgo" id="bCopy">📋 Copia</button><button class="btn sgo" id="bDup">⧉ Duplica</button><button class="btn sdel" id="bDel">🗑 Elimina</button><button class="btn sdel" id="bDelClk">🔇 Elimina click</button><button class="btn" id="bUndo">↶ Annulla</button><button class="btn sgo" id="bPaste">📥 Incolla</button></div>
     <div class="lbl" style="margin:-2px 4px 6px">tieni premuto un brano e trascinalo per spostarlo</div>
     <div id="list"></div>
     <div id="libList" style="display:none"></div><span id="libN" style="display:none"></span>
@@ -918,7 +918,7 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.3.8';
+const VERSION='1.3.9';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1214,6 +1214,12 @@ function renderList(){setTimeout(recMenu,0);setTimeout(fillDur,300);schedMiss();
 function renderLib(){const st=curSetObj();$('libN').textContent='('+lib.length+')';
   $('libList').innerHTML=lib.length?lib.map(x=>`<div class="li" data-id="${x.id}"><span class="t">${esc(x.name)}${st.items.includes(x.id)?' <span class="in">● in playlist</span>':''}<br><small>${songInfo(x)}</small></span><button data-a="add" title="Aggiungi in fondo alla playlist">＋</button><button data-a="ren" title="Rinomina">✎</button><button data-a="del" title="Elimina dalla raccolta">🗑</button></div>`).join(''):'<div class="empty">Nessun brano: «🎵 Nuovi brani» (un file audio = un brano con la sua Base) o File › Importa .zip di ARNOCLICK.</div>';}
 $('bUndo').onclick=()=>undo();$('jobX').onclick=()=>jobShow(false);$('bBackup').onclick=()=>backupAll();
+$('bDelClk').onclick=async()=>{const en=LANG==='en';if(!SEL.size){status(en?'Select one or more songs first.':'Prima seleziona uno o più brani.',true);return;}
+  const L=[...SEL].map(i=>songs[i]).filter(x=>x&&x.tracks.some(t=>t.click));if(!L.length){status(en?'The selected songs have no click.':'I brani selezionati non hanno il click.',true);return;}
+  if(!confirm(en?'Remove the click from '+L.length+' song(s)?':'Tolgo il click da '+L.length+(L.length===1?' brano?':' brani?')))return;
+  snap(en?'remove click':'elimina click');const curHit=L.includes(songs[cur]);if(curHit&&playing)await stop();
+  L.forEach(x=>{x.tracks=x.tracks.filter(t=>!t.click);x.ci=null;x.countIn=false;x._ciTry=0;});SEL.clear();saveSongs();renderList();if(curHit)await loadSong(cur,false);
+  status(en?'Click removed from '+L.length+' song(s) (↶ Undo to bring it back).':'Click tolto da '+L.length+(L.length===1?' brano':' brani')+' (↶ Annulla per rimetterlo).');};
 $('bDel').onclick=async()=>{const en=LANG==='en';if(!SEL.size){status(en?'Select one or more songs first.':'Prima seleziona uno o più brani.',true);return;}
   const st=curSetObj(),idx=[...SEL].sort((a,b)=>b-a),n=idx.length;snap(en?'delete':'elimina');const curId=songs[cur]&&songs[cur].id,curGone=SEL.has(cur);
   idx.forEach(i=>st.items.splice(i,1));SEL.clear();if(curGone){await stop();cur=-1;}rebuild();if(!curGone&&curId)cur=songs.findIndex(x=>x.id===curId);
