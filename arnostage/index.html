@@ -748,6 +748,16 @@ body.wide.pgList #colR .ptrow,body.wide.pgList #colR .setbar,body.wide.pgList #c
 body.wide.pgList #colR .setbar select{font-size:13px!important;padding:4px 6px!important;height:auto!important;min-width:0;max-width:140px}
 body.wide.pgList #colR .sech>span:first-child{font-size:13px}
 body.wide.pgList #colR #projC{max-height:34px}
+
+/* 1.3.2: Titolatrice girata con lo stesso gruppo video di Brano */
+body.wide.pgTit #colL:not(#z){grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;column-gap:14px!important}
+body.wide.pgTit #colL>#stage:not(#z),body.wide.pgTit #colL>#novid:not(#z){width:auto!important;max-width:100%;height:max(90px,calc(100dvh - var(--sat,0px) - var(--sab,0px) - 300px))!important;aspect-ratio:16/9!important;justify-self:center;margin:0 0 4px!important}
+body.wide.pgTit #colL>.trow:not(#z){flex-wrap:wrap!important;justify-content:center;row-gap:4px;column-gap:6px;height:auto!important;min-width:0}
+body.wide.pgTit .trow .tcb{padding:2px 6px;font-size:11px}
+body.wide.pgTit .trow .ciK{width:32px;height:32px}body.wide.pgTit .trow .ciK i{height:9px;transform-origin:50% 12px}
+body.wide.pgTit #colL>*:not(#titSec){min-width:0;max-width:100%;box-sizing:border-box}
+body.wide.pgTit #colL>.transport .tb:not(#z){height:auto;min-height:44px;font-size:20px}body.wide.pgTit #colL>.transport .tb small{font-size:9px}
+body.wide.pgTit #colL>.shuttle:not(#z){grid-row:2!important;margin:0 0 4px!important;height:48px!important}body.wide.pgTit #colL>#seek:not(#z){grid-row:3!important}body.wide.pgTit #colL>.trow:not(#z){grid-row:4!important}body.wide.pgTit #colL>.transport:not(#z){grid-row:5!important}
 </style>
 </head>
 <body>
@@ -879,7 +889,7 @@ body.wide.pgList #colR #projC{max-height:34px}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.3.1';
+const VERSION='1.3.2';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
