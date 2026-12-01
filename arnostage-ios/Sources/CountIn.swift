@@ -52,13 +52,17 @@ final class CountIn {
     private static func stick(_ sr: Double) -> [Float] {
         let n = Int(sr * 0.06)
         var seed: UInt32 = 12345
-        return (0..<n).map { i in
-            let t = Double(i) / sr
+        var out = [Float](repeating: 0, count: n)
+        for i in 0..<n {
+            let t: Double = Double(i) / sr
             seed = seed &* 1664525 &+ 1013904223
-            let noise = Float(Int32(bitPattern: seed)) / Float(Int32.max)
-            let tone = Float(sin(2 * Double.pi * 1750 * t) * exp(-t / 0.018) + 0.6 * sin(2 * Double.pi * 3100 * t) * exp(-t / 0.01))
-            return (noise * Float(exp(-t / 0.004)) * 0.6 + tone * 0.55)
+            let noise: Float = Float(Int32(bitPattern: seed)) / Float(Int32.max)
+            let a1: Double = sin(2 * Double.pi * 1750 * t) * exp(-t / 0.018)
+            let a2: Double = 0.6 * sin(2 * Double.pi * 3100 * t) * exp(-t / 0.01)
+            let env: Float = Float(exp(-t / 0.004))
+            out[i] = noise * env * 0.6 + Float(a1 + a2) * 0.55
         }
+        return out
     }
 
     /// due battute di start: nella prima «one» e «two», nella seconda tutti i movimenti
