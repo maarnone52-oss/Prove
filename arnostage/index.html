@@ -219,6 +219,10 @@ body.pgLive.lvList #mixSec{display:none!important}
 #liveList .li.cur.run .pl{animation:lvblink 1s steps(2,start) infinite}@keyframes lvblink{to{visibility:hidden}}
 body.pgLive .ltr .tb{height:92px!important}body.pgLive .ltr .lplay{font-size:52px}
 .lvv2{background:#f97316;color:#fff;border:0;border-radius:10px;font-weight:900;font-size:14px;padding:10px 12px}
+.ciK{width:38px;height:38px;border-radius:50%;border:2px solid #f97316;position:relative;touch-action:none;vertical-align:middle;background:radial-gradient(circle at 40% 35%,#444,#111);box-sizing:border-box;flex:0 0 auto}.ciK i{position:absolute;left:50%;top:3px;width:4px;height:11px;margin-left:-2px;background:#f97316;border-radius:2px;transform-origin:50% 14px}
+.mh{display:block;font-size:11px;color:var(--mut);padding:4px 10px}
+.recb{color:#ef4444!important;border-color:#ef4444!important;font-weight:800}body.recOn .recb{background:#dc2626!important;color:#fff!important;animation:recbl 1s infinite}body.recOn.recPause .recb{animation:none;background:#7f1d1d!important}@keyframes recbl{50%{opacity:.3}}
+#recPop{display:none;position:fixed;z-index:400;left:50%;top:40%;transform:translate(-50%,-50%);background:#1c1c1e;border:2px solid #dc2626;border-radius:16px;padding:14px;flex-direction:column;gap:10px;min-width:220px}#recPop.show{display:flex}#recPop button{font-size:18px;font-weight:800;padding:14px;border-radius:12px;border:0;background:#333;color:#fff}#recPop #recStop{background:#dc2626}
 .stb{display:none;margin-left:6px}body.hasclk .stb{display:inline-block}.stb.on{background:#f97316!important;color:#fff!important;border-color:#f97316!important}
 .lvt{display:none;background:#f97316!important;color:#fff!important;border-color:#f97316!important}body.pgLive .lvt{display:inline-flex}
 #lvBar{display:none}body.pgLive.lvList #lvBar{display:flex;justify-content:flex-end;margin:0 0 6px}
@@ -660,7 +664,7 @@ label:has(#fZip2){display:none!important}
   <div style="position:relative"><button class="mbtn" data-m="mFile">File</button>
     <div class="menu" id="mFile">
       <div class="sub"><button class="subh">Audio</button><div class="subb"><label><input type="file" id="fAud" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" multiple hidden>🎵 Aggiungi brani (WAV, AIFF, MP3, M4A, AAC, CAF, FLAC)…</label><label><input type="file" id="fAdd" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" hidden>♩ Click audio del brano (WAV, AIFF, MP3, M4A…)…</label><label><input type="file" id="fMT" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" multiple hidden>🎚 Aggiungi tracce multitraccia (da 1 a 6)…</label><label><input type="file" id="fDir" webkitdirectory multiple hidden>📁 Aggiungi cartella di brani…</label></div></div><div class="sub"><button class="subh">Video</button><div class="subb"><label><input type="file" id="fVid" accept="video/*,.mp4,.mov,.m4v" hidden>🎬 Aggiungi video al brano selezionato (MP4, MOV, M4V)…</label></div></div>
-      <div class="sub"><button class="subh">Progetto</button><div class="subb"><button id="miNew">🆕 Nuovo progetto</button><button id="miOpen">📂 Apri progetto…</button><button id="miSaveAs">💾 Salva progetto con nome…</button></div></div>
+      <div class="sub"><button class="subh">⏺ Registrazioni</button><div class="subb" id="recList"></div></div><div class="sub"><button class="subh">Progetto</button><div class="subb"><button id="miNew">🆕 Nuovo progetto</button><button id="miOpen">📂 Apri progetto…</button><button id="miSaveAs">💾 Salva progetto con nome…</button></div></div>
       
       <label><input type="file" id="fZip" accept=".zip,application/zip" hidden>📦 Importa .zip (ARNOCLICK o progetto ArnoStage)…</label>
       
@@ -689,6 +693,7 @@ label:has(#fZip2){display:none!important}
       <button id="miRoute">🔈 Scegli dove esce l'audio…</button>
       <button class="chk" id="miIn">🎸 Ingressi: suona sulle basi</button>
       <button id="miInCfg">Impostazioni ingressi…</button>
+      <div class="sub"><button class="subh">🥢 Start</button><div class="subb" id="ciVoices"></div></div>
     </div></div>
   <div style="position:relative"><button class="mbtn" data-m="mView">Vista</button>
     <div class="menu" id="mView">
@@ -702,12 +707,12 @@ label:has(#fZip2){display:none!important}
 </header>
 <main>
  <div id="colL">
-  <div class="livetag"><button id="lvView" title="Mixer o brani della playlist" style="display:none">☰ BRANI</button><span>● LIVE</span><button id="lvLock" title="Blocca lo schermo">🔒 BLOCCA</button></div><div id="lockShield"></div><div id="lockBar"><span>🔒 Schermo bloccato</span><button id="lvView2" class="lvv2">☰ BRANI</button><button id="lvUnlock">Tieni premuto per sbloccare</button></div><div id="stage"><video id="vid" playsinline muted preload="auto"></video><div class="titov" id="titV"></div><div id="titDrag"><div class="tgrid"></div></div><div id="tcDrag"></div><div class="tco" id="tcV">00:00:00:00</div><div class="ph" id="vph">Nessun video abbinato<br>(File › Abbina un video al brano)</div></div>
+  <div class="livetag"><button id="lvView" title="Mixer o brani della playlist" style="display:none">☰ BRANI</button><span>● LIVE</span><button id="lvLock" title="Blocca lo schermo">🔒 BLOCCA</button></div><div id="lockShield"></div><div id="recPop"><button id="recPause">⏸ Pausa</button><button id="recStop">⏹ Ferma e salva</button><button id="recX">Chiudi</button></div><div id="lockBar"><span>🔒 Schermo bloccato</span><button id="lvUnlock">Tieni premuto per sbloccare</button></div><div id="stage"><video id="vid" playsinline muted preload="auto"></video><div class="titov" id="titV"></div><div id="titDrag"><div class="tgrid"></div></div><div id="tcDrag"></div><div class="tco" id="tcV">00:00:00:00</div><div class="ph" id="vph">Nessun video abbinato<br>(File › Abbina un video al brano)</div></div>
   <div id="grip" title="Trascina per ridimensionare il video"><i></i></div>
   <div id="novid"><div class="titov" id="titB"></div><div class="tco" id="tcB"><span id="tcBs">00:00:00:00</span></div><svg class="bars" viewBox="0 0 160 90" preserveAspectRatio="none"><g><rect x="0" width="23" height="60" fill="#c0c0c0"/><rect x="23" width="23" height="60" fill="#c0c000"/><rect x="46" width="23" height="60" fill="#00c0c0"/><rect x="69" width="22" height="60" fill="#00c000"/><rect x="91" width="23" height="60" fill="#c000c0"/><rect x="114" width="23" height="60" fill="#c00000"/><rect x="137" width="23" height="60" fill="#0000c0"/><rect y="60" width="160" height="8" fill="#111"/><rect y="68" x="0" width="40" height="22" fill="#00214c"/><rect y="68" x="40" width="40" height="22" fill="#fff"/><rect y="68" x="80" width="40" height="22" fill="#32006a"/><rect y="68" x="120" width="40" height="22" fill="#131313"/></g></svg><span>Nessun video caricato</span></div>
   <div id="songT">—</div>
   <input type="range" id="seek" min="0" max="1000" value="0" step="1">
-  <div class="trow"><span id="tCur">0:00</span><span style="flex:1"></span><button class="tcb" id="bTC" title="Time code">⏱ TC</button><button class="tcb titb" id="bTit" title="Titolatrice">🅣 TITOLI</button><button class="tcb stb" id="bStart" title="Start parlato prima del brano">🥢 START</button><i class="led" id="ledT" title="Click"></i><span style="flex:1"></span><span id="tDur">0:00</span></div>
+  <div class="trow"><span id="tCur">0:00</span><span style="flex:1"></span><button class="tcb" id="bTC" title="Time code">⏱ TC</button><button class="tcb titb" id="bTit" title="Titolatrice">🅣 TITOLI</button><button class="tcb stb" id="bStart" title="Start parlato prima del brano">🥢 START</button><span class="ciK stb" id="ciKnob" title="Volume dello start"><i></i></span><button class="tcb recb" id="bRec" title="Registra il master">⏺ REC</button><i class="led" id="ledT" title="Click"></i><span style="flex:1"></span><span id="tDur">0:00</span></div>
   <div class="transport">
     <button class="tb lab" id="bPrev" title="Brano precedente della playlist">⇤<small>BRANO</small></button>
     <button class="tb lab" id="bBack" title="Torna all'inizio del brano">↺<small>INIZIO</small></button>
@@ -769,7 +774,7 @@ label:has(#fZip2){display:none!important}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.1.1';
+const VERSION='1.1.2';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -911,7 +916,7 @@ function outOptions(sel,withMono=true){let h='';
 const vOff=(s,t)=>t.vid&&s.video?(s.video.off||0)/1000:0;
 function stripMsg(s,t){const B=t.mt?mtBus(s):null,o=outVal(B?B.out:t.out);return {g:effGain(s,t),pan:B?Math.max(-1,Math.min(1,(t.pan||0)+(B.pan||0))):(t.pan||0),mute:false,out:o.out,om:o.om,off:vOff(s,t)};}
 function sendStrips(){const s=songs[cur];if(!s)return;
-  if(NATIVE){s.tracks.forEach((t,i)=>eng(Object.assign({op:'strip',i},stripMsg(s,t))));const c=s.tracks.find(t=>t.click);if(s._ciOff!=null&&c)eng(Object.assign({op:'strip',i:s.tracks.length},stripMsg(s,c),{off:s._ciOff}));}else waMix();}
+  if(NATIVE){s.tracks.forEach((t,i)=>eng(Object.assign({op:'strip',i},stripMsg(s,t))));const c=s.tracks.find(t=>t.click);if(s._ciOff!=null&&c)eng(ciMsg(s,c,{op:'strip',i:s.tracks.length}));}else waMix();}
 function defaultOut(name){return isClick(name)&&outs>2?'m2':'s0';}
 
 let mixKeys=[];
@@ -1056,7 +1061,7 @@ async function undo(){const u=UNDO.pop();if(!u)return;const id=songs[cur]&&songs
   SEL.clear();saveSongs();renderList();status((LANG==='en'?'Undone: ':'Annullato: ')+u.what+'.');}
 function selUI(){const n=SEL.size,en=LANG==='en';document.body.classList.toggle('hasUndo',UNDO.length>0);$('bUndo').textContent='↶ '+(en?'Undo':'Annulla')+(UNDO.length?' ('+UNDO[UNDO.length-1].what+')':'');$('bCopy').textContent='📋 '+(en?'Copy':'Copia')+(n?' ('+n+')':'');const c=CLIP.filter(id=>lib.some(x=>x.id===id)).length;
   document.body.classList.toggle('hasClip',c>0);$('bPaste').textContent='📥 '+(en?'Paste':'Incolla')+' ('+c+')';$('bSel').textContent=document.body.classList.contains('selMode')?(en?'✕ Done':'✕ Fine'):(en?'☑ Select':'☑ Seleziona');}
-function renderList(){setTimeout(fillDur,300);schedMiss();setTimeout(selUI,0);
+function renderList(){setTimeout(recMenu,0);setTimeout(fillDur,300);schedMiss();setTimeout(selUI,0);
   renderSets();const l=$('list');
   if(!songs.length)l.innerHTML='<div class="empty">La playlist è vuota: «🎵 Nuovo brano» (un file audio = un brano) o «📁 Cartella» (una cartella di brani).</div>';
   else l.innerHTML=songs.map((s,i)=>`<div class="it${i===cur?' cur':''}${SEL.has(i)?' sel':''}" data-i="${i}"><span class="ck">${SEL.has(i)?'✓':''}</span><span class="n">${i+1}</span><span class="t">${esc(s.name)}<br><small>${songInfo(s)}</small>${i===cur?'<span class="runt" id="runT"></span>':''}</span>${i===cur?'<i class="ldb"'+(songLoading&&songProg!=null?' style="width:calc('+songProg*100+'% - 16px)"':'')+'></i>':''}
@@ -1240,9 +1245,42 @@ async function detectClick(s){const c=s.tracks.find(t=>t.click);if(!c)return nul
     let beats=4;if(acc.length>=2){const g=acc.slice(1).map((o,i)=>Math.round((o[0]-acc[i][0])/beat)).filter(x=>x>=2&&x<=9).sort((a,b)=>a-b);if(g.length)beats=g[Math.floor(g.length/2)];}
     s.ci={fid:c.fid,bpm:Math.round(600/beat)/10,beats,t0:ons[0][0]};saveSongs();return s.ci;}catch(e){return null;}}
 async function countInVoice(s){s._ciOff=null;if(!NATIVE||!s.countIn)return null;const c=s.tracks.find(t=>t.click);if(!c)return null;
-  const ci=await detectClick(s);if(!ci)return null;const r=await eng({op:'countin',bpm:ci.bpm,beats:ci.beats});if(!r||!r.ok)return null;
-  s._ciOff=ci.t0-r.dur;return Object.assign({id:'countin'},stripMsg(s,c),{off:s._ciOff});}
-function startUI(){const s=songs[cur];$('bStart').classList.toggle('on',!!(s&&s.countIn));}
+  const ci=await detectClick(s);if(!ci)return null;const r=await eng({op:'countin',bpm:ci.bpm,beats:ci.beats,voice:cfg.ciVoice||''});if(!r||!r.ok)return null;
+  s._ciOff=ci.t0-r.dur;return ciMsg(s,c,{id:'countin'});}
+function ciMsg(s,c,o){const m=Object.assign(o,stripMsg(s,c),{off:s._ciOff});m.g*=dbg(cfg.ciDb||0);return m;}
+function startUI(){const s=songs[cur];$('bStart').classList.toggle('on',!!(s&&s.countIn));knobUI();}
+function knobUI(){const d=cfg.ciDb||0;$('ciKnob').firstChild.style.transform='rotate('+(-135+270*(d+30)/36)+'deg)';$('ciKnob').title=(LANG==='en'?'Start volume ':'Volume dello start ')+(d>0?'+':'')+d+' dB';}
+(()=>{const k=$('ciKnob');let y0=0,d0=0,on=false,lt=0;
+  k.addEventListener('pointerdown',e=>{e.preventDefault();on=true;y0=e.clientY;d0=cfg.ciDb||0;k.setPointerCapture(e.pointerId);
+    const now=Date.now();if(now-lt<350){cfg.ciDb=0;saveCfg();knobUI();sendStrips();status('Start 0 dB');on=false;}lt=now;});
+  k.addEventListener('pointermove',e=>{if(!on)return;const d=Math.max(-30,Math.min(6,Math.round((d0+(y0-e.clientY)/4)*2)/2));if(d!==cfg.ciDb){cfg.ciDb=d;knobUI();sendStrips();status((LANG==='en'?'Start volume ':'Volume start ')+(d>0?'+':'')+d+' dB');}});
+  const up=()=>{if(on){on=false;saveCfg();}};k.addEventListener('pointerup',up);k.addEventListener('pointercancel',up);})();
+let VOICES=[];
+async function fillVoices(){const b=$('ciVoices'),en=LANG==='en';if(NATIVE&&!VOICES.length){const r=await eng({op:'voices'});if(Array.isArray(r))VOICES=r;}
+  if(!VOICES.length){b.innerHTML='<button disabled>'+(en?'Voices available in the app':'Voci disponibili nell\'app')+'</button>';return;}
+  const sel=cfg.ciVoice||'',row=v=>`<button class="chk${v.id===sel?' on':''}" data-v="${v.id}">${v.g==='f'?'👩':'👨'} ${v.name}</button>`;
+  b.innerHTML=`<button class="chk${sel===''?' on':''}" data-v="">${en?'Default voice':'Voce predefinita'}</button><hr><b class="mh">${en?'Female':'Femminili'}</b>`+VOICES.filter(v=>v.g==='f').map(row).join('')+`<hr><b class="mh">${en?'Male':'Maschili'}</b>`+VOICES.filter(v=>v.g==='m').map(row).join('');
+  b.querySelectorAll('[data-v]').forEach(x=>x.onclick=async e=>{e.stopPropagation();cfg.ciVoice=x.dataset.v;saveCfg();fillVoices();closeMenus();const s=songs[cur];status((en?'Start voice: ':'Voce dello start: ')+(x.textContent.trim()));if(s&&s.countIn){if(playing)await stop();await loadSong(cur,false);}});}
+setTimeout(fillVoices,1500);
+// ===== Registrazione del master (⏺ REC) =====
+let REC=null;
+function recUI(){document.body.classList.toggle('recOn',!!REC);document.body.classList.toggle('recPause',!!(REC&&REC.paused));$('recPause').textContent=REC&&REC.paused?(LANG==='en'?'⏺ Resume':'⏺ Riprendi'):(LANG==='en'?'⏸ Pause':'⏸ Pausa');}
+$('bRec').onclick=async()=>{const en=LANG==='en';if(!NATIVE){status(en?'Recording works in the iPhone/iPad/Mac app.':'La registrazione funziona nell\'app per iPhone, iPad e Mac.',true);return;}
+  if(REC){$('recPop').classList.add('show');return;}
+  const id='rec'+uid(),r=await eng({op:'rec',cmd:'start',id});if(!r||!r.ok){status(en?'Cannot start recording.':'Non riesco ad avviare la registrazione.',true);return;}
+  REC={id,paused:false,t0:new Date()};recUI();status(en?'● Recording the master… tap REC to pause or stop':'● Registro il master… tocca REC per pausa o stop');};
+$('recPause').onclick=async()=>{if(!REC)return;REC.paused=!REC.paused;await eng({op:'rec',cmd:REC.paused?'pause':'resume'});recUI();$('recPop').classList.remove('show');status(REC.paused?(LANG==='en'?'Recording paused':'Registrazione in pausa'):(LANG==='en'?'● Recording…':'● Registro…'));};
+$('recX').onclick=()=>$('recPop').classList.remove('show');
+$('recStop').onclick=async()=>{$('recPop').classList.remove('show');if(!REC)return;const R=REC,en=LANG==='en';REC=null;recUI();const r=await eng({op:'rec',cmd:'stop'});
+  if(!r||!r.ok||!(r.dur>0.2)){status(en?'Recording empty, not saved.':'Registrazione vuota, non salvata.',true);return;}
+  const d=R.t0,p=n=>String(n).padStart(2,'0'),name=(en?'Recording ':'Registrazione ')+p(d.getDate())+'-'+p(d.getMonth()+1)+'-'+d.getFullYear()+' '+p(d.getHours())+'.'+p(d.getMinutes());
+  await fPut(R.id,name+'.m4a',new Blob([],{type:'audio/mp4'}));
+  addSongs([{id:uid(),name,rec:true,tracks:[{fid:R.id,name:'Rec',db:0,pan:0,mute:false,solo:false,out:'s0',click:false,dur:r.dur}],video:null}]);
+  status((en?'Saved in the playlist: ':'Salvata nella playlist: ')+name+' ('+Math.round(r.dur)+' s)');};
+function recMenu(){const b=$('recList');if(!b)return;const L=lib.filter(x=>x.rec),en=LANG==='en';
+  b.innerHTML=L.length?L.map(x=>`<button data-r="${x.id}">📤 ${x.name}</button>`).join(''):'<button disabled>'+(en?'No recordings yet (⏺ REC)':'Nessuna registrazione (⏺ REC)')+'</button>';
+  b.querySelectorAll('[data-r]').forEach(x=>x.onclick=async e=>{e.stopPropagation();closeMenus();const s=lib.find(y=>y.id===x.dataset.r);if(!s||!NATIVE)return;
+    const ok=await NS.postMessage({op:'sharefile',id:s.tracks[0].fid,name:s.name});if(!ok)status(en?'File not found.':'File non trovato.',true);});}
 $('bStart').onclick=async()=>{const s=songs[cur],en=LANG==='en';if(!s)return;if(!NATIVE){status(en?'The spoken start works in the iPhone/iPad/Mac app.':'Lo start parlato funziona nell\'app per iPhone, iPad e Mac.',true);return;}
   s.countIn=!s.countIn;saveSongs();startUI();if(playing)await stop();
   if(s.countIn){const ci=await detectClick(s);if(!ci){s.countIn=false;saveSongs();startUI();status(en?'I could not read the tempo from the click.':'Non riesco a ricavare il tempo dal click.',true);return;}
@@ -1908,11 +1946,11 @@ $('lvPlay').onclick=()=>$('bPlay').click();$('lvBack').onclick=()=>$('bBack').cl
 document.body.appendChild($('lockShield'));document.body.appendChild($('lockBar'));
 function setLock(on){document.body.classList.toggle('locked',on);if(on)closeMenus();if(NATIVE)mon({t:'lock',on});status(on?(LANG==='en'?'Screen locked: only play, restart, next and previous work.':'Schermo bloccato: funzionano solo play, da capo, prossimo e precedente.'):(LANG==='en'?'Screen unlocked.':'Schermo sbloccato.'));}
 $('lvLock').onclick=()=>setLock(true);
-function liveViewUI(){const L=cfg.liveView==='list';document.body.classList.toggle('lvList',L);$('lvView4').textContent=$('lvView3').textContent=$('lvView2').textContent=$('lvView').textContent=L?(LANG==='en'?'🎛 MIXER':'🎛 MIXER'):(LANG==='en'?'☰ SONGS':'☰ BRANI');if(L)renderLive();}
+function liveViewUI(){const L=cfg.liveView==='list';document.body.classList.toggle('lvList',L);$('lvView4').textContent=$('lvView3').textContent=$('lvView').textContent=L?(LANG==='en'?'🎛 MIXER':'🎛 MIXER'):(LANG==='en'?'☰ SONGS':'☰ BRANI');if(L)renderLive();}
 function renderLive(){if(!document.body.classList.contains('lvList'))return;const el=$('liveList');
   el.innerHTML=songs.length?songs.map((x,i)=>`<div class="li${i===cur?' cur':''}${i===cur&&playing?' run':''}" data-i="${i}"><span class="pl">▶</span><span class="n">${i+1}</span><span class="nm">${esc(x.name)}</span><span class="d">${x.dur?fmt(x.dur):''}</span></div>`).join(''):'<div class="empty">'+(LANG==='en'?'The playlist is empty.':'La playlist è vuota.')+'</div>';
   const c=el.querySelector('.li.cur');if(c)c.scrollIntoView({block:'nearest'});}
-$('lvView2').onclick=e=>$('lvView').onclick(e);$('lvView3').onclick=e=>$('lvView').onclick(e);$('lvView4').onclick=e=>$('lvView').onclick(e);
+$('lvView3').onclick=e=>$('lvView').onclick(e);$('lvView4').onclick=e=>$('lvView').onclick(e);
 $('lvView').onclick=e=>{e.stopPropagation();cfg.liveView=cfg.liveView==='list'?'mix':'list';saveCfg();liveViewUI();};
 $('liveList').addEventListener('click',async e=>{const it=e.target.closest('.li');if(!it)return;const i=+it.dataset.i;if(i===cur){await seekTo(0);return;}const p=playing;await stop();await loadSong(i,p||true);});
 setTimeout(liveViewUI,0);

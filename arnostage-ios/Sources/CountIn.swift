@@ -8,18 +8,20 @@ final class CountIn {
     private let synth = AVSpeechSynthesizer()
     private var cache: [String: [Float]] = [:]
     private var cacheSR = 0.0
+    private var cacheVoice = "-"
+    var voiceId = ""
     static let names = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
 
     /// prepara (una volta sola) le parole alla frequenza del motore
     private func words(_ list: [String], sr: Double, done: @escaping ([String: [Float]]) -> Void) {
-        if cacheSR != sr { cache = [:]; cacheSR = sr }
+        if cacheSR != sr || cacheVoice != voiceId { cache = [:]; cacheSR = sr; cacheVoice = voiceId }
         guard let w = list.first(where: { cache[$0] == nil }) else { done(cache); return }
         render(w, sr) { f in self.cache[w] = f; self.words(list, sr: sr, done: done) }
     }
 
     private func render(_ w: String, _ sr: Double, _ cb: @escaping ([Float]) -> Void) {
         let u = AVSpeechUtterance(string: w)
-        u.voice = AVSpeechSynthesisVoice(language: "en-US")
+        u.voice = (voiceId.isEmpty ? nil : AVSpeechSynthesisVoice(identifier: voiceId)) ?? AVSpeechSynthesisVoice(language: "en-US")
         u.rate = 0.56; u.preUtteranceDelay = 0; u.postUtteranceDelay = 0
         let fmt = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: sr, channels: 1, interleaved: false)!
         var out: [Float] = []
@@ -65,6 +67,27 @@ final class CountIn {
         return out
     }
 
+    /// voci inglesi del sistema: fino a 3 femminili e 3 maschili
+    static func voices() -> [[String: String]] {
+        let fem: Set<String> = ["Samantha", "Karen", "Moira", "Tessa", "Fiona", "Victoria", "Allison", "Ava", "Susan", "Zoe", "Nicky", "Kate", "Serena", "Martha", "Catherine", "Veena", "Kathy", "Vicki"]
+        let mal: Set<String> = ["Daniel", "Aaron", "Fred", "Arthur", "Alex", "Tom", "Oliver", "Gordon", "Rishi", "Evan", "Nathan", "Reed", "Lee", "Ralph", "Bruce", "Junior"]
+        var f: [[String: String]] = [], m: [[String: String]] = []
+        var seen = Set<String>()
+        let all = AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix("en") }
+            .sorted { $0.quality.rawValue != $1.quality.rawValue ? $0.quality.rawValue > $1.quality.rawValue : $0.language == "en-US" && $1.language != "en-US" }
+        for v in all {
+            let base = v.name.components(separatedBy: " ").first ?? v.name
+            if seen.contains(base) { continue }
+            var g = ""
+            if v.gender == .female || (v.gender == .unspecified && fem.contains(base)) { g = "f" }
+            if v.gender == .male || (v.gender == .unspecified && mal.contains(base)) { g = "m" }
+            let item = ["id": v.identifier, "name": v.name + " (" + v.language.replacingOccurrences(of: "en-", with: "") + ")", "g": g]
+            if g == "f" && f.count < 3 { f.append(item); seen.insert(base) }
+            if g == "m" && m.count < 3 { m.append(item); seen.insert(base) }
+        }
+        return f + m
+    }
+
     /// due battute di start: nella prima «one» e «two», nella seconda tutti i movimenti
     func make(bpm: Double, beats: Int, sr: Double, done: @escaping (StageEngine.Track) -> Void) {
         let n = max(1, min(9, beats))
@@ -87,10 +110,10 @@ final class CountIn {
             for b in 0..<n { marks.append((n + b, CountIn.names[b])) }
             for (b, w) in marks {
                 let at = b * bl
-                put(st, at, st.count, 0.7)
+                put(st, at, st.count, 0.32)
                 if let s = W[w] {
                     let pk = s.map { abs($0) }.max() ?? 1
-                    put(s, at, Int(Double(bl) * 0.92), 0.85 / max(pk, 0.05))
+                    put(s, at, Int(Double(bl) * 0.92), 0.5 / max(pk, 0.05))
                 }
             }
             let data = UnsafeMutablePointer<Int16>.allocate(capacity: total)

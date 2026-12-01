@@ -132,6 +132,13 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
                     replyHandler(true, nil)
                 }
             }
+        case "sharefile":   // condivide un file dell'archivio (es. una registrazione) con un nome leggibile
+            guard let id = m["id"] as? String, let src = MediaStore.url(for: id) else { replyHandler(false, nil); return }
+            let name = MediaStore.safeName((m["name"] as? String) ?? id) + "." + src.pathExtension
+            let dst = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+            try? FileManager.default.removeItem(at: dst)
+            if (try? FileManager.default.copyItem(at: src, to: dst)) == nil { replyHandler(false, nil); return }
+            share(dst); replyHandler(true, nil)
         case "extract":   // estrae solo l'audio di un video in .m4a (per l'esportazione «solo audio»)
             guard let id = m["id"] as? String, let nid = m["nid"] as? String, let u = MediaStore.url(for: id) else { replyHandler(nil, "file mancante"); return }
             if let e = MediaStore.url(for: nid) {

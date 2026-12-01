@@ -69,6 +69,29 @@ final class StageEngine {
     private var inStrips: [InStrip] = []
     private var fxs: [FXChain] = []
     private var countKey = ""
+    private var recFile: AVAudioFile?
+    private var recPaused = false
+    private var recRate = 48000.0
+    private let recQ = DispatchQueue(label: "arnostage.rec")
+
+    private func installRecTap() {
+        guard let src = source else { return }
+        src.removeTap(onBus: 0)
+        let fmt = src.outputFormat(forBus: 0)
+        src.installTap(onBus: 0, bufferSize: 4096, format: fmt) { [weak self] buf, _ in self?.recWrite(buf) }
+    }
+
+    private func recWrite(_ buf: AVAudioPCMBuffer) {
+        recQ.sync {
+            guard let f = recFile, !recPaused, let ch = buf.floatChannelData else { return }
+            let n = buf.frameLength, c = Int(buf.format.channelCount)
+            guard n > 0, let out = AVAudioPCMBuffer(pcmFormat: f.processingFormat, frameCapacity: n), let o = out.floatChannelData else { return }
+            out.frameLength = n
+            let l = ch[0], r = c > 1 ? ch[1] : ch[0]
+            for i in 0..<Int(n) { o[0][i] = l[i]; o[1][i] = r[i] }
+            try? f.write(from: out)
+        }
+    }
     private var fxRate = 0.0
     private let maxIn = 32
     private var capCh = 0
@@ -149,6 +172,7 @@ final class StageEngine {
         engine.attach(node)
         engine.connect(node, to: engine.outputNode, format: format)
         source = node
+        if recFile != nil { installRecTap() }
         inChannels = 0
         if inOn {
             let inFmt = engine.inputNode.outputFormat(forBus: 0)
@@ -302,11 +326,40 @@ final class StageEngine {
         case "countin":   // prepara lo start parlato (traccia «countin»)
             let bpm = max(30, min(300, num("bpm"))), beats = max(1, min(9, Int(num("beats"))))
             let sr = hwRate > 0 ? hwRate : 48000
-            let key = "\(Int(bpm * 100))-\(beats)-\(Int(sr))"
+            let voice = (m["voice"] as? String) ?? ""
+            CountIn.shared.voiceId = voice
+            let key = "\(Int(bpm * 100))-\(beats)-\(Int(sr))-\(voice)"
             if countKey == key, let t = tracks["countin"] { reply(["ok": true, "dur": t.duration]); return }
             CountIn.shared.make(bpm: bpm, beats: beats, sr: sr) { tr in
                 self.tracks["countin"] = tr; self.countKey = key
                 reply(["ok": true, "dur": tr.duration])
+            }
+        case "voices":
+            reply(CountIn.voices())
+        case "rec":   // registra il master (uscite 1-2) in un file .m4a
+            let cmd = (m["cmd"] as? String) ?? ""
+            switch cmd {
+            case "start":
+                guard let id = m["id"] as? String else { reply(["ok": false]); return }
+                prepare()
+                let rate = hwRate > 0 ? hwRate : 48000
+                let url = MediaStore.dir.appendingPathComponent(id + ".m4a")
+                try? FileManager.default.removeItem(at: url)
+                var set: [String: Any] = [AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: rate, AVNumberOfChannelsKey: 2, AVEncoderBitRateKey: 256000]
+                var f = try? AVAudioFile(forWriting: url, settings: set, commonFormat: .pcmFormatFloat32, interleaved: false)
+                if f == nil { set[AVEncoderBitRateKey] = nil; f = try? AVAudioFile(forWriting: url, settings: set, commonFormat: .pcmFormatFloat32, interleaved: false) }
+                guard let file = f else { reply(["ok": false]); return }
+                recQ.sync { recFile = file; recPaused = false; recRate = rate }
+                installRecTap()
+                reply(["ok": true])
+            case "pause", "resume":
+                recQ.sync { recPaused = cmd == "pause" }; reply(["ok": true])
+            case "stop":
+                source?.removeTap(onBus: 0)
+                var dur = 0.0
+                recQ.sync { if let f = recFile { dur = Double(f.length) / recRate }; recFile = nil }
+                reply(["ok": true, "dur": dur])
+            default: reply(["ok": false])
             }
         case "song":
             let list = (m["strips"] as? [[String: Any]]) ?? []
