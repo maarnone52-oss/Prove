@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>ARNOMETER (prova)</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#111418;color:#e8eaed;font:15px -apple-system,Helvetica,Arial,sans-serif;padding:env(safe-area-inset-top) 10px 30px}
+h1{font-size:18px;margin:10px 0;text-align:center;letter-spacing:1px}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.tabs button{flex:1}
+button,select,input{font:inherit;border-radius:8px;border:1px solid #3a4048;background:#232830;color:#e8eaed;padding:9px 8px}
+button.on{background:#2f7cf6;border-color:#2f7cf6}
+button.big{width:100%;padding:13px;font-weight:600;background:#2f7cf6;border-color:#2f7cf6}
+button:disabled{opacity:.5}
+canvas{width:100%;background:#0a0c0f;border-radius:8px;display:block}
+.row{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}
+.row label{flex:1;min-width:120px}
+.big-db{font-size:64px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;margin:6px 0 0}
+.sub{display:flex;justify-content:space-around;color:#aab;font-variant-numeric:tabular-nums}
+.sub b{color:#fff;font-size:20px}
+.panel{display:none}.panel.show{display:block}
+.note{color:#8a93a0;font-size:13px;line-height:1.4}
+.res{display:flex;justify-content:space-around;margin:8px 0;font-variant-numeric:tabular-nums}
+.res b{font-size:20px}
+select{width:100%}
+</style>
+</head>
+<body>
+<h1>ARNOMETER <span style="color:#f5a623;font-size:12px">PROVA</span></h1>
+
+<div class="row"><select id="dev"><option value="">Microfono predefinito</option></select></div>
+<button class="big" id="start">Avvia microfono</button>
+
+<div class="tabs" style="margin-top:10px">
+<button class="on" data-p="p1">Decibel</button>
+<button data-p="p2">Spettro</button>
+<button data-p="p3">Riflessioni</button>
+</div>
+
+<!-- DECIBEL -->
+<div class="panel show" id="p1">
+<div class="big-db" id="db">--</div>
+<div class="sub"><span>Medio (Leq)<br><b id="leq">--</b></span><span>Max<br><b id="pk">--</b></span><span>Min<br><b id="mn">--</b></span></div>
+<canvas id="hist" height="160" style="margin-top:10px"></canvas>
+<div class="row"><button id="reset">Azzera</button>
+<label>Taratura (dB): <input id="cal" type="number" step="0.5" style="width:90px"></label></div>
+<p class="note">Valori stimati. Per tarare: metti accanto un fonometro vero e cambia la taratura finché i numeri coincidono (viene ricordata).</p>
+</div>
+
+<!-- SPETTRO -->
+<div class="panel" id="p2">
+<canvas id="spec" height="260"></canvas>
+<div class="row"><button id="hold">Blocca picchi: no</button><button id="clrHold">Azzera picchi</button></div>
+<p class="note">Spettro in tempo reale da 20 Hz a 20 kHz. La linea arancione tiene i picchi.</p>
+</div>
+
+<!-- RIFLESSIONI -->
+<div class="panel" id="p3">
+<div class="res"><span>RT60<br><b id="rt">--</b></span><span>EDT<br><b id="edt">--</b></span><span>Rapporto S/R<br><b id="snr">--</b></span></div>
+<p class="note" style="margin:4px 0">Riflessioni nel tempo (eco)</p>
+<canvas id="etc" height="170"></canvas>
+<p class="note" style="margin:8px 0 4px">Risposta in frequenza dell'ambiente</p>
+<canvas id="fr" height="200"></canvas>
+<div class="row">
+<label>Finestra: <select id="win"><option value="0.02">20 ms (solo diretto)</option><option value="0.08">80 ms</option><option value="0.3" selected>300 ms</option><option value="1">1 s (tutto)</option></select></label>
+<label>Volume sweep: <select id="vol"><option>0.3</option><option selected>0.6</option><option>1</option></select></label>
+</div>
+<button class="big" id="sweep">Misura (sweep 4 s)</button>
+<p class="note" id="sw-msg">Collega una cassa (o usa l'altoparlante), fai silenzio e premi Misura. Il suono sale dai bassi agli acuti.</p>
+</div>
+
+<script>
+let ctx, src, an, stream, raf, recNode, recBuf=null;
+const $=id=>document.getElementById(id);
+let cal=100; try{const c=localStorage.getItem('arnometer_cal'); if(c!==null) cal=+c;}catch(e){}
+$('cal').value=cal;
+$('cal').oninput=()=>{cal=+$('cal').value||0; try{localStorage.setItem('arnometer_cal',cal)}catch(e){}};
+
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
+ document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('show',p.id===b.dataset.p));
+ setTimeout(sizeCanvases,0);
+});
+
+function sizeCanvases(){document.querySelectorAll('canvas').forEach(c=>{const r=c.getBoundingClientRect(); if(r.width){c.width=r.width*devicePixelRatio; c._h=+c.getAttribute('height'); c.height=c._h*devicePixelRatio; c.style.height=c._h+'px';}}); redrawSweep();}
+addEventListener('resize',sizeCanvases);
+
+async function listDevs(){try{const d=await navigator.mediaDevices.enumerateDevices(); const s=$('dev'); const v=s.value; s.innerHTML='<option value="">Microfono predefinito</option>'; d.filter(x=>x.kind==='audioinput').forEach(x=>{const o=document.createElement('option'); o.value=x.deviceId; o.textContent=x.label||'Microfono'; s.appendChild(o)}); s.value=v;}catch(e){}}
+
+async function startMic(){
+ if(!ctx) ctx=new (window.AudioContext||window.webkitAudioContext)();
+ await ctx.resume();
+ if(stream) stream.getTracks().forEach(t=>t.stop());
+ const id=$('dev').value;
+ stream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:id?{exact:id}:undefined,echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}});
+ if(src) src.disconnect();
+ src=ctx.createMediaStreamSource(stream);
+ an=ctx.createAnalyser(); an.fftSize=8192; an.smoothingTimeConstant=0.6;
+ src.connect(an);
+ recNode=ctx.createScriptProcessor(4096,1,1);
+ recNode.onaudioprocess=e=>{if(recBuf) recBuf.push(new Float32Array(e.inputBuffer.getChannelData(0)));};
+ src.connect(recNode); const g=ctx.createGain(); g.gain.value=0; recNode.connect(g); g.connect(ctx.destination);
+ $('start').textContent='Microfono attivo ('+Math.round(ctx.sampleRate/100)/10+' kHz)';
+ listDevs(); resetStats(); sizeCanvases();
+ if(!raf) loop();
+}
+$('start').onclick=()=>startMic().catch(e=>alert('Microfono non disponibile: '+e.message));
+$('dev').onchange=()=>{if(ctx) startMic().catch(e=>alert(e.message))};
+
+// --- Decibel ---
+let hist=[], eSum=0, eN=0, mx=-1e9, mnv=1e9, lastT=0;
+function resetStats(){hist=[];eSum=0;eN=0;mx=-1e9;mnv=1e9;}
+$('reset').onclick=resetStats;
+const td=new Float32Array(8192); let fd, holdOn=false, holdArr=null;
+$('hold').onclick=()=>{holdOn=!holdOn; $('hold').textContent='Blocca picchi: '+(holdOn?'sì':'no'); if(!holdOn) holdArr=null;};
+$('clrHold').onclick=()=>holdArr=null;
+
+function loop(){
+ raf=requestAnimationFrame(loop);
+ if(!an) return;
+ an.getFloatTimeDomainData(td);
+ let s=0; for(let i=0;i<td.length;i++) s+=td[i]*td[i];
+ const rms=Math.sqrt(s/td.length), dbfs=20*Math.log10(rms+1e-12), db=dbfs+cal;
+ const now=performance.now();
+ if(now-lastT>100){lastT=now; eSum+=Math.pow(10,db/10); eN++; mx=Math.max(mx,db); mnv=Math.min(mnv,db);
+  hist.push(db); if(hist.length>600) hist.shift();
+  $('db').textContent=db.toFixed(1); $('leq').textContent=(10*Math.log10(eSum/eN)).toFixed(1); $('pk').textContent=mx.toFixed(1); $('mn').textContent=mnv.toFixed(1);
+  $('db').style.color=dbfs>-3?'#ff4d4d':'#fff';
+  if($('p1').classList.contains('show')) drawHist();
+ }
+ if($('p2').classList.contains('show')) drawSpec();
+}
+
+function drawHist(){const c=$('hist'),g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio;
+ g.clearRect(0,0,W,H); const lo=20,hi=120; g.font=10*d+'px sans-serif'; g.fillStyle='#667';
+ for(let v=lo;v<=hi;v+=20){const y=H-(v-lo)/(hi-lo)*H; g.fillRect(0,y,W,1); g.fillText(v,2*d,y-2*d);}
+ g.strokeStyle='#4fd1a5'; g.lineWidth=2*d; g.beginPath();
+ hist.forEach((v,i)=>{const x=W-(hist.length-1-i)/600*W, y=H-(v-lo)/(hi-lo)*H; i?g.lineTo(x,y):g.moveTo(x,y)}); g.stroke();
+ g.fillStyle='#889'; g.fillText('ultimi 60 s',W-60*d,12*d);}
+
+const fx=(f,W)=>Math.log10(f/20)/3*W;
+function gridF(g,W,H,d){g.fillStyle='#667'; g.font=10*d+'px sans-serif';
+ [20,50,100,200,500,1000,2000,5000,10000,20000].forEach(f=>{const x=fx(f,W); g.fillRect(x,0,1,H); g.fillText(f>=1000?f/1000+'k':f,x+2*d,H-3*d)});}
+
+function drawSpec(){const c=$('spec'),g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio;
+ if(!fd||fd.length!==an.frequencyBinCount) fd=new Float32Array(an.frequencyBinCount);
+ an.getFloatFrequencyData(fd);
+ if(holdOn){if(!holdArr) holdArr=Float32Array.from(fd); else for(let i=0;i<fd.length;i++) holdArr[i]=Math.max(holdArr[i],fd[i]);}
+ g.clearRect(0,0,W,H); gridF(g,W,H,d);
+ const lo=-130,hi=-10; for(let v=-120;v<=-20;v+=20){const y=H-(v-lo)/(hi-lo)*H; g.fillRect(0,y,W,1); g.fillText(Math.round(v+cal)+' dB',2*d,y-2*d);}
+ const bw=ctx.sampleRate/an.fftSize;
+ const plot=(arr,col)=>{g.strokeStyle=col; g.lineWidth=1.5*d; g.beginPath(); let first=true;
+  for(let px=0;px<W;px+=2){const f1=20*Math.pow(1000,px/W), f2=20*Math.pow(1000,(px+2)/W);
+   let i1=Math.max(1,Math.floor(f1/bw)), i2=Math.max(i1,Math.min(arr.length-1,Math.floor(f2/bw))); let m=-200; for(let i=i1;i<=i2;i++) m=Math.max(m,arr[i]);
+   const y=H-(m-lo)/(hi-lo)*H; first?g.moveTo(px,y):g.lineTo(px,y); first=false;} g.stroke();};
+ if(holdArr) plot(holdArr,'#f5a623'); plot(fd,'#4fa3ff');}
+
+// --- FFT ---
+function fft(re,im,inv){const n=re.length;
+ for(let i=1,j=0;i<n;i++){let b=n>>1; for(;j&b;b>>=1) j^=b; j^=b; if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]];}}
+ for(let len=2;len<=n;len<<=1){const a=(inv?2:-2)*Math.PI/len, wr=Math.cos(a), wi=Math.sin(a);
+  for(let i=0;i<n;i+=len){let cr=1,ci=0; for(let k=0;k<len/2;k++){const p=i+k,q=p+len/2, tr=re[q]*cr-im[q]*ci, ti=re[q]*ci+im[q]*cr;
+   re[q]=re[p]-tr; im[q]=im[p]-ti; re[p]+=tr; im[p]+=ti; const nr=cr*wr-ci*wi; ci=cr*wi+ci*wr; cr=nr;}}}
+ if(inv) for(let i=0;i<n;i++){re[i]/=n; im[i]/=n;}}
+
+// --- Sweep ---
+let IR=null, irFs=48000;
+$('sweep').onclick=async()=>{
+ if(!an){try{await startMic()}catch(e){alert('Microfono non disponibile: '+e.message);return}}
+ const fs=ctx.sampleRate, T=4, f1=20, f2=Math.min(20000,fs/2*0.95), N=Math.round(T*fs), L=T/Math.log(f2/f1), vol=+$('vol').value;
+ const sw=new Float32Array(N), fade=Math.round(0.02*fs);
+ for(let n=0;n<N;n++){const t=n/fs; let v=Math.sin(2*Math.PI*f1*L*(Math.exp(t/L)-1)); if(n<fade) v*=n/fade; if(n>N-fade) v*=(N-n)/fade; sw[n]=v;}
+ const buf=ctx.createBuffer(1,N,fs); buf.getChannelData(0).set(sw.map(v=>v*vol));
+ const s=ctx.createBufferSource(); s.buffer=buf; s.connect(ctx.destination);
+ $('sweep').disabled=true; $('sw-msg').textContent='Misura in corso… silenzio!';
+ recBuf=[]; s.start(ctx.currentTime+0.3);
+ await new Promise(r=>setTimeout(r,(T+2.3)*1000));
+ const parts=recBuf; recBuf=null; let tot=0; parts.forEach(p=>tot+=p.length);
+ const rec=new Float32Array(tot); let o=0; parts.forEach(p=>{rec.set(p,o);o+=p.length});
+ $('sw-msg').textContent='Calcolo…'; await new Promise(r=>setTimeout(r,30));
+ let recPk=0; for(const v of rec) recPk=Math.max(recPk,Math.abs(v));
+ // filtro inverso
+ let M=1; while(M<rec.length+N) M<<=1;
+ const ar=new Float64Array(M), ai=new Float64Array(M), br=new Float64Array(M), bi=new Float64Array(M);
+ rec.forEach((v,i)=>ar[i]=v);
+ for(let n=0;n<N;n++) br[n]=sw[N-1-n]*Math.exp(-(n/fs)/L);
+ fft(ar,ai,false); fft(br,bi,false);
+ for(let k=0;k<M;k++){const r=ar[k]*br[k]-ai[k]*bi[k], i=ar[k]*bi[k]+ai[k]*br[k]; ar[k]=r; ai[k]=i;}
+ fft(ar,ai,true);
+ let pk=0,pi=0; for(let i=0;i<M;i++){const a=Math.abs(ar[i]); if(a>pk){pk=a;pi=i}}
+ const pre=Math.round(0.005*fs), len=Math.min(Math.round(1.5*fs),M-pi);
+ IR=new Float32Array(pre+len); for(let i=0;i<IR.length;i++){const j=pi-pre+i; IR[i]=j>=0?ar[j]/pk:0;}
+ irFs=fs; $('sweep').disabled=false;
+ $('sw-msg').textContent=recPk<0.01?'Segnale molto debole: alza il volume o avvicina la cassa.':(recPk>0.98?'Microfono saturato: abbassa il volume.':'Misura completata. Puoi ripeterla quando vuoi.');
+ analyze(); redrawSweep();
+};
+$('win').onchange=redrawSweep;
+
+let rtRes={};
+function analyze(){const fs=irFs, pre=Math.round(0.005*fs);
+ const e=IR.map(v=>v*v); // stima rumore dalla coda
+ const tail=e.slice(Math.round(e.length*0.8)); const noise=tail.reduce((a,b)=>a+b,0)/tail.length;
+ let peakE=0; for(const v of e) peakE=Math.max(peakE,v);
+ // fine utile: dove l'inviluppo scende al rumore
+ let end=e.length; const w=Math.round(0.01*fs);
+ for(let i=pre;i<e.length-w;i+=w){let m=0; for(let k=0;k<w;k++) m+=e[i+k]; if(m/w<noise*2){end=i;break}}
+ const edc=new Float64Array(end); let acc=0; for(let i=end-1;i>=pre;i--){acc+=e[i]-noise>0?e[i]-noise:0; edc[i]=acc;}
+ const t0=edc[pre]; const cross=d=>{for(let i=pre;i<end;i++) if(10*Math.log10(edc[i]/t0+1e-20)<=d) return (i-pre)/fs; return null};
+ const a5=cross(-5),a25=cross(-25),a10=cross(-10),a35=cross(-35);
+ rtRes={rt:a5!=null&&a25!=null?3*(a25-a5):null, rt30:a5!=null&&a35!=null?2*(a35-a5):null, edt:a10!=null?6*a10:null, snr:10*Math.log10(peakE/(noise+1e-20)), edc, end, t0};
+ const rt=rtRes.rt30||rtRes.rt;
+ $('rt').textContent=rt?rt.toFixed(2)+' s':'--'; $('edt').textContent=rtRes.edt?rtRes.edt.toFixed(2)+' s':'--'; $('snr').textContent=rtRes.snr.toFixed(0)+' dB';}
+
+function redrawSweep(){if(!IR) return; drawEtc(); drawFr();}
+function drawEtc(){const c=$('etc'),g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio,fs=irFs,pre=Math.round(0.005*fs);
+ const win=+$('win').value, span=Math.max(0.1,win), n=Math.min(IR.length,pre+Math.round(span*fs));
+ g.clearRect(0,0,W,H); g.font=10*d+'px sans-serif'; g.fillStyle='#667';
+ for(let v=0;v>=-80;v-=20){const y=-v/80*H; g.fillRect(0,y,W,1); g.fillText(v+' dB',2*d,y+11*d);}
+ const step=span>0.5?100:span>0.2?50:10;
+ for(let ms=0;ms<=span*1000;ms+=step){const x=(ms/1000*fs+pre)/n*W; g.fillRect(x,0,1,H); g.fillText(ms+' ms',x+2*d,H-3*d);}
+ g.fillStyle='#4fa3ff'; const per=n/W;
+ for(let px=0;px<W;px++){let m=0; for(let i=Math.floor(px*per);i<Math.floor((px+1)*per)&&i<n;i++) m=Math.max(m,Math.abs(IR[i]));
+  const db=Math.max(-80,20*Math.log10(m+1e-9)), y=-db/80*H; g.fillRect(px,y,Math.max(1,d),H-y);}
+ if(rtRes.edc){g.strokeStyle='#f5a623'; g.lineWidth=1.5*d; g.beginPath(); let f=true;
+  for(let i=pre;i<Math.min(n,rtRes.end);i+=8){const db=10*Math.log10(rtRes.edc[i]/rtRes.t0+1e-20); if(db<-80) break; const x=i/n*W,y=-db/80*H; f?g.moveTo(x,y):g.lineTo(x,y); f=false} g.stroke();}
+ g.fillStyle='#f5a623'; g.fillText('— decadimento',W-80*d,12*d);}
+
+function drawFr(){const c=$('fr'),g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio,fs=irFs,pre=Math.round(0.005*fs);
+ const win=+$('win').value, len=Math.min(IR.length,pre+Math.round(win*fs)); let M=1; while(M<Math.max(len,16384)) M<<=1;
+ const re=new Float64Array(M), im=new Float64Array(M); const fo=Math.max(1,Math.round(len*0.2));
+ for(let i=0;i<len;i++){let w=1; if(i>len-fo) w=0.5+0.5*Math.cos(Math.PI*(i-(len-fo))/fo); re[i]=IR[i]*w;}
+ fft(re,im,false); const P=new Float64Array(M/2); for(let k=0;k<M/2;k++) P[k]=re[k]*re[k]+im[k]*im[k];
+ const bw=fs/M, pts=[]; let mxv=-1e9;
+ for(let px=0;px<=W;px+=2){const f=20*Math.pow(1000,px/W); const k1=Math.max(1,Math.floor(f*Math.pow(2,-1/12)/bw)), k2=Math.min(M/2-1,Math.max(k1,Math.ceil(f*Math.pow(2,1/12)/bw)));
+  let s=0; for(let k=k1;k<=k2;k++) s+=P[k]; const db=10*Math.log10(s/(k2-k1+1)+1e-20); pts.push([px,db]); if(f>100&&f<10000) mxv=Math.max(mxv,db);}
+ g.clearRect(0,0,W,H); gridF(g,W,H,d); const top=mxv+6, rng=48;
+ for(let v=0;v<=rng;v+=12){const y=v/rng*H; g.fillRect(0,y,W,1); g.fillText((-v+6)+' dB',2*d,y+11*d);}
+ g.strokeStyle='#4fd1a5'; g.lineWidth=2*d; g.beginPath(); pts.forEach(([x,db],i)=>{const y=(top-db)/rng*H; i?g.lineTo(x,y):g.moveTo(x,y)}); g.stroke();}
+
+sizeCanvases();
+</script>
+</body>
+</html>
