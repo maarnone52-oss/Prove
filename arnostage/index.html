@@ -106,7 +106,7 @@ body.selMode #bSel{background:#2f6fed;color:#fff;border-color:#2f6fed}.selbar .s
 #list .ck{display:none;flex:none;width:26px;height:26px;border-radius:7px;border:2px solid #888;margin-right:6px;align-items:center;justify-content:center;font-weight:900;color:#fff}
 body.selMode #list .ck{display:flex}body.selMode #list .it button{display:none}#list .it.sel{background:rgba(47,111,237,.22);outline:2px solid #2f6fed}#list .it.sel .ck{background:#2f6fed;border-color:#2f6fed}
 /* cornici colorate pagina Playlist */
-#projEd{border:1.5px solid #a78bfa!important;color:#d6c9ff!important;background:#241d3a!important}
+#projEd,#setEd{border:1.5px solid #a78bfa!important;color:#d6c9ff!important;background:#241d3a!important}
 .setbar [data-s="new"]{border:1.5px solid #2ecc71!important;color:#8ff5b8!important;background:#0f2a1a!important}
 .setbar [data-s="ren"]{border:1.5px solid #4c8dff!important;color:#a9c8ff!important;background:#0f1d36!important}
 .setbar [data-s="dup"]{border:1.5px solid #ffb020!important;color:#ffd060!important;background:#3a2c08!important}
@@ -791,6 +791,9 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
 .ucl{margin:14px 0 4px;padding:10px;border:1px solid #444;border-radius:12px;display:flex;flex-direction:column;gap:8px;font-size:14px}.ucl #clGo{background:#7f1d1d;border-color:#ef4444;color:#fff;font-weight:800}
 #list .it.droptgt{outline:2px dashed #38bdf8;outline-offset:-2px;background:#0b2433!important}
 #npBan{display:none}body.noProj #npBan{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px;padding:8px 10px;border:1px solid #b45309;border-radius:10px;background:#2a1a05;color:#fcd34d;font-size:13px}#npBan span{flex:1;min-width:160px}
+.setbar [data-s],.setbar label.btn:has(#fCover){display:none!important}
+#setT{font-size:22px!important;font-weight:900!important;letter-spacing:.3px}
+.autorow{display:flex;margin:0 0 6px}.bkd .bdel{border-color:#e33!important;color:#ff9090}
 </style>
 </head>
 <body>
@@ -888,12 +891,13 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
  </div>
  <div id="colR">
   <div class="sec">
-    <div class="ptrow"><img id="projC" alt="" hidden><div class="ptitle" id="projN">Progetto: —</div><button class="btn pedit" id="projEd" title="Modifica progetto">✎ Editor</button></div>
-    <div class="setbar"><span class="lbl">Playlist</span><select id="setSel"></select><button class="btn" data-s="new" title="Nuova playlist">＋</button><button class="btn" data-s="ren" title="Rinomina">✎</button><button class="btn" data-s="dup" title="Duplica">⧉</button><label class="btn" title="Copertina (foto)"><input type="file" id="fCover" accept="image/*" hidden>🖼</label><button class="btn" data-s="del" title="Elimina la playlist">🗑</button></div>
+    <div class="ptrow"><img id="projC" alt="" hidden><div class="ptitle" id="projN">Progetto: —</div><button class="btn pedit" id="projEd" title="Modifica progetto">✎ Edit</button></div>
+    <div class="setbar"><span class="lbl">Playlist</span><select id="setSel"></select><button class="btn pedit" id="setEd" title="Modifica playlist">✎ Edit</button><button class="btn" data-s="new" title="Nuova playlist">＋</button><button class="btn" data-s="ren" title="Rinomina">✎</button><button class="btn" data-s="dup" title="Duplica">⧉</button><label class="btn" title="Copertina (foto)"><input type="file" id="fCover" accept="image/*" hidden>🖼</label><button class="btn" data-s="del" title="Elimina la playlist">🗑</button></div>
     <div class="cover" id="coverBox"></div>
-    <div class="sech"><span id="setT">Playlist</span><button class="autotag" id="plAuto" title="Avanzamento automatico">AUTO</button><span class="sp"></span><button class="btn" id="bAddSongs">＋ Brani</button><input type="file" id="fAud2" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" multiple hidden><input type="file" id="fDir2" webkitdirectory multiple hidden><button class="btn" id="bFromLib" style="display:none!important"></button></div>
+    <div class="sech"><span id="setT">Playlist</span><span class="sp"></span><button class="btn" id="bAddSongs">＋ Brani</button><input type="file" id="fAud2" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" multiple hidden><input type="file" id="fDir2" webkitdirectory multiple hidden><button class="btn" id="bFromLib" style="display:none!important"></button></div>
     <div id="npBan">📂 <span>Nessun progetto aperto: crea o apri un progetto prima di aggiungere brani.</span> <button class="btn" id="npGo">Progetto…</button></div>
     <div class="ncrow"><button class="btn" id="bClk">🥁 Click</button><input type="file" id="fClkImp" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" hidden></div>
+    <div class="autorow"><button class="autotag" id="plAuto" title="Avanzamento automatico">AUTO</button></div>
     <div class="selbar"><button class="btn" id="bSel">☑ Seleziona</button><button class="btn" id="bSelAll">Tutti</button><button class="btn sgo" id="bCopy">📋 Copia</button><button class="btn sgo" id="bDup">⧉ Duplica</button><button class="btn sdel" id="bDel">🗑 Elimina</button><button class="btn sdel" id="bDelClk">🔇 Elimina click</button><button class="btn" id="bUndo">↶ Annulla</button><button class="btn sgo" id="bPaste">📥 Incolla</button></div>
     <div class="lbl" style="margin:-2px 4px 6px">tieni premuto un brano e trascinalo per spostarlo, o sopra un altro per usarlo come suo click</div>
     <div id="list"></div>
@@ -926,7 +930,7 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.4.9';
+const VERSION='1.5.0';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1963,6 +1967,16 @@ function needProj(){if(cfg.proj)return false;const en=LANG==='en';
    <button data-p="open"><span>📂</span><b>${en?'Open a project':'Apri un progetto'}</b><small>${en?'from the Home page':'dalla Home'}</small></button></div><button class="recclose" id="npX">${en?'Cancel':'Annulla'}</button>`);
   $('npX').onclick=closeSheet;$('sbox').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{closeSheet();if(b.dataset.p==='new')showNewProject();else{showStart();$('start').classList.add('on');}});return true;}
 $('npGo').onclick=()=>needProj();
+$('setEd').onclick=()=>{const en=LANG==='en',st=curSetObj();const q=k=>document.querySelector('.setbar [data-s="'+k+'"]');
+  sheet(`<h3>✎ ${en?'Edit playlist':'Modifica playlist'}</h3><p style="font-size:18px;font-weight:800;margin:2px 0 12px">${esc(st?st.title:'')}</p><div class="bkd">
+   <button data-e="ren"><span>✎</span><b>${en?'Rename':'Rinomina'}</b><small>${en?'change the name':'cambia il nome'}</small></button>
+   <button data-e="cover"><span>🖼</span><b>${en?'Cover':'Copertina'}</b><small>${en?'photo or image':'foto o immagine'}</small></button>
+   <button data-e="dup"><span>⧉</span><b>${en?'Duplicate':'Duplica'}</b><small>${en?'copy of this playlist':'copia di questa playlist'}</small></button>
+   <button data-e="new"><span>＋</span><b>${en?'New playlist':'Nuova playlist'}</b><small>${en?'empty, in this project':'vuota, in questo progetto'}</small></button>
+   <button data-e="del" class="bdel"><span>🗑</span><b>${en?'Delete playlist':'Elimina playlist'}</b><small>${en?'you can undo it':'si può annullare'}</small></button></div>
+   <button class="recclose" id="seX">${en?'Close':'Chiudi'}</button>`);
+  $('seX').onclick=closeSheet;
+  $('sbox').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const k=b.dataset.e;closeSheet();if(k==='cover')$('fCover').click();else q(k)&&q(k).click();});};
 $('bClk').onclick=()=>{if(needProj())return;const en=LANG==='en';
   sheet(`<h3>🥁 Click</h3><div class="bkd">
    <button data-c="imp"><span>📥</span><b>${en?'Import click':'Importa click'}</b><small>${en?'audio file, then choose the song':'file audio, poi scegli il brano'}</small></button>
