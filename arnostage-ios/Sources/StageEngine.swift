@@ -686,7 +686,7 @@ enum RecVideo {
                         let ad = asset.duration.seconds
                         let sz = st.naturalSize.applying(st.preferredTransform)
                         let w = abs(sz.width), h = abs(sz.height)
-                        if !gotSize && w > 0 && h > 0 { gotSize = true; render = CGSize(width: (w / 2).rounded() * 2, height: (h / 2).rounded() * 2) }
+                        if !gotSize && w > 0 && h > 0 { gotSize = true; let k = min(1, 1920 / w, 1080 / h); render = CGSize(width: (w * k / 2).rounded() * 2, height: (h * k / 2).rounded() * 2) }
                         let vt = max(0, mk.vt)
                         let ins = vTrack.timeRange.duration
                         if vt < ad - 0.05 {
