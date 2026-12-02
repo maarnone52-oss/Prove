@@ -917,7 +917,7 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
     <div class="projbox"><div class="hlab">Progetto</div>
     <div class="ptrow"><span class="sk" id="pjK" title="Ruota per cambiare progetto, tocca per l'elenco"><i></i></span><img id="projC" alt="" hidden><div class="ptitle" id="projN">—</div><button class="btn pedit" id="projEd" title="Modifica progetto" style="display:none!important">✎ Edit</button></div></div>
     <div class="hlab">Playlist</div>
-    <div class="plrow"><span class="sk" id="plK" title="Ruota per cambiare playlist, tocca per l'elenco"><i></i></span><select id="setSel" hidden></select><img id="plC" alt=""><div class="plcol"><div class="ptitle" id="plN">—</div><div class="plbtns"><button class="btn" id="bAddSongs">+ Brani</button><button class="btn" id="bClk">+ Click</button><button class="btn pedit" id="setEd" title="Modifica playlist">Edit</button><button class="autotag" id="plAuto" title="Avanzamento automatico">AUTO</button></div></div></div>
+    <div class="plrow"><span class="sk" id="plK" title="Ruota per cambiare playlist, tocca per l'elenco"><i></i></span><select id="setSel" hidden></select><img id="plC" alt="" onerror="this.style.visibility='hidden'" onload="this.style.visibility=''"><div class="plcol"><div class="ptitle" id="plN">—</div><div class="plbtns"><button class="btn" id="bAddSongs">+ Brani</button><button class="btn" id="bClk">+ Click</button><button class="btn pedit" id="setEd" title="Modifica playlist">Edit</button><button class="autotag" id="plAuto" title="Avanzamento automatico">AUTO</button></div></div></div>
     <div class="setbar"><button class="btn" data-s="new" title="Nuova playlist">＋</button><button class="btn" data-s="ren" title="Rinomina">✎</button><button class="btn" data-s="dup" title="Duplica">⧉</button><label class="btn" title="Copertina (foto)"><input type="file" id="fCover" accept="image/*" hidden>🖼</label><button class="btn" data-s="del" title="Elimina la playlist">🗑</button></div>
     <div class="cover" id="coverBox"></div>
     <div class="sech"><span id="setT">Playlist</span><span class="sp"></span><input type="file" id="fAud2" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" multiple hidden><input type="file" id="fDir2" webkitdirectory multiple hidden><button class="btn" id="bFromLib" style="display:none!important"></button></div>
@@ -955,7 +955,7 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.5.9';
+const VERSION='1.6.0';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -2038,11 +2038,17 @@ document.body.appendChild($('skTip'));let PNAMES=[],PCACHE={};async function pna
   PCACHE=P;PNAMES=Object.keys(P).sort((a,b)=>(P[a].num||99)-(P[b].num||99));projHead(cfg.proj,pcover);return PNAMES;}
 function projHead(n,cov){const k=PNUM[n];$('projN').innerHTML=(k?`<span class="pnum">${k}</span>`:'')+esc(n||'—');const c=$('projC');if(cov){c.src=cov;c.hidden=false;}else c.hidden=true;}
 pnames();
-stepKnob($('pjK'),{count:()=>PNAMES.length,index:()=>Math.max(0,PNAMES.indexOf(cfg.proj)),label:i=>'📁 '+PNAMES[i],preview:i=>{const n=PNAMES[i],d=PCACHE[n]?projData(PCACHE[n]):{};projHead(n,n===cfg.proj?pcover:(PCACHE[n]&&PCACHE[n].cover)||d.cover||'');},
-  commit:async i=>{const n=PNAMES[i];status((LANG==='en'?'Opening «':'Apro «')+n+'»…');await openProj(n);pnames();},
+// i pomelli scorrono TUTTI i posti numerati: quelli liberi mostrano «_» e, scelti, ne creano uno nuovo
+const pslot=()=>{const m={};PNAMES.forEach(n=>{if(PNUM[n])m[PNUM[n]]=n;});return m;};
+stepKnob($('pjK'),{count:()=>MAXP,index:()=>Math.max(0,(PNUM[cfg.proj]||1)-1),label:i=>'',
+  preview:i=>{const n=pslot()[i+1];if(!n){$('projN').innerHTML=`<span class="pnum">${i+1}</span><span class="mut">_</span>`;$('projC').hidden=true;return;}const d=PCACHE[n]?projData(PCACHE[n]):{};projHead(n,n===cfg.proj?pcover:(PCACHE[n]&&PCACHE[n].cover)||d.cover||'');},
+  commit:async i=>{const n=pslot()[i+1];if(!n){projHead(cfg.proj,pcover);window.__wantNum=i+1;$('start').classList.add('on');await showNewProject();return;}status((LANG==='en'?'Opening «':'Apro «')+n+'»…');await openProj(n);pnames();},
   tap:()=>{showStart();$('start').classList.add('on');setTimeout(()=>showOpenList(),50);}});
-stepKnob($('plK'),{count:()=>sets.length,index:()=>Math.max(0,sets.indexOf(curSetObj())),label:i=>'♪ '+plLab(sets[i]),preview:i=>{const x=sets[i];$('plN').innerHTML=(x.num?`<span class="pnum">${x.num}</span>`:'')+esc(x.title);$('plC').src=x.cover||'';},
-  commit:i=>switchSet(sets[i].id),
+const plSlots=()=>{if(sets.some(x=>!x.num))return null;const mx=Math.max(8,...sets.map(x=>x.num));const m={};sets.forEach(x=>m[x.num]=x);return {mx,m};};
+const plAt=i=>{const S=plSlots();return S?S.m[i+1]||null:sets[i];};
+stepKnob($('plK'),{count:()=>{const S=plSlots();return S?S.mx:sets.length;},index:()=>{const st=curSetObj(),S=plSlots();return S?st.num-1:Math.max(0,sets.indexOf(st));},label:i=>'',
+  preview:i=>{const x=plAt(i);if(!x){$('plN').innerHTML=`<span class="pnum">${i+1}</span><span class="mut">_</span>`;$('plC').src='';return;}$('plN').innerHTML=(x.num?`<span class="pnum">${x.num}</span>`:'')+esc(x.title);$('plC').src=x.cover||'';},
+  commit:async i=>{let x=plAt(i);if(!x){x={id:uid(),num:i+1,title:'Playlist',items:[],created:Date.now(),cover:genPlCover(String(i+1),Math.floor(Math.random()*4294967296)),cauto:true};sets.push(x);sets.sort((a,b)=>(a.num||0)-(b.num||0));saveSongs();}await switchSet(x.id);},
   tap:()=>{const en=LANG==='en',st=curSetObj();sheet(`<h3>${en?'Choose playlist':'Scegli la playlist'}</h3><div class="plpick">${sets.map(x=>`<button data-id="${x.id}" class="${x===st?'on':''}">${x.num?`<span class="pnum">${x.num}</span>`:''}${x.cover?`<img src="${x.cover}" alt="">`:'<span class="noimg"></span>'}<b>${esc(x.title)}</b><small>${x.items.length}</small></button>`).join('')}</div><button class="recclose" id="ppX">${en?'Close':'Chiudi'}</button>`);
     $('ppX').onclick=closeSheet;$('sbox').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{closeSheet();switchSet(b.dataset.id);});}});
 $('setEd').onclick=()=>{const st=curSetObj();if(!st)return;const en=LANG==='en',L=en?'en-GB':'it-IT',f=t=>new Date(t).toLocaleString(L,{dateStyle:'long',timeStyle:'short'}),now=Date.now();
@@ -2551,7 +2557,7 @@ async function showNewProject(){const now=new Date(),P=await projects();if(Objec
     const PP=await projects();if(PP[name]&&!confirm('Esiste già «'+name+'». Sostituirlo?'))return;
     
     await doAuto();await stop();setProject({lib:[],sets:Array.from({length:8},(_,k)=>({id:uid(),num:k+1,title:'Playlist',items:[],created:Date.now(),cover:genPlCover(String(k+1),Math.floor(Math.random()*4294967296)),cauto:true})),looks:{},cover:NP.cover});cfg.proj='';
-    PP[name]=Object.assign(projNow(),{saved:Date.now(),created:NP.created});await kvSet('projects',PP);
+    PP[name]=Object.assign(projNow(),{saved:Date.now(),created:NP.created},window.__wantNum&&!Object.values(PP).some(q=>q.num===window.__wantNum)?{num:window.__wantNum}:{});window.__wantNum=0;await kvSet('projects',PP);
     cfg.proj=name;saveCfg();saveSongs();showProj();renderList();renderMix();showTitle();setVideo(null);hideStart();page('list');
     status((LANG==='en'?'Project «':'Progetto «')+name+(LANG==='en'?'» created with 8 playlists: add songs with ＋ Songs.':'» creato con 8 playlist: aggiungi i brani con ＋ Brani.'));};}
 async function editProject(){await doAuto();const P=await projects(),name=cfg.proj;if(!name||!P[name]){status(LANG==='en'?'No project to edit yet.':'Ancora nessun progetto da modificare.',true);return;}
