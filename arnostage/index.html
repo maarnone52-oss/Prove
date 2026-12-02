@@ -1012,13 +1012,13 @@ body.pgLive #hdTools,body.pgProj #hdTools{display:none!important}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.8.4';
+const VERSION='1.8.5';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
 const NATIVE=!!NE;if(NATIVE)document.documentElement.classList.add('nat');
 const eng=o=>NE.postMessage(o);
-function mon(o){if(!NATIVE&&cfg.hdmi===false&&o.t!=='black')return;if(NM)try{NM.postMessage(JSON.stringify(o));}catch(e){}}
+function mon(o){if(typeof REC!=='undefined'&&REC&&o.t==='titles'){const L=(o.hdmi&&cfg.hdmi!==false?o.hitems:[]).map(x=>Object.assign({},x,{fade:false})),k=JSON.stringify(L);if(k!==REC.tk){REC.tk=k;eng({op:'rec',cmd:'tit',items:L});}}if(!NATIVE&&cfg.hdmi===false&&o.t!=='black')return;if(NM)try{NM.postMessage(JSON.stringify(o));}catch(e){}}
 
 let lib=[],sets=[],curSet=null,songs=[],cur=-1,playing=false,pos=0,dur=0,hdmiOn=false,outs=2,ins=0,cardName='',busy=false;
 let cfg={auto:false,prev:true,gray:false,master:0,inOn:false,inA:0,inB:1,inDb:0,inOut:'s0',inMute:false};
@@ -1572,7 +1572,7 @@ function recUI(){document.body.classList.toggle('recOn',!!REC);document.body.cla
 $('bRec').onclick=async()=>{const en=LANG==='en';if(!NATIVE){status(en?'Recording works in the iPhone/iPad/Mac app.':'La registrazione funziona nell\'app per iPhone, iPad e Mac.',true);return;}
   if(REC){$('recPop').classList.add('show');return;}
   const id='rec'+uid(),r=await eng({op:'rec',cmd:'start',id});if(!r||!r.ok){status(en?'Cannot start recording.':'Non riesco ad avviare la registrazione.',true);return;}
-  REC={id,paused:false,t0:new Date(),vid:!!cfg.recVid};RM=null;recMarkNow(true);recUI();status(REC.vid?(en?'● Recording video + audio… tap REC to pause or stop':'● Registro video + audio… tocca REC per pausa o stop'):(en?'● Recording the master… tap REC to pause or stop':'● Registro il master… tocca REC per pausa o stop'));};
+  REC={id,paused:false,t0:new Date(),vid:!!cfg.recVid};RM=null;recMarkNow(true);try{titlesTick(true);}catch(e){}recUI();status(REC.vid?(en?'● Recording video + audio… tap REC to pause or stop':'● Registro video + audio… tocca REC per pausa o stop'):(en?'● Recording the master… tap REC to pause or stop':'● Registro il master… tocca REC per pausa o stop'));};
 $('recPause').onclick=async()=>{if(!REC)return;REC.paused=!REC.paused;await eng({op:'rec',cmd:REC.paused?'pause':'resume'});if(!REC.paused){RM=null;recMarkNow(true);}recUI();$('recPop').classList.remove('show');status(REC.paused?(LANG==='en'?'Recording paused':'Registrazione in pausa'):(LANG==='en'?'● Recording…':'● Registro…'));};
 document.body.appendChild($('recPop'));$('recX').onclick=()=>$('recPop').classList.remove('show');
 new MutationObserver(()=>sendRect()).observe($('recPop'),{attributes:true,attributeFilter:['class']});

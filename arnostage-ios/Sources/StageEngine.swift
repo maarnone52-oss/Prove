@@ -85,6 +85,7 @@ final class StageEngine {
     private var recOn = false
     private var recMarks: [(t: Double, id: String, vt: Double, play: Bool)] = []
     private var recAudioURL: URL?
+    private var recTits: [(t: Double, items: [[String: Any]])] = []
     private let recL = UnsafeMutablePointer<Float>.allocate(capacity: 8192)
     private let recR = UnsafeMutablePointer<Float>.allocate(capacity: 8192)
     private let recRingN = 1 << 18
@@ -376,7 +377,7 @@ final class StageEngine {
                 guard let file = f else { reply(["ok": false]); return }
                 _ = recRing
                 recQ.sync { recFile = file; recPaused = false; recRate = rate; recRd = recW }
-                recMarks = []; recAudioURL = url
+                recMarks = []; recTits = []; recAudioURL = url
                 recOn = true
                 installRecTap()
                 reply(["ok": true])
@@ -387,11 +388,16 @@ final class StageEngine {
                 source?.removeTap(onBus: 0)
                 var dur = 0.0
                 recQ.sync { if let f = recFile { dur = Double(f.length) / recRate }; recFile = nil }
-                let marks = recMarks; recMarks = []
+                let marks = recMarks; recMarks = []; let tits = recTits; recTits = []
                 if (m["video"] as? Bool) == true, let vid = m["vid"] as? String, let au = recAudioURL, marks.contains(where: { !$0.id.isEmpty }) {
                     let out = MediaStore.dir.appendingPathComponent(MediaStore.safe(vid) + ".mp4")
-                    RecVideo.build(audio: au, marks: marks, dur: dur, out: out) { ok in reply(["ok": true, "dur": dur, "video": ok]) }
+                    RecVideo.build(audio: au, marks: marks, tits: tits, dur: dur, out: out) { ok in reply(["ok": true, "dur": dur, "video": ok]) }
                 } else { reply(["ok": true, "dur": dur, "video": false]) }
+            case "tit":   // titoli visibili sull'HDMI da questo momento della registrazione
+                var t = 0.0
+                recQ.sync { if let f = recFile { t = Double(f.length + Int64(max(0, recW - recRd))) / recRate } }
+                recTits.append((t: t, items: (m["items"] as? [[String: Any]]) ?? []))
+                reply(["ok": true])
             case "mark":   // il video che va sull'HDMI in questo momento della registrazione
                 var t = 0.0
                 recQ.sync { if let f = recFile { t = Double(f.length + Int64(max(0, recW - recRd))) / recRate } }
@@ -629,7 +635,7 @@ enum RoutePicker {
 
 /// Crea l'MP4 della registrazione «video + audio»: il video che andava sull'HDMI, a tempo, con il master registrato.
 enum RecVideo {
-    static func build(audio: URL, marks: [(t: Double, id: String, vt: Double, play: Bool)], dur: Double, out: URL, done: @escaping (Bool) -> Void) {
+    static func build(audio: URL, marks: [(t: Double, id: String, vt: Double, play: Bool)], tits: [(t: Double, items: [[String: Any]])] = [], dur: Double, out: URL, done: @escaping (Bool) -> Void) {
         DispatchQueue.global(qos: .userInitiated).async {
             let comp = AVMutableComposition()
             let ts: Int32 = 600
@@ -693,6 +699,37 @@ enum RecVideo {
             ins.backgroundColor = CGColor(red: 0, green: 0, blue: 0, alpha: 1)
             ins.layerInstructions = [layer]
             vc.instructions = [ins]
+            #if os(iOS)
+            // titoli: un'immagine per ogni tratto, accesa solo nel suo intervallo
+            let ts2 = tits.sorted { $0.t < $1.t }
+            var spans: [(a: Double, b: Double, img: CGImage)] = []
+            for (i, x) in ts2.enumerated() where !x.items.isEmpty {
+                let a = max(0, min(dur, x.t)), b = i + 1 < ts2.count ? max(a, min(dur, ts2[i + 1].t)) : dur
+                guard b - a > 0.03 else { continue }
+                var img: CGImage?
+                DispatchQueue.main.sync {
+                    let v = TitlesView(frame: CGRect(origin: .zero, size: render)); v.backgroundColor = .clear
+                    v.set(x.items); v.setNeedsLayout(); v.layoutIfNeeded()
+                    let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = false
+                    img = UIGraphicsImageRenderer(size: render, format: f).image { c in v.layer.render(in: c.cgContext) }.cgImage
+                }
+                if let im = img { spans.append((a: a, b: b, img: im)) }
+            }
+            if !spans.isEmpty {
+                let parent = CALayer(), vl = CALayer(), ov = CALayer()
+                parent.frame = CGRect(origin: .zero, size: render); vl.frame = parent.frame; ov.frame = parent.frame
+                ov.isGeometryFlipped = true
+                parent.addSublayer(vl); parent.addSublayer(ov)
+                for sp in spans {
+                    let l = CALayer(); l.frame = parent.frame; l.contents = sp.img; l.opacity = 0
+                    let an = CABasicAnimation(keyPath: "opacity"); an.fromValue = 1; an.toValue = 1
+                    an.beginTime = AVCoreAnimationBeginTimeAtZero + sp.a; an.duration = sp.b - sp.a
+                    an.isRemovedOnCompletion = false; an.fillMode = .removed
+                    l.add(an, forKey: "on"); ov.addSublayer(l)
+                }
+                vc.animationTool = AVVideoCompositionCoreAnimationTool(postProcessingAsVideoLayer: vl, in: parent)
+            }
+            #endif
             guard let ex = AVAssetExportSession(asset: comp, presetName: AVAssetExportPresetHighestQuality) else { DispatchQueue.main.async { done(false) }; return }
             try? FileManager.default.removeItem(at: out)
             ex.outputURL = out; ex.outputFileType = .mp4; ex.videoComposition = vc; ex.shouldOptimizeForNetworkUse = true
