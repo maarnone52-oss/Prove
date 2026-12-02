@@ -833,6 +833,7 @@ body.wide.pgList #colR>.sec:first-child>.lbl{font-size:10px;margin:0 2px 2px!imp
 #projList.dragmode .pj:not(.dragging){transition:transform .18s ease}#projList .pj.dragging{position:relative;z-index:5;box-shadow:0 10px 24px rgba(0,0,0,.6);background:#1c1c22}#projList .pj{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #start:has(.sgrid[style*="none"]) .airw{display:none!important}
 .lim{display:grid;grid-template-columns:1fr 44px 52px 44px;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid #2c2c32}.lim b{display:block;font-size:16px}.lim small{color:var(--mut)}.lim span{font-size:20px;font-weight:900;text-align:center}.lim .btn{font-size:20px!important;padding:4px 0!important}
+body.wide.pgSong #colL>#mixSec:not(#z){display:flex!important;flex-direction:column}
 </style>
 </head>
 <body>
@@ -972,7 +973,7 @@ body.wide.pgList #colR>.sec:first-child>.lbl{font-size:10px;margin:0 2px 2px!imp
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.6.8';
+const VERSION='1.6.9';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
