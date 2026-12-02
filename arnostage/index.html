@@ -788,6 +788,7 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
 .ncf{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ncf label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}.ncf input,.ncf select{font-size:17px;padding:8px;border-radius:8px}
 .fhelp{margin:0 0 8px;padding-left:18px;font-size:14px;line-height:1.45}.fhelp li{margin:0 0 7px}
 .ubig{font-size:15px;margin:4px 0 6px}.ubar{height:10px;border-radius:5px;background:#333;overflow:hidden;margin-bottom:12px}.ubar i{display:block;height:100%}.utab{width:100%;border-collapse:collapse;font-size:14px}.utab td{padding:5px 2px;border-bottom:1px solid #2c2c2e}.utab td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ucl{margin:14px 0 4px;padding:10px;border:1px solid #444;border-radius:12px;display:flex;flex-direction:column;gap:8px;font-size:14px}.ucl #clGo{background:#7f1d1d;border-color:#ef4444;color:#fff;font-weight:800}
 </style>
 </head>
 <body>
@@ -922,7 +923,7 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.4.3';
+const VERSION='1.4.4';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -2215,7 +2216,19 @@ $('miUsage').onclick=async()=>{closeMenus();const en=LANG==='en',T=(i,e)=>en?e:i
     <p class="mut" style="font-size:12px">${T('Un file usato da più progetti è contato in ciascuno.','A file used by several projects is counted in each one.')}</p>`;}
   else h+=`<p class="mut">${T("Il dettaglio è disponibile nell'app.",'Details are available in the app.')}</p>`;
   if(est)h+=`<p class="mut" style="font-size:12px">${T('Archivio della pagina','Page storage')}: ${mb(est.usage||0)}</p>`;
-  sheet(`<h3>📊 ${T('Memoria occupata','Storage used')}</h3>${h}<button class="recclose" id="usX">${T('Chiudi','Close')}</button>`);$('usX').onclick=closeSheet;};
+  const orphIds=Object.keys(F).filter(i=>!usedAll.has(i)),pkgB=(U&&U.docs&&U.docs['Pacchetti'])||0;
+  if(U)h+=`<div class="ucl"><b>🧹 ${T('Libera spazio','Free up space')}</b>
+   <label><input type="checkbox" id="clO"${orphIds.length?' checked':' disabled'}> ${T('File non usati da nessun progetto','Files not used by any project')} (${orphIds.length} · ${mb(orphan)})</label>
+   <label><input type="checkbox" id="clT"${U.tmp>0?' checked':' disabled'}> ${T('File temporanei','Temporary files')} (${mb(U.tmp)})</label>
+   <label><input type="checkbox" id="clP"${pkgB>0?'':' disabled'}> ${T('Cartella Pacchetti (progetti già condivisi)','Packages folder (projects already shared)')} (${mb(pkgB)})</label>
+   <button class="btn" id="clGo">🧹 ${T('Cancella i selezionati','Delete selected')}</button></div>`;
+  sheet(`<h3>📊 ${T('Memoria occupata','Storage used')}</h3>${h}<button class="recclose" id="usX">${T('Chiudi','Close')}</button>`);$('usX').onclick=closeSheet;
+  if(U)$('clGo').onclick=async()=>{const o=$('clO').checked&&orphIds.length,t=$('clT').checked,pk=$('clP').checked;if(!o&&!t&&!pk)return;
+    if(!confirm(T('Cancello definitivamente gli elementi selezionati? Progetti, brani e registrazioni non vengono toccati.','Permanently delete the selected items? Projects, songs and recordings are not touched.')))return;
+    $('clGo').disabled=true;$('clGo').textContent=T('Cancello…','Deleting…');
+    if(o)for(const i of orphIds){await NS.postMessage({op:'del',id:i}).catch(()=>{});try{await tx('files','readwrite',s=>s.delete(i));}catch(e){}}
+    if(t||pk)await NS.postMessage({op:'clean',tmp:t,pkg:pk}).catch(()=>{});
+    status(T('Spazio liberato.','Space freed.'));$('miUsage').onclick();};};
 $('miAbout').onclick=()=>{closeMenus();sheet(`<h3>ArnoStage ${VERSION} · PROVA</h3><p>Raccolte di brani (base, click, video e audio del video) da mettere in una o più playlist, con mixer, uscite separate della scheda audio, ingressi per suonare sulle basi e video in sync sull'HDMI.</p><p>${NATIVE?'App '+esc(window.nativeVer||''):'Versione web (browser)'}.</p><p>© 2026 Maurizio Arnone. Tutti i diritti riservati.</p><div style="text-align:right"><button class="btn acc" onclick="closeSheet()">OK</button></div>`);};
 
 // ===== Pagine (verticale) / due colonne (orizzontale) =====

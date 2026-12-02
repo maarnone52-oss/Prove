@@ -247,6 +247,16 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
         case "rdclear":
             try? FileManager.default.removeItem(at: DirPick.tmp)
             replyHandler(true, nil)
+        case "clean":   // libera spazio: temporanei e/o cartella Pacchetti
+            let fm = FileManager.default
+            if (m["tmp"] as? Bool) == true, let l = try? fm.contentsOfDirectory(at: fm.temporaryDirectory, includingPropertiesForKeys: nil) {
+                for f in l { try? fm.removeItem(at: f) }
+            }
+            if (m["pkg"] as? Bool) == true {
+                let d = fm.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("Pacchetti", isDirectory: true)
+                try? fm.removeItem(at: d)
+            }
+            replyHandler(true, nil)
         case "del":
             if let id = m["id"] as? String { MediaStore.remove(id) }
             replyHandler(true, nil)
