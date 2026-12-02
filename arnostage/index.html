@@ -830,6 +830,7 @@ body.wide.pgList .plbtns .btn,body.wide.pgList .plbtns .autotag{font-size:11px!i
 body.wide.pgList .selbar .btn{font-size:11px!important;padding:3px 7px!important;min-height:0!important}
 body.wide.pgList .selbar{gap:4px!important;margin-bottom:4px!important}
 body.wide.pgList #colR>.sec:first-child>.lbl{font-size:10px;margin:0 2px 2px!important}
+#projList.dragmode .pj:not(.dragging){transition:transform .18s ease}#projList .pj.dragging{position:relative;z-index:5;box-shadow:0 10px 24px rgba(0,0,0,.6);background:#1c1c22}#projList .pj{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 </style>
 </head>
 <body>
@@ -968,7 +969,7 @@ body.wide.pgList #colR>.sec:first-child>.lbl{font-size:10px;margin:0 2px 2px!imp
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.6.2';
+const VERSION='1.6.3';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -2305,7 +2306,7 @@ async function doExport(name,PJ,withVideo,keepLoc,dest){dest=dest||'share';const
 }
 // copertina del progetto: toccandola il progetto si apre
 const pcov=(p,n,k)=>{const d=projData(p),c=d.cover||((d.sets||[]).find(x=>x.cover)||{}).cover;return `<span class="pcov" ${k==='o'?'data-o':'data-a="open" data-n'}="${esc(n)}"${k==='o'?'':''}>${c?`<img src="${c}" alt="" ${k==='o'?`data-o="${esc(n)}"`:`data-a="open" data-n="${esc(n)}"`}>`:'☰'}</span>`;};
-async function renderProj(){const P=await projects(),names=Object.keys(P).sort((a,b)=>P[b].saved-P[a].saved);
+async function renderProj(){const P=await projects(),names=Object.keys(P).sort((a,b)=>(P[a].num||99)-(P[b].num||99));
   const li=d=>'';
   const J=o=>JSON.stringify(o,(k,v)=>k==='dur'?undefined:v),same=n=>{const d=projData(P[n]);return J({a:d.lib,b:d.sets,l:d.looks})===J({a:lib,b:sets,l:looks});};
   let h='';
@@ -2314,7 +2315,19 @@ async function renderProj(){const P=await projects(),names=Object.keys(P).sort((
   h+=names.map(n=>`<div class="pj${n===cfg.proj?' curp':''}"><div class="h">${pcov(P[n],n,'a')}<span data-a="open" data-n="${esc(n)}"><b>${P[n]&&P[n].num?`<span class="pnum sm">${P[n].num}</span>`:''}${esc(n)}</b>${P[n].shared?' <span class="shb">⇩ condiviso</span>':''}<br><small>${nSongs(projData(P[n]))} ${nSongs(projData(P[n]))===1?'brano':'brani'} · ${projData(P[n]).sets.length} playlist · ${new Date(P[n].saved).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})}</small></span><button data-a="ed" data-n="${esc(n)}" class="pjed">✎ Edit</button><button data-a="sh" data-n="${esc(n)}">📤</button><button data-a="del" data-n="${esc(n)}">🗑</button></div>${li(projData(P[n]))}</div>`).join('');
   if(!names.length)h+='<div class="empty">Nessun progetto salvato (File › Salva progetto).</div>';
   $('projList').innerHTML=h;if(window.newProj){const el=[...document.querySelectorAll('#projList [data-n]')].find(x=>x.dataset.n===window.newProj);const pj=el&&el.closest('.pj');window.newProj=null;if(pj){pj.classList.add('newp');pj.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>pj.classList.remove('newp'),4000);}}}
-$('projList').onclick=async e=>{const b=e.target.closest('button,[data-a]');if(!b)return;const a=b.dataset.a,n=b.dataset.n;if(a==='ed'){if(n!==cfg.proj)await openProj(n);await editProject();return;}
+// riordino dei progetti: tieni premuto un riquadro e trascinalo (il numero segue la nuova posizione)
+(()=>{const L=$('projList');let drag=null,tm=0,p0=null;const stp=()=>{clearTimeout(tm);p0=null;};
+  L.addEventListener('pointerdown',e=>{const it=e.target.closest('.pj');if(!it||e.target.closest('button'))return;p0={x:e.clientX,y:e.clientY};
+    tm=setTimeout(()=>{const its=[...L.querySelectorAll('.pj')];drag={it,i:its.indexOf(it),y0:p0.y,h:it.getBoundingClientRect().height+6};it.classList.add('dragging');L.classList.add('dragmode');L._nd=Date.now();if(navigator.vibrate)navigator.vibrate(15);},420);});
+  window.addEventListener('pointermove',e=>{if(p0&&!drag&&Math.hypot(e.clientX-p0.x,e.clientY-p0.y)>9)stp();if(!drag)return;const dy=e.clientY-drag.y0;drag.it.style.transform=`translateY(${dy}px)`;
+    const its=[...L.querySelectorAll('.pj')],at=Math.max(0,Math.min(its.length-1,drag.i+Math.round(dy/drag.h)));drag.at=at;
+    its.forEach((x,j)=>{if(x===drag.it)return;let t=0;if(drag.i<at&&j>drag.i&&j<=at)t=-drag.h;else if(at<drag.i&&j>=at&&j<drag.i)t=drag.h;x.style.transform=t?`translateY(${t}px)`:'';});});
+  L.addEventListener('touchmove',e=>{if(drag)e.preventDefault();},{passive:false});
+  window.addEventListener('pointerup',async()=>{stp();if(!drag)return;const d=drag;drag=null;L._nd=Date.now();L.classList.remove('dragmode');L.querySelectorAll('.pj').forEach(x=>{x.style.transform='';x.classList.remove('dragging');});
+    if(d.at==null||d.at===d.i)return;const P=await projects(),names=Object.keys(P).sort((a,b)=>(P[a].num||99)-(P[b].num||99));const [m]=names.splice(d.i,1);names.splice(d.at,0,m);
+    names.forEach((n,k)=>{P[n].num=k+1;});PNUM={};await kvSet('projects',P);await renderProj();pnames();status(LANG==='en'?'Projects reordered.':'Progetti riordinati.');});
+  L.addEventListener('contextmenu',e=>e.preventDefault());})();
+$('projList').onclick=async e=>{if(Date.now()-($('projList')._nd||0)<500)return;const b=e.target.closest('button,[data-a]');if(!b)return;const a=b.dataset.a,n=b.dataset.n;if(a==='ed'){if(n!==cfg.proj)await openProj(n);await editProject();return;}
   if(a==='save')$('miSave').onclick();
   else if(a==='shc')exportSheet(cfg.proj||'',projNow());
   else if(a==='open'){if(lib.length&&cfg.proj!==n&&!confirm('Sostituire la playlist attuale con «'+n+'»?'))return;await openProj(n);page('list');}
