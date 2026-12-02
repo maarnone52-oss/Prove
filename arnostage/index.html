@@ -922,7 +922,7 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
     <div class="sech"><span id="setT">Playlist</span><span class="sp"></span><input type="file" id="fAud2" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" multiple hidden><input type="file" id="fDir2" webkitdirectory multiple hidden><button class="btn" id="bFromLib" style="display:none!important"></button></div>
     <div id="npBan">📂 <span>Nessun progetto aperto: crea o apri un progetto prima di aggiungere brani.</span> <button class="btn" id="npGo">Progetto…</button></div>
     <div class="ncrow" style="display:none"><input type="file" id="fClkImp" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" hidden></div>
-        <div class="selbar"><button class="btn" id="bSel">☑ Seleziona</button><button class="btn" id="bSelAll">Tutti</button><button class="btn sgo" id="bCopy">📋 Copia</button><button class="btn sgo" id="bDup">⧉ Duplica</button><button class="btn sdel" id="bDel">🗑 Elimina</button><button class="btn sgo" id="bSort">↕ Ordina</button><button class="btn sdel" id="bDelClk">🔇 Elimina click</button><button class="btn" id="bUndo">↶ Annulla</button><button class="btn sgo" id="bPaste">📥 Incolla</button></div>
+        <div class="selbar"><button class="btn" id="bSel">Seleziona</button><button class="btn" id="bSelAll">Tutti</button><button class="btn sgo" id="bCopy">Copia</button><button class="btn sgo" id="bDup">Duplica</button><button class="btn sdel" id="bDel">Elimina brani</button><button class="btn sgo" id="bSort">Ordina</button><button class="btn sdel" id="bDelClk">Elimina click</button><button class="btn" id="bUndo">Annulla</button><button class="btn sgo" id="bPaste">Incolla</button></div>
     <div class="lbl" style="margin:-2px 4px 6px">tieni premuto un brano e trascinalo per spostarlo, o sopra un altro per usarlo come suo click</div>
     <div id="list"></div>
     <div id="libList" style="display:none"></div><span id="libN" style="display:none"></span>
@@ -954,7 +954,7 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.5.7';
+const VERSION='1.5.8';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1258,8 +1258,8 @@ function snap(what){UNDO.push({what,lib:JSON.stringify(lib),sets:JSON.stringify(
 async function undo(){const u=UNDO.pop();if(!u)return;const id=songs[cur]&&songs[cur].id;lib=JSON.parse(u.lib);sets=JSON.parse(u.sets);if(sets.some(x=>x.id===u.curSet))curSet=u.curSet;
   rebuild();const ni=id?songs.findIndex(x=>x.id===id):-1;if(ni<0&&cur>=0){await stop();cur=-1;renderMix();showTitle();setVideo(null);}else cur=ni;
   SEL.clear();saveSongs();renderList();status((LANG==='en'?'Undone: ':'Annullato: ')+u.what+'.');}
-function selUI(){const n=SEL.size,en=LANG==='en';document.body.classList.toggle('hasUndo',UNDO.length>0);$('bUndo').textContent='↶ '+(en?'Undo':'Annulla')+(UNDO.length?' ('+UNDO[UNDO.length-1].what+')':'');$('bCopy').textContent='📋 '+(en?'Copy':'Copia')+(n?' ('+n+')':'');const c=CLIP.filter(id=>lib.some(x=>x.id===id)).length;
-  document.body.classList.toggle('hasClip',c>0);$('bPaste').textContent='📥 '+(en?'Paste':'Incolla')+' ('+c+')';$('bSel').textContent=document.body.classList.contains('selMode')?(en?'✕ Done':'✕ Fine'):(en?'☑ Select':'☑ Seleziona');}
+function selUI(){const n=SEL.size,en=LANG==='en';document.body.classList.toggle('hasUndo',UNDO.length>0);$('bUndo').textContent=(en?'Undo':'Annulla')+(UNDO.length?' ('+UNDO[UNDO.length-1].what+')':'');$('bCopy').textContent=(en?'Copy':'Copia')+(n?' ('+n+')':'');const c=CLIP.filter(id=>lib.some(x=>x.id===id)).length;
+  document.body.classList.toggle('hasClip',c>0);$('bPaste').textContent=(en?'Paste':'Incolla')+' ('+c+')';$('bSel').textContent=document.body.classList.contains('selMode')?(en?'Done':'Fine'):(en?'Select':'Seleziona');}
 function renderList(){document.body.classList.toggle('noProj',!cfg.proj);setTimeout(recMenu,0);setTimeout(fillDur,300);schedMiss();setTimeout(selUI,0);
   renderSets();const l=$('list');
   if(!songs.length)l.innerHTML='<div class="empty">La playlist è vuota: tocca «＋ Brani» per aggiungere file audio, una cartella intera o brani da Musica.</div>';
@@ -2400,7 +2400,7 @@ new MutationObserver(()=>{$('tbPlay').textContent=$('bPlay').textContent;$('tbPl
 // ===== Lingua: italiano / English (traduzione dell'interfaccia al volo) =====
 const LANG=(cfg.lang||((navigator.language||'it').slice(0,2)==='it'?'it':'en'));
 const EN_X={'File':'File','Playlist':'Playlist','Vista':'View','Base':'Backing','Brano':'Song','Progetti':'Projects','Attività':'Activity','Raccolta brani':'Song library',
- 'Annulla':'Cancel','Apri':'Open','Chiudi':'Close','Fine':'Done','Nome':'Name','Icona':'Icon','Uscita':'Output','Canale 1':'Channel 1','Canale 2':'Channel 2','Duplica':'Duplicate',
+ 'Annulla':'Cancel','Apri':'Open','Chiudi':'Close','Fine':'Done','Nome':'Name','Icona':'Icon','Uscita':'Output','Canale 1':'Channel 1','Canale 2':'Channel 2','Duplica':'Duplicate','Elimina brani':'Delete songs','Elimina click':'Remove click','Ordina':'Sort','Incolla':'Paste','Copia':'Copy','Tutti':'All',
  'Rinomina':'Rename','Solo audio':'Audio only','Audio e video':'Audio and video','Colore del fondo':'Background colour','Modifica:':'Edit:','Panorama':'Pan','Informazioni':'About','📊 Memoria occupata':'📊 Storage used','🗂 Dove sono i miei file':'🗂 Where are my files',
  'Tema grigio':'Grey theme','Pronto.':'Ready.','HDMI spento':'HDMI off','Audio del video':'Video audio','Voce':'Voice','Microfono':'Microphone','Chitarra':'Guitar','Basso':'Bass',
  'Tastiera':'Keyboard','Batteria':'Drums','Percussioni':'Percussion','Tromba':'Trumpet','Violino':'Violin','Fisarmonica':'Accordion','Flauto':'Flute','Musica':'Music','Cuffie':'Headphones',
