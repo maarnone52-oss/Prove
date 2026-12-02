@@ -787,6 +787,7 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
 .ncrow{display:flex;justify-content:flex-end;margin:-4px 0 8px}.ncrow .btn{border-color:#38bdf8;color:#7dd3fc}
 .ncf{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ncf label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}.ncf input,.ncf select{font-size:17px;padding:8px;border-radius:8px}
 .fhelp{margin:0 0 8px;padding-left:18px;font-size:14px;line-height:1.45}.fhelp li{margin:0 0 7px}
+.ubig{font-size:15px;margin:4px 0 6px}.ubar{height:10px;border-radius:5px;background:#333;overflow:hidden;margin-bottom:12px}.ubar i{display:block;height:100%}.utab{width:100%;border-collapse:collapse;font-size:14px}.utab td{padding:5px 2px;border-bottom:1px solid #2c2c2e}.utab td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -834,6 +835,7 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
       <div class="sub"><button class="subh">Aspetto</button><div class="subb"><div class="sub"><button class="subh">Tema</button><div class="subb"><button class="chk thm" data-th="white"><span>Bianco</span><i class="sw" style="background:#f4f4f7"></i></button><button class="chk thm" data-th="black"><span>Nero</span><i class="sw" style="background:#000000"></i></button><button class="chk thm" data-th="gray"><span>Grigio</span><i class="sw" style="background:#525256"></i></button><button class="chk thm" data-th="blue"><span>Blu</span><i class="sw" style="background:#1d3f8f"></i></button><button class="chk thm" data-th="teal"><span>Ottanio</span><i class="sw" style="background:#0f5f5a"></i></button><button class="chk thm" data-th="green"><span>Verde</span><i class="sw" style="background:#1f6b2e"></i></button><button class="chk thm" data-th="purple"><span>Viola</span><i class="sw" style="background:#4a2a8a"></i></button><button class="chk thm" data-th="red"><span>Rosso</span><i class="sw" style="background:#8a1f2a"></i></button><button class="chk thm" data-th="amber"><span>Ambra</span><i class="sw" style="background:#8a5a12"></i></button><label class="thint">Intensità <input type="range" id="thInt" min="0" max="100" step="5"></label></div></div><div class="sub"><button class="subh">Icone</button><div class="subb"><button class="chk" id="miIcemoji"><span>Emoji</span><i class="isamp">🎵</i></button><button class="chk" id="miIcB"><span>Riquadro</span><i class="isamp sq"><svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></i></button><button class="chk" id="miIcC"><span>Anello</span><i class="isamp rg"><svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></i></button></div></div></div></div> <button id="miLang">🌐 Lingua: Italiano</button>
       <hr>
       <button id="miFiles">🗂 Dove sono i miei file</button>
+      <button id="miUsage">📊 Memoria occupata</button>
       <button id="miAbout">Informazioni</button>
     </div></div>
   <button id="hdmi" title="Accendi / spegni il video sul monitor HDMI">HDMI</button>
@@ -920,7 +922,7 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.4.2';
+const VERSION='1.4.3';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -2188,6 +2190,32 @@ $('miFiles').onclick=()=>{closeMenus();const en=LANG==='en',T=(i,e)=>en?e:i;
    :['<b>Importa:</b> brani e cartelle vengono <b>copiati</b> dentro l\'app. Gli originali in File o iCloud restano dove sono e si possono anche cancellare.','<b>Salva progetto / Backup:</b> crea un <b>.zip</b> con le impostazioni e una cartella <b>media</b>. Scegli tu dove: su questo iPhone, su iCloud Drive (o un\'altra cartella) oppure Condividi.','<b>Solo i file .zip</b> permettono di ripristinare tutto su un altro iPhone o dopo aver reinstallato l\'app.','<b>Se cancelli l\'app,</b> iOS cancella anche lo spazio interno e la cartella Sul mio iPhone › ArnoStage: tieni un backup su iCloud Drive.','<b>Le registrazioni (REC)</b> sono nell\'archivio media: le porti fuori con 📤 da Home › Registrazioni o File › Registrazioni.','<b>Mac:</b> stesso schema; lo spazio interno è nella Libreria dell\'utente, Progetti e Backup in Documenti.'];
   sheet(`<h3>🗂 ${T('Dove sono i miei file','Where are my files')}</h3>${svg}<ul class="fhelp">${li.map(x=>'<li>'+x+'</li>').join('')}</ul><button class="recclose" id="fhX">${T('Chiudi','Close')}</button>`);
   $('fhX').onclick=closeSheet;};
+$('miUsage').onclick=async()=>{closeMenus();const en=LANG==='en',T=(i,e)=>en?e:i;
+  sheet(`<h3>📊 ${T('Memoria occupata','Storage used')}</h3><p class="mut">${T('Calcolo…','Calculating…')}</p>`);
+  const est=navigator.storage&&navigator.storage.estimate?await navigator.storage.estimate().catch(()=>null):null;
+  let U=null;if(NATIVE&&NS)U=await NS.postMessage({op:'usage'}).catch(()=>null);
+  const fids=o=>{const r=new Set();(function w(x){if(!x||typeof x!=='object')return;if(Array.isArray(x)){x.forEach(w);return;}for(const k in x){const v=x[k];if((k==='fid'||k==='id'&&x.blob)&&typeof v==='string')r.add(v);else if(typeof v==='object')w(v);}})(o);return r;};
+  const P=await projects(),F=U&&U.files||{},rows=[],usedAll=new Set();
+  Object.keys(P).sort((a,b)=>a.localeCompare(b)).forEach(n=>{const ids=fids(P[n]);let b=0;ids.forEach(i=>{usedAll.add(i);b+=F[i]||0;});rows.push([n,b,ids.size]);});
+  fids({lib}).forEach(i=>usedAll.add(i));
+  let recB=0;RECS.forEach(r=>{usedAll.add(r.id);recB+=F[r.id]||0;});
+  let orphan=0,orphN=0;Object.keys(F).forEach(i=>{if(!usedAll.has(i)){orphan+=F[i];orphN++;}});
+  const bar=(v,t,c)=>`<div class="ubar"><i style="width:${t?Math.max(1,Math.round(v/t*100)):0}%;background:${c}"></i></div>`;
+  const D=U&&U.docs||{},docT=Object.values(D).reduce((a,b)=>a+b,0),appT=U?U.media+docT+U.library-U.media*0+U.tmp:0;
+  let h='';
+  if(U){const tot=U.media+docT+(U.library>U.media?U.library-U.media:0)+U.tmp;
+    h+=`<div class="ubig"><b>${mb(tot)}</b> ${T("usati dall'app","used by the app")} · <b>${mb(U.free)}</b> ${T('liberi sul dispositivo','free on the device')}</div>${bar(tot,U.cap,'#f97316')}
+    <table class="utab"><tr><td>🎵 ${T('Archivio media (audio, video, click)','Media library (audio, video, clicks)')}</td><td>${mb(U.media)}</td></tr>
+    <tr><td>⏺ ${T('di cui registrazioni','of which recordings')} (${RECS.length})</td><td>${mb(recB)}</td></tr>
+    ${Object.keys(D).sort().map(k=>`<tr><td>📁 ${esc(k)}</td><td>${mb(D[k])}</td></tr>`).join('')}
+    <tr><td>⚙️ ${T("Dati e pagina dell'app",'App data and page')}</td><td>${mb(Math.max(0,U.library-U.media))}</td></tr>
+    <tr><td>🧹 ${T('File temporanei','Temporary files')}</td><td>${mb(U.tmp)}</td></tr></table>
+    <h4 style="margin:14px 0 6px">${T('Per progetto','By project')}</h4><table class="utab">${rows.map(r=>`<tr><td>${esc(r[0])}${r[0]===cfg.proj?' ●':''} <small class="mut">${r[2]} file</small></td><td>${mb(r[1])}</td></tr>`).join('')||`<tr><td>${T('Nessun progetto','No projects')}</td><td></td></tr>`}</table>
+    ${orphN?`<p class="mut" style="font-size:12px">${T('File nell\'archivio non usati da nessun progetto','Files in the library not used by any project')}: ${orphN} · ${mb(orphan)}</p>`:''}
+    <p class="mut" style="font-size:12px">${T('Un file usato da più progetti è contato in ciascuno.','A file used by several projects is counted in each one.')}</p>`;}
+  else h+=`<p class="mut">${T("Il dettaglio è disponibile nell'app.",'Details are available in the app.')}</p>`;
+  if(est)h+=`<p class="mut" style="font-size:12px">${T('Archivio della pagina','Page storage')}: ${mb(est.usage||0)}</p>`;
+  sheet(`<h3>📊 ${T('Memoria occupata','Storage used')}</h3>${h}<button class="recclose" id="usX">${T('Chiudi','Close')}</button>`);$('usX').onclick=closeSheet;};
 $('miAbout').onclick=()=>{closeMenus();sheet(`<h3>ArnoStage ${VERSION} · PROVA</h3><p>Raccolte di brani (base, click, video e audio del video) da mettere in una o più playlist, con mixer, uscite separate della scheda audio, ingressi per suonare sulle basi e video in sync sull'HDMI.</p><p>${NATIVE?'App '+esc(window.nativeVer||''):'Versione web (browser)'}.</p><p>© 2026 Maurizio Arnone. Tutti i diritti riservati.</p><div style="text-align:right"><button class="btn acc" onclick="closeSheet()">OK</button></div>`);};
 
 // ===== Pagine (verticale) / due colonne (orizzontale) =====
@@ -2225,7 +2253,7 @@ new MutationObserver(()=>{$('tbPlay').textContent=$('bPlay').textContent;$('tbPl
 const LANG=(cfg.lang||((navigator.language||'it').slice(0,2)==='it'?'it':'en'));
 const EN_X={'File':'File','Playlist':'Playlist','Vista':'View','Base':'Backing','Brano':'Song','Progetti':'Projects','Attività':'Activity','Raccolta brani':'Song library',
  'Annulla':'Cancel','Apri':'Open','Chiudi':'Close','Fine':'Done','Nome':'Name','Icona':'Icon','Uscita':'Output','Canale 1':'Channel 1','Canale 2':'Channel 2','Duplica':'Duplicate',
- 'Rinomina':'Rename','Solo audio':'Audio only','Audio e video':'Audio and video','Colore del fondo':'Background colour','Modifica:':'Edit:','Panorama':'Pan','Informazioni':'About','🗂 Dove sono i miei file':'🗂 Where are my files',
+ 'Rinomina':'Rename','Solo audio':'Audio only','Audio e video':'Audio and video','Colore del fondo':'Background colour','Modifica:':'Edit:','Panorama':'Pan','Informazioni':'About','📊 Memoria occupata':'📊 Storage used','🗂 Dove sono i miei file':'🗂 Where are my files',
  'Tema grigio':'Grey theme','Pronto.':'Ready.','HDMI spento':'HDMI off','Audio del video':'Video audio','Voce':'Voice','Microfono':'Microphone','Chitarra':'Guitar','Basso':'Bass',
  'Tastiera':'Keyboard','Batteria':'Drums','Percussioni':'Percussion','Tromba':'Trumpet','Violino':'Violin','Fisarmonica':'Accordion','Flauto':'Flute','Musica':'Music','Cuffie':'Headphones',
  '🎚 Brano':'🎚 Song','☰ Playlist':'☰ Playlist','📁 Progetti':'📁 Projects','🏠 Menu':'🏠 Menu','✎ Editor':'✎ Editor','✎ Modifica':'✎ Edit','✓ Fine':'✓ Done','🎵 Nuovi':'🎵 New','🗂 Importa':'🗂 Import','💾 Salva':'💾 Save',

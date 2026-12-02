@@ -149,6 +149,30 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
                 Bridge.recPlayer = try? AVAudioPlayer(contentsOf: u); Bridge.recPlayer?.play()
             }
             replyHandler(true, nil)
+        case "usage":   // memoria occupata dall'app
+            let fm = FileManager.default
+            func size(_ u: URL) -> Int64 {
+                var t: Int64 = 0
+                if let e = fm.enumerator(at: u, includingPropertiesForKeys: [.totalFileAllocatedSizeKey, .fileSizeKey]) {
+                    for case let f as URL in e {
+                        let v = try? f.resourceValues(forKeys: [.totalFileAllocatedSizeKey, .fileSizeKey])
+                        t += Int64(v?.totalFileAllocatedSize ?? v?.fileSize ?? 0)
+                    }
+                }
+                return t
+            }
+            var files: [String: Int64] = [:]
+            if let l = try? fm.contentsOfDirectory(at: MediaStore.dir, includingPropertiesForKeys: [.fileSizeKey]) {
+                for f in l { files[f.deletingPathExtension().lastPathComponent] = Int64((try? f.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) }
+            }
+            let docs = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            var dsub: [String: Int64] = [:]
+            if let l = try? fm.contentsOfDirectory(at: docs, includingPropertiesForKeys: nil) { for f in l { dsub[f.lastPathComponent] = size(f) } }
+            let lib = fm.urls(for: .libraryDirectory, in: .userDomainMask)[0]
+            let free = (try? URL(fileURLWithPath: NSHomeDirectory()).resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage) ?? 0
+            let cap = (try? URL(fileURLWithPath: NSHomeDirectory()).resourceValues(forKeys: [.volumeTotalCapacityKey]).volumeTotalCapacity) ?? 0
+            replyHandler(["files": files, "media": size(MediaStore.dir), "docs": dsub, "library": size(lib), "tmp": size(fm.temporaryDirectory),
+                          "free": free, "cap": cap], nil)
         case "recpos":
             let pl = Bridge.recPlayer
             replyHandler(["t": pl?.currentTime ?? 0, "d": pl?.duration ?? 0, "playing": pl?.isPlaying ?? false], nil)
