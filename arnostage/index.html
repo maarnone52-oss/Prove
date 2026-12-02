@@ -1003,7 +1003,7 @@ body.wide.pgSong #colL>#stage:not(#z),body.wide.pgSong #colL>#novid:not(#z){heig
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.7.4';
+const VERSION='1.7.5';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1491,7 +1491,7 @@ let lastMon=0,lastRect='';
 // posizione dell'anteprima nativa (sopra la pagina) = riquadro #stage, ritagliato alla parte visibile
 function sendRect(){if(cfg.tc)placeTCB();if(!NATIVE)return;const st=$('stage'),s=songs[cur];const r=st.getBoundingClientRect();
   const c=st.closest('#colL').getBoundingClientRect();
-  const on=!!(s&&s.video)&&cfg.prev!==false&&!$('start').classList.contains('on')&&st.offsetParent!==null&&r.width>4&&!$('sheet').classList.contains('on')&&!document.querySelector('.menu.open');
+  const on=!!(s&&s.video)&&cfg.prev!==false&&!$('start').classList.contains('on')&&st.offsetParent!==null&&r.width>4&&!$('sheet').classList.contains('on')&&!document.querySelector('.menu.open')&&!$('recPop').classList.contains('show');
   const cx=Math.max(r.left,c.left),cy=Math.max(r.top,c.top),cw=Math.min(r.right,c.right)-cx,ch=Math.min(r.bottom,c.bottom)-cy;
   const o={t:'rect',on,x:r.left,y:r.top,w:r.width,h:r.height,cx,cy,cw:Math.max(0,cw),ch:Math.max(0,ch)};
   const k=JSON.stringify(o);if(k!==lastRect){lastRect=k;mon(o);}}
@@ -1562,6 +1562,7 @@ $('bRec').onclick=async()=>{const en=LANG==='en';if(!NATIVE){status(en?'Recordin
   REC={id,paused:false,t0:new Date()};recUI();status(en?'● Recording the master… tap REC to pause or stop':'● Registro il master… tocca REC per pausa o stop');};
 $('recPause').onclick=async()=>{if(!REC)return;REC.paused=!REC.paused;await eng({op:'rec',cmd:REC.paused?'pause':'resume'});recUI();$('recPop').classList.remove('show');status(REC.paused?(LANG==='en'?'Recording paused':'Registrazione in pausa'):(LANG==='en'?'● Recording…':'● Registro…'));};
 $('recX').onclick=()=>$('recPop').classList.remove('show');
+new MutationObserver(()=>sendRect()).observe($('recPop'),{attributes:true,attributeFilter:['class']});
 $('recStop').onclick=async()=>{$('recPop').classList.remove('show');if(!REC)return;const R=REC,en=LANG==='en';REC=null;recUI();const r=await eng({op:'rec',cmd:'stop'});
   if(!r||!r.ok||!(r.dur>0.2)){status(en?'Recording empty, not saved.':'Registrazione vuota, non salvata.',true);return;}
   const d=R.t0,p=n=>String(n).padStart(2,'0'),name=(en?'Recording ':'Registrazione ')+p(d.getDate())+'-'+p(d.getMonth()+1)+'-'+d.getFullYear()+' '+p(d.getHours())+'.'+p(d.getMinutes());
