@@ -197,15 +197,20 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
             replyHandler(["exists": FileManager.default.fileExists(atPath: d.path)], nil)
         case "savephoto":   // salva un video dell'archivio nel rullino di Foto
             #if os(iOS)
-            guard let id = m["id"] as? String, let src = MediaStore.url(for: id) else { replyHandler(false, nil); return }
+            guard let id = m["id"] as? String, let src = MediaStore.url(for: id) else { replyHandler(["ok": false, "err": "file del video non trovato"], nil); return }
+            let sz = ((try? FileManager.default.attributesOfItem(atPath: src.path))?[.size] as? NSNumber)?.intValue ?? 0
+            let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("ArnoStage-\(Int(Date().timeIntervalSince1970)).mp4")
+            try? FileManager.default.removeItem(at: tmp); try? FileManager.default.copyItem(at: src, to: tmp)
+            let comp = UIVideoAtPathIsCompatibleWithSavedPhotosAlbum(tmp.path)
             PHPhotoLibrary.requestAuthorization(for: .addOnly) { st in
-                guard st == .authorized || st == .limited else { DispatchQueue.main.async { replyHandler(false, nil) }; return }
-                PHPhotoLibrary.shared().performChanges({ _ = PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: src) }) { ok, _ in
-                    DispatchQueue.main.async { replyHandler(ok, nil) }
+                guard st == .authorized || st == .limited else { DispatchQueue.main.async { replyHandler(["ok": false, "err": "permesso Foto: \(st.rawValue)"], nil) }; return }
+                PHPhotoLibrary.shared().performChanges({ _ = PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: tmp) }) { ok, e in
+                    try? FileManager.default.removeItem(at: tmp)
+                    DispatchQueue.main.async { replyHandler(["ok": ok, "err": ok ? "" : "\(e.map { ($0 as NSError).domain + " " + String(($0 as NSError).code) + " " + $0.localizedDescription } ?? "?") · \(sz / 1024) KB · compatibile: \(comp)"], nil) }
                 }
             }
             #else
-            replyHandler(false, nil)
+            replyHandler(["ok": false, "err": "solo iPhone/iPad"], nil)
             #endif
         case "copyout":   // copia un file dell'archivio in una cartella visibile nell'app File (es. Registrazioni ArnoStage)
             guard let id = m["id"] as? String, let src = MediaStore.url(for: id) else { replyHandler(false, nil); return }

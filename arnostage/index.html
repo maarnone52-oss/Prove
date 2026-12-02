@@ -1012,7 +1012,7 @@ body.pgLive #hdTools,body.pgProj #hdTools{display:none!important}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.8.7';
+const VERSION='1.8.8';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1582,7 +1582,7 @@ $('recDrop').onclick=async()=>{$('recPop').classList.remove('show');if(!REC)retu
 $('recStop').onclick=async()=>{$('recPop').classList.remove('show');if(!REC)return;const R=REC,en=LANG==='en';REC=null;recUI();if(R.vid)status(en?'Creating the video of the recording… (it may take a while)':'Creo il video della registrazione… (può volerci un po\')');const r=await eng({op:'rec',cmd:'stop',video:R.vid,vid:R.id+'v'});
   if(!r||!r.ok||!(r.dur>0.2)){status(en?'Recording empty, not saved.':'Registrazione vuota, non salvata.',true);return;}
   const d=R.t0,p=n=>String(n).padStart(2,'0'),name=(en?'Recording ':'Registrazione ')+p(d.getDate())+'-'+p(d.getMonth()+1)+'-'+d.getFullYear()+' '+p(d.getHours())+'.'+p(d.getMinutes());
-  RECS.unshift(Object.assign({id:R.id,name,dur:r.dur,at:Date.now()},r.video?{vid:R.id+'v'}:{}));if(r.video){NS.postMessage({op:'savephoto',id:R.id+'v'}).then(ok=>status(ok?(en?'Video saved in Photos: ':'Video salvato in Foto: ')+name:(en?'Could not save to Photos (permission?). The video is in Recordings: share it with 🎬.':'Non riesco a salvare in Foto (permesso?). Il video è in Registrazioni: condividilo con 🎬.'),!ok)).catch(()=>{});}if(R.vid&&!r.video)status(en?'Video not created (no video on HDMI?): audio saved.':'Video non creato (nessun video sull\'HDMI?): salvato l\'audio.',true);saveRecs();recMenu();
+  RECS.unshift(Object.assign({id:R.id,name,dur:r.dur,at:Date.now()},r.video?{vid:R.id+'v'}:{}));if(r.video){NS.postMessage({op:'savephoto',id:R.id+'v'}).then(x=>{const ok=x&&x.ok;status(ok?(en?'Video saved in Photos: ':'Video salvato in Foto: ')+name:(en?'Could not save to Photos: ':'Non riesco a salvare in Foto: ')+((x&&x.err)||'?')+(en?' — the video is in Recordings (🎬).':' — il video è in Registrazioni (🎬).'),!ok);}).catch(()=>{});}if(R.vid&&!r.video)status(en?'Video not created (no video on HDMI?): audio saved.':'Video non creato (nessun video sull\'HDMI?): salvato l\'audio.',true);saveRecs();recMenu();
   status((en?'Saved in Recordings (Home): ':'Salvata in Registrazioni (Home): ')+name+' ('+fmtRec(r.dur)+')');};
 let RECS=[];try{RECS=JSON.parse(localStorage.getItem('arnostage.recs')||'[]');}catch(e){}
 const saveRecs=()=>{try{localStorage.setItem('arnostage.recs',JSON.stringify(RECS));}catch(e){}};
