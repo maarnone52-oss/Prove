@@ -794,6 +794,14 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
 .setbar [data-s],.setbar label.btn:has(#fCover){display:none!important}
 #setT{font-size:22px!important;font-weight:900!important;letter-spacing:.3px}
 .autorow{display:flex;margin:0 0 6px}.bkd .bdel{border-color:#e33!important;color:#ff9090}
+.hlab{font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--mut);margin:2px 2px 2px}
+.ptrow .ptitle{font-size:22px}#coverBox{display:none!important}#setT{display:none!important}
+.plrow{display:flex;align-items:center;gap:10px;margin:2px 2px 10px}.plrow .ptitle{margin:0;flex:1;min-width:0;font-size:22px}
+.plsel{position:relative;flex:none;width:40px;height:40px;border-radius:10px;border:1.5px solid #4c8dff;color:#a9c8ff;background:#0f1d36;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800}
+.plsel select{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px}
+#plC{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none;border:1px solid #4a4b55;box-shadow:0 3px 10px rgba(0,0,0,.5)}
+#npImg.round{border-radius:50%!important}
+.ptrow #projEd,.plrow #setEd{margin-left:auto;flex:none}
 </style>
 </head>
 <body>
@@ -891,8 +899,11 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
  </div>
  <div id="colR">
   <div class="sec">
-    <div class="ptrow"><img id="projC" alt="" hidden><div class="ptitle" id="projN">Progetto: —</div><button class="btn pedit" id="projEd" title="Modifica progetto">✎ Edit</button></div>
-    <div class="setbar"><span class="lbl">Playlist</span><select id="setSel"></select><button class="btn pedit" id="setEd" title="Modifica playlist">✎ Edit</button><button class="btn" data-s="new" title="Nuova playlist">＋</button><button class="btn" data-s="ren" title="Rinomina">✎</button><button class="btn" data-s="dup" title="Duplica">⧉</button><label class="btn" title="Copertina (foto)"><input type="file" id="fCover" accept="image/*" hidden>🖼</label><button class="btn" data-s="del" title="Elimina la playlist">🗑</button></div>
+    <div class="hlab">Progetto</div>
+    <div class="ptrow"><img id="projC" alt="" hidden><div class="ptitle" id="projN">—</div><button class="btn pedit" id="projEd" title="Modifica progetto">✎ Edit</button></div>
+    <div class="hlab">Playlist</div>
+    <div class="plrow"><span class="plsel" title="Scegli la playlist">☰<select id="setSel"></select></span><img id="plC" alt=""><div class="ptitle" id="plN">—</div><button class="btn pedit" id="setEd" title="Modifica playlist">✎ Edit</button></div>
+    <div class="setbar"><button class="btn" data-s="new" title="Nuova playlist">＋</button><button class="btn" data-s="ren" title="Rinomina">✎</button><button class="btn" data-s="dup" title="Duplica">⧉</button><label class="btn" title="Copertina (foto)"><input type="file" id="fCover" accept="image/*" hidden>🖼</label><button class="btn" data-s="del" title="Elimina la playlist">🗑</button></div>
     <div class="cover" id="coverBox"></div>
     <div class="sech"><span id="setT">Playlist</span><span class="sp"></span><button class="btn" id="bAddSongs">＋ Brani</button><input type="file" id="fAud2" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" multiple hidden><input type="file" id="fDir2" webkitdirectory multiple hidden><button class="btn" id="bFromLib" style="display:none!important"></button></div>
     <div id="npBan">📂 <span>Nessun progetto aperto: crea o apri un progetto prima di aggiungere brani.</span> <button class="btn" id="npGo">Progetto…</button></div>
@@ -930,7 +941,7 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.5.0';
+const VERSION='1.5.1';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1202,7 +1213,20 @@ async function checkMissing(){const ids=[...new Set(lib.flatMap(songFids))];if(!
   const m=new Set(ids.filter(id=>!keys.has(id)&&nat.indexOf(id)<0));const ch=[...m].join()!==[...MISS].join();MISS=m;if(ch)renderList();}
 function schedMiss(){clearTimeout(missT);missT=setTimeout(checkMissing,600);}
 const songInfo=x=>{const T=x.tracks||[];return (songFids(x).some(id=>MISS.has(id))?'<span class="bdg miss" title="File audio o video mancanti">⚠ file mancanti</span> ':'')+`<span class="dur">${x.dur?fmt(x.dur):'–:––'}</span>${x.video?'<span class="bdg v" title="Video abbinato">🎬 Video</span>':''}${T.some(t=>t.click)?'<span class="bdg c" title="Click presente">♩ Click</span>':''}${T.some(t=>t.mt)?'<span class="bdg mt" title="Tracce multitraccia">MT×'+T.filter(t=>t.mt).length+'</span>':''}`;};
-function renderSets(){const st=curSetObj();renderCover();$('setSel').innerHTML=sets.map(x=>`<option value="${x.id}"${x.id===st.id?' selected':''}>${esc(x.title)} (${x.items.length})</option>`).join('');$('setT').textContent=st.title;}
+function renderSets(){const st=curSetObj();renderCover();$('setSel').innerHTML=sets.map(x=>`<option value="${x.id}"${x.id===st.id?' selected':''}>${esc(x.title)} (${x.items.length})</option>`).join('');$('setT').textContent=st.title;$('plN').textContent=st.title;
+  if(!st.cover&&st.title){st.cover=genPlCover(st.title,st.cseed=st.cseed||Math.floor(Math.random()*4294967296));st.cauto=true;setTimeout(saveSongs,0);}$('plC').src=st.cover||'';}
+// copertina automatica delle playlist: tonda, stile "disco" diverso da quello dei progetti
+function genPlCover(name,seed){const c=document.createElement('canvas'),S=480;c.width=c.height=S;let a0=(seed==null?Math.random()*4294967296:seed)>>>0;
+  const R=()=>{a0=a0+0x6D2B79F5>>>0;let t=a0;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296;};const g=c.getContext('2d');
+  const h=Math.floor(R()*360),h2=(h+120+R()*120)%360;g.save();g.beginPath();g.arc(S/2,S/2,S/2,0,7);g.clip();
+  const rg=g.createRadialGradient(S/2,S/2,10,S/2,S/2,S/2);rg.addColorStop(0,`hsl(${h2},80%,${45+R()*15}%)`);rg.addColorStop(1,`hsl(${h},70%,${12+R()*10}%)`);g.fillStyle=rg;g.fillRect(0,0,S,S);
+  const kind=Math.floor(R()*3);
+  if(kind===0){for(let r=60;r<S/2;r+=10+R()*10){g.strokeStyle=`hsla(${(h+r)%360},90%,70%,${.15+R()*.35})`;g.lineWidth=2+R()*5;g.beginPath();const a=R()*6.3;g.arc(S/2,S/2,r,a,a+1+R()*4.5);g.stroke();}}
+  else if(kind===1){g.translate(S/2,S/2);const n=18+Math.floor(R()*18);for(let i=0;i<n;i++){g.rotate(6.283/n);g.fillStyle=`hsla(${(h2+i*12)%360},90%,65%,${.12+R()*.25})`;g.beginPath();g.moveTo(0,0);g.lineTo(S/2,-14-R()*20);g.lineTo(S/2,14+R()*20);g.fill();}g.setTransform(1,0,0,1,0,0);}
+  else{for(let i=0;i<220;i++){const a=i*0.38,r=8+i*1.05;g.fillStyle=`hsla(${(h+i*3)%360},90%,70%,${.25+R()*.5})`;g.beginPath();g.arc(S/2+Math.cos(a)*r,S/2+Math.sin(a)*r,3+R()*7,0,7);g.fill();}}
+  g.fillStyle='rgba(0,0,0,.55)';g.beginPath();g.arc(S/2,S/2,74,0,7);g.fill();g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=3;g.stroke();
+  const ini=String(name||'P').trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase()||'P';g.fillStyle='#fff';g.font='900 64px -apple-system,system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(ini,S/2,S/2+3);
+  g.restore();return c.toDataURL('image/jpeg',.85);}
 // durata dei brani non ancora aperti (letta dai metadati del file, senza decodificarlo)
 let durQ=false;async function fillDur(){if(durQ)return;durQ=true;
   try{for(const x of lib){if(x.dur)continue;const t=(x.tracks||[]).find(y=>!y.click)||x.tracks[0];if(!t)continue;const f=await fGet(t.fid);if(!f)continue;
@@ -1967,16 +1991,25 @@ function needProj(){if(cfg.proj)return false;const en=LANG==='en';
    <button data-p="open"><span>📂</span><b>${en?'Open a project':'Apri un progetto'}</b><small>${en?'from the Home page':'dalla Home'}</small></button></div><button class="recclose" id="npX">${en?'Cancel':'Annulla'}</button>`);
   $('npX').onclick=closeSheet;$('sbox').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{closeSheet();if(b.dataset.p==='new')showNewProject();else{showStart();$('start').classList.add('on');}});return true;}
 $('npGo').onclick=()=>needProj();
-$('setEd').onclick=()=>{const en=LANG==='en',st=curSetObj();const q=k=>document.querySelector('.setbar [data-s="'+k+'"]');
-  sheet(`<h3>✎ ${en?'Edit playlist':'Modifica playlist'}</h3><p style="font-size:18px;font-weight:800;margin:2px 0 12px">${esc(st?st.title:'')}</p><div class="bkd">
-   <button data-e="ren"><span>✎</span><b>${en?'Rename':'Rinomina'}</b><small>${en?'change the name':'cambia il nome'}</small></button>
-   <button data-e="cover"><span>🖼</span><b>${en?'Cover':'Copertina'}</b><small>${en?'photo or image':'foto o immagine'}</small></button>
-   <button data-e="dup"><span>⧉</span><b>${en?'Duplicate':'Duplica'}</b><small>${en?'copy of this playlist':'copia di questa playlist'}</small></button>
-   <button data-e="new"><span>＋</span><b>${en?'New playlist':'Nuova playlist'}</b><small>${en?'empty, in this project':'vuota, in questo progetto'}</small></button>
-   <button data-e="del" class="bdel"><span>🗑</span><b>${en?'Delete playlist':'Elimina playlist'}</b><small>${en?'you can undo it':'si può annullare'}</small></button></div>
-   <button class="recclose" id="seX">${en?'Close':'Chiudi'}</button>`);
-  $('seX').onclick=closeSheet;
-  $('sbox').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const k=b.dataset.e;closeSheet();if(k==='cover')$('fCover').click();else q(k)&&q(k).click();});};
+$('setEd').onclick=()=>{const st=curSetObj();if(!st)return;const en=LANG==='en',L=en?'en-GB':'it-IT',f=t=>new Date(t).toLocaleString(L,{dateStyle:'long',timeStyle:'short'}),now=Date.now();
+  const q=k=>document.querySelector('.setbar [data-s="'+k+'"]');const E={cover:st.cover||genPlCover(st.title),seed:Math.floor(Math.random()*4294967296),photo:!st.cauto&&!!st.cover};
+  $('start').classList.add('on');sendRect();document.querySelector('#start .sgrid').style.display='none';document.querySelector('#start .stit').style.display='none';$('stList').innerHTML='';
+  $('stCont').innerHTML=`<button class="btn" id="edBack" style="margin-bottom:12px">‹ ${en?'Back':'Indietro'}</button>
+   <div class="otit">${en?'Edit playlist':'Modifica playlist'}</div>
+   <div class="npw"><img id="npImg" class="round" src="${E.cover}" alt="">
+    <div class="npb"><button class="btn" id="npRen">🎲 ${en?'Renew cover':'Rinnova copertina'}</button><label class="btn"><input type="file" id="npPh" accept="image/*" hidden>🖼 ${en?'Choose photo':'Scegli foto'}</label></div>
+    <label class="npl">${en?'Playlist name':'Nome della playlist'}<input id="npName" value="${esc(st.title)}" maxlength="60"></label>
+    <div class="npi">🎵 ${st.items.length} ${en?'songs':'brani'} · ${en?'project':'progetto'} <b>${esc(cfg.proj||'—')}</b></div>
+    <div class="npi">🗓 ${en?'Created on':'Creata il'} <b>${esc(f(st.created||now))}</b></div>
+    <div class="npi">✏️ ${en?'Last modified':'Ultima modifica'} <b>${esc(f(st.edited||now))}</b></div>
+    <button class="npok" id="npOk">✓ ${en?'Confirm':'Conferma'}</button>
+    <div class="npb" style="margin-top:6px"><button class="btn" id="plDup">⧉ ${en?'Duplicate':'Duplica'}</button><button class="btn" id="plNew">＋ ${en?'New playlist':'Nuova playlist'}</button><button class="btn sdel" id="plDel">🗑 ${en?'Delete':'Elimina'}</button></div></div>`;
+  $('edBack').onclick=()=>hideStart();
+  $('npRen').onclick=()=>{E.photo=false;E.seed=Math.floor(Math.random()*4294967296);E.cover=genPlCover($('npName').value.trim()||st.title,E.seed);$('npImg').src=E.cover;};
+  $('npPh').onchange=async e=>{const fl=e.target.files[0];e.target.value='';if(!fl)return;try{E.cover=await shrinkImage(fl,600);E.photo=true;$('npImg').src=E.cover;}catch(x){}};
+  $('npOk').onclick=()=>{const nn=$('npName').value.trim();if(!nn){$('npName').focus();return;}st.title=nn;st.cover=E.cover;st.cauto=!E.photo;st.created=st.created||now;st.edited=Date.now();
+    saveSongs();renderList();hideStart();status((en?'Playlist «':'Playlist «')+nn+(en?'» updated.':'» aggiornata.'));};
+  const run=k=>{hideStart();setTimeout(()=>q(k)&&q(k).click(),60);};$('plDup').onclick=()=>run('dup');$('plNew').onclick=()=>run('new');$('plDel').onclick=()=>run('del');};
 $('bClk').onclick=()=>{if(needProj())return;const en=LANG==='en';
   sheet(`<h3>🥁 Click</h3><div class="bkd">
    <button data-c="imp"><span>📥</span><b>${en?'Import click':'Importa click'}</b><small>${en?'audio file, then choose the song':'file audio, poi scegli il brano'}</small></button>
@@ -2098,7 +2131,7 @@ document.querySelectorAll('.menu .thm').forEach(b=>b.onclick=e=>{e.stopPropagati
 $('thInt').addEventListener('click',e=>e.stopPropagation());$('thInt').oninput=e=>{cfg.thInt=+e.target.value;saveCfg();applyColors();};
 function applyTheme(){const ms=cfg.mixStyle||'std';document.body.classList.toggle('mixac',ms==='ac');document.body.classList.toggle('mxbar',ms==='bar');document.body.classList.toggle('mxglow',ms==='glow');
   [['miSTD','std'],['miAC','ac'],['miBAR','bar'],['miGLOW','glow']].forEach(([id,v])=>$(id).classList.toggle('on',ms===v));setTimeout(fitFaders,30);applyColors();}
-function showProj(){$('projN').textContent='Progetto: '+(cfg.proj||'—');const c=$('projC');if(pcover){c.src=pcover;c.hidden=false;}else c.hidden=true;}
+function showProj(){$('projN').textContent=cfg.proj||'—';const c=$('projC');if(pcover){c.src=pcover;c.hidden=false;}else c.hidden=true;}
 async function projects(){return (await kvGet('projects').catch(()=>null))||{};}
 async function projGone(n){if(cfg.proj!==n)return;clearTimeout(autoT);clearTimeout(saveT);await stop();const old=lib;
   setProject({lib:[],sets:[],looks:{}});cfg.proj='';pcover='';saveCfg();cur=-1;songs=[];for(const x of old)await purge(x);
