@@ -972,7 +972,7 @@ body.wide.pgList #colR>.sec:first-child>.lbl{font-size:10px;margin:0 2px 2px!imp
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.6.7';
+const VERSION='1.6.8';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -2230,7 +2230,7 @@ $('miOpen').onclick=async()=>{closeMenus();const P=await projects(),names=Object
   sheet(`<h3>📂 Apri progetto</h3>${names.length?'':'<p>Nessun progetto salvato: usa File › Salva progetto con nome.</p>'}<div id="pjL">${names.map(n=>`<div class="it" style="display:flex;gap:10px;align-items:center;padding:8px 4px;border-top:1px solid var(--line)">${pcov(P[n],n,'o')}<span style="flex:1" data-o="${esc(n)}"><b data-o="${esc(n)}">${esc(n)}</b><br><small class="lbl">${nSongs(projData(P[n]))} brani · ${new Date(P[n].saved).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})}</small></span><button class="btn" data-d="${esc(n)}">🗑</button></div>`).join('')}</div>
   <p>Tocca la copertina per aprire un progetto. I progetti si salvano da soli.</p><div style="text-align:right"><button class="btn" onclick="closeSheet()">Chiudi</button></div>`);
   $('pjL').onclick=async e=>{const t=e.target.closest('[data-o],[data-d]')||e.target,o=t.dataset.o,d=t.dataset.d;
-    if(o!=null){if(lib.length&&cfg.proj!==o&&!confirm('Sostituire la playlist attuale con «'+o+'»?'))return;await openProj(o);}
+    if(o!=null){await openProj(o);}
     if(d!=null&&confirm('Eliminare il progetto «'+d+'»? (Sparisce da tutte le pagine.)')){const P=await projects();delete P[d];await kvSet('projects',P);await projGone(d);$('miOpen').onclick();}};};
 if($('miShare'))$('miShare').onclick=()=>{closeMenus();exportSheet(cfg.proj||'',projNow());};
 async function exportSheet(name,PJ){const SG=PJ.lib;
@@ -2335,7 +2335,7 @@ async function renderProj(){const P=await projects(),names=Object.keys(P).sort((
 $('projList').onclick=async e=>{if(Date.now()-($('projList')._nd||0)<500)return;const b=e.target.closest('button,[data-a]');if(!b)return;const a=b.dataset.a,n=b.dataset.n;if(a==='ed'){if(n!==cfg.proj)await openProj(n);await editProject();return;}
   if(a==='save')$('miSave').onclick();
   else if(a==='shc')exportSheet(cfg.proj||'',projNow());
-  else if(a==='open'){if(lib.length&&cfg.proj!==n&&!confirm('Sostituire la playlist attuale con «'+n+'»?'))return;await openProj(n);page('list');}
+  else if(a==='open'){await openProj(n);page('list');}
   else if(a==='sh'){const P=await projects();exportSheet(n,projData(P[n]));}
   else if(a==='del'&&confirm('Eliminare il progetto «'+n+'»? (Sparisce da tutte le pagine.)')){const P=await projects();delete P[n];await kvSet('projects',P);await projGone(n);renderProj();}};
 onPick('fZip2',l=>importZip(l[0]));
