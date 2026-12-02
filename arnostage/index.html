@@ -869,6 +869,10 @@ body.wide.pgSong #colL>#songT:not(#z){margin:7px 0!important;padding:0!important
 #hdTools{margin-left:auto;display:flex;gap:6px;align-items:center}#hdTools .tcb{font-size:12px;padding:4px 9px;margin:0}#hdmi:not(#z){margin-left:8px}@media (max-width:440px){#hdTools{gap:4px}#hdTools .tcb{font-size:11px;padding:3px 6px}#hdmi:not(#z){margin-left:4px}}
 @media (max-width:600px){header:not(#z){flex-wrap:wrap;row-gap:5px}#hdTools:not(#z){order:9;width:100%;justify-content:flex-end;margin-left:0}#hdTools .tcb:not(#z){font-size:12px;padding:4px 12px}#hdmi:not(#z){margin-left:auto}}
 body.pgLive #hdTools,body.pgProj #hdTools{display:none!important}
+#akb{position:fixed;z-index:120;left:0;top:0;width:min(560px,96vw);background:#1c1d21ee;border:1px solid #444;border-radius:12px;padding:4px 5px 6px;box-shadow:0 6px 24px #000a;display:none;touch-action:none;-webkit-user-select:none;user-select:none}
+#akb.on{display:block}#akb .kh{height:20px;display:flex;align-items:center;justify-content:center;cursor:grab}#akb .kh i{width:44px;height:5px;border-radius:3px;background:#777}
+#akb .kr{display:flex;gap:4px;margin-top:4px}#akb button{flex:1;height:36px;min-width:0;border:0;border-radius:6px;background:#3a3b40;color:#fff;font:600 16px -apple-system,system-ui,sans-serif;padding:0}#akb button:active{background:#6b6d75}#akb .w{flex:1.6;background:#2a2b2f;font-size:13px}#akb .sp{flex:4}#akb .ok{background:#f97316}
+@media (min-width:700px){#akb button{height:40px}}
 </style>
 </head>
 <body class="pgSong">
@@ -1008,7 +1012,7 @@ body.pgLive #hdTools,body.pgProj #hdTools{display:none!important}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.8.2';
+const VERSION='1.8.3';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1496,7 +1500,7 @@ let lastMon=0,lastRect='';
 // posizione dell'anteprima nativa (sopra la pagina) = riquadro #stage, ritagliato alla parte visibile
 function sendRect(){if(cfg.tc)placeTCB();if(!NATIVE)return;const st=$('stage'),s=songs[cur];const r=st.getBoundingClientRect();
   const c=st.closest('#colL').getBoundingClientRect();
-  const on=!!(s&&s.video)&&cfg.prev!==false&&!$('start').classList.contains('on')&&st.offsetParent!==null&&r.width>4&&!$('sheet').classList.contains('on')&&!document.querySelector('.menu.open')&&!(()=>{const q=$('recPop');if(!q.classList.contains('show'))return false;const a=q.getBoundingClientRect(),b=st.getBoundingClientRect();return a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;})();
+  const on=!!(s&&s.video)&&cfg.prev!==false&&!$('start').classList.contains('on')&&st.offsetParent!==null&&r.width>4&&!$('sheet').classList.contains('on')&&!document.querySelector('.menu.open')&&!(()=>{const q=$('akb');if(!q||!q.classList.contains('on'))return false;const a=q.getBoundingClientRect(),b=st.getBoundingClientRect();return a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;})()&&!(()=>{const q=$('recPop');if(!q.classList.contains('show'))return false;const a=q.getBoundingClientRect(),b=st.getBoundingClientRect();return a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;})();
   const cx=Math.max(r.left,c.left),cy=Math.max(r.top,c.top),cw=Math.min(r.right,c.right)-cx,ch=Math.min(r.bottom,c.bottom)-cy;
   const o={t:'rect',on,x:r.left,y:r.top,w:r.width,h:r.height,cx,cy,cw:Math.max(0,cw),ch:Math.max(0,ch)};
   const k=JSON.stringify(o);if(k!==lastRect){lastRect=k;mon(o);}}
@@ -1661,7 +1665,7 @@ function titlesTick(force){const it=titActive(true),hit=titActive(false),k=JSON.
   const b=document.querySelector('#novid .bars'),tb=$('titB');if(b&&b.getClientRects().length){const R=b.getBoundingClientRect(),N=(tb.offsetParent||$('novid')).getBoundingClientRect();Object.assign(tb.style,{left:(R.left-N.left)+'px',top:(R.top-N.top)+'px',width:R.width+'px',height:R.height+'px'});tb.innerHTML=titHTML(it,R.height);}else tb.innerHTML='';
   if(NATIVE)mon({t:'titles',items:it,hitems:hit,hdmi:cfg.titHdmi!==false});
   if(document.body.classList.contains('pgTit'))document.querySelectorAll('#titList .tr').forEach(r=>r.classList.toggle('on',it.some(x=>x.id===r.dataset.id)));}
-function renderTit(){const s=curSong(),en=LANG==='en';$('titHdmi').checked=cfg.titHdmi!==false;
+function renderTit(){setTimeout(()=>window.renderKbSw&&renderKbSw(),0);const s=curSong(),en=LANG==='en';$('titHdmi').checked=cfg.titHdmi!==false;
   $('titSong').textContent=s?((en?'Song: ':'Brano: ')+s.name):(en?'Choose a song in the playlist first.':'Prima scegli un brano nella playlist.');
   const L=songTit(s).slice().sort((a,b)=>a.t-b.t);if(titSel&&!L.some(x=>x.id===titSel))titSel=null;
   $('titList').innerHTML=L.length?L.map(x=>`<div class="tr${x.id===titSel?' sel':''}" data-id="${x.id}"><b>${fmtL(x.t)}</b><span>${esc(x.text||'')}</span><small>${x.d}s</small></div>`).join(''):`<div class="empty">${en?'No titles: press ＋ New title at the moment you want it to appear.':'Nessun titolo: porta il brano al punto giusto e premi ＋ Nuovo titolo.'}</div>`;
@@ -1682,6 +1686,34 @@ $('titList').addEventListener('click',e=>{const r=e.target.closest('.tr');if(!r)
 $('titForm').addEventListener('input',e=>{const k=e.target.dataset.k,x=songTit(curSong()).find(y=>y.id===titSel);if(!k||!x)return;let v=e.target.value;
   if(k==='t'||k==='d'||k==='size')v=Math.max(0,parseFloat(v)||0);if(k==='fade')v=v==='1';if(k==='d')v=Math.max(0.5,v);x[k]=v;saveSongs();titlesTick(true);
   if(k==='text'||k==='t'||k==='d'){const r=document.querySelector('#titList .tr.sel');if(r){r.querySelector('b').textContent=fmtL(x.t);r.querySelector('span').textContent=x.text;r.querySelector('small').textContent=x.d+'s';}}});
+
+// ===== Tastiera compatta della titolatrice (sopra la pagina, spostabile) =====
+(function(){const K=document.createElement('div');K.id='akb';document.body.appendChild(K);let ta=null,mode='abc',up=false;
+const R={abc:['qwertyuiop','asdfghjkl','zxcvbnm'],num:['1234567890','àèéìòù\'"-/',':;!?.,()&@']};
+function draw(){const r=R[mode];const L=c=>up&&mode==='abc'?c.toUpperCase():c;
+ K.innerHTML='<div class="kh"><i></i></div>'+r.map((row,j)=>'<div class="kr">'+(j===2?(mode==='abc'?`<button class="w" data-k="sh">${up?'⬆︎':'⇧'}</button>`:''):'')+[...row].map(c=>`<button data-k="c" data-c="${c.replace(/"/g,'&quot;')}">${esc(L(c))}</button>`).join('')+(j===2?'<button class="w" data-k="bs">⌫</button>':'')+'</div>').join('')
+ +`<div class="kr"><button class="w" data-k="mo">${mode==='abc'?'123':'ABC'}</button><button class="w" data-k="gl">🌐</button><button class="sp" data-k="sp">${LANG==='en'?'space':'spazio'}</button><button class="w" data-k="nl">↵</button><button class="w ok" data-k="ok">OK</button></div>`;}
+function place(){setTimeout(()=>window.sendRect&&sendRect(),0);let x=cfg.kbX,y=cfg.kbY;const w=K.offsetWidth,h=K.offsetHeight;if(x==null){x=(innerWidth-w)/2;y=innerHeight-h-90;}x=Math.max(0,Math.min(innerWidth-w,x));y=Math.max(0,Math.min(innerHeight-h,y));K.style.left=x+'px';K.style.top=y+'px';}
+function ins(t){if(!ta)return;const a=ta.selectionStart,b=ta.selectionEnd,v=ta.value;
+ if(t==='\b'){if(a===b&&a>0){ta.value=v.slice(0,a-1)+v.slice(b);ta.selectionStart=ta.selectionEnd=a-1;}else{ta.value=v.slice(0,a)+v.slice(b);ta.selectionStart=ta.selectionEnd=a;}}
+ else{ta.value=v.slice(0,a)+t+v.slice(b);ta.selectionStart=ta.selectionEnd=a+t.length;}ta.dispatchEvent(new Event('input',{bubbles:true}));}
+function show(t){ta=t;if(cfg.sysKb){t.removeAttribute('inputmode');return;}t.setAttribute('inputmode','none');mode='abc';up=false;draw();K.classList.add('on');place();}
+function hide(){K.classList.remove('on');window.sendRect&&sendRect();}
+window.akbHide=hide;
+document.addEventListener('focusin',e=>{const t=e.target;if(t.tagName==='TEXTAREA'&&t.closest('#titForm'))show(t);});
+document.addEventListener('pointerdown',e=>{if(K.classList.contains('on')&&!K.contains(e.target)&&!(e.target.tagName==='TEXTAREA'&&e.target.closest('#titForm')))hide();},true);
+let rep=null;K.addEventListener('pointerdown',e=>{e.preventDefault();const h=e.target.closest('.kh');
+ if(h){const r=K.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;const mv=ev=>{cfg.kbX=ev.clientX-dx;cfg.kbY=ev.clientY-dy;place();};const end=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',end);saveCfg();};addEventListener('pointermove',mv);addEventListener('pointerup',end);return;}
+ const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;
+ if(k==='c'){let c=b.dataset.c;if(up&&mode==='abc'){c=c.toUpperCase();up=false;draw();}ins(c);}
+ else if(k==='bs'){ins('\b');clearInterval(rep);const t0=setTimeout(()=>{rep=setInterval(()=>ins('\b'),80);},450);const st=()=>{clearTimeout(t0);clearInterval(rep);removeEventListener('pointerup',st);};addEventListener('pointerup',st);}
+ else if(k==='sh'){up=!up;draw();}else if(k==='mo'){mode=mode==='abc'?'num':'abc';draw();}
+ else if(k==='sp')ins(' ');else if(k==='nl')ins('\n');
+ else if(k==='ok'){hide();ta&&ta.blur();}
+ else if(k==='gl'){cfg.sysKb=true;saveCfg();hide();const t=ta;t.removeAttribute('inputmode');t.blur();setTimeout(()=>t.focus(),60);status(LANG==='en'?'System keyboard. Tap ⌨︎ Compact next to the text to go back.':'Tastiera di sistema. Tocca ⌨︎ Compatta sopra il testo per tornare a quella piccola.');renderKbSw();}});
+addEventListener('resize',()=>{if(K.classList.contains('on'))place();});
+window.renderKbSw=()=>{const l=document.querySelector('#titForm label.full');if(!l||!cfg.sysKb||l.querySelector('.kbsw'))return;const b=document.createElement('button');b.type='button';b.className='btn kbsw';b.style.cssText='align-self:flex-start;font-size:12px;padding:3px 9px';b.textContent='⌨︎ '+(LANG==='en'?'Compact keyboard':'Compatta');b.onclick=()=>{cfg.sysKb=false;saveCfg();b.remove();const t=l.querySelector('textarea');t.blur();t.setAttribute('inputmode','none');setTimeout(()=>t.focus(),60);};l.appendChild(b);};
+})();
 $('titForm').addEventListener('change',e=>{if(e.target.dataset.k==='t')renderTit();});
 $('titForm').addEventListener('click',async e=>{const b=e.target.closest('[data-ta]');if(!b)return;const s=curSong(),L=songTit(s),x=L.find(y=>y.id===titSel);if(!x)return;const a=b.dataset.ta;
   if(a==='now')x.t=Math.round(pos*10)/10;else if(a==='go'){await seekTo(x.t);}else if(a==='dup'){const c=Object.assign({},x,{id:uid(),t:Math.round((x.t+x.d)*10)/10});L.push(c);titSel=c.id;}
@@ -1718,7 +1750,7 @@ const titSelObj=()=>songTit(curSong()).find(y=>y.id===titSel);
   scale:v=>{cfg.tcS=Math.round(Math.max(0.3,Math.min(3,v))*100)/100;tcPlace();},
   end:()=>saveCfg()}));
 
-let titFrom='song';function titExit(){page(titFrom||'song');}
+let titFrom='song';function titExit(){window.akbHide&&akbHide();page(titFrom||'song');}
 $('titBack').onclick=titExit;
 $('titHdmi').onchange=e=>{cfg.titHdmi=e.target.checked;saveCfg();titlesTick(true);};
 $('miTit').onclick=()=>{closeMenus();if(!document.body.classList.contains('pgTit'))$('bTit').onclick();};$('bTit').onclick=()=>{if(document.body.classList.contains('pgTit'))titExit();else{const B=document.body.classList;titFrom=B.contains('pgLive')?'live':B.contains('pgList')?'list':B.contains('pgMix')?(B.contains('mtk')?'mtrk':'mix'):'song';page('tit');}};
