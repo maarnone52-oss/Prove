@@ -866,6 +866,8 @@ body.wide.pgSong #colL:not(#z){grid-template-columns:minmax(0,1fr) minmax(0,1fr)
 body.wide.pgSong #colL>#stage:not(#z),body.wide.pgSong #colL>#novid:not(#z){height:max(90px,calc(100dvh - var(--sat,0px) - var(--sab,0px) - 314px))!important}
 #recPop{top:auto!important;bottom:calc(var(--sab,0px) + 70px)!important;transform:translateX(-50%)!important;flex-direction:row!important;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 20px);min-width:0!important}#recPop button{font-size:15px!important;padding:12px 14px!important}#recPop #recDrop{background:#3a1d1d;color:#fca5a5}
 body.wide.pgSong #colL>#songT:not(#z){margin:7px 0!important;padding:0!important;height:22px!important;line-height:22px!important;display:block}body.wide.pgSong #colL>.shuttle:not(#z){margin-top:0!important}body.wide.pgSong #colL>#stage:not(#z),body.wide.pgSong #colL>#novid:not(#z){margin-bottom:0!important}
+#hdTools{margin-left:auto;display:flex;gap:6px;align-items:center}#hdTools .tcb{font-size:12px;padding:4px 9px;margin:0}#hdmi:not(#z){margin-left:8px}@media (max-width:440px){#hdTools{gap:4px}#hdTools .tcb{font-size:11px;padding:3px 6px}#hdmi:not(#z){margin-left:4px}}
+@media (max-width:600px){header:not(#z){flex-wrap:wrap;row-gap:5px}#hdTools:not(#z){order:9;width:100%;justify-content:flex-end;margin-left:0}#hdTools .tcb:not(#z){font-size:12px;padding:4px 12px}#hdmi:not(#z){margin-left:auto}}
 </style>
 </head>
 <body class="pgSong">
@@ -917,7 +919,7 @@ body.wide.pgSong #colL>#songT:not(#z){margin:7px 0!important;padding:0!important
       <button id="miUsage">📊 Memoria occupata</button>
       <button id="miAbout">Informazioni</button>
     </div></div>
-  <button id="hdmi" title="Accendi / spegni il video sul monitor HDMI">HDMI</button>
+  <span id="hdTools"><button class="tcb" id="bTC" title="Time code">TC</button><button class="tcb titb" id="bTit" title="Titolatrice">TITOLI</button><button class="tcb recb" id="bRec" title="Registra il master">● REC</button></span><button id="hdmi" title="Accendi / spegni il video sul monitor HDMI">HDMI</button>
 </header>
 <main>
  <div id="colL">
@@ -926,7 +928,7 @@ body.wide.pgSong #colL>#songT:not(#z){margin:7px 0!important;padding:0!important
   <div id="novid"><div class="titov" id="titB"></div><div class="tco" id="tcB"><span id="tcBs">00:00:00:00</span></div><svg class="bars" viewBox="0 0 160 90" preserveAspectRatio="none"><g><rect x="0" width="23" height="60" fill="#c0c0c0"/><rect x="23" width="23" height="60" fill="#c0c000"/><rect x="46" width="23" height="60" fill="#00c0c0"/><rect x="69" width="22" height="60" fill="#00c000"/><rect x="91" width="23" height="60" fill="#c000c0"/><rect x="114" width="23" height="60" fill="#c00000"/><rect x="137" width="23" height="60" fill="#0000c0"/><rect y="60" width="160" height="8" fill="#111"/><rect y="68" x="0" width="40" height="22" fill="#00214c"/><rect y="68" x="40" width="40" height="22" fill="#fff"/><rect y="68" x="80" width="40" height="22" fill="#32006a"/><rect y="68" x="120" width="40" height="22" fill="#131313"/></g></svg><span>Nessun video caricato</span></div>
   <div id="songT">—</div>
   <input type="range" id="seek" min="0" max="1000" value="0" step="1">
-  <div class="trow"><span id="tCur">0:00</span><span style="flex:1"></span><button class="tcb" id="bTC" title="Time code">⏱ TC</button><button class="tcb titb" id="bTit" title="Titolatrice">🅣 TITOLI</button><button class="tcb stb" id="bStart" title="Start parlato prima del brano">🥢 START</button><span class="ciK stb" id="ciKnob" title="Volume dello start"><i></i></span><button class="tcb recb" id="bRec" title="Registra il master">⏺ REC</button><i class="led" id="ledT" title="Click"></i><span style="flex:1"></span><span id="tDur">0:00</span></div>
+  <div class="trow"><span id="tCur">0:00</span><span style="flex:1"></span><button class="tcb stb" id="bStart" title="Start parlato prima del brano">🥢 START</button><span class="ciK stb" id="ciKnob" title="Volume dello start"><i></i></span><i class="led" id="ledT" title="Click"></i><span style="flex:1"></span><span id="tDur">0:00</span></div>
   <div class="transport">
     <button class="tb lab" id="bPrev" title="Brano precedente della playlist">⇤<small>BRANO</small></button>
     <button class="tb lab" id="bBack" title="Torna all'inizio del brano">↺<small>INIZIO</small></button>
@@ -1005,7 +1007,7 @@ body.wide.pgSong #colL>#songT:not(#z){margin:7px 0!important;padding:0!important
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.7.9';
+const VERSION='1.8.0';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
