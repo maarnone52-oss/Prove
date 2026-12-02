@@ -1012,13 +1012,13 @@ body.pgLive #hdTools,body.pgProj #hdTools{display:none!important}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.8.6';
+const VERSION='1.8.7';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
 const NATIVE=!!NE;if(NATIVE)document.documentElement.classList.add('nat');
 const eng=o=>NE.postMessage(o);
-function mon(o){if(typeof REC!=='undefined'&&REC&&o.t==='titles'){const L=(o.hdmi&&cfg.hdmi!==false?o.hitems:[]).map(x=>Object.assign({},x,{fade:false})),k=JSON.stringify(L);if(k!==REC.tk){REC.tk=k;eng({op:'rec',cmd:'tit',items:L});}}if(!NATIVE&&cfg.hdmi===false&&o.t!=='black')return;if(NM)try{NM.postMessage(JSON.stringify(o));}catch(e){}}
+function mon(o){if(typeof REC!=='undefined'&&REC&&o.t==='titles'){const L=(o.hitems||[]).map(x=>Object.assign({},x,{fade:false})),k=JSON.stringify(L);if(k!==REC.tk){REC.tk=k;eng({op:'rec',cmd:'tit',items:L});}}if(!NATIVE&&cfg.hdmi===false&&o.t!=='black')return;if(NM)try{NM.postMessage(JSON.stringify(o));}catch(e){}}
 
 let lib=[],sets=[],curSet=null,songs=[],cur=-1,playing=false,pos=0,dur=0,hdmiOn=false,outs=2,ins=0,cardName='',busy=false;
 let cfg={auto:false,prev:true,gray:false,master:0,inOn:false,inA:0,inB:1,inDb:0,inOut:'s0',inMute:false};
@@ -1582,7 +1582,7 @@ $('recDrop').onclick=async()=>{$('recPop').classList.remove('show');if(!REC)retu
 $('recStop').onclick=async()=>{$('recPop').classList.remove('show');if(!REC)return;const R=REC,en=LANG==='en';REC=null;recUI();if(R.vid)status(en?'Creating the video of the recording… (it may take a while)':'Creo il video della registrazione… (può volerci un po\')');const r=await eng({op:'rec',cmd:'stop',video:R.vid,vid:R.id+'v'});
   if(!r||!r.ok||!(r.dur>0.2)){status(en?'Recording empty, not saved.':'Registrazione vuota, non salvata.',true);return;}
   const d=R.t0,p=n=>String(n).padStart(2,'0'),name=(en?'Recording ':'Registrazione ')+p(d.getDate())+'-'+p(d.getMonth()+1)+'-'+d.getFullYear()+' '+p(d.getHours())+'.'+p(d.getMinutes());
-  RECS.unshift(Object.assign({id:R.id,name,dur:r.dur,at:Date.now()},r.video?{vid:R.id+'v'}:{}));if(r.video){NS.postMessage({op:'copyout',id:R.id+'v',name,folder:'Registrazioni ArnoStage'}).then(ok=>{if(ok)status((en?'Video saved in the Files app, ArnoStage PROVA › Registrazioni ArnoStage: ':'Video salvato nell\'app File, ArnoStage PROVA › Registrazioni ArnoStage: ')+name);}).catch(()=>{});}if(R.vid&&!r.video)status(en?'Video not created (no video on HDMI?): audio saved.':'Video non creato (nessun video sull\'HDMI?): salvato l\'audio.',true);saveRecs();recMenu();
+  RECS.unshift(Object.assign({id:R.id,name,dur:r.dur,at:Date.now()},r.video?{vid:R.id+'v'}:{}));if(r.video){NS.postMessage({op:'savephoto',id:R.id+'v'}).then(ok=>status(ok?(en?'Video saved in Photos: ':'Video salvato in Foto: ')+name:(en?'Could not save to Photos (permission?). The video is in Recordings: share it with 🎬.':'Non riesco a salvare in Foto (permesso?). Il video è in Registrazioni: condividilo con 🎬.'),!ok)).catch(()=>{});}if(R.vid&&!r.video)status(en?'Video not created (no video on HDMI?): audio saved.':'Video non creato (nessun video sull\'HDMI?): salvato l\'audio.',true);saveRecs();recMenu();
   status((en?'Saved in Recordings (Home): ':'Salvata in Registrazioni (Home): ')+name+' ('+fmtRec(r.dur)+')');};
 let RECS=[];try{RECS=JSON.parse(localStorage.getItem('arnostage.recs')||'[]');}catch(e){}
 const saveRecs=()=>{try{localStorage.setItem('arnostage.recs',JSON.stringify(RECS));}catch(e){}};

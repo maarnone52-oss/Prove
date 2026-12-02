@@ -6,7 +6,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.8.6"
+    MARKETING_VERSION: "1.8.7"
     CURRENT_PROJECT_VERSION: "1"
 targets:
   ArnoStage:
@@ -30,6 +30,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         ITSAppUsesNonExemptEncryption: false
+        NSPhotoLibraryAddUsageDescription: ArnoStage salva in Foto i video delle registrazioni del live. / ArnoStage saves live recording videos to Photos.
         NSAppleMusicUsageDescription: ArnoStage legge i brani della tua libreria Musica che scegli di aggiungere alla playlist. / ArnoStage reads the songs from your Music library that you choose to add to the playlist.
         NSCameraUsageDescription: ArnoStage usa la fotocamera per scattare le foto delle copertine di progetti e playlist. / ArnoStage uses the camera to take cover photos for projects and playlists.
         NSPhotoLibraryUsageDescription: ArnoStage apre le tue foto per scegliere le copertine di progetti e playlist. / ArnoStage opens your photos to choose cover images for projects and playlists.
