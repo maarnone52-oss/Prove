@@ -1003,7 +1003,7 @@ body.wide.pgSong #colL>#stage:not(#z),body.wide.pgSong #colL>#novid:not(#z){heig
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.7.5';
+const VERSION='1.7.6';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1561,7 +1561,7 @@ $('bRec').onclick=async()=>{const en=LANG==='en';if(!NATIVE){status(en?'Recordin
   const id='rec'+uid(),r=await eng({op:'rec',cmd:'start',id});if(!r||!r.ok){status(en?'Cannot start recording.':'Non riesco ad avviare la registrazione.',true);return;}
   REC={id,paused:false,t0:new Date()};recUI();status(en?'● Recording the master… tap REC to pause or stop':'● Registro il master… tocca REC per pausa o stop');};
 $('recPause').onclick=async()=>{if(!REC)return;REC.paused=!REC.paused;await eng({op:'rec',cmd:REC.paused?'pause':'resume'});recUI();$('recPop').classList.remove('show');status(REC.paused?(LANG==='en'?'Recording paused':'Registrazione in pausa'):(LANG==='en'?'● Recording…':'● Registro…'));};
-$('recX').onclick=()=>$('recPop').classList.remove('show');
+document.body.appendChild($('recPop'));$('recX').onclick=()=>$('recPop').classList.remove('show');
 new MutationObserver(()=>sendRect()).observe($('recPop'),{attributes:true,attributeFilter:['class']});
 $('recStop').onclick=async()=>{$('recPop').classList.remove('show');if(!REC)return;const R=REC,en=LANG==='en';REC=null;recUI();const r=await eng({op:'rec',cmd:'stop'});
   if(!r||!r.ok||!(r.dur>0.2)){status(en?'Recording empty, not saved.':'Registrazione vuota, non salvata.',true);return;}
