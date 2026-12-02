@@ -204,9 +204,25 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
             let comp = UIVideoAtPathIsCompatibleWithSavedPhotosAlbum(tmp.path)
             PHPhotoLibrary.requestAuthorization(for: .addOnly) { st in
                 guard st == .authorized || st == .limited else { DispatchQueue.main.async { replyHandler(["ok": false, "err": "permesso Foto: \(st.rawValue)"], nil) }; return }
-                PHPhotoLibrary.shared().performChanges({ _ = PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: tmp) }) { ok, e in
-                    try? FileManager.default.removeItem(at: tmp)
-                    DispatchQueue.main.async { replyHandler(["ok": ok, "err": ok ? "" : "\(e.map { ($0 as NSError).domain + " " + String(($0 as NSError).code) + " " + $0.localizedDescription } ?? "?") · \(sz / 1024) KB · compatibile: \(comp)"], nil) }
+                func save(_ u: URL, _ then: @escaping (Bool, Error?) -> Void) {
+                    PHPhotoLibrary.shared().performChanges({ _ = PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: u) }) { ok, e in then(ok, e) }
+                }
+                func desc(_ e: Error?) -> String { e.map { ($0 as NSError).domain + " " + String(($0 as NSError).code) } ?? "?" }
+                save(tmp) { ok, e in
+                    if ok { try? FileManager.default.removeItem(at: tmp); DispatchQueue.main.async { replyHandler(["ok": true], nil) }; return }
+                    // secondo tentativo: ricodifica semplice in .mov e riprova
+                    let mov = FileManager.default.temporaryDirectory.appendingPathComponent("ArnoStage-\(Int(Date().timeIntervalSince1970)).mov")
+                    try? FileManager.default.removeItem(at: mov)
+                    guard let ex = AVAssetExportSession(asset: AVURLAsset(url: tmp), presetName: AVAssetExportPreset1920x1080) else {
+                        DispatchQueue.main.async { replyHandler(["ok": false, "err": desc(e) + " · \(sz / 1024) KB · compatibile: \(comp)"], nil) }; return }
+                    ex.outputURL = mov; ex.outputFileType = .mov
+                    ex.exportAsynchronously {
+                        let c2 = UIVideoAtPathIsCompatibleWithSavedPhotosAlbum(mov.path)
+                        save(mov) { ok2, e2 in
+                            try? FileManager.default.removeItem(at: tmp); try? FileManager.default.removeItem(at: mov)
+                            DispatchQueue.main.async { replyHandler(["ok": ok2, "err": ok2 ? "" : "1) " + desc(e) + " · \(sz / 1024) KB · compatibile: \(comp)  2) export \(ex.status.rawValue) " + desc(ex.error) + " · " + desc(e2) + " · compatibile: \(c2)"], nil) }
+                        }
+                    }
                 }
             }
             #else
