@@ -839,7 +839,7 @@ body.wide.pgList #colR>.sec:first-child>.lbl{font-size:10px;margin:0 2px 2px!imp
 body.wide.pgSong #colL:not(#z){grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)!important}
 body.wide.pgSong #mixSec .sech{display:none!important}
 body.wide.pgSong #mix .strip .hd .ico,body.wide.pgSong #mix .strip .hd .lbl,body.wide.pgSong #mix .strip select[data-a="out"],body.wide.pgSong #mix .strip .pn,body.wide.pgSong #mix .strip .mtb{display:none!important}
-body.wide.pgSong #colL>#stage:not(#z),body.wide.pgSong #colL>#novid:not(#z){height:max(80px,calc(100dvh - var(--sat,0px) - var(--sab,0px) - 330px))!important}
+body.wide.pgSong #colL>#stage:not(#z),body.wide.pgSong #colL>#novid:not(#z){height:max(80px,calc(100dvh - var(--sat,0px) - var(--sab,0px) - 342px))!important}
 body.wide.pgSong #colL>.shuttle{height:50px!important;overflow:visible}
 body.wide.pgSong .transport .tb{min-height:36px!important;height:36px!important}
 
@@ -863,8 +863,9 @@ body.wide.pgSong #colL>#sgPlT{display:block;grid-column:1;grid-row:1/span 40;ali
 body.wide.pgSong #colL>#lvWrap{display:flex!important;gap:6px;grid-column:1;grid-row:1/span 40;align-self:start;margin-top:34px;height:calc(100dvh - var(--sat,0px) - var(--sab,0px) - 180px);min-height:120px}
 body.wide.pgSong #lvWrap>#liveList{display:flex!important;flex-direction:column;gap:4px;flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:40px!important;scrollbar-width:none}
 body.wide.pgSong #colL:not(#z){grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
-body.wide.pgSong #colL>#stage:not(#z),body.wide.pgSong #colL>#novid:not(#z){height:max(90px,calc(100dvh - var(--sat,0px) - var(--sab,0px) - 300px))!important}
+body.wide.pgSong #colL>#stage:not(#z),body.wide.pgSong #colL>#novid:not(#z){height:max(90px,calc(100dvh - var(--sat,0px) - var(--sab,0px) - 314px))!important}
 #recPop{top:auto!important;bottom:calc(var(--sab,0px) + 70px)!important;transform:translateX(-50%)!important;flex-direction:row!important;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 20px);min-width:0!important}#recPop button{font-size:15px!important;padding:12px 14px!important}#recPop #recDrop{background:#3a1d1d;color:#fca5a5}
+body.wide.pgSong #colL>#songT:not(#z){margin:7px 0!important;padding:0!important;height:22px!important;line-height:22px!important;display:block}body.wide.pgSong #colL>.shuttle:not(#z){margin-top:0!important}body.wide.pgSong #colL>#stage:not(#z),body.wide.pgSong #colL>#novid:not(#z){margin-bottom:0!important}
 </style>
 </head>
 <body class="pgSong">
@@ -1004,7 +1005,7 @@ body.wide.pgSong #colL>#stage:not(#z),body.wide.pgSong #colL>#novid:not(#z){heig
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.7.8';
+const VERSION='1.7.9';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
