@@ -972,7 +972,7 @@ body.wide.pgList #colR>.sec:first-child>.lbl{font-size:10px;margin:0 2px 2px!imp
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.6.6';
+const VERSION='1.6.7';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -2578,7 +2578,7 @@ let NP=null;
 window.arnoNewPage=v=>{if(!v||v===VERSION)return;const en=LANG==='en';let b=$('updBan');if(!b){b=document.createElement('button');b.id='updBan';document.body.appendChild(b);b.onclick=async()=>{if(playing)await stop();location.reload();};}
   b.textContent='⬆️ '+(en?'New version '+v+' ready: tap to update':'Nuova versione '+v+' pronta: tocca per aggiornare');b.classList.add('on');};
 const uniqName=(n,P,self)=>{if(!P[n]||n===self)return n;let k=2;while(P[n+' ('+k+')'])k++;return n+' ('+k+')';};
-const maxP=()=>cfg.maxProj||16,maxPL=()=>cfg.maxPl||8,MAXS=64;function projLimitMsg(){return LANG==='en'?'Limit of '+maxP()+' projects reached: delete a project to create a new one.':'Limite di '+maxP()+' progetti raggiunto: elimina un progetto per crearne uno nuovo.';}
+const maxP=()=>cfg.maxProj||16,maxPL=()=>cfg.maxPl||8,MAXS=128;function projLimitMsg(){return LANG==='en'?'Limit of '+maxP()+' projects reached: delete a project to create a new one.':'Limite di '+maxP()+' progetti raggiunto: elimina un progetto per crearne uno nuovo.';}
 async function showNewProject(){const now=new Date(),P=await projects();if(Object.keys(P).length>=maxP()){status(projLimitMsg(),true);alert(projLimitMsg());return;}let n=(LANG==='en'?'New project':'Nuovo progetto'),k=2;while(P[n])n=(LANG==='en'?'New project ':'Nuovo progetto ')+(k++);
   NP={name:n,seed:Math.floor(Math.random()*4294967296),created:now.getTime(),photo:false};NP.cover=genCover(n,NP.seed);
   document.querySelector('#start .sgrid').style.display='none';document.querySelector('#start .stit').style.display='none';$('stList').innerHTML='';
