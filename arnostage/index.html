@@ -924,7 +924,7 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.4.5';
+const VERSION='1.4.6';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1963,7 +1963,7 @@ $('bAddSongs').onclick=()=>{const en=LANG==='en';
    ${NATIVE?`<button data-a="music"><span>🎵</span><b>${en?'From Music':'Da Musica'}</b><small>${en?'downloaded songs, not protected':'brani scaricati e non protetti'}</small></button>`:''}</div><button class="recclose" id="asX">${en?'Cancel':'Annulla'}</button>`);
   $('asX').onclick=closeSheet;
   $('sbox').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;closeSheet();
-    if(a==='file')$('fAud2').click();else if(a==='dir'){if(NATIVE&&NS)nativeDir('pickdir',true);else $('fDir2').click();}else if(a==='music')nativeDir('pickmusic',true);});};
+    if(a==='file'){if(NATIVE&&NS&&!/Mac/.test(navigator.platform))nativeDir('pickfiles',true);else $('fAud2').click();}else if(a==='dir'){if(NATIVE&&NS)nativeDir('pickdir',true);else $('fDir2').click();}else if(a==='music')nativeDir('pickmusic',true);});};
 // IMPORTA CLICK: chiede a quale brano assegnarlo (proposto quello selezionato)
 function importClickUI(list){const f=list&&list[0],en=LANG==='en';if(!f)return;
   if(!songs.length){status(en?'The playlist is empty: add a song first.':'La playlist è vuota: prima aggiungi un brano.',true);return;}

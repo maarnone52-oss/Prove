@@ -220,6 +220,13 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
             #else
             replyHandler(["ok": false], nil)
             #endif
+        case "pickfiles":
+            #if os(iOS)
+            guard let vc = webVC else { replyHandler(nil, "nessuna finestra"); return }
+            DirPick.shared.pickFiles(from: vc) { r in replyHandler(r, nil) }
+            #else
+            replyHandler(["ok": false, "web": true], nil)
+            #endif
         case "pickdir":   // sceglie una cartella intera da File e ne copia i brani in una cartella temporanea
             guard let vc = webVC else { replyHandler(nil, "nessuna finestra"); return }
             DirPick.shared.pick(from: vc) { r in replyHandler(r, nil) }
@@ -464,8 +471,39 @@ final class DirPick: NSObject {
     private let exts: Set<String> = ["wav","aif","aiff","mp3","m4a","aac","caf","flac","mp4","mov","m4v","zip","json"]
 
     #if os(iOS)
+    var filesMode = false
+    /// sceglie uno o più file audio da File (senza il menu Foto/Fotocamera)
+    func pickFiles(from vc: UIViewController, done: @escaping ([String: Any]) -> Void) {
+        self.done = done
+        filesMode = true
+        let p = UIDocumentPickerViewController(forOpeningContentTypes: [.audio], asCopy: true)
+        p.delegate = self
+        p.allowsMultipleSelection = true
+        var top: UIViewController = vc
+        while let q = top.presentedViewController { top = q }
+        top.present(p, animated: true)
+    }
+    func copyFiles(_ urls: [URL], _ cb: (([String: Any]) -> Void)?) {
+        DispatchQueue.global(qos: .userInitiated).async {
+            let fm = FileManager.default
+            try? fm.removeItem(at: DirPick.tmp)
+            try? fm.createDirectory(at: DirPick.tmp, withIntermediateDirectories: true)
+            var files: [[String: Any]] = []
+            for u in urls {
+                let acc = u.startAccessingSecurityScopedResource()
+                let dst = DirPick.tmp.appendingPathComponent(u.lastPathComponent)
+                try? fm.removeItem(at: dst)
+                if (try? fm.copyItem(at: u, to: dst)) != nil, let sz = (try? fm.attributesOfItem(atPath: dst.path)[.size] as? NSNumber)?.intValue {
+                    files.append(["p": u.lastPathComponent, "size": sz])
+                }
+                if acc { u.stopAccessingSecurityScopedResource() }
+            }
+            DispatchQueue.main.async { cb?(["ok": true, "name": "File", "files": files]) }
+        }
+    }
     func pick(from vc: UIViewController, done: @escaping ([String: Any]) -> Void) {
         self.done = done
+        filesMode = false
         let p = UIDocumentPickerViewController(forOpeningContentTypes: [.folder])
         p.delegate = self
         p.allowsMultipleSelection = false
@@ -512,6 +550,7 @@ extension DirPick: UIDocumentPickerDelegate {
     func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
         guard let dir = urls.first else { done?(["ok": false]); done = nil; return }
         let cb = done; done = nil
+        if filesMode { filesMode = false; copyFiles(urls, cb); return }
         copyFolder(dir, cb)
     }
 }
