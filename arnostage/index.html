@@ -326,7 +326,7 @@ body.hasclk #ledT{display:inline-block}
 #status.err{color:var(--del)}
 #list .ldb{position:absolute;left:8px;bottom:3px;height:4px;border-radius:2px;background:linear-gradient(90deg,#ffd000,#ff8a00);box-shadow:0 0 6px #ff9a00;width:0;transition:width .15s;pointer-events:none}
 #prog{position:fixed;left:0;right:0;top:0;height:3px;background:var(--acc);transform-origin:left;transform:scaleX(0);z-index:50;transition:transform .1s}
-#sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:60}
+#sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:96}
 #sheet.on{display:flex}.exd{display:flex;flex-direction:column;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}.exd label{font-size:14px}.exd small{color:var(--mut)}.bkd{display:flex;flex-direction:column;gap:10px}.bkd button{display:grid;grid-template-columns:44px 1fr;text-align:left;align-items:center;padding:12px;border-radius:14px;border:1px solid var(--line);background:transparent;color:inherit}.bkd span{grid-row:1/3;font-size:28px}.bkd b{font-size:16px}.bkd small{color:var(--mut)}
 #recPl{border:2px solid #ef4444;border-radius:14px;padding:10px 12px;margin:4px 0 10px}#recPl b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#recPl .tm{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;text-align:center;margin:4px 0}#recPl .tm small{font-size:16px;color:var(--mut)}#recPl input{width:100%}#recPl .rb{display:flex;gap:10px;justify-content:center;margin-top:6px}#recPl .rb button{font-size:20px;min-width:64px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;color:inherit}#sheet.rs{z-index:95}.recr{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}.recr>div{flex:1;min-width:0}.recr b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.recr small{color:var(--mut)}.recr button{font-size:18px;min-width:44px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:transparent;color:inherit}.recr .rp{color:#ef4444;border-color:#ef4444}.recclose{width:100%;margin-top:12px;padding:12px;border-radius:12px;font-weight:800}
 #sheet.lk{background:rgba(0,0,0,.15)}#sheet.lk .box{max-height:52vh}
@@ -808,6 +808,7 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
 .sk.act{border-color:#f97316;box-shadow:0 0 12px rgba(249,115,22,.6)}#plK{border-color:#4c8dff}#plK i{background:#a9c8ff}
 #skTip{position:fixed;z-index:500;display:none;padding:6px 12px;border-radius:10px;background:#111;border:1px solid #f97316;color:#fff;font-weight:800;font-size:15px;white-space:nowrap;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.6)}#skTip.on{display:block}
 .plpick{display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow-y:auto}.plpick button{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;border:1px solid #333;background:transparent;color:inherit;text-align:left;font-size:16px}.plpick button.on{border-color:#4c8dff;background:#0f1d36}.plpick img{width:36px;height:36px;border-radius:50%;object-fit:cover}.plpick b{flex:1}.plpick small{color:var(--mut)}.plpick .pnum{margin:0}.plpick .noimg{width:36px;height:36px;border-radius:50%;background:#333}
+.pj .pjed{border:1.5px solid #a78bfa!important;color:#d6c9ff!important;background:#241d3a!important;font-size:13px!important;padding:4px 9px!important;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -906,7 +907,7 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
  <div id="colR">
   <div class="sec">
     <div class="hlab">Progetto</div>
-    <div class="ptrow"><span class="sk" id="pjK" title="Ruota per cambiare progetto, tocca per l'elenco"><i></i></span><img id="projC" alt="" hidden><div class="ptitle" id="projN">—</div><button class="btn pedit" id="projEd" title="Modifica progetto">✎ Edit</button></div>
+    <div class="ptrow"><span class="sk" id="pjK" title="Ruota per cambiare progetto, tocca per l'elenco"><i></i></span><img id="projC" alt="" hidden><div class="ptitle" id="projN">—</div><button class="btn pedit" id="projEd" title="Modifica progetto" style="display:none!important">✎ Edit</button></div>
     <div class="hlab">Playlist</div>
     <div class="plrow"><span class="sk" id="plK" title="Ruota per cambiare playlist, tocca per l'elenco"><i></i></span><select id="setSel" hidden></select><img id="plC" alt=""><div class="ptitle" id="plN">—</div><button class="btn pedit" id="setEd" title="Modifica playlist">✎ Edit</button></div>
     <div class="setbar"><button class="btn" data-s="new" title="Nuova playlist">＋</button><button class="btn" data-s="ren" title="Rinomina">✎</button><button class="btn" data-s="dup" title="Duplica">⧉</button><label class="btn" title="Copertina (foto)"><input type="file" id="fCover" accept="image/*" hidden>🖼</label><button class="btn" data-s="del" title="Elimina la playlist">🗑</button></div>
@@ -923,7 +924,7 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
  </div>
  <div id="colP">
   <div class="sec" id="jobSec"><div class="sech">Attività<span class="sp"></span><button class="btn" id="jobX" title="Chiudi">✕</button></div><div id="jobBox"><div class="empty">Nessuna importazione o esportazione in corso.</div></div></div>
-  <div class="sec"><div class="sech">Progetti<span class="sp"></span><label class="btn"><input type="file" id="fZip2" accept=".zip,application/zip" hidden>📥 Ricevi progetto</label><button class="btn bkb" id="bBackup">🛟 Backup</button></div><div id="projList"></div></div>
+  <div class="sec"><div class="sech">Progetti<span class="sp"></span><label class="btn"><input type="file" id="fZip2" accept=".zip,application/zip" hidden>📥 Ricevi progetto</label><button class="btn bkb" id="bBackup" style="display:none!important">🛟 Backup</button></div><div id="projList"></div></div>
  </div>
 </main>
 <div id="tabs"><button id="tbLive">LIVE</button><button id="tbList">Playlist</button><button class="tp" id="tbPlay">▶</button><button id="tbSong" class="on">Brano</button><button id="tbMix">Mixer</button><button id="tbMT" title="Mixer delle tracce multitraccia">MTrk</button><button id="tbProj">Progetti</button><button id="tbHome" title="Menu principale">Home</button></div>
@@ -936,7 +937,7 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
     <button data-st="new"><span>🆕</span>Nuovo progetto</button>
     <button data-st="open"><span>📂</span>Carica progetto</button>
     <button data-st="recs"><span>⏺</span>Registrazioni</button>
-    <button data-st="restore"><span>🛟</span>Recupera backup</button>
+    <button data-st="restore"><span>🛟</span>Backup</button>
     <label><input type="file" id="fZip3" accept=".zip,application/zip" hidden><span>📦</span>Importa .zip</label>
     <label><input type="file" id="fMany3" accept="audio/*,video/*,.zip,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac,.mp4,.mov,.m4v" multiple hidden><span>🗂</span>Importa brani</label>
   </div>
@@ -947,7 +948,7 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.5.3';
+const VERSION='1.5.4';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -2261,10 +2262,10 @@ async function renderProj(){const P=await projects(),names=Object.keys(P).sort((
   let h='';
   if(!cfg.proj&&lib.length)h+=`<div class="warnx">La raccolta aperta (${lib.length} brani) non è ancora salvata in un progetto. <button class="btn acc" data-a="save">💾 Salva</button></div>`;
   else if(cfg.proj&&P[cfg.proj]&&!same(cfg.proj))h+=`<div class="warnx">Hai modifiche non salvate in «${esc(cfg.proj)}». <button class="btn acc" data-a="save">💾 Salva</button></div>`;
-  h+=names.map(n=>`<div class="pj${n===cfg.proj?' curp':''}"><div class="h">${pcov(P[n],n,'a')}<span data-a="open" data-n="${esc(n)}"><b>${esc(n)}</b>${P[n].shared?' <span class="shb">⇩ condiviso</span>':''}<br><small>${nSongs(projData(P[n]))} ${nSongs(projData(P[n]))===1?'brano':'brani'} · ${projData(P[n]).sets.length} playlist · ${new Date(P[n].saved).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})}</small></span><button data-a="sh" data-n="${esc(n)}">📤</button><button data-a="del" data-n="${esc(n)}">🗑</button></div>${li(projData(P[n]))}</div>`).join('');
+  h+=names.map(n=>`<div class="pj${n===cfg.proj?' curp':''}"><div class="h">${pcov(P[n],n,'a')}<span data-a="open" data-n="${esc(n)}"><b>${esc(n)}</b>${P[n].shared?' <span class="shb">⇩ condiviso</span>':''}<br><small>${nSongs(projData(P[n]))} ${nSongs(projData(P[n]))===1?'brano':'brani'} · ${projData(P[n]).sets.length} playlist · ${new Date(P[n].saved).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})}</small></span><button data-a="ed" data-n="${esc(n)}" class="pjed">✎ Edit</button><button data-a="sh" data-n="${esc(n)}">📤</button><button data-a="del" data-n="${esc(n)}">🗑</button></div>${li(projData(P[n]))}</div>`).join('');
   if(!names.length)h+='<div class="empty">Nessun progetto salvato (File › Salva progetto).</div>';
   $('projList').innerHTML=h;if(window.newProj){const el=[...document.querySelectorAll('#projList [data-n]')].find(x=>x.dataset.n===window.newProj);const pj=el&&el.closest('.pj');window.newProj=null;if(pj){pj.classList.add('newp');pj.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>pj.classList.remove('newp'),4000);}}}
-$('projList').onclick=async e=>{const b=e.target.closest('button,[data-a]');if(!b)return;const a=b.dataset.a,n=b.dataset.n;
+$('projList').onclick=async e=>{const b=e.target.closest('button,[data-a]');if(!b)return;const a=b.dataset.a,n=b.dataset.n;if(a==='ed'){if(n!==cfg.proj)await openProj(n);await editProject();return;}
   if(a==='save')$('miSave').onclick();
   else if(a==='shc')exportSheet(cfg.proj||'',projNow());
   else if(a==='open'){if(lib.length&&cfg.proj!==n&&!confirm('Sostituire la playlist attuale con «'+n+'»?'))return;await openProj(n);page('list');}
@@ -2552,7 +2553,12 @@ $('start').addEventListener('click',async e=>{const b=e.target.closest('button')
   else if(b.dataset.st==='new'){showNewProject();}
   else if(b.dataset.st==='open'){if(!NATIVE||!NS){showOpenList();return;}const r=await NS.postMessage({op:'pickzip',folder:'Progetti ArnoStage'}).catch(()=>null);if(r&&r.ok){window.openAfter=true;hideStart();window.inboxZip(r.p,r.size,r.name,true);}}
   else if(b.dataset.st==='recs'){showRecs();}
-  else if(b.dataset.st==='restore'){const en=LANG==='en';if(!NATIVE||!NS){status(en?'Backup restore works in the app.':'Il recupero del backup funziona nell\'app.',true);return;}const r=await NS.postMessage({op:'pickzip'}).catch(()=>null);if(r&&r.ok){hideStart();window.inboxZip(r.p,r.size,r.name,true);}}
+  else if(b.dataset.st==='restore'){const en=LANG==='en';
+    sheet(`<h3>🛟 Backup</h3><div class="bkd"><button data-b="make"><span>💾</span><b>${en?'Create backup':'Crea backup'}</b><small>${en?'all projects in one .zip':'tutti i progetti in un .zip'}</small></button>
+     <button data-b="rest"><span>♻️</span><b>${en?'Restore backup':'Recupera backup'}</b><small>${en?'from a backup .zip':'da un .zip di backup'}</small></button></div><button class="recclose" id="bkcX">${en?'Cancel':'Annulla'}</button>`);
+    $('bkcX').onclick=closeSheet;$('sbox').querySelectorAll('[data-b]').forEach(x=>x.onclick=async()=>{closeSheet();if(x.dataset.b==='make'){backupAll();return;}
+      if(!NATIVE||!NS){status(en?'Backup restore works in the app.':'Il recupero del backup funziona nell\'app.',true);return;}const r=await NS.postMessage({op:'pickzip'}).catch(()=>null);if(r&&r.ok){hideStart();window.inboxZip(r.p,r.size,r.name,true);}});
+    return;}
   else if(b.dataset.st==='back'){showStart();}
   else if(b.dataset.n){hideStart();const P=await projects();await openProj(b.dataset.n);page('list');}});
 onPick('fZip3',l=>{hideStart();importZip(l[0]);});onPick('fMany3',l=>{hideStart();importFolder(l);});
