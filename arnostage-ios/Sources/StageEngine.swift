@@ -635,6 +635,31 @@ enum RoutePicker {
 
 /// Crea l'MP4 della registrazione «video + audio»: il video che andava sull'HDMI, a tempo, con il master registrato.
 enum RecVideo {
+    /// Un breve video nero (H.264) della misura richiesta.
+    static func blackClip(_ size: CGSize) -> URL? {
+        let u = FileManager.default.temporaryDirectory.appendingPathComponent("arno-black-\(Int(size.width))x\(Int(size.height)).mov")
+        if FileManager.default.fileExists(atPath: u.path) { return u }
+        guard let w = try? AVAssetWriter(outputURL: u, fileType: .mov) else { return nil }
+        let inp = AVAssetWriterInput(mediaType: .video, outputSettings: [AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: Int(size.width), AVVideoHeightKey: Int(size.height)])
+        let ad = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: inp, sourcePixelBufferAttributes: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA, kCVPixelBufferWidthKey as String: Int(size.width), kCVPixelBufferHeightKey as String: Int(size.height)])
+        guard w.canAdd(inp) else { return nil }
+        w.add(inp); guard w.startWriting() else { return nil }
+        w.startSession(atSourceTime: .zero)
+        var pb: CVPixelBuffer?
+        CVPixelBufferCreate(nil, Int(size.width), Int(size.height), kCVPixelFormatType_32BGRA, [kCVPixelBufferIOSurfacePropertiesKey as String: [:]] as CFDictionary, &pb)
+        guard let b = pb else { return nil }
+        CVPixelBufferLockBaseAddress(b, []); if let a = CVPixelBufferGetBaseAddress(b) { memset(a, 0, CVPixelBufferGetDataSize(b)) }; CVPixelBufferUnlockBaseAddress(b, [])
+        for i in 0..<31 {
+            while !inp.isReadyForMoreMediaData { usleep(2000) }
+            ad.append(b, withPresentationTime: CMTime(value: CMTimeValue(i), timescale: 30))
+        }
+        inp.markAsFinished()
+        let sem = DispatchSemaphore(value: 0)
+        w.finishWriting { sem.signal() }
+        sem.wait()
+        return w.status == .completed ? u : nil
+    }
+
     static func build(audio: URL, marks: [(t: Double, id: String, vt: Double, play: Bool)], tits: [(t: Double, items: [[String: Any]])] = [], dur: Double, out: URL, done: @escaping (Bool) -> Void) {
         DispatchQueue.global(qos: .userInitiated).async {
             let comp = AVMutableComposition()
@@ -691,13 +716,22 @@ enum RecVideo {
             let vEnd = vTrack.segments.isEmpty ? CMTime.zero : vTrack.timeRange.end
             if vEnd < total { vTrack.insertEmptyTimeRange(CMTimeRange(start: vEnd, duration: total - vEnd)) }
             if vTrack.timeRange.end > total { vTrack.removeTimeRange(CMTimeRange(start: total, duration: vTrack.timeRange.end - total)) }
+            // sotto, una traccia nera per tutta la durata: così l'MP4 ha sempre fotogrammi validi (anche nei tratti senza video)
+            if render.width > 1920 || render.height > 1080 { let k = min(1920 / render.width, 1080 / render.height); render = CGSize(width: (render.width * k / 2).rounded() * 2, height: (render.height * k / 2).rounded() * 2) }
+            var layers = [layer]
+            if let bu = blackClip(render), let bt = AVURLAsset(url: bu).tracks(withMediaType: .video).first, let bTrack = comp.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid) {
+                let bd = bt.timeRange.duration
+                try? bTrack.insertTimeRange(CMTimeRange(start: .zero, duration: bd), of: bt, at: .zero)
+                bTrack.scaleTimeRange(CMTimeRange(start: .zero, duration: bd), toDuration: total)
+                layers.append(AVMutableVideoCompositionLayerInstruction(assetTrack: bTrack))
+            }
             let vc = AVMutableVideoComposition()
             vc.renderSize = render
             vc.frameDuration = CMTime(value: 1, timescale: 30)
             let ins = AVMutableVideoCompositionInstruction()
             ins.timeRange = CMTimeRange(start: .zero, duration: total)
             ins.backgroundColor = CGColor(red: 0, green: 0, blue: 0, alpha: 1)
-            ins.layerInstructions = [layer]
+            ins.layerInstructions = layers
             vc.instructions = [ins]
             #if os(iOS)
             // titoli: un'immagine per ogni tratto, accesa solo nel suo intervallo
@@ -730,7 +764,7 @@ enum RecVideo {
                 vc.animationTool = AVVideoCompositionCoreAnimationTool(postProcessingAsVideoLayer: vl, in: parent)
             }
             #endif
-            guard let ex = AVAssetExportSession(asset: comp, presetName: AVAssetExportPresetHighestQuality) else { DispatchQueue.main.async { done(false) }; return }
+            guard let ex = AVAssetExportSession(asset: comp, presetName: AVAssetExportPreset1920x1080) else { DispatchQueue.main.async { done(false) }; return }
             try? FileManager.default.removeItem(at: out)
             ex.outputURL = out; ex.outputFileType = .mp4; ex.videoComposition = vc; ex.shouldOptimizeForNetworkUse = true
             ex.exportAsynchronously {
