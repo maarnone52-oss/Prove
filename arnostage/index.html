@@ -848,6 +848,12 @@ body.wide.pgMix #colL:not(#z){grid-template-columns:minmax(0,1fr) clamp(190px,24
 body.wide.pgMix #colL>#stage:not(#z),body.wide.pgMix #colL>#novid:not(#z){height:min(22vh,110px)!important}
 body.wide.pgMix #mixSec .sech>span:not(:first-child),body.wide.pgMix #mixSec .sech .lbl{display:none!important}body.wide.pgMix #mixSec .sech{margin-bottom:2px!important}
 body.wide.pgMix #mix .strip .hd .ico,body.wide.pgMix #mix .strip .hd .lbl,body.wide.pgMix #mix .strip .mtb{display:none!important}
+
+/* 1.7.2: Mixer girato, niente +Click, titolo piccolo, mixer più alto */
+body.wide.pgMix #addClk{display:none!important}
+body.wide.pgMix #mixSec{padding-top:4px!important}
+body.wide.pgMix #mixSec .sech{margin:0 0 2px!important;min-height:0!important;padding:0!important}
+body.wide.pgMix #mixSec .sech>span:first-child{font-size:11px!important;letter-spacing:1px;text-transform:uppercase;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -987,7 +993,7 @@ body.wide.pgMix #mix .strip .hd .ico,body.wide.pgMix #mix .strip .hd .lbl,body.w
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.7.1';
+const VERSION='1.7.2';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1201,7 +1207,7 @@ function paintFad(el){const f=el.parentNode;if(!f||!f.classList||!f.classList.co
 function paintAll(){document.querySelectorAll('#mix .fad input').forEach(paintFad);}
 $('mix').addEventListener('input',e=>{if(e.target.type==='range')paintFad(e.target);},true);
 new MutationObserver(()=>paintAll()).observe($('mix'),{childList:true});
-function fitFaders(){paintAll();const m=$('mix'),H=m.clientHeight;if(!H)return;const B=document.body.classList,W=B.contains('wide'),cmp=W&&B.contains('pgSong'),cmx=W&&B.contains('pgMix');const k=Math.max(0.3,Math.min(1.3,H/(cmp?250:cmx?320:MIXH)));m.style.setProperty('--mz',k.toFixed(3));
+function fitFaders(){paintAll();const m=$('mix'),H=m.clientHeight;if(!H)return;const B=document.body.classList,W=B.contains('wide'),cmp=W&&B.contains('pgSong'),cmx=W&&B.contains('pgMix');const k=Math.max(0.3,Math.min(1.3,H/(cmp?250:cmx?300:MIXH)));m.style.setProperty('--mz',k.toFixed(3));
   requestAnimationFrame(()=>document.querySelectorAll('#mix .fad').forEach(f=>f.style.setProperty('--fh',Math.max(40,f.clientHeight-6)+'px')));}
 if(window.ResizeObserver)new ResizeObserver(()=>fitFaders()).observe($('mix'));
 $('mix').addEventListener('input',e=>{const el=e.target,a=el.dataset.a,s=songs[cur];if(!s)return;
