@@ -970,7 +970,7 @@ body.wide.pgList #colR>.sec:first-child>.lbl{font-size:10px;margin:0 2px 2px!imp
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.6.4';
+const VERSION='1.6.5';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -2217,7 +2217,7 @@ async function saveProj(name,quiet){if(!pcover||cfg.proj!==name&&!(await project
   await kvSet('projects',P);cfg.proj=name;saveCfg();showProj();if(document.body.classList.contains('pgProj'))renderProj();if(!quiet)status('Progetto «'+name+'» salvato ('+nSongs({sets})+' brani, '+sets.length+' playlist'+').');}
 $('miSave').onclick=async()=>{closeMenus();if(!cfg.proj)return $('miSaveAs').onclick();await saveProj(cfg.proj);};
 $('miSaveAs').onclick=async()=>{closeMenus();const n=prompt('Nome del progetto (playlist)',cfg.proj||'Concerto');if(!n||!n.trim())return;
-  const P=await projects();if(!P[n.trim()]&&Object.keys(P).length>=MAXP){alert(projLimitMsg());return;}if(P[n.trim()]&&n.trim()!==cfg.proj&&!confirm('Esiste già «'+n.trim()+'». Sostituirlo?'))return;await saveProj(n.trim());};
+  const P=await projects();if(!P[n.trim()]&&Object.keys(P).length>=MAXP){alert(projLimitMsg());return;}await saveProj(uniqName(n.trim(),P,cfg.proj));};
 async function cleanOrphans(){const used=new Set(sets.flatMap(x=>x.items||[])),orph=lib.filter(x=>!used.has(x.id));if(!orph.length)return;if(!cfg.proj)return;lib=lib.filter(x=>used.has(x.id));await saveProj(cfg.proj,true);for(const x of orph)await purge(x);}
 async function openProj(name){if(name!==cfg.proj){await cleanOrphans().catch(()=>{});await doAuto();}const P=await projects(),p=P[name];if(!p)return;await stop();
   setProject(JSON.parse(JSON.stringify(projData(p))));cfg.proj=name;saveCfg();saveSongs();showProj();closeSheet();
@@ -2563,6 +2563,7 @@ async function showStart(){const P=await projects(),names=Object.keys(P).sort((a
 let NP=null;
 window.arnoNewPage=v=>{if(!v||v===VERSION)return;const en=LANG==='en';let b=$('updBan');if(!b){b=document.createElement('button');b.id='updBan';document.body.appendChild(b);b.onclick=async()=>{if(playing)await stop();location.reload();};}
   b.textContent='⬆️ '+(en?'New version '+v+' ready: tap to update':'Nuova versione '+v+' pronta: tocca per aggiornare');b.classList.add('on');};
+const uniqName=(n,P,self)=>{if(!P[n]||n===self)return n;let k=2;while(P[n+' ('+k+')'])k++;return n+' ('+k+')';};
 const MAXP=64;function projLimitMsg(){return LANG==='en'?'Limit of '+MAXP+' projects reached: delete a project to create a new one.':'Limite di '+MAXP+' progetti raggiunto: elimina un progetto per crearne uno nuovo.';}
 async function showNewProject(){const now=new Date(),P=await projects();if(Object.keys(P).length>=MAXP){status(projLimitMsg(),true);alert(projLimitMsg());return;}let n=(LANG==='en'?'New project':'Nuovo progetto'),k=2;while(P[n])n=(LANG==='en'?'New project ':'Nuovo progetto ')+(k++);
   NP={name:n,seed:Math.floor(Math.random()*4294967296),created:now.getTime(),photo:false};NP.cover=genCover(n,NP.seed);
@@ -2581,8 +2582,8 @@ async function showNewProject(){const now=new Date(),P=await projects();if(Objec
   $('npRen').onclick=()=>{NP.photo=false;NP.seed=Math.floor(Math.random()*4294967296);regen();};
   let tN=0;$('npName').oninput=()=>{clearTimeout(tN);tN=setTimeout(regen,250);};
   $('npPh').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{NP.cover=await shrinkImage(f,600);NP.photo=true;$('npImg').src=NP.cover;}catch(x){}};
-  $('npOk').onclick=async()=>{const name=$('npName').value.trim();if(!name){$('npName').focus();return;}
-    const PP=await projects();if(PP[name]&&!confirm('Esiste già «'+name+'». Sostituirlo?'))return;
+  $('npOk').onclick=async()=>{let name=$('npName').value.trim();if(!name){$('npName').focus();return;}
+    let PP=await projects();if(PP[name])name=uniqName(name,PP);
     
     await doAuto();await stop();setProject({lib:[],sets:Array.from({length:8},(_,k)=>({id:uid(),num:k+1,title:'Playlist',items:[],created:Date.now(),cover:genPlCover(String(k+1),Math.floor(Math.random()*4294967296)),cauto:true})),looks:{},cover:NP.cover});cfg.proj='';
     PP[name]=Object.assign(projNow(),{saved:Date.now(),created:NP.created},window.__wantNum&&!Object.values(PP).some(q=>q.num===window.__wantNum)?{num:window.__wantNum}:{});window.__wantNum=0;await kvSet('projects',PP);
@@ -2603,8 +2604,8 @@ async function editProject(){await doAuto();const P=await projects(),name=cfg.pr
   $('edBack').onclick=()=>hideStart();
   $('npRen').onclick=()=>{E.photo=false;E.seed=Math.floor(Math.random()*4294967296);E.cover=genCover($('npName').value.trim()||name,E.seed);$('npImg').src=E.cover;};
   $('npPh').onchange=async e=>{const fl=e.target.files[0];e.target.value='';if(!fl)return;try{E.cover=await shrinkImage(fl,600);E.photo=true;$('npImg').src=E.cover;}catch(x){}};
-  $('npOk').onclick=async()=>{const nn=$('npName').value.trim();if(!nn){$('npName').focus();return;}
-    const PP=await projects();if(nn!==name&&PP[nn]&&!confirm((en?'«':'Esiste già «')+nn+(en?'» already exists. Replace it?':'». Sostituirlo?')))return;
+  $('npOk').onclick=async()=>{let nn=$('npName').value.trim();if(!nn){$('npName').focus();return;}
+    const PP=await projects();nn=uniqName(nn,PP,name);
     pcover=E.cover;const old=PP[name]||{};if(nn!==name)delete PP[name];
     PP[nn]=Object.assign(projNow(),{saved:Date.now(),created:old.created||Date.now(),edited:Date.now(),num:old.num});if(old.num)PNUM[nn]=old.num;await kvSet('projects',PP);
     cfg.proj=nn;saveCfg();saveSongs();showProj();hideStart();page('list');status((en?'Project «':'Progetto «')+nn+(en?'» updated.':'» aggiornato.'));};}
