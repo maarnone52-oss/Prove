@@ -802,7 +802,7 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
 #plC{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none;border:1px solid #4a4b55;box-shadow:0 3px 10px rgba(0,0,0,.5)}
 #npImg.round{border-radius:50%!important}
 .ptrow #projEd,.plrow #setEd{margin-left:auto;flex:none}
-.pnum{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 6px;margin-right:8px;border-radius:8px;background:#f97316;color:#111;font-weight:900;font-size:17px;vertical-align:middle}.pnum.big{min-width:44px;height:44px;font-size:22px;margin:0}
+.pnum{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 6px;margin-right:8px;border-radius:8px;background:#f97316;color:#111;font-weight:900;font-size:17px;vertical-align:middle}.pnum.sm{min-width:22px;height:22px;font-size:13px;margin-right:6px;border-radius:6px}.pnum.big{min-width:44px;height:44px;font-size:22px;margin:0}
 .sk{position:relative;flex:none;width:44px;height:44px;border-radius:50%;border:2px solid #a78bfa;background:radial-gradient(circle at 40% 35%,#4a4560,#141218);touch-action:none;box-shadow:0 3px 10px rgba(0,0,0,.5)}
 .sk i{position:absolute;left:50%;top:3px;width:4px;height:13px;margin-left:-2px;border-radius:2px;background:#d6c9ff;transform-origin:50% 17px;transition:transform .08s}
 .sk.act{border-color:#f97316;box-shadow:0 0 12px rgba(249,115,22,.6)}#plK{border-color:#4c8dff}#plK i{background:#a9c8ff}
@@ -948,7 +948,7 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.5.4';
+const VERSION='1.5.5';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -989,7 +989,12 @@ async function tx(st,mode,fn){const d=await idb();return new Promise((res,rej)=>
 const fPut=(id,name,blob)=>tx('files','readwrite',s=>s.put({id,name,type:blob.type||'',blob}));
 const fGet=id=>tx('files','readonly',s=>s.get(id));
 const fDel=id=>tx('files','readwrite',s=>s.delete(id));
-const kvSet=(k,v)=>tx('kv','readwrite',s=>s.put(v,k));
+let PNUM={};
+function fixPNums(P){const used=new Set(),names=Object.keys(P);
+  names.forEach(n=>{let k=P[n].num||PNUM[n];if(k>=1&&k<=64&&!used.has(k)){P[n].num=k;used.add(k);}else delete P[n].num;});
+  names.filter(n=>!P[n].num).sort((a,b)=>(P[a].created||P[a].saved||0)-(P[b].created||P[b].saved||0)).forEach(n=>{let k=1;while(used.has(k))k++;P[n].num=k;used.add(k);});
+  PNUM={};names.forEach(n=>PNUM[n]=P[n].num);return P;}
+const kvSet=(k,v)=>tx('kv','readwrite',s=>s.put(k==='projects'&&v?fixPNums(v):v,k));
 const kvGet=k=>tx('kv','readonly',s=>s.get(k));
 let saveT=0;function saveSongs(){clearTimeout(saveT);if(typeof schedPreload==="function"&&cur>=0&&!busy)schedPreload();saveT=setTimeout(()=>{kvSet('lib',lib).catch(()=>{});kvSet('sets',sets).catch(()=>{});kvSet('curSet',curSet).catch(()=>{});kvSet('looks',looks).catch(()=>{});kvSet('pcover',pcover||'').catch(()=>{});autoSave();},250);}
 let autoT=0;function autoSave(){clearTimeout(autoT);autoT=setTimeout(doAuto,700);}
@@ -2001,18 +2006,20 @@ function needProj(){if(cfg.proj)return false;const en=LANG==='en';
 $('npGo').onclick=()=>needProj();
 // POMELLI ROTATIVI: ruotando si sceglie, lasciando si apre; un tocco apre l'elenco
 function stepKnob(el,o){let on=false,x0=0,y0=0,base=0,st=0,moved=false;const tip=$('skTip');
-  const show=()=>{const n=o.count();if(!n)return;const i=((base+st)%n+n)%n;el.firstChild.style.transform='rotate('+(st*30)+'deg)';const r=el.getBoundingClientRect();tip.textContent=o.label(i);tip.style.left=Math.round(r.right+8)+'px';tip.style.top=Math.round(r.top+r.height/2-16)+'px';tip.classList.add('on');};
+  const show=()=>{const n=o.count();if(!n)return;const i=((base+st)%n+n)%n;el.firstChild.style.transform='rotate('+(st*30)+'deg)';o.preview(i);return;const r=el.getBoundingClientRect();tip.textContent=o.label(i);tip.style.left=Math.round(r.right+8)+'px';tip.style.top=Math.round(r.top+r.height/2-16)+'px';tip.classList.add('on');};
   el.addEventListener('pointerdown',e=>{e.preventDefault();on=true;moved=false;x0=e.clientX;y0=e.clientY;st=0;base=o.index();el.setPointerCapture(e.pointerId);el.classList.add('act');});
   el.addEventListener('pointermove',e=>{if(!on)return;const d=Math.round(((e.clientX-x0)-(e.clientY-y0))/26);if(d!==st||Math.hypot(e.clientX-x0,e.clientY-y0)>8){moved=moved||Math.hypot(e.clientX-x0,e.clientY-y0)>8;if(d!==st&&navigator.vibrate)navigator.vibrate(5);st=d;if(moved)show();}});
   const up=()=>{if(!on)return;on=false;el.classList.remove('act');tip.classList.remove('on');el.firstChild.style.transform='';const n=o.count();
-    if(!moved){o.tap();return;}if(!n)return;const i=((base+st)%n+n)%n;if(i!==base)o.commit(i);};
+    if(!moved){o.tap();return;}if(!n)return;const i=((base+st)%n+n)%n;if(i!==base)o.commit(i);else o.preview(base);};
   el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);}
-document.body.appendChild($('skTip'));let PNAMES=[];async function pnames(){const P=await projects();PNAMES=Object.keys(P).sort((a,b)=>a.localeCompare(b));return PNAMES;}
+document.body.appendChild($('skTip'));let PNAMES=[],PCACHE={};async function pnames(){const P=await projects();let miss=Object.keys(P).some(n=>!P[n].num);if(miss)await kvSet('projects',P);else{PNUM={};Object.keys(P).forEach(n=>PNUM[n]=P[n].num);}
+  PCACHE=P;PNAMES=Object.keys(P).sort((a,b)=>(P[a].num||99)-(P[b].num||99));projHead(cfg.proj,pcover);return PNAMES;}
+function projHead(n,cov){const k=PNUM[n];$('projN').innerHTML=(k?`<span class="pnum">${k}</span>`:'')+esc(n||'—');const c=$('projC');if(cov){c.src=cov;c.hidden=false;}else c.hidden=true;}
 pnames();
-stepKnob($('pjK'),{count:()=>PNAMES.length,index:()=>Math.max(0,PNAMES.indexOf(cfg.proj)),label:i=>'📁 '+PNAMES[i],
+stepKnob($('pjK'),{count:()=>PNAMES.length,index:()=>Math.max(0,PNAMES.indexOf(cfg.proj)),label:i=>'📁 '+PNAMES[i],preview:i=>{const n=PNAMES[i],d=PCACHE[n]?projData(PCACHE[n]):{};projHead(n,n===cfg.proj?pcover:(PCACHE[n]&&PCACHE[n].cover)||d.cover||'');},
   commit:async i=>{const n=PNAMES[i];status((LANG==='en'?'Opening «':'Apro «')+n+'»…');await openProj(n);pnames();},
   tap:()=>{showStart();$('start').classList.add('on');setTimeout(()=>showOpenList(),50);}});
-stepKnob($('plK'),{count:()=>sets.length,index:()=>Math.max(0,sets.indexOf(curSetObj())),label:i=>'♪ '+plLab(sets[i]),
+stepKnob($('plK'),{count:()=>sets.length,index:()=>Math.max(0,sets.indexOf(curSetObj())),label:i=>'♪ '+plLab(sets[i]),preview:i=>{const x=sets[i];$('plN').innerHTML=(x.num?`<span class="pnum">${x.num}</span>`:'')+esc(x.title);$('plC').src=x.cover||'';},
   commit:i=>switchSet(sets[i].id),
   tap:()=>{const en=LANG==='en',st=curSetObj();sheet(`<h3>${en?'Choose playlist':'Scegli la playlist'}</h3><div class="plpick">${sets.map(x=>`<button data-id="${x.id}" class="${x===st?'on':''}">${x.num?`<span class="pnum">${x.num}</span>`:''}${x.cover?`<img src="${x.cover}" alt="">`:'<span class="noimg"></span>'}<b>${esc(x.title)}</b><small>${x.items.length}</small></button>`).join('')}</div><button class="recclose" id="ppX">${en?'Close':'Chiudi'}</button>`);
     $('ppX').onclick=closeSheet;$('sbox').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{closeSheet();switchSet(b.dataset.id);});}});
@@ -2156,7 +2163,7 @@ document.querySelectorAll('.menu .thm').forEach(b=>b.onclick=e=>{e.stopPropagati
 $('thInt').addEventListener('click',e=>e.stopPropagation());$('thInt').oninput=e=>{cfg.thInt=+e.target.value;saveCfg();applyColors();};
 function applyTheme(){const ms=cfg.mixStyle||'std';document.body.classList.toggle('mixac',ms==='ac');document.body.classList.toggle('mxbar',ms==='bar');document.body.classList.toggle('mxglow',ms==='glow');
   [['miSTD','std'],['miAC','ac'],['miBAR','bar'],['miGLOW','glow']].forEach(([id,v])=>$(id).classList.toggle('on',ms===v));setTimeout(fitFaders,30);applyColors();}
-function showProj(){setTimeout(()=>pnames(),0);$('projN').textContent=cfg.proj||'—';const c=$('projC');if(pcover){c.src=pcover;c.hidden=false;}else c.hidden=true;}
+function showProj(){setTimeout(()=>pnames(),0);projHead(cfg.proj,pcover);}
 async function projects(){return (await kvGet('projects').catch(()=>null))||{};}
 async function projGone(n){if(cfg.proj!==n)return;clearTimeout(autoT);clearTimeout(saveT);await stop();const old=lib;
   setProject({lib:[],sets:[],looks:{}});cfg.proj='';pcover='';saveCfg();cur=-1;songs=[];for(const x of old)await purge(x);
@@ -2262,7 +2269,7 @@ async function renderProj(){const P=await projects(),names=Object.keys(P).sort((
   let h='';
   if(!cfg.proj&&lib.length)h+=`<div class="warnx">La raccolta aperta (${lib.length} brani) non è ancora salvata in un progetto. <button class="btn acc" data-a="save">💾 Salva</button></div>`;
   else if(cfg.proj&&P[cfg.proj]&&!same(cfg.proj))h+=`<div class="warnx">Hai modifiche non salvate in «${esc(cfg.proj)}». <button class="btn acc" data-a="save">💾 Salva</button></div>`;
-  h+=names.map(n=>`<div class="pj${n===cfg.proj?' curp':''}"><div class="h">${pcov(P[n],n,'a')}<span data-a="open" data-n="${esc(n)}"><b>${esc(n)}</b>${P[n].shared?' <span class="shb">⇩ condiviso</span>':''}<br><small>${nSongs(projData(P[n]))} ${nSongs(projData(P[n]))===1?'brano':'brani'} · ${projData(P[n]).sets.length} playlist · ${new Date(P[n].saved).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})}</small></span><button data-a="ed" data-n="${esc(n)}" class="pjed">✎ Edit</button><button data-a="sh" data-n="${esc(n)}">📤</button><button data-a="del" data-n="${esc(n)}">🗑</button></div>${li(projData(P[n]))}</div>`).join('');
+  h+=names.map(n=>`<div class="pj${n===cfg.proj?' curp':''}"><div class="h">${pcov(P[n],n,'a')}<span data-a="open" data-n="${esc(n)}"><b>${P[n]&&P[n].num?`<span class="pnum sm">${P[n].num}</span>`:''}${esc(n)}</b>${P[n].shared?' <span class="shb">⇩ condiviso</span>':''}<br><small>${nSongs(projData(P[n]))} ${nSongs(projData(P[n]))===1?'brano':'brani'} · ${projData(P[n]).sets.length} playlist · ${new Date(P[n].saved).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})}</small></span><button data-a="ed" data-n="${esc(n)}" class="pjed">✎ Edit</button><button data-a="sh" data-n="${esc(n)}">📤</button><button data-a="del" data-n="${esc(n)}">🗑</button></div>${li(projData(P[n]))}</div>`).join('');
   if(!names.length)h+='<div class="empty">Nessun progetto salvato (File › Salva progetto).</div>';
   $('projList').innerHTML=h;if(window.newProj){const el=[...document.querySelectorAll('#projList [data-n]')].find(x=>x.dataset.n===window.newProj);const pj=el&&el.closest('.pj');window.newProj=null;if(pj){pj.classList.add('newp');pj.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>pj.classList.remove('newp'),4000);}}}
 $('projList').onclick=async e=>{const b=e.target.closest('button,[data-a]');if(!b)return;const a=b.dataset.a,n=b.dataset.n;if(a==='ed'){if(n!==cfg.proj)await openProj(n);await editProject();return;}
@@ -2491,7 +2498,7 @@ async function showStart(){const P=await projects(),names=Object.keys(P).sort((a
   const cd=cfg.proj&&P[cfg.proj]?projData(P[cfg.proj]):(lib.length?{lib,sets,looks,cover:pcover}:null);
   $('stCont').innerHTML=cd?`<button class="go" data-st="cont">${cov(cd)}<span><em class="golbl">Ultimo aperto · Continua</em><b>${esc(cfg.proj||'—')}</b><small>${nSongs(cd)} ${nSongs(cd)===1?'brano':'brani'} · ${cd.sets.length} playlist</small></span></button>`:'';
   document.querySelector('#start .sgrid').style.display='';document.querySelector('#start .stit').style.display='';
-  $('stList').innerHTML=names.filter(n=>n!==cfg.proj).map(n=>{const d=projData(P[n]);return `<button class="pr" data-n="${esc(n)}">${cov(d)}<span><b>${esc(n)}</b>${P[n].shared?' <span class="shb">⇩ condiviso</span>':''}<br><small>${nSongs(d)} ${nSongs(d)===1?'brano':'brani'} · ${new Date(P[n].saved).toLocaleDateString(LANG==='en'?'en-GB':'it-IT')}</small></span></button>`;}).join('')||'<div class="empty">Nessun altro progetto salvato.</div>';
+  $('stList').innerHTML=names.filter(n=>n!==cfg.proj).map(n=>{const d=projData(P[n]);return `<button class="pr" data-n="${esc(n)}">${cov(d)}<span><b>${P[n]&&P[n].num?`<span class="pnum sm">${P[n].num}</span>`:''}${esc(n)}</b>${P[n].shared?' <span class="shb">⇩ condiviso</span>':''}<br><small>${nSongs(d)} ${nSongs(d)===1?'brano':'brani'} · ${new Date(P[n].saved).toLocaleDateString(LANG==='en'?'en-GB':'it-IT')}</small></span></button>`;}).join('')||'<div class="empty">Nessun altro progetto salvato.</div>';
   // comparsa in dissolvenza: prima «Continua», poi i progetti recenti uno dopo l'altro (dal più recente)
   const base=$('splash')?1.85:0.05,st=$('start');st.classList.remove('anim');void st.offsetWidth;st.style.setProperty('--b0',base+'s');
   [...$('stList').querySelectorAll('.pr')].forEach((x,i)=>x.style.setProperty('--d',(base+0.45+i*0.12).toFixed(2)+'s'));st.classList.add('anim');
@@ -2541,12 +2548,12 @@ async function editProject(){await doAuto();const P=await projects(),name=cfg.pr
   $('npOk').onclick=async()=>{const nn=$('npName').value.trim();if(!nn){$('npName').focus();return;}
     const PP=await projects();if(nn!==name&&PP[nn]&&!confirm((en?'«':'Esiste già «')+nn+(en?'» already exists. Replace it?':'». Sostituirlo?')))return;
     pcover=E.cover;const old=PP[name]||{};if(nn!==name)delete PP[name];
-    PP[nn]=Object.assign(projNow(),{saved:Date.now(),created:old.created||Date.now(),edited:Date.now()});await kvSet('projects',PP);
+    PP[nn]=Object.assign(projNow(),{saved:Date.now(),created:old.created||Date.now(),edited:Date.now(),num:old.num});if(old.num)PNUM[nn]=old.num;await kvSet('projects',PP);
     cfg.proj=nn;saveCfg();saveSongs();showProj();hideStart();page('list');status((en?'Project «':'Progetto «')+nn+(en?'» updated.':'» aggiornato.'));};}
 async function showOpenList(){const P=await projects(),names=Object.keys(P).sort((a,b)=>P[b].saved-P[a].saved);
   $('stCont').innerHTML=`<button class="btn" data-st="back" style="margin-bottom:12px">‹ ${LANG==='en'?'Back':'Indietro'}</button><div class="otit">${LANG==='en'?'Open project':'Apri progetto'}</div>`;
   document.querySelector('#start .sgrid').style.display='none';document.querySelector('#start .stit').style.display='none';
-  $('stList').innerHTML=names.length?`<div class="ogrid">${names.map(n=>{const d=projData(P[n]),c=d.cover||((d.sets||[]).find(x=>x.cover)||{}).cover;return `<button class="oc" data-n="${esc(n)}">${c?`<img src="${c}" alt="">`:'<span class="ph">☰</span>'}<b>${esc(n)}</b>${P[n].shared?'<span class="shb">⇩ condiviso</span>':''}<small>${new Date(P[n].created||P[n].saved).toLocaleString(LANG==='en'?'en-GB':'it-IT',{dateStyle:'short',timeStyle:'short'})}</small></button>`;}).join('')}</div>`:'<div class="empty">Nessun progetto salvato.</div>';}
+  $('stList').innerHTML=names.length?`<div class="ogrid">${names.map(n=>{const d=projData(P[n]),c=d.cover||((d.sets||[]).find(x=>x.cover)||{}).cover;return `<button class="oc" data-n="${esc(n)}">${c?`<img src="${c}" alt="">`:'<span class="ph">☰</span>'}<b>${P[n]&&P[n].num?`<span class="pnum sm">${P[n].num}</span>`:''}${esc(n)}</b>${P[n].shared?'<span class="shb">⇩ condiviso</span>':''}<small>${new Date(P[n].created||P[n].saved).toLocaleString(LANG==='en'?'en-GB':'it-IT',{dateStyle:'short',timeStyle:'short'})}</small></button>`;}).join('')}</div>`:'<div class="empty">Nessun progetto salvato.</div>';}
 function hideStart(){$('start').classList.remove('on');setTimeout(sendRect,30);}
 $('start').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.st==='cont'){hideStart();}
