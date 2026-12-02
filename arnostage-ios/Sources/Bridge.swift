@@ -213,6 +213,13 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
                     replyHandler(["ok": true, "size": sz], nil)
                 }
             }
+        case "pickmusic":   // brani dalla libreria Musica (solo quelli scaricati e senza protezione)
+            #if os(iOS)
+            guard let vc = webVC else { replyHandler(nil, "nessuna finestra"); return }
+            MusicPick.shared.pick(from: vc) { r in replyHandler(r, nil) }
+            #else
+            replyHandler(["ok": false], nil)
+            #endif
         case "pickdir":   // sceglie una cartella intera da File e ne copia i brani in una cartella temporanea
             guard let vc = webVC else { replyHandler(nil, "nessuna finestra"); return }
             DirPick.shared.pick(from: vc) { r in replyHandler(r, nil) }
@@ -643,6 +650,66 @@ extension Bridge {
             js = "window.__arnoReply(\(id),\(t)[0],\(e))"
         }
         control?.evaluateJavaScript(js, completionHandler: nil)
+    }
+}
+#endif
+
+
+#if os(iOS)
+import MediaPlayer
+/// Sceglie brani dalla libreria Musica e li esporta in .m4a nella cartella temporanea (come una cartella scelta)
+final class MusicPick: NSObject, MPMediaPickerControllerDelegate {
+    static let shared = MusicPick()
+    private var done: (([String: Any]) -> Void)?
+    func pick(from vc: UIViewController, done: @escaping ([String: Any]) -> Void) {
+        self.done = done
+        MPMediaLibrary.requestAuthorization { st in
+            DispatchQueue.main.async {
+                guard st == .authorized else { done(["ok": false, "err": "denied"]); self.done = nil; return }
+                let p = MPMediaPickerController(mediaTypes: .music)
+                p.allowsPickingMultipleItems = true
+                p.showsCloudItems = false
+                p.delegate = self
+                var top: UIViewController = vc
+                while let q = top.presentedViewController { top = q }
+                top.present(p, animated: true)
+            }
+        }
+    }
+    func mediaPickerDidCancel(_ mediaPicker: MPMediaPickerController) {
+        mediaPicker.dismiss(animated: true); done?(["ok": false]); done = nil
+    }
+    func mediaPicker(_ mediaPicker: MPMediaPickerController, didPickMediaItems col: MPMediaItemCollection) {
+        mediaPicker.dismiss(animated: true)
+        let items = col.items
+        DispatchQueue.global(qos: .userInitiated).async {
+            let fm = FileManager.default
+            try? fm.removeItem(at: DirPick.tmp)
+            try? fm.createDirectory(at: DirPick.tmp, withIntermediateDirectories: true)
+            var files: [[String: Any]] = []
+            var skipped = 0
+            let g = DispatchGroup()
+            for (i, it) in items.enumerated() {
+                guard let u = it.assetURL else { skipped += 1; continue }
+                let asset = AVURLAsset(url: u)
+                guard let ex = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetAppleM4A) else { skipped += 1; continue }
+                let title = MediaStore.safeName(it.title ?? "Brano \(i + 1)")
+                let name = String(format: "%02d %@.m4a", i + 1, title)
+                let out = DirPick.tmp.appendingPathComponent(name)
+                ex.outputURL = out
+                ex.outputFileType = .m4a
+                g.enter()
+                ex.exportAsynchronously {
+                    if ex.status == .completed, let sz = (try? fm.attributesOfItem(atPath: out.path)[.size] as? NSNumber)?.intValue {
+                        DispatchQueue.main.sync { files.append(["p": name, "size": sz]) }
+                    } else { DispatchQueue.main.sync { skipped += 1 } }
+                    g.leave()
+                }
+                g.wait()
+            }
+            files.sort { ($0["p"] as? String ?? "") < ($1["p"] as? String ?? "") }
+            DispatchQueue.main.async { self.done?(["ok": true, "name": "Musica", "files": files, "skipped": skipped]); self.done = nil }
+        }
     }
 }
 #endif
