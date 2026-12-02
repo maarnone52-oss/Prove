@@ -817,6 +817,19 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
 #list .it .n{min-width:20px!important;width:auto!important;height:20px;padding:0 4px;border-radius:5px;background:#facc15;color:#111!important;font-weight:900!important;font-size:12px;display:inline-flex;align-items:center;justify-content:center;text-align:center!important;flex:none}
 #bSort{border-color:#4c8dff!important;color:#a9c8ff!important}
 #list.dragmode .it:not(.dragging){transition:transform .18s ease}#list .it.dragging{z-index:5;position:relative;box-shadow:0 10px 24px rgba(0,0,0,.6);transition:none}
+
+/* 1.6.2: Playlist girata compatta, pomelli a destra */
+body.wide.pgList .ptrow .sk,body.wide.pgList .plrow .sk{order:9;margin-left:auto}
+body.wide.pgList .sk{width:36px;height:36px}body.wide.pgList .sk i{height:10px;transform-origin:50% 14px}
+body.wide.pgList #projC,body.wide.pgList #plC{width:34px!important;height:34px!important;max-height:none!important}
+body.wide.pgList .ptrow .ptitle,body.wide.pgList .plrow .ptitle{font-size:17px!important}
+body.wide.pgList .pnum{min-width:22px;height:22px;font-size:13px;margin-right:6px;border-radius:6px}
+body.wide.pgList .projbox{padding:4px 8px 2px;margin-bottom:6px}body.wide.pgList .hlab{font-size:10px;margin-bottom:1px}
+body.wide.pgList .plrow{margin-bottom:4px!important;gap:8px}body.wide.pgList .plbtns{margin-top:4px;gap:4px}
+body.wide.pgList .plbtns .btn,body.wide.pgList .plbtns .autotag{font-size:11px!important;padding:3px 7px!important}
+body.wide.pgList .selbar .btn{font-size:11px!important;padding:3px 7px!important;min-height:0!important}
+body.wide.pgList .selbar{gap:4px!important;margin-bottom:4px!important}
+body.wide.pgList #colR>.sec:first-child>.lbl{font-size:10px;margin:0 2px 2px!important}
 </style>
 </head>
 <body>
@@ -955,7 +968,7 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.6.1';
+const VERSION='1.6.2';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
