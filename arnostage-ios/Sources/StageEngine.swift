@@ -83,6 +83,8 @@ final class StageEngine {
     }
 
     private var recOn = false
+    private var recMarks: [(t: Double, id: String, vt: Double, play: Bool)] = []
+    private var recAudioURL: URL?
     private let recL = UnsafeMutablePointer<Float>.allocate(capacity: 8192)
     private let recR = UnsafeMutablePointer<Float>.allocate(capacity: 8192)
     private let recRingN = 1 << 18
@@ -374,6 +376,7 @@ final class StageEngine {
                 guard let file = f else { reply(["ok": false]); return }
                 _ = recRing
                 recQ.sync { recFile = file; recPaused = false; recRate = rate; recRd = recW }
+                recMarks = []; recAudioURL = url
                 recOn = true
                 installRecTap()
                 reply(["ok": true])
@@ -384,7 +387,16 @@ final class StageEngine {
                 source?.removeTap(onBus: 0)
                 var dur = 0.0
                 recQ.sync { if let f = recFile { dur = Double(f.length) / recRate }; recFile = nil }
-                reply(["ok": true, "dur": dur])
+                let marks = recMarks; recMarks = []
+                if (m["video"] as? Bool) == true, let vid = m["vid"] as? String, let au = recAudioURL, marks.contains(where: { !$0.id.isEmpty }) {
+                    let out = MediaStore.dir.appendingPathComponent(MediaStore.safe(vid) + ".mp4")
+                    RecVideo.build(audio: au, marks: marks, dur: dur, out: out) { ok in reply(["ok": true, "dur": dur, "video": ok]) }
+                } else { reply(["ok": true, "dur": dur, "video": false]) }
+            case "mark":   // il video che va sull'HDMI in questo momento della registrazione
+                var t = 0.0
+                recQ.sync { if let f = recFile { t = Double(f.length + Int64(max(0, recW - recRd))) / recRate } }
+                recMarks.append((t: t, id: (m["vid"] as? String) ?? "", vt: (m["vt"] as? Double) ?? 0, play: (m["playing"] as? Bool) ?? false))
+                reply(["ok": true])
             default: reply(["ok": false])
             }
         case "song":
@@ -613,3 +625,82 @@ enum RoutePicker {
     }
 }
 #endif
+
+
+/// Crea l'MP4 della registrazione «video + audio»: il video che andava sull'HDMI, a tempo, con il master registrato.
+enum RecVideo {
+    static func build(audio: URL, marks: [(t: Double, id: String, vt: Double, play: Bool)], dur: Double, out: URL, done: @escaping (Bool) -> Void) {
+        DispatchQueue.global(qos: .userInitiated).async {
+            let comp = AVMutableComposition()
+            let ts: Int32 = 600
+            guard dur > 0.2, let vTrack = comp.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid),
+                  let aTrack = comp.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) else { DispatchQueue.main.async { done(false) }; return }
+            let aAsset = AVURLAsset(url: audio)
+            let total = CMTime(seconds: dur, preferredTimescale: ts)
+            if let at = aAsset.tracks(withMediaType: .audio).first { try? aTrack.insertTimeRange(CMTimeRange(start: .zero, duration: min(total, aAsset.duration)), of: at, at: .zero) }
+            var render = CGSize(width: 1920, height: 1080), gotSize = false
+            let layer = AVMutableVideoCompositionLayerInstruction(assetTrack: vTrack)
+            var assets: [String: AVAsset] = [:]
+            var ms = marks.sorted { $0.t < $1.t }
+            if ms.first.map({ $0.t > 0.01 }) ?? true { ms.insert((t: 0, id: "", vt: 0, play: false), at: 0) }
+            for (i, mk) in ms.enumerated() {
+                let a = max(0, min(dur, mk.t)), b = i + 1 < ms.count ? max(a, min(dur, ms[i + 1].t)) : dur
+                let len = b - a
+                guard len > 0.02 else { continue }
+                let at = CMTime(seconds: a, preferredTimescale: ts), lenT = CMTime(seconds: len, preferredTimescale: ts)
+                var placed = false
+                if !mk.id.isEmpty, let u = MediaStore.url(for: mk.id) {
+                    let asset = assets[mk.id] ?? AVURLAsset(url: u); assets[mk.id] = asset
+                    if let st = asset.tracks(withMediaType: .video).first {
+                        let ad = asset.duration.seconds
+                        let sz = st.naturalSize.applying(st.preferredTransform)
+                        let w = abs(sz.width), h = abs(sz.height)
+                        if !gotSize && w > 0 && h > 0 { gotSize = true; render = CGSize(width: (w / 2).rounded() * 2, height: (h / 2).rounded() * 2) }
+                        let vt = max(0, mk.vt)
+                        let ins = vTrack.timeRange.duration
+                        if vt < ad - 0.05 {
+                            let cur = vTrack.segments.isEmpty ? CMTime.zero : vTrack.timeRange.end
+                            if cur < at { vTrack.insertEmptyTimeRange(CMTimeRange(start: cur, duration: at - cur)) }
+                            if mk.play {
+                                let use = min(len, ad - vt)
+                                try? vTrack.insertTimeRange(CMTimeRange(start: CMTime(seconds: vt, preferredTimescale: ts), duration: CMTime(seconds: use, preferredTimescale: ts)), of: st, at: at)
+                            } else {   // in pausa: fotogramma fermo
+                                let one = CMTime(value: 1, timescale: 30)
+                                try? vTrack.insertTimeRange(CMTimeRange(start: CMTime(seconds: vt, preferredTimescale: ts), duration: one), of: st, at: at)
+                                vTrack.scaleTimeRange(CMTimeRange(start: at, duration: one), toDuration: lenT)
+                            }
+                            placed = vTrack.timeRange.duration > ins
+                            if placed {
+                                let sx = render.width / max(w, 1), sy = render.height / max(h, 1), k = min(sx, sy)
+                                var tr = st.preferredTransform.concatenating(CGAffineTransform(scaleX: k, y: k))
+                                let r = CGRect(x: 0, y: 0, width: st.naturalSize.width, height: st.naturalSize.height).applying(tr)
+                                tr = tr.concatenating(CGAffineTransform(translationX: (render.width - r.width) / 2 - r.minX, y: (render.height - r.height) / 2 - r.minY))
+                                layer.setTransform(tr, at: at)
+                            }
+                        }
+                    }
+                }
+                _ = placed
+            }
+            let vEnd = vTrack.segments.isEmpty ? CMTime.zero : vTrack.timeRange.end
+            if vEnd < total { vTrack.insertEmptyTimeRange(CMTimeRange(start: vEnd, duration: total - vEnd)) }
+            if vTrack.timeRange.end > total { vTrack.removeTimeRange(CMTimeRange(start: total, duration: vTrack.timeRange.end - total)) }
+            let vc = AVMutableVideoComposition()
+            vc.renderSize = render
+            vc.frameDuration = CMTime(value: 1, timescale: 30)
+            let ins = AVMutableVideoCompositionInstruction()
+            ins.timeRange = CMTimeRange(start: .zero, duration: total)
+            ins.backgroundColor = CGColor(red: 0, green: 0, blue: 0, alpha: 1)
+            ins.layerInstructions = [layer]
+            vc.instructions = [ins]
+            guard let ex = AVAssetExportSession(asset: comp, presetName: AVAssetExportPresetHighestQuality) else { DispatchQueue.main.async { done(false) }; return }
+            try? FileManager.default.removeItem(at: out)
+            ex.outputURL = out; ex.outputFileType = .mp4; ex.videoComposition = vc; ex.shouldOptimizeForNetworkUse = true
+            ex.exportAsynchronously {
+                let ok = ex.status == .completed
+                if !ok { try? FileManager.default.removeItem(at: out); NSLog("RecVideo: \(ex.error?.localizedDescription ?? "?")") }
+                DispatchQueue.main.async { done(ok) }
+            }
+        }
+    }
+}
