@@ -22,7 +22,13 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
             guard let d = d, (resp as? HTTPURLResponse)?.statusCode == 200,
                   let t = String(data: d, encoding: .utf8), t.contains("ArnoStage"), t.contains("</html>") else { return }
             try? FileManager.default.createDirectory(at: local.deletingLastPathComponent(), withIntermediateDirectories: true)
+            let old = try? Data(contentsOf: local)
+            if old == d { return }
             try? d.write(to: local, options: .atomic)
+            // avvisa la pagina aperta che c'è una versione nuova pronta
+            var ver = ""
+            if let r = t.range(of: "const VERSION='") { ver = String(t[r.upperBound...].prefix(while: { $0 != "'" })) }
+            DispatchQueue.main.async { Bridge.shared.control?.evaluateJavaScript("window.arnoNewPage&&arnoNewPage('\(ver)')", completionHandler: nil) }
         }.resume()
     }
 

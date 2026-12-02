@@ -10,6 +10,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         try? AVAudioSession.sharedInstance().setActive(true)
         UIApplication.shared.isIdleTimerDisabled = true   // sul palco lo schermo non si spegne
         Bridge.updatePage()
+        NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { _ in Bridge.updatePage() }
         return true
     }
 }
