@@ -786,6 +786,7 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
 .dsync{display:flex;gap:8px;align-items:center;margin:-2px 0 8px;font-size:12px}.dsync .btn{font-size:12px}.dsync .btn.on{background:#38bdf8;color:#04121c;border-color:#38bdf8}.dsync select{font-size:13px;padding:3px 6px}
 .ncrow{display:flex;justify-content:flex-end;margin:-4px 0 8px}.ncrow .btn{border-color:#38bdf8;color:#7dd3fc}
 .ncf{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ncf label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}.ncf input,.ncf select{font-size:17px;padding:8px;border-radius:8px}
+.fhelp{margin:0 0 8px;padding-left:18px;font-size:14px;line-height:1.45}.fhelp li{margin:0 0 7px}
 </style>
 </head>
 <body>
@@ -832,6 +833,7 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
       <div class="sub"><button class="subh">Stile del mixer</button><div class="subb"><button class="chk" id="miSTD">🎚 Mixer: stile classico</button><button class="chk" id="miAC">🎚 Mixer: stile ARNOCLICK</button><button class="chk" id="miBAR">🎚 Mixer: barra piena colorata</button><button class="chk" id="miGLOW">🎚 Mixer: barra con bordo luminoso</button></div></div>
       <div class="sub"><button class="subh">Aspetto</button><div class="subb"><div class="sub"><button class="subh">Tema</button><div class="subb"><button class="chk thm" data-th="white"><span>Bianco</span><i class="sw" style="background:#f4f4f7"></i></button><button class="chk thm" data-th="black"><span>Nero</span><i class="sw" style="background:#000000"></i></button><button class="chk thm" data-th="gray"><span>Grigio</span><i class="sw" style="background:#525256"></i></button><button class="chk thm" data-th="blue"><span>Blu</span><i class="sw" style="background:#1d3f8f"></i></button><button class="chk thm" data-th="teal"><span>Ottanio</span><i class="sw" style="background:#0f5f5a"></i></button><button class="chk thm" data-th="green"><span>Verde</span><i class="sw" style="background:#1f6b2e"></i></button><button class="chk thm" data-th="purple"><span>Viola</span><i class="sw" style="background:#4a2a8a"></i></button><button class="chk thm" data-th="red"><span>Rosso</span><i class="sw" style="background:#8a1f2a"></i></button><button class="chk thm" data-th="amber"><span>Ambra</span><i class="sw" style="background:#8a5a12"></i></button><label class="thint">Intensità <input type="range" id="thInt" min="0" max="100" step="5"></label></div></div><div class="sub"><button class="subh">Icone</button><div class="subb"><button class="chk" id="miIcemoji"><span>Emoji</span><i class="isamp">🎵</i></button><button class="chk" id="miIcB"><span>Riquadro</span><i class="isamp sq"><svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></i></button><button class="chk" id="miIcC"><span>Anello</span><i class="isamp rg"><svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></i></button></div></div></div></div> <button id="miLang">🌐 Lingua: Italiano</button>
       <hr>
+      <button id="miFiles">🗂 Dove sono i miei file</button>
       <button id="miAbout">Informazioni</button>
     </div></div>
   <button id="hdmi" title="Accendi / spegni il video sul monitor HDMI">HDMI</button>
@@ -918,7 +920,7 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.4.1';
+const VERSION='1.4.2';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -2165,6 +2167,27 @@ $('miNew').onclick=async()=>{closeMenus();$('start').classList.add('on');sendRec
   await stop();const old=lib;setProject({lib:[],sets:[],looks:{}});cfg.proj='';pcover='';saveCfg();for(const x of old)await purge(x);saveSongs();showProj();renderList();renderMix();showTitle();setVideo(null);status('Nuovo progetto.');};
 $('miClear').onclick=async()=>{closeMenus();if(!songs.length||!confirm('Svuotare la playlist «'+curSetObj().title+'»? I brani restano nella raccolta.'))return;
   await stop();curSetObj().items=[];rebuild();cur=-1;saveSongs();renderList();renderMix();showTitle();setVideo(null);status('Playlist svuotata.');};
+$('miFiles').onclick=()=>{closeMenus();const en=LANG==='en',T=(i,e)=>en?e:i;
+  const box=(x,y,t,u,c)=>`<rect x="${x}" y="${y}" width="248" height="50" rx="8" fill="${c}22" stroke="${c}" stroke-width="1"/><text x="${x+124}" y="${y+20}" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">${t}</text><text x="${x+124}" y="${y+38}" text-anchor="middle" fill="#bbb" font-size="12">${u}</text>`;
+  const svg=`<svg viewBox="0 0 680 470" width="100%" style="display:block;margin:6px 0 12px" font-family="-apple-system,system-ui,sans-serif">
+   <defs><marker id="fa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#aaa" stroke-width="1.5"/></marker></defs>
+   <rect x="30" y="10" width="620" height="320" rx="18" fill="none" stroke="#666"/><text x="340" y="34" text-anchor="middle" fill="#ddd" font-size="15" font-weight="700">${T('iPhone / iPad / Mac','iPhone / iPad / Mac')}</text>
+   <rect x="50" y="50" width="280" height="264" rx="12" fill="#a78bfa14" stroke="#a78bfa"/><text x="190" y="72" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">${T("Spazio interno dell'app","App's private space")}</text><text x="190" y="90" text-anchor="middle" fill="#bbb" font-size="12">${T('non visibile in File','not visible in Files')}</text>
+   ${box(66,104,T('Archivio media','Media library'),T('audio, video, click, registrazioni','audio, video, clicks, recordings'),'#a78bfa')}
+   ${box(66,170,T('Dati dei progetti','Project data'),T('playlist, mixer, titoli, scelte','playlists, mixer, titles, settings'),'#a78bfa')}
+   ${box(66,236,T("Pagina dell'app",'App page'),T('copia per usarla offline','copy for offline use'),'#a78bfa')}
+   <rect x="350" y="50" width="280" height="264" rx="12" fill="#2dd4bf14" stroke="#2dd4bf"/><text x="490" y="72" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">${T('File › Sul mio iPhone › ArnoStage','Files › On My iPhone › ArnoStage')}</text><text x="490" y="90" text-anchor="middle" fill="#bbb" font-size="12">${T('visibile e copiabile','visible and copyable')}</text>
+   ${box(366,104,'Progetti ArnoStage',T('progetti salvati (.zip)','saved projects (.zip)'),'#2dd4bf')}
+   ${box(366,170,'Backup ArnoStage',T('tutti i progetti (.zip)','all projects (.zip)'),'#2dd4bf')}
+   ${box(366,236,T('Pacchetti','Packages'),T('ultimo progetto condiviso','last shared project'),'#2dd4bf')}
+   <rect x="50" y="392" width="280" height="56" rx="8" fill="none" stroke="#888"/><text x="190" y="415" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">${T('Brani, cartelle, progetti','Songs, folders, projects')}</text><text x="190" y="434" text-anchor="middle" fill="#bbb" font-size="12">${T('da File o iCloud','from Files or iCloud')}</text>
+   <line x1="190" y1="390" x2="190" y2="336" stroke="#aaa" stroke-width="1.5" marker-end="url(#fa)"/><text x="200" y="366" fill="#ccc" font-size="12">${T('Importa (copia)','Import (copy)')}</text>
+   <rect x="350" y="392" width="280" height="56" rx="8" fill="none" stroke="#888"/><text x="490" y="415" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">iCloud Drive, AirDrop, Mail</text><text x="490" y="434" text-anchor="middle" fill="#bbb" font-size="12">${T("fuori dall'iPhone",'outside the device')}</text>
+   <line x1="490" y1="336" x2="490" y2="388" stroke="#aaa" stroke-width="1.5" marker-end="url(#fa)"/><text x="500" y="366" fill="#ccc" font-size="12">${T('Salva in File o Condividi','Save to Files or Share')}</text></svg>`;
+  const li=en?['<b>Import:</b> songs and folders are <b>copied</b> into the app. The originals in Files/iCloud stay where they are and can even be deleted.','<b>Save project / Backup:</b> creates a <b>.zip</b> with settings and a <b>media</b> folder. You choose where: on this device, iCloud Drive (or another folder) or Share.','<b>Only the .zip files</b> let you restore everything on another device or after reinstalling the app.','<b>If you delete the app,</b> iOS also deletes its private space and the On My iPhone › ArnoStage folder: keep a backup on iCloud Drive.','<b>Recordings (REC)</b> live in the media library: export them with 📤 from Home › Recordings or File › Recordings.','<b>Mac:</b> same scheme; private space in the user Library, Projects and Backup in Documents.']
+   :['<b>Importa:</b> brani e cartelle vengono <b>copiati</b> dentro l\'app. Gli originali in File o iCloud restano dove sono e si possono anche cancellare.','<b>Salva progetto / Backup:</b> crea un <b>.zip</b> con le impostazioni e una cartella <b>media</b>. Scegli tu dove: su questo iPhone, su iCloud Drive (o un\'altra cartella) oppure Condividi.','<b>Solo i file .zip</b> permettono di ripristinare tutto su un altro iPhone o dopo aver reinstallato l\'app.','<b>Se cancelli l\'app,</b> iOS cancella anche lo spazio interno e la cartella Sul mio iPhone › ArnoStage: tieni un backup su iCloud Drive.','<b>Le registrazioni (REC)</b> sono nell\'archivio media: le porti fuori con 📤 da Home › Registrazioni o File › Registrazioni.','<b>Mac:</b> stesso schema; lo spazio interno è nella Libreria dell\'utente, Progetti e Backup in Documenti.'];
+  sheet(`<h3>🗂 ${T('Dove sono i miei file','Where are my files')}</h3>${svg}<ul class="fhelp">${li.map(x=>'<li>'+x+'</li>').join('')}</ul><button class="recclose" id="fhX">${T('Chiudi','Close')}</button>`);
+  $('fhX').onclick=closeSheet;};
 $('miAbout').onclick=()=>{closeMenus();sheet(`<h3>ArnoStage ${VERSION} · PROVA</h3><p>Raccolte di brani (base, click, video e audio del video) da mettere in una o più playlist, con mixer, uscite separate della scheda audio, ingressi per suonare sulle basi e video in sync sull'HDMI.</p><p>${NATIVE?'App '+esc(window.nativeVer||''):'Versione web (browser)'}.</p><p>© 2026 Maurizio Arnone. Tutti i diritti riservati.</p><div style="text-align:right"><button class="btn acc" onclick="closeSheet()">OK</button></div>`);};
 
 // ===== Pagine (verticale) / due colonne (orizzontale) =====
@@ -2202,7 +2225,7 @@ new MutationObserver(()=>{$('tbPlay').textContent=$('bPlay').textContent;$('tbPl
 const LANG=(cfg.lang||((navigator.language||'it').slice(0,2)==='it'?'it':'en'));
 const EN_X={'File':'File','Playlist':'Playlist','Vista':'View','Base':'Backing','Brano':'Song','Progetti':'Projects','Attività':'Activity','Raccolta brani':'Song library',
  'Annulla':'Cancel','Apri':'Open','Chiudi':'Close','Fine':'Done','Nome':'Name','Icona':'Icon','Uscita':'Output','Canale 1':'Channel 1','Canale 2':'Channel 2','Duplica':'Duplicate',
- 'Rinomina':'Rename','Solo audio':'Audio only','Audio e video':'Audio and video','Colore del fondo':'Background colour','Modifica:':'Edit:','Panorama':'Pan','Informazioni':'About',
+ 'Rinomina':'Rename','Solo audio':'Audio only','Audio e video':'Audio and video','Colore del fondo':'Background colour','Modifica:':'Edit:','Panorama':'Pan','Informazioni':'About','🗂 Dove sono i miei file':'🗂 Where are my files',
  'Tema grigio':'Grey theme','Pronto.':'Ready.','HDMI spento':'HDMI off','Audio del video':'Video audio','Voce':'Voice','Microfono':'Microphone','Chitarra':'Guitar','Basso':'Bass',
  'Tastiera':'Keyboard','Batteria':'Drums','Percussioni':'Percussion','Tromba':'Trumpet','Violino':'Violin','Fisarmonica':'Accordion','Flauto':'Flute','Musica':'Music','Cuffie':'Headphones',
  '🎚 Brano':'🎚 Song','☰ Playlist':'☰ Playlist','📁 Progetti':'📁 Projects','🏠 Menu':'🏠 Menu','✎ Editor':'✎ Editor','✎ Modifica':'✎ Edit','✓ Fine':'✓ Done','🎵 Nuovi':'🎵 New','🗂 Importa':'🗂 Import','💾 Salva':'💾 Save',
