@@ -856,7 +856,7 @@ body.wide.pgMix #mixSec .sech{margin:0 0 2px!important;min-height:0!important;pa
 body.wide.pgMix #mixSec .sech>span:first-child{font-size:11px!important;letter-spacing:1px;text-transform:uppercase;color:var(--mut)}
 </style>
 </head>
-<body>
+<body class="pgSong">
 <div id="prog"></div>
 <header>
   <div class="brand"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><rect x="4" y="3" width="3" height="18" rx="1.5"/><rect x="10.5" y="3" width="3" height="18" rx="1.5"/><rect x="17" y="3" width="3" height="18" rx="1.5"/><rect x="2" y="13" width="7" height="4" rx="1.5"/><rect x="8.5" y="6" width="7" height="4" rx="1.5"/><rect x="15" y="10" width="7" height="4" rx="1.5"/></svg></i><b>Arno<span>Stage</span></b></div>
@@ -993,7 +993,7 @@ body.wide.pgMix #mixSec .sech>span:first-child{font-size:11px!important;letter-s
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.7.2';
+const VERSION='1.7.3';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
