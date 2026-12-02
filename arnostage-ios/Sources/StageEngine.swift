@@ -391,8 +391,8 @@ final class StageEngine {
                 let marks = recMarks; recMarks = []; let tits = recTits; recTits = []
                 if (m["video"] as? Bool) == true, let vid = m["vid"] as? String, let au = recAudioURL, marks.contains(where: { !$0.id.isEmpty }) {
                     let out = MediaStore.dir.appendingPathComponent(MediaStore.safe(vid) + ".mp4")
-                    RecVideo.build(audio: au, marks: marks, tits: tits, dur: dur, out: out) { ok in reply(["ok": true, "dur": dur, "video": ok]) }
-                } else { reply(["ok": true, "dur": dur, "video": false]) }
+                    RecVideo.build(audio: au, marks: marks, tits: tits, dur: dur, out: out) { ok in reply(["ok": true, "dur": dur, "video": ok, "verr": RecVideo.lastErr]) }
+                } else { reply(["ok": true, "dur": dur, "video": false, "verr": "segni \(marks.count), con video \(marks.filter { !$0.id.isEmpty }.count), audio \(recAudioURL != nil)"]) }
             case "tit":   // titoli visibili sull'HDMI da questo momento della registrazione
                 var t = 0.0
                 recQ.sync { if let f = recFile { t = Double(f.length + Int64(max(0, recW - recRd))) / recRate } }
@@ -635,6 +635,7 @@ enum RoutePicker {
 
 /// Crea l'MP4 della registrazione «video + audio»: il video che andava sull'HDMI, a tempo, con il master registrato.
 enum RecVideo {
+    static var lastErr = ""
     /// Un breve video nero (H.264) della misura richiesta.
     static func blackClip(_ size: CGSize) -> URL? {
         let u = FileManager.default.temporaryDirectory.appendingPathComponent("arno-black-\(Int(size.width))x\(Int(size.height)).mov")
@@ -665,7 +666,7 @@ enum RecVideo {
             let comp = AVMutableComposition()
             let ts: Int32 = 600
             guard dur > 0.2, let vTrack = comp.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid),
-                  let aTrack = comp.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) else { DispatchQueue.main.async { done(false) }; return }
+                  let aTrack = comp.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) else { lastErr = "tracce"; DispatchQueue.main.async { done(false) }; return }
             let aAsset = AVURLAsset(url: audio)
             let total = CMTime(seconds: dur, preferredTimescale: ts)
             if let at = aAsset.tracks(withMediaType: .audio).first { try? aTrack.insertTimeRange(CMTimeRange(start: .zero, duration: min(total, aAsset.duration)), of: at, at: .zero) }
@@ -764,11 +765,12 @@ enum RecVideo {
                 vc.animationTool = AVVideoCompositionCoreAnimationTool(postProcessingAsVideoLayer: vl, in: parent)
             }
             #endif
-            guard let ex = AVAssetExportSession(asset: comp, presetName: AVAssetExportPreset1920x1080) else { DispatchQueue.main.async { done(false) }; return }
+            guard let ex = AVAssetExportSession(asset: comp, presetName: AVAssetExportPreset1920x1080) else { lastErr = "export non disponibile"; DispatchQueue.main.async { done(false) }; return }
             try? FileManager.default.removeItem(at: out)
             ex.outputURL = out; ex.outputFileType = .mp4; ex.videoComposition = vc; ex.shouldOptimizeForNetworkUse = true
             ex.exportAsynchronously {
                 let ok = ex.status == .completed
+                lastErr = ok ? "" : "export \(ex.status.rawValue): \((ex.error as NSError?).map { $0.domain + " " + String($0.code) + " " + $0.localizedDescription } ?? "?")"
                 if !ok { try? FileManager.default.removeItem(at: out); NSLog("RecVideo: \(ex.error?.localizedDescription ?? "?")") }
                 DispatchQueue.main.async { done(ok) }
             }
