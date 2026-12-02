@@ -868,7 +868,7 @@ body.wide.pgSong #colL>#stage:not(#z),body.wide.pgSong #colL>#novid:not(#z){heig
 body.wide.pgSong #colL>#songT:not(#z){margin:7px 0!important;padding:0!important;height:22px!important;line-height:22px!important;display:block}body.wide.pgSong #colL>.shuttle:not(#z){margin-top:0!important}body.wide.pgSong #colL>#stage:not(#z),body.wide.pgSong #colL>#novid:not(#z){margin-bottom:0!important}
 #hdTools{margin-left:auto;display:flex;gap:6px;align-items:center}#hdTools .tcb{font-size:12px;padding:4px 9px;margin:0}#hdmi:not(#z){margin-left:8px}@media (max-width:440px){#hdTools{gap:4px}#hdTools .tcb{font-size:11px;padding:3px 6px}#hdmi:not(#z){margin-left:4px}}
 @media (max-width:600px){header:not(#z){flex-wrap:wrap;row-gap:5px}#hdTools:not(#z){order:9;width:100%;justify-content:flex-end;margin-left:0}#hdTools .tcb:not(#z){font-size:12px;padding:4px 12px}#hdmi:not(#z){margin-left:auto}}
-body.pgLive #bTit,body.pgProj #hdTools{display:none!important}
+body.pgLive #hdTools,body.pgProj #hdTools{display:none!important}
 </style>
 </head>
 <body class="pgSong">
@@ -1008,7 +1008,7 @@ body.pgLive #bTit,body.pgProj #hdTools{display:none!important}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.8.1';
+const VERSION='1.8.2';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
