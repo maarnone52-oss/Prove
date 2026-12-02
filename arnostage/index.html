@@ -955,7 +955,7 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.6.0';
+const VERSION='1.6.1';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1232,8 +1232,9 @@ async function checkMissing(){const ids=[...new Set(lib.flatMap(songFids))];if(!
   const m=new Set(ids.filter(id=>!keys.has(id)&&nat.indexOf(id)<0));const ch=[...m].join()!==[...MISS].join();MISS=m;if(ch)renderList();}
 function schedMiss(){clearTimeout(missT);missT=setTimeout(checkMissing,600);}
 const songInfo=x=>{const T=x.tracks||[];return (songFids(x).some(id=>MISS.has(id))?'<span class="bdg miss" title="File audio o video mancanti">⚠ file mancanti</span> ':'')+`<span class="dur">${x.dur?fmt(x.dur):'–:––'}</span>${x.video?'<span class="bdg v" title="Video abbinato">🎬 Video</span>':''}${T.some(t=>t.click)?'<span class="bdg c" title="Click presente">♩ Click</span>':''}${T.some(t=>t.mt)?'<span class="bdg mt" title="Tracce multitraccia">MT×'+T.filter(t=>t.mt).length+'</span>':''}`;};
-const plLab=x=>x?(x.num?x.num+' · ':'')+x.title:'';
-function renderSets(){const st=curSetObj();renderCover();$('setSel').innerHTML=sets.map(x=>`<option value="${x.id}"${x.id===st.id?' selected':''}>${esc(plLab(x))} (${x.items.length})</option>`).join('');$('setT').textContent=st.title;$('plN').innerHTML=(st.num?`<span class="pnum">${st.num}</span>`:'')+esc(st.title);
+const plT=x=>x&&!x.items.length&&x.title==='Playlist'?'_':(x?x.title:'');
+const plLab=x=>x?(x.num?x.num+' · ':'')+plT(x):'';
+function renderSets(){const st=curSetObj();renderCover();$('setSel').innerHTML=sets.map(x=>`<option value="${x.id}"${x.id===st.id?' selected':''}>${esc(plLab(x))} (${x.items.length})</option>`).join('');$('setT').textContent=st.title;$('plN').innerHTML=(st.num?`<span class="pnum">${st.num}</span>`:'')+esc(plT(st));
   if(!st.cover&&st.title){st.cover=genPlCover(st.num?String(st.num):st.title,st.cseed=st.cseed||Math.floor(Math.random()*4294967296));st.cauto=true;setTimeout(saveSongs,0);}$('plC').src=st.cover||'';}
 // copertina automatica delle playlist: tonda, stile "disco" diverso da quello dei progetti
 function genPlCover(name,seed){const c=document.createElement('canvas'),S=480;c.width=c.height=S;let a0=(seed==null?Math.random()*4294967296:seed)>>>0;
@@ -2047,9 +2048,9 @@ stepKnob($('pjK'),{count:()=>MAXP,index:()=>Math.max(0,(PNUM[cfg.proj]||1)-1),la
 const plSlots=()=>{if(sets.some(x=>!x.num))return null;const mx=Math.max(8,...sets.map(x=>x.num));const m={};sets.forEach(x=>m[x.num]=x);return {mx,m};};
 const plAt=i=>{const S=plSlots();return S?S.m[i+1]||null:sets[i];};
 stepKnob($('plK'),{count:()=>{const S=plSlots();return S?S.mx:sets.length;},index:()=>{const st=curSetObj(),S=plSlots();return S?st.num-1:Math.max(0,sets.indexOf(st));},label:i=>'',
-  preview:i=>{const x=plAt(i);if(!x){$('plN').innerHTML=`<span class="pnum">${i+1}</span><span class="mut">_</span>`;$('plC').src='';return;}$('plN').innerHTML=(x.num?`<span class="pnum">${x.num}</span>`:'')+esc(x.title);$('plC').src=x.cover||'';},
+  preview:i=>{const x=plAt(i);if(!x){$('plN').innerHTML=`<span class="pnum">${i+1}</span><span class="mut">_</span>`;$('plC').src='';return;}$('plN').innerHTML=(x.num?`<span class="pnum">${x.num}</span>`:'')+esc(plT(x));$('plC').src=x.cover||'';},
   commit:async i=>{let x=plAt(i);if(!x){x={id:uid(),num:i+1,title:'Playlist',items:[],created:Date.now(),cover:genPlCover(String(i+1),Math.floor(Math.random()*4294967296)),cauto:true};sets.push(x);sets.sort((a,b)=>(a.num||0)-(b.num||0));saveSongs();}await switchSet(x.id);},
-  tap:()=>{const en=LANG==='en',st=curSetObj();sheet(`<h3>${en?'Choose playlist':'Scegli la playlist'}</h3><div class="plpick">${sets.map(x=>`<button data-id="${x.id}" class="${x===st?'on':''}">${x.num?`<span class="pnum">${x.num}</span>`:''}${x.cover?`<img src="${x.cover}" alt="">`:'<span class="noimg"></span>'}<b>${esc(x.title)}</b><small>${x.items.length}</small></button>`).join('')}</div><button class="recclose" id="ppX">${en?'Close':'Chiudi'}</button>`);
+  tap:()=>{const en=LANG==='en',st=curSetObj();sheet(`<h3>${en?'Choose playlist':'Scegli la playlist'}</h3><div class="plpick">${sets.map(x=>`<button data-id="${x.id}" class="${x===st?'on':''}">${x.num?`<span class="pnum">${x.num}</span>`:''}${x.cover?`<img src="${x.cover}" alt="">`:'<span class="noimg"></span>'}<b>${esc(plT(x))}</b><small>${x.items.length}</small></button>`).join('')}</div><button class="recclose" id="ppX">${en?'Close':'Chiudi'}</button>`);
     $('ppX').onclick=closeSheet;$('sbox').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{closeSheet();switchSet(b.dataset.id);});}});
 $('setEd').onclick=()=>{const st=curSetObj();if(!st)return;const en=LANG==='en',L=en?'en-GB':'it-IT',f=t=>new Date(t).toLocaleString(L,{dateStyle:'long',timeStyle:'short'}),now=Date.now();
   const q=k=>document.querySelector('.setbar [data-s="'+k+'"]');const E={cover:st.cover||genPlCover(st.num?String(st.num):st.title),seed:Math.floor(Math.random()*4294967296),photo:!st.cauto&&!!st.cover};
