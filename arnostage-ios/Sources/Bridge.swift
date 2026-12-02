@@ -192,6 +192,14 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
             let d = Bridge.docDir((m["folder"] as? String) ?? "Backup ArnoStage")
             if (m["create"] as? Bool) == true { try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true) }
             replyHandler(["exists": FileManager.default.fileExists(atPath: d.path)], nil)
+        case "copyout":   // copia un file dell'archivio in una cartella visibile nell'app File (es. Registrazioni ArnoStage)
+            guard let id = m["id"] as? String, let src = MediaStore.url(for: id) else { replyHandler(false, nil); return }
+            let dir = Self.docDir((m["folder"] as? String) ?? "Registrazioni ArnoStage")
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let base = MediaStore.safeName((m["name"] as? String) ?? id)
+            var dst = dir.appendingPathComponent(base + "." + src.pathExtension), n = 2
+            while FileManager.default.fileExists(atPath: dst.path) { dst = dir.appendingPathComponent(base + " \(n)." + src.pathExtension); n += 1 }
+            replyHandler((try? FileManager.default.copyItem(at: src, to: dst)) != nil, nil)
         case "sharefile":   // condivide un file dell'archivio (es. una registrazione) con un nome leggibile
             guard let id = m["id"] as? String, let src = MediaStore.url(for: id) else { replyHandler(false, nil); return }
             let name = MediaStore.safeName((m["name"] as? String) ?? id) + "." + src.pathExtension
