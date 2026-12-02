@@ -833,7 +833,7 @@ body.wide.pgList #colR>.sec:first-child>.lbl{font-size:10px;margin:0 2px 2px!imp
 #projList.dragmode .pj:not(.dragging){transition:transform .18s ease}#projList .pj.dragging{position:relative;z-index:5;box-shadow:0 10px 24px rgba(0,0,0,.6);background:#1c1c22}#projList .pj{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #start:has(.sgrid[style*="none"]) .airw{display:none!important}
 .lim{display:grid;grid-template-columns:1fr 44px 52px 44px;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid #2c2c32}.lim b{display:block;font-size:16px}.lim small{color:var(--mut)}.lim span{font-size:20px;font-weight:900;text-align:center}.lim .btn{font-size:20px!important;padding:4px 0!important}
-body.wide.pgSong #colL>#mixSec:not(#z){display:flex!important;flex-direction:column}
+
 
 /* 1.7.0: Brano girato su iPhone, mixer più grande (strisce compatte, video più piccolo) */
 body.wide.pgSong #colL:not(#z){grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)!important}
@@ -854,6 +854,16 @@ body.wide.pgMix #addClk{display:none!important}
 body.wide.pgMix #mixSec{padding-top:4px!important}
 body.wide.pgMix #mixSec .sech{margin:0 0 2px!important;min-height:0!important;padding:0!important}
 body.wide.pgMix #mixSec .sech>span:first-child{font-size:11px!important;letter-spacing:1px;text-transform:uppercase;color:var(--mut)}
+
+/* 1.7.4: Mixer girato senza spazio vuoto; Brano girato con l'elenco dei brani a sinistra */
+body.wide.pgMix #mix .hd,body.wide.pgSong #mix .hd{min-height:0!important}
+#sgPlT{display:none}
+body.wide.pgSong #colL>#mixSec:not(#z){display:none!important}
+body.wide.pgSong #colL>#sgPlT{display:block;grid-column:1;grid-row:1/span 40;align-self:start;font-size:18px;font-weight:900;margin:2px 4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.wide.pgSong #colL>#lvWrap{display:flex!important;gap:6px;grid-column:1;grid-row:1/span 40;align-self:start;margin-top:34px;height:calc(100dvh - var(--sat,0px) - var(--sab,0px) - 180px);min-height:120px}
+body.wide.pgSong #lvWrap>#liveList{display:flex!important;flex-direction:column;gap:4px;flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:40px!important;scrollbar-width:none}
+body.wide.pgSong #colL:not(#z){grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+body.wide.pgSong #colL>#stage:not(#z),body.wide.pgSong #colL>#novid:not(#z){height:max(90px,calc(100dvh - var(--sat,0px) - var(--sab,0px) - 300px))!important}
 </style>
 </head>
 <body class="pgSong">
@@ -936,7 +946,7 @@ body.wide.pgMix #mixSec .sech>span:first-child{font-size:11px!important;letter-s
   </div>
   <div class="nxt" id="nxtBox"><div class="nxtR"><div class="nxtL" id="nxtL">Prossimo: —</div></div><div class="nxtB"><i id="nxtBar"></i></div></div>
   <div id="lvBar"><button class="btn bigb lvt" id="lvView4">🎛 MIXER</button></div>
-  <div id="lvWrap"><div id="liveList"></div><div id="lvTrk"><i id="lvThumb"></i></div></div>
+  <div id="sgPlT"></div><div id="lvWrap"><div id="liveList"></div><div id="lvTrk"><i id="lvThumb"></i></div></div>
   <div class="shuttle" id="shut" title="Tieni premuto e trascina a destra o a sinistra per scorrere il brano ascoltando"><span class="sl">◀◀</span><span class="sm" id="shutT">SHUTTLE</span><span class="sl">▶▶</span><i id="shutK"></i></div>
   <div class="sec" id="mixSec">
     <div class="sech"><span id="mixTitle">Mixer</span><span class="sp"></span><span class="lbl" style="font-weight:400">tieni premuto e trascina per spostare</span><button class="btn bigb lvt" id="lvView3">☰ BRANI</button><label class="btn" id="addClk"><input type="file" id="fAdd2" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" hidden>＋ Click</label><button class="btn" id="addIn">＋ Ingresso</button></div>
@@ -993,7 +1003,7 @@ body.wide.pgMix #mixSec .sech>span:first-child{font-size:11px!important;letter-s
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.7.3';
+const VERSION='1.7.4';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1300,7 +1310,7 @@ async function undo(){const u=UNDO.pop();if(!u)return;const id=songs[cur]&&songs
   SEL.clear();saveSongs();renderList();status((LANG==='en'?'Undone: ':'Annullato: ')+u.what+'.');}
 function selUI(){const n=SEL.size,en=LANG==='en';document.body.classList.toggle('hasUndo',UNDO.length>0);$('bUndo').textContent=(en?'Undo':'Annulla')+(UNDO.length?' ('+UNDO[UNDO.length-1].what+')':'');$('bCopy').textContent=(en?'Copy':'Copia')+(n?' ('+n+')':'');const c=CLIP.filter(id=>lib.some(x=>x.id===id)).length;
   document.body.classList.toggle('hasClip',c>0);$('bPaste').textContent=(en?'Paste':'Incolla')+' ('+c+')';$('bSel').textContent=document.body.classList.contains('selMode')?(en?'Done':'Fine'):(en?'Select':'Seleziona');}
-function renderList(){document.body.classList.toggle('noProj',!cfg.proj);setTimeout(recMenu,0);setTimeout(fillDur,300);schedMiss();setTimeout(selUI,0);
+function renderList(){setTimeout(()=>{try{renderLive();}catch(e){}const st=curSetObj();if(st&&$('sgPlT'))$('sgPlT').innerHTML=(st.num?`<span class="pnum sm">${st.num}</span>`:'')+esc(plT(st));},0);document.body.classList.toggle('noProj',!cfg.proj);setTimeout(recMenu,0);setTimeout(fillDur,300);schedMiss();setTimeout(selUI,0);
   renderSets();const l=$('list');
   if(!songs.length)l.innerHTML='<div class="empty">La playlist è vuota: tocca «＋ Brani» per aggiungere file audio, una cartella intera o brani da Musica.</div>';
   else l.innerHTML=songs.map((s,i)=>`<div class="it${i===cur?' cur':''}${SEL.has(i)?' sel':''}" data-i="${i}"><span class="ck">${SEL.has(i)?'✓':''}</span><span class="n">${i+1}</span><span class="t">${esc(s.name)}<br><small>${songInfo(s)}</small>${i===cur?'<span class="runt" id="runT"></span>':''}</span>${i===cur?'<i class="ldb"'+(songLoading&&songProg!=null?' style="width:calc('+songProg*100+'% - 16px)"':'')+'></i>':''}
