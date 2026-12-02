@@ -692,7 +692,7 @@ enum RecVideo {
                         let ins = vTrack.timeRange.duration
                         if vt < ad - 0.05 {
                             let cur = vTrack.segments.isEmpty ? CMTime.zero : vTrack.timeRange.end
-                            if cur < at { vTrack.insertEmptyTimeRange(CMTimeRange(start: cur, duration: at - cur)) }
+                            if cur < at { vTrack.insertEmptyTimeRange(CMTimeRange(start: cur, duration: at - cur)) } else if cur > at + CMTime(value: 1, timescale: 30) { continue }
                             if mk.play {
                                 let use = min(len, ad - vt)
                                 try? vTrack.insertTimeRange(CMTimeRange(start: CMTime(seconds: vt, preferredTimescale: ts), duration: CMTime(seconds: use, preferredTimescale: ts)), of: st, at: at)
@@ -717,20 +717,12 @@ enum RecVideo {
             let vEnd = vTrack.segments.isEmpty ? CMTime.zero : vTrack.timeRange.end
             if vEnd < total { vTrack.insertEmptyTimeRange(CMTimeRange(start: vEnd, duration: total - vEnd)) }
             if vTrack.timeRange.end > total { vTrack.removeTimeRange(CMTimeRange(start: total, duration: vTrack.timeRange.end - total)) }
-            // sotto, una traccia nera per tutta la durata: così l'MP4 ha sempre fotogrammi validi (anche nei tratti senza video)
-            if render.width > 1920 || render.height > 1080 { let k = min(1920 / render.width, 1080 / render.height); render = CGSize(width: (render.width * k / 2).rounded() * 2, height: (render.height * k / 2).rounded() * 2) }
-            var layers = [layer]
-            if let bu = blackClip(render), let bt = AVURLAsset(url: bu).tracks(withMediaType: .video).first, let bTrack = comp.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid) {
-                let bd = bt.timeRange.duration
-                try? bTrack.insertTimeRange(CMTimeRange(start: .zero, duration: bd), of: bt, at: .zero)
-                bTrack.scaleTimeRange(CMTimeRange(start: .zero, duration: bd), toDuration: total)
-                layers.append(AVMutableVideoCompositionLayerInstruction(assetTrack: bTrack))
-            }
+            let layers = [layer]
             let vc = AVMutableVideoComposition()
             vc.renderSize = render
             vc.frameDuration = CMTime(value: 1, timescale: 30)
             let ins = AVMutableVideoCompositionInstruction()
-            ins.timeRange = CMTimeRange(start: .zero, duration: total)
+            ins.timeRange = CMTimeRange(start: .zero, duration: comp.duration)
             ins.backgroundColor = CGColor(red: 0, green: 0, blue: 0, alpha: 1)
             ins.layerInstructions = layers
             vc.instructions = [ins]
