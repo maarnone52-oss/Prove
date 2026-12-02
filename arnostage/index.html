@@ -905,7 +905,7 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
   <div class="sec"><div class="sech">Progetti<span class="sp"></span><label class="btn"><input type="file" id="fZip2" accept=".zip,application/zip" hidden>📥 Ricevi progetto</label><button class="btn bkb" id="bBackup">🛟 Backup</button></div><div id="projList"></div></div>
  </div>
 </main>
-<div id="tabs"><button id="tbLive">🔴 LIVE</button><button id="tbList">☰ Playlist</button><button class="tp" id="tbPlay">▶</button><button id="tbSong" class="on">🎚 Brano</button><button id="tbMix">🎛 Mixer</button><button id="tbMT" title="Mixer delle tracce multitraccia">MTrk</button><button id="tbProj">📁 Progetti</button><button id="tbHome" title="Menu principale">Home</button></div>
+<div id="tabs"><button id="tbLive">LIVE</button><button id="tbList">Playlist</button><button class="tp" id="tbPlay">▶</button><button id="tbSong" class="on">Brano</button><button id="tbMix">Mixer</button><button id="tbMT" title="Mixer delle tracce multitraccia">MTrk</button><button id="tbProj">Progetti</button><button id="tbHome" title="Menu principale">Home</button></div>
 <div id="fxSheet"><div id="fxBox"></div></div><div id="status">Pronto.</div>
 <div id="splash"><div class="spl"><i><svg width="70" height="70" viewBox="0 0 24 24" fill="#fff"><rect x="4" y="3" width="3" height="18" rx="1.5"/><rect x="10.5" y="3" width="3" height="18" rx="1.5"/><rect x="17" y="3" width="3" height="18" rx="1.5"/><rect x="2" y="13" width="7" height="4" rx="1.5"/><rect x="8.5" y="6" width="7" height="4" rx="1.5"/><rect x="15" y="10" width="7" height="4" rx="1.5"/></svg></i><b>Arno<span>Stage</span></b></div></div>
 <div id="start" class="on"><div class="sbox">
@@ -926,7 +926,7 @@ body.wide.pgLive:not(.lvList) #colL>#stage:not(#z),body.wide.pgLive:not(.lvList)
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.4.8';
+const VERSION='1.4.9';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -2306,7 +2306,7 @@ const EN_X={'File':'File','Playlist':'Playlist','Vista':'View','Base':'Backing',
  'Rinomina':'Rename','Solo audio':'Audio only','Audio e video':'Audio and video','Colore del fondo':'Background colour','Modifica:':'Edit:','Panorama':'Pan','Informazioni':'About','📊 Memoria occupata':'📊 Storage used','🗂 Dove sono i miei file':'🗂 Where are my files',
  'Tema grigio':'Grey theme','Pronto.':'Ready.','HDMI spento':'HDMI off','Audio del video':'Video audio','Voce':'Voice','Microfono':'Microphone','Chitarra':'Guitar','Basso':'Bass',
  'Tastiera':'Keyboard','Batteria':'Drums','Percussioni':'Percussion','Tromba':'Trumpet','Violino':'Violin','Fisarmonica':'Accordion','Flauto':'Flute','Musica':'Music','Cuffie':'Headphones',
- '🎚 Brano':'🎚 Song','☰ Playlist':'☰ Playlist','📁 Progetti':'📁 Projects','🏠 Menu':'🏠 Menu','✎ Editor':'✎ Editor','✎ Modifica':'✎ Edit','✓ Fine':'✓ Done','🎵 Nuovi':'🎵 New','🗂 Importa':'🗂 Import','💾 Salva':'💾 Save',
+ '🎚 Brano':'🎚 Song','Brano':'Song','☰ Playlist':'☰ Playlist','📁 Progetti':'📁 Projects','Progetti':'Projects','🏠 Menu':'🏠 Menu','✎ Editor':'✎ Editor','✎ Modifica':'✎ Edit','✓ Fine':'✓ Done','🎵 Nuovi':'🎵 New','🗂 Importa':'🗂 Import','💾 Salva':'💾 Save',
  'Intensità del colore:':'Colour intensity:','tieni premuto e trascina':'press and hold to drag','tieni premuto e trascina per spostare':'press and hold, then drag to move',
  'Elimina dalla raccolta':'Delete from library','Elimina la playlist':'Delete playlist','Copertina (foto)':'Cover (photo)','Togli copertina':'Remove cover','Nuova playlist':'New playlist',
  'Rinomina il brano':'Rename song','Togli dalla playlist':'Remove from playlist','Aggiungi in fondo alla playlist':'Add to the end of the playlist','Colore e icona':'Colour and icon',
