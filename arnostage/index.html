@@ -1046,7 +1046,7 @@ body.wide .ptrow #pjK:not(#z){order:9;margin-left:auto}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.1.1';
+const VERSION='2.1.2';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1895,6 +1895,8 @@ function renderFX(){const x=cfg.inputs[fxK],F=x.fx,en=LANG==='en';const nm=x.nam
   ${sec('comp',en?'Compressor':'Compressore',['comp.thr','comp.ratio','comp.gain'],gComp,()=>F.comp.thr+' dB · '+F.comp.ratio+':1 · +'+F.comp.gain+' dB')}
   ${sec('dly','Delay',['dly.ms','dly.fb','dly.mix'],gDly,()=>F.dly.ms+' ms · '+Math.round(F.dly.fb*100)+'% · '+Math.round(F.dly.mix*100)+'%')+`<div class="dsync"><button class="btn${F.dly.sync?' on':''}" id="fxSync">🔗 ${en?'Sync to click':'Sync al click'}</button><select id="fxDiv">${Object.keys(DDIV).map(k=>`<option${(F.dly.div||'1/4')===k?' selected':''}>${k}</option>`).join('')}</select><span class="mut">${songBpm()?Math.round(songBpm()*10)/10+' BPM':(en?'no click':'nessun click')}</span></div>`}
   ${sec('rev',en?'Reverb':'Riverbero',['rev.mix','rev.lo','rev.hi'],()=>`<div class="rw" style="grid-template-columns:70px 1fr"><span>${en?'Type':'Tipo'}</span><select id="fxRevT">${[['stanza',en?'Room':'Stanza'],['sala',en?'Hall':'Sala'],['plate','Plate'],['cattedrale',en?'Cathedral':'Cattedrale']].map(([k,n])=>`<option value="${k}"${F.rev.t===k?' selected':''}>${n}</option>`).join('')}</select></div>`+gRev(),()=>(F.rev.t||'sala')+' · '+Math.round(F.rev.mix*100)+'%')}</div>`;}
+// ridisegnando la finestra effetti la pagina resta dov'era (prima tornava in cima)
+const _renderFX=renderFX;renderFX=function(){const b=$('fxBody'),y=b?b.scrollTop:0;_renderFX();const n=$('fxBody');if(n&&y)n.scrollTop=y;};
 function fxRefresh(){const F=cfg.inputs[fxK]&&cfg.inputs[fxK].fx;if(!F)return;
  document.querySelectorAll('#fxBox [data-lb]').forEach(b=>b.textContent=fxFmt(b.dataset.lb,fxGet(b.dataset.lb)));
  document.querySelectorAll('#fxBox [data-sk]').forEach(r=>{if(r!==document.activeElement)r.value=Math.round(fxNorm(r.dataset.sk,fxGet(r.dataset.sk))*1000);});
