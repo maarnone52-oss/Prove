@@ -356,6 +356,27 @@ final class StageEngine {
                 self.tracks["countin"] = tr; self.countKey = key
                 reply(["ok": true, "dur": tr.duration])
             }
+        case "peaks":   // forma d'onda: n valori 0-255 (picco per tratto)
+            guard let id = m["id"] as? String, let u = MediaStore.url(for: id) else { reply(["ok": false]); return }
+            let n = max(16, min(2000, (m["n"] as? Int) ?? 300))
+            DispatchQueue.global(qos: .utility).async {
+                var out = [Int](repeating: 0, count: n)
+                if let f = try? AVAudioFile(forReading: u), f.length > 0,
+                   let buf = AVAudioPCMBuffer(pcmFormat: f.processingFormat, frameCapacity: 65536) {
+                    let total = Double(f.length), ch = Int(f.processingFormat.channelCount)
+                    var at: Int64 = 0, pk = [Float](repeating: 0, count: n)
+                    while at < f.length {
+                        buf.frameLength = 0
+                        guard (try? f.read(into: buf)) != nil, buf.frameLength > 0, let d = buf.floatChannelData else { break }
+                        let len = Int(buf.frameLength)
+                        for c in 0..<ch { let p = d[c]; var i = 0
+                            while i < len { let k = min(n - 1, Int(Double(at + Int64(i)) / total * Double(n))); let v = abs(p[i]); if v > pk[k] { pk[k] = v }; i += 4 } }
+                        at += Int64(len)
+                    }
+                    out = pk.map { Int(min(255, $0 * 255)) }
+                }
+                DispatchQueue.main.async { reply(["ok": true, "p": out]) }
+            }
         case "voices":
             reply(CountIn.voices())
         case "voiceprev":
