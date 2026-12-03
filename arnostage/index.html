@@ -1034,7 +1034,7 @@ body.mtk.mtMany:not(.wide) #mix .strip{flex:0 0 calc((100% - 15px) / 6)!importan
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.9.9';
+const VERSION='2.0.0';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -2271,7 +2271,7 @@ $('bDel').addEventListener('click',async e=>{if(!MTS)return;e.stopImmediatePropa
   s.tracks=s.tracks.filter(t=>!gone.includes(t));s.tracks.filter(t=>t.mt).sort((a,b)=>a.mt-b.mt).forEach((t,k)=>t.mt=k+1);
   MSEL.clear();normSong(s);saveSongs();if(isCur)await loadSong(cur,false);purge({tracks:gone});renderList();
   status((en?'Deleted ':'Eliminate ')+gone.length+(en?' tracks.':' tracce.'));},true);
-document.addEventListener('click',e=>{const t=e.target.closest('#tabs button');if(t&&MTS&&t.id!=='tbList'){if(t.id==='tbPlay'){e.stopImmediatePropagation();status(LANG==='en'?'In the MTrk list use ▶ next to a track.':'Nell\'elenco MTrk usa ▶ accanto alla traccia.');return;}mtClose();}},true);
+document.addEventListener('click',e=>{const t=e.target.closest('#tabs button');if(t&&MTS&&t.id!=='tbList'&&t.id!=='tbMT'){if(t.id==='tbPlay'){e.stopImmediatePropagation();status(LANG==='en'?'In the MTrk list use ▶ next to a track.':'Nell\'elenco MTrk usa ▶ accanto alla traccia.');return;}mtClose();}},true);
 // + MTrk: scelta della disposizione (4, 6, automatica) e della sorgente (file o cartella)
 function mtAddUI(){if(needProj())return;const en=LANG==='en',s=songs[cur];
   if(!s){status(en?'Choose a song in the playlist first (it gets the MTrk tracks).':'Prima scegli un brano della playlist (le tracce MTrk vanno a quel brano).',true);return;}
