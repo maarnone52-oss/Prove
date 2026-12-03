@@ -138,10 +138,10 @@ final class StageEngine {
         let s = AVAudioSession.sharedInstance()
         if inOn {
             if s.category != .playAndRecord {
-                try? s.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP]); sessionActive = false
+                try? s.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP, .mixWithOthers]); sessionActive = false
             }
         } else if s.category != .playback {
-            try? s.setCategory(.playback, mode: .default, options: []); sessionActive = false
+            try? s.setCategory(.playback, mode: .default, options: [.mixWithOthers]); sessionActive = false
         }
         if !sessionActive { try? s.setPreferredIOBufferDuration(0.005); try? s.setActive(true); sessionActive = true }
         if s.maximumOutputNumberOfChannels > 2 && s.outputNumberOfChannels < s.maximumOutputNumberOfChannels {
@@ -167,7 +167,7 @@ final class StageEngine {
             source = nil; sink = nil; engine = AVAudioEngine(); engineUsedInput = false
             #if os(iOS)
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-            try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [])
+            try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.mixWithOthers])
             try? AVAudioSession.sharedInstance().setActive(true); sessionActive = true
             #else
             MacAudio.applyOutputDevice(engine)
@@ -246,7 +246,12 @@ final class StageEngine {
             }
             NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
                 guard let self = self else { return }
-                if !self.engine.isRunning { self.sessionActive = false; self.needRebuild = true; self.prepare() }
+                self.sessionActive = false; if !self.engine.isRunning { self.needRebuild = true }; self.prepare()
+            }
+            NotificationCenter.default.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main) { [weak self] _ in
+                guard let self = self else { return }
+                self.lock(); self.playing = false; self.unlock()
+                self.sessionActive = false; self.needRebuild = true; self.prepare(); self.onInterrupt?(false, false)
             }
             NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] _ in
                 self?.onChange?()
