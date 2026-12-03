@@ -905,6 +905,7 @@ body.wide .ptrow #pjK:not(#z){order:9;margin-left:auto}
 .okBox{position:fixed;inset:0;z-index:115;background:#000a;display:flex;align-items:center;justify-content:center}
 .okBox .ab{background:#1f2024;border:1px solid #444;border-radius:14px;padding:16px;width:min(440px,90vw);display:flex;flex-direction:column;gap:12px;font:500 17px -apple-system,system-ui,sans-serif;color:#eee;box-shadow:0 8px 30px #000b}
 .okBox p{margin:0;line-height:1.35}.okBox .abr{display:flex;gap:8px;justify-content:flex-end}.okBox .btn{min-width:84px;font-size:16px;padding:8px 14px}
+.strip .tg .arm{color:#fca5a5;border-color:#7f1d1d}.strip .tg .arm.on{background:#dc2626;color:#fff;border-color:#dc2626}
 </style>
 </head>
 <body class="pgSong">
@@ -1045,7 +1046,7 @@ body.wide .ptrow #pjK:not(#z){order:9;margin-left:auto}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.0.9';
+const VERSION='2.1.0';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1233,7 +1234,7 @@ function renderMix(){
   if(MTV){/* pagina MTrk: solo le sue tracce */}else if(cfg.inOn)cfg.inputs.forEach((x,k)=>add('in'+k,`<div class="strip" data-k="in${k}" data-i="in${k}" style="${stripBg(x.col,x.int)}">
     <button class="x" data-a="idel" title="Togli l'ingresso">✕</button>
     <div class="hd" data-a="look" title="Colore e icona"><span class="ico">${x.ico||'🎤'}</span><b>${esc(x.name||((LANG==='en'?'Input ':'Ingresso ')+(k+1)))}</b><span class="lbl">In ${x.a+1}${x.b>=0&&x.b!==x.a?'-'+(x.b+1):''}</span></div>
-    <div class="tg"><button class="m${x.mute?' on':''}" data-a="imute">M</button><button class="fxb${x.fx&&x.fx.on?' on':''}" data-a="ifx" title="Effetti">FX</button><button data-a="icfg">⚙</button></div>
+    <div class="tg"><button class="arm${cfg.inArm?' on':''}" data-a="iarm" title="${LANG==='en'?'Keep the input live (sound check)':'Tieni l\'ingresso acceso (prova suono)'}">ARM</button><button class="m${x.mute?' on':''}" data-a="imute">M</button><button class="fxb${x.fx&&x.fx.on?' on':''}" data-a="ifx" title="Effetti">FX</button><button data-a="icfg">⚙</button></div>
     <select data-a="iout">${outOptions(x.out)}</select><div class="pn"></div>
     <div class="body">${fad('idb',-60,12,x.db,x.col||'#22c55e')}<div class="vm"><i></i></div></div>
     <div class="db">${dbs(x.db)} dB</div>${ord('in'+k)}</div>`));
@@ -1310,6 +1311,7 @@ $('mix').addEventListener('click',async e=>{if(Date.now()-($('mix')._nd||0)<500)
   else if(a==='up'||a==='dn'){const k=el.dataset.k,O=mixKeys.slice(),j=O.indexOf(k),n=a==='up'?j-1:j+1;if(j<0||n<0||n>=O.length)return;[O[j],O[n]]=[O[n],O[j]];s.order=O;saveSongs();renderMix();}
   else if(a==='look')lookSheet(row.dataset.i);
   else if(a==='mono'){cfg.mono=!cfg.mono;saveCfg();sendMono();renderMix();status(cfg.mono?'Master in MONO.':'Master in stereo.');}
+  else if(a==='iarm'){cfg.inArm=!cfg.inArm;saveCfg();await inSync();renderMix();status(cfg.inArm?(LANG==='en'?'Input armed: it stays live.':'Ingresso armato: resta acceso.'):(LANG==='en'?'Input disarmed: it turns on only while playing or recording.':'Ingresso disarmato: si accende solo in riproduzione o registrazione.'));}
   else if(a==='imute'){const x=cfg.inputs[+row.dataset.i.slice(2)];x.mute=!x.mute;saveCfg();sendInput();renderMix();}
   else if(a==='icfg')inputSheet(+row.dataset.i.slice(2));
   else if(a==='ifx'){openFX(+row.dataset.i.slice(2));}
@@ -1612,15 +1614,15 @@ setInterval(()=>{if(REC&&!REC.paused)recMarkNow(false);},200);
 function recUI(){document.body.classList.toggle('recOn',!!REC);document.body.classList.toggle('recPause',!!(REC&&REC.paused));$('recPause').textContent=REC&&REC.paused?(LANG==='en'?'⏺ Resume':'⏺ Riprendi'):(LANG==='en'?'⏸ Pause':'⏸ Pausa');}
 $('bRec').onclick=async()=>{const en=LANG==='en';if(!NATIVE){status(en?'Recording works in the iPhone/iPad/Mac app.':'La registrazione funziona nell\'app per iPhone, iPad e Mac.',true);return;}
   if(REC){$('recPop').classList.add('show');return;}
-  const id='rec'+uid(),r=await eng({op:'rec',cmd:'start',id});if(!r||!r.ok){status(en?'Cannot start recording.':'Non riesco ad avviare la registrazione.',true);return;}
+  window._recArm=true;await inSync();const id='rec'+uid(),r=await eng({op:'rec',cmd:'start',id});if(!r||!r.ok){window._recArm=false;inSync();status(en?'Cannot start recording.':'Non riesco ad avviare la registrazione.',true);return;}
   REC={id,paused:false,t0:new Date(),vid:!!cfg.recVid};RM=null;recMarkNow(true);try{titlesTick(true);}catch(e){}recUI();status(REC.vid?(en?'● Recording video + audio… tap REC to pause or stop':'● Registro video + audio… tocca REC per pausa o stop'):(en?'● Recording the master… tap REC to pause or stop':'● Registro il master… tocca REC per pausa o stop'));};
 $('recPause').onclick=async()=>{if(!REC)return;REC.paused=!REC.paused;await eng({op:'rec',cmd:REC.paused?'pause':'resume'});if(!REC.paused){RM=null;recMarkNow(true);}recUI();$('recPop').classList.remove('show');status(REC.paused?(LANG==='en'?'Recording paused':'Registrazione in pausa'):(LANG==='en'?'● Recording…':'● Registro…'));};
 document.body.appendChild($('recPop'));$('recX').onclick=()=>$('recPop').classList.remove('show');
 new MutationObserver(()=>sendRect()).observe($('recPop'),{attributes:true,attributeFilter:['class']});
 $('recDrop').onclick=async()=>{$('recPop').classList.remove('show');if(!REC)return;const R=REC,en=LANG==='en';
   if(!await askOk(en?'Stop and throw away this recording?':'Fermo e butto via questa registrazione?')){$('recPop').classList.add('show');return;}
-  REC=null;recUI();await eng({op:'rec',cmd:'stop'});NS&&NS.postMessage({op:'del',id:R.id}).catch(()=>{});status(en?'Recording discarded.':'Registrazione scartata.');};
-$('recStop').onclick=async()=>{$('recPop').classList.remove('show');if(!REC)return;const R=REC,en=LANG==='en';REC=null;recUI();if(R.vid)status(en?'Creating the video of the recording… (it may take a while)':'Creo il video della registrazione… (può volerci un po\')');const r=await eng({op:'rec',cmd:'stop',video:R.vid,vid:R.id+'v'});
+  REC=null;window._recArm=false;recUI();inSync();await eng({op:'rec',cmd:'stop'});NS&&NS.postMessage({op:'del',id:R.id}).catch(()=>{});status(en?'Recording discarded.':'Registrazione scartata.');};
+$('recStop').onclick=async()=>{$('recPop').classList.remove('show');if(!REC)return;const R=REC,en=LANG==='en';REC=null;window._recArm=false;recUI();inSync();if(R.vid)status(en?'Creating the video of the recording… (it may take a while)':'Creo il video della registrazione… (può volerci un po\')');const r=await eng({op:'rec',cmd:'stop',video:R.vid,vid:R.id+'v'});
   if(!r||!r.ok||!(r.dur>0.2)){status(en?'Recording empty, not saved.':'Registrazione vuota, non salvata.',true);return;}
   const d=R.t0,p=n=>String(n).padStart(2,'0'),name=(en?'Recording ':'Registrazione ')+p(d.getDate())+'-'+p(d.getMonth()+1)+'-'+d.getFullYear()+' '+p(d.getHours())+'.'+p(d.getMinutes());
   RECS.unshift(Object.assign({id:R.id,name,dur:r.dur,at:Date.now()},r.video?{vid:R.id+'v'}:{}));if(r.video){NS.postMessage({op:'savephoto',id:R.id+'v'}).then(x=>{const ok=x&&x.ok;status(ok?(en?'Video saved in Photos: ':'Video salvato in Foto: ')+name:(en?'Could not save to Photos: ':'Non riesco a salvare in Foto: ')+((x&&x.err)||'?')+(en?' — the video is in Recordings (🎬).':' — il video è in Registrazioni (🎬).'),!ok);if(!ok)sheet(`<h3>Foto</h3><p>${en?'Could not save to Photos:':'Non riesco a salvare in Foto:'}</p><p style="font-size:13px;word-break:break-word">${esc((x&&x.err)||'?')}</p><p style="font-size:12px;word-break:break-word;color:var(--mut)">${esc(r.vinfo||'')}</p><div style="text-align:right"><button class="btn acc" onclick="closeSheet()">OK</button></div>`);}).catch(()=>{});}saveRecs();recMenu();
@@ -1661,10 +1663,10 @@ $('bStart').onclick=async()=>{const s=songs[cur],en=LANG==='en';if(!s)return;if(
 async function play(){const s=songs[cur];if(!s||!s.tracks.length)return;
   if(pos>=dur-0.05)pos=0;
   let from=pos;if(NATIVE&&s.countIn&&s._ciOff!=null&&pos<0.05)from=Math.min(0,s._ciOff)-1;
-  if(NATIVE)await eng({op:'play',from});else waPlay(pos);
+  if(NATIVE){await inSync(true);await eng({op:'play',from});}else waPlay(pos);
   playing=true;$('bPlay').textContent='■';$('bPlay').classList.add('on');syncVideo(true);tick();}
 async function stop(){if(NATIVE)await eng({op:'stop'});else{if(playing)pos=Math.min(dur,waPos());waStop();}
-  playing=false;$('bPlay').textContent='▶';$('bPlay').classList.remove('on');syncVideo(true);}
+  playing=false;$('bPlay').textContent='▶';$('bPlay').classList.remove('on');syncVideo(true);inSync();}
 async function seekTo(t){pos=Math.max(0,Math.min(dur,t));if(NATIVE)await eng({op:'seek',t:pos});else if(playing)waPlay(pos);updTime();syncVideo(true);}
 $('bPlay').onclick=()=>playing?stop():play();
 $('bBack').onclick=async()=>{const s=songs[cur];if(playing&&NATIVE&&s&&s.countIn&&s._ciOff!=null){await stop();await seekTo(0);await play();}else seekTo(0);};
@@ -1965,10 +1967,15 @@ function meters(pk,ip,ml,mr){const rows=$('mix').querySelectorAll('.strip[data-i
   el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);})();
 // ===== Ingressi della scheda (strisce per suonare sulle basi: quante ne consente la scheda) =====
 if(!Array.isArray(cfg.inputs))cfg.inputs=[{a:cfg.inA||0,b:cfg.inB==null?1:cfg.inB,db:cfg.inDb||0,out:cfg.inOut||'s0',mute:!!cfg.inMute,name:cfg.inName||'',ico:cfg.inIco,lab:cfg.inLab,col:cfg.inCol,int:cfg.inInt}];
+// il microfono/ingresso si accende solo quando serve davvero (armato, in riproduzione o in registrazione):
+// aperto il progetto resta spento, così iOS non dà la precedenza ad ArnoStage e non ferma le altre app (ARNOCLICK)
+let INST=false;
+function inWanted(){return !!(NATIVE&&cfg.inOn&&(cfg.inArm||playing||REC||window._recArm));}
+async function inSync(force){if(!NATIVE||!cfg.inOn&&!INST)return;const w=force===true?!!cfg.inOn:inWanted();if(w!==INST){if(force===true){INST=w;return eng({op:'inputs',on:w,list:cfg.inputs.map(x=>{const o=outVal(x.out);return {a:x.a,b:x.b,gain:dbg(x.db),out:o.out,om:o.om,mute:!!x.mute,fx:x.fx||null};})});}return sendInput();}}
 function sendInput(){if(!NATIVE)return;
-  return eng({op:'inputs',on:!!cfg.inOn,list:cfg.inputs.map(x=>{const o=outVal(x.out);return {a:x.a,b:x.b,gain:dbg(x.db),out:o.out,om:o.om,mute:!!x.mute,fx:x.fx||null};})});}
+  INST=inWanted();return eng({op:'inputs',on:INST,list:cfg.inputs.map(x=>{const o=outVal(x.out);return {a:x.a,b:x.b,gain:dbg(x.db),out:o.out,om:o.om,mute:!!x.mute,fx:x.fx||null};})});}
 $('miIn').onclick=async()=>{closeMenus();if(!NATIVE){status('Gli ingressi della scheda funzionano nell\'app per iPhone/iPad.',true);return;}
-  cfg.inOn=!cfg.inOn;saveCfg();const r=await sendInput();if(cfg.inOn&&r&&r.ok===false){cfg.inOn=false;saveCfg();status('Permesso per gli ingressi negato: Impostazioni › ArnoStage › Microfono.',true);}
+  cfg.inOn=!cfg.inOn;saveCfg();const r=cfg.inOn?await inSync(true):await sendInput();if(cfg.inOn)setTimeout(()=>inSync(),300);if(cfg.inOn&&r&&r.ok===false){cfg.inOn=false;saveCfg();status('Permesso per gli ingressi negato: Impostazioni › ArnoStage › Microfono.',true);}
   if(cfg.inOn&&!cfg.inputs.length){cfg.inputs.push({a:0,b:-1,db:0,out:'s0',mute:false,name:''});saveCfg();sendInput();}
   $('miIn').classList.toggle('on',cfg.inOn);await refreshCard();renderMix();if(cfg.inOn){status('Ingressi attivi: '+cfg.inputs.length+' (la scheda ne ha '+ins+'). ＋ Ingresso nel mixer per aggiungerne.');tick();}};
 $('addIn').onclick=()=>{const used=new Set();cfg.inputs.forEach(x=>{used.add(x.a);if(x.b>=0)used.add(x.b);});let a=0;while(used.has(a)&&a<ins-1)a++;
