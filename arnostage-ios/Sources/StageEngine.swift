@@ -391,7 +391,7 @@ final class StageEngine {
                 let marks = recMarks; recMarks = []; let tits = recTits; recTits = []
                 if (m["video"] as? Bool) == true, let vid = m["vid"] as? String, let au = recAudioURL, marks.contains(where: { !$0.id.isEmpty }) {
                     let out = MediaStore.dir.appendingPathComponent(MediaStore.safe(vid) + ".mp4")
-                    RecVideo.build(audio: au, marks: marks, tits: tits, dur: dur, out: out) { ok in reply(["ok": true, "dur": dur, "video": ok, "verr": RecVideo.lastErr]) }
+                    RecVideo.build(audio: au, marks: marks, tits: tits, dur: dur, out: out) { ok in reply(["ok": true, "dur": dur, "video": ok, "verr": RecVideo.lastErr, "vinfo": RecVideo.info]) }
                 } else { reply(["ok": true, "dur": dur, "video": false, "verr": "segni \(marks.count), con video \(marks.filter { !$0.id.isEmpty }.count), audio \(recAudioURL != nil)"]) }
             case "tit":   // titoli visibili sull'HDMI da questo momento della registrazione
                 var t = 0.0
@@ -635,7 +635,21 @@ enum RoutePicker {
 
 /// Crea l'MP4 della registrazione «video + audio»: il video che andava sull'HDMI, a tempo, con il master registrato.
 enum RecVideo {
-    static var lastErr = ""
+    static var lastErr = "", info = ""
+    static func describe(_ u: URL) -> String {
+        let a = AVURLAsset(url: u)
+        var r = "leggibile \(a.isPlayable) · \(String(format: "%.1f", a.duration.seconds)) s"
+        for t in a.tracks {
+            for f in t.formatDescriptions {
+                let d = f as! CMFormatDescription
+                let c = CMFormatDescriptionGetMediaSubType(d)
+                let cc = String(bytes: [UInt8((c >> 24) & 255), UInt8((c >> 16) & 255), UInt8((c >> 8) & 255), UInt8(c & 255)], encoding: .ascii) ?? "?"
+                if t.mediaType == .video { r += " · video \(cc) \(Int(t.naturalSize.width))x\(Int(t.naturalSize.height))" }
+                else if let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(d)?.pointee { r += " · audio \(cc) \(Int(asbd.mSampleRate)) Hz \(asbd.mChannelsPerFrame) can." }
+            }
+        }
+        return r
+    }
     /// Un breve video nero (H.264) della misura richiesta.
     static func blackClip(_ size: CGSize) -> URL? {
         let u = FileManager.default.temporaryDirectory.appendingPathComponent("arno-black-\(Int(size.width))x\(Int(size.height)).mov")
@@ -762,6 +776,7 @@ enum RecVideo {
             ex.outputURL = out; ex.outputFileType = .mp4; ex.videoComposition = vc; ex.shouldOptimizeForNetworkUse = true
             ex.exportAsynchronously {
                 let ok = ex.status == .completed
+                info = "sorgente audio: " + describe(audio) + " | file: " + (ok ? describe(out) : "-")
                 lastErr = ok ? "" : "export \(ex.status.rawValue): \((ex.error as NSError?).map { $0.domain + " " + String($0.code) + " " + $0.localizedDescription } ?? "?")"
                 if !ok { try? FileManager.default.removeItem(at: out); NSLog("RecVideo: \(ex.error?.localizedDescription ?? "?")") }
                 DispatchQueue.main.async { done(ok) }
