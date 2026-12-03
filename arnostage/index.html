@@ -1045,7 +1045,7 @@ body.wide .ptrow #pjK:not(#z){order:9;margin-left:auto}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.0.8';
+const VERSION='2.0.9';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1157,9 +1157,14 @@ async function ensureNative(ids,label,cb){
 
 // ===== Motore Web Audio (solo per provare nel browser: tutto sulle uscite 1-2) =====
 const WA={ctx:null,bufs:{},nodes:[],t0:0,from:0,mg:null};
+// decodifica senza aprire l'audio della pagina: un AudioContext vero attiverebbe la sessione audio di iOS in esclusiva
+// e interromperebbe le altre app (es. ARNOCLICK); quello vero si crea solo quando la pagina suona davvero (waPlay)
+function waDecode(ab){const AC=window.OfflineAudioContext||window.webkitOfflineAudioContext,sr=WA.ctx?WA.ctx.sampleRate:48000;
+  if(!AC)return new Promise((res,rej)=>waCtx().decodeAudioData(ab,res,rej));
+  const ac=new AC(2,1,sr);return new Promise((res,rej)=>{const r=ac.decodeAudioData(ab,res,rej);if(r&&r.then)r.then(res,rej);});}
 function waCtx(){if(!WA.ctx){setTimeout(sendMono,0);WA.ctx=new (window.AudioContext||window.webkitAudioContext)();WA.mg=WA.ctx.createGain();WA.mg.connect(WA.ctx.destination);const sp=WA.ctx.createChannelSplitter(2);WA.mg.connect(sp);WA.aL=WA.ctx.createAnalyser();WA.aR=WA.ctx.createAnalyser();WA.aL.fftSize=WA.aR.fftSize=512;sp.connect(WA.aL,0);sp.connect(WA.aR,1);WA.dL=new Float32Array(512);}return WA.ctx;}
 async function waLoad(id){if(WA.bufs[id])return WA.bufs[id];const f=await fGet(id);if(!f)throw 0;
-  const ab=await f.blob.arrayBuffer();const b=await new Promise((res,rej)=>waCtx().decodeAudioData(ab,res,rej));WA.bufs[id]=b;return b;}
+  const ab=await f.blob.arrayBuffer();const b=await waDecode(ab);WA.bufs[id]=b;return b;}
 function waStop(){WA.nodes.forEach(n=>{try{n.src.stop();}catch(e){}n.src.disconnect();});WA.nodes=[];}
 function waPlay(from){lastCk=from;const c=waCtx();if(c.state!=='running')c.resume();waStop();
   const s=songs[cur];if(!s)return;WA.from=from;WA.t0=c.currentTime+0.05;
