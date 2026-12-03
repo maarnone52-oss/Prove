@@ -899,6 +899,9 @@ body.mtk.mtMany:not(.wide) #mix .strip{flex:0 0 calc((100% - 15px) / 6)!importan
 #list .it.mtit.mut .t{opacity:.5}#list .mtit .t{max-width:calc(58% - 112px)!important}#list .mtit canvas.wv{left:58%!important;width:calc(42% - 10px)!important}#list .mtit .ms button{width:30px!important;height:32px!important}
 #pjK:not(#z),#plK:not(#z){width:58px;height:58px;margin-right:6px;flex:none}#pjK:not(#z) i,#plK:not(#z) i{top:4px;width:5px;height:15px;margin-left:-2.5px;transform-origin:50% 23px}
 #akb.kn{width:min(300px,80vw)}#akb.kn button{height:42px;font-size:20px}
+.ptrow:not(#z){flex-wrap:nowrap!important}.ptrow .ptitle:not(#z),.plcol:not(#z){min-width:0;flex:1 1 auto}.ptrow .ptitle:not(#z),#plN:not(#z){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ptrow #projC:not(#z),.plrow #plC:not(#z){flex:none}#pjK:not(#z),#plK:not(#z){flex:none!important}
+body.wide .ptrow #pjK:not(#z){order:9;margin-left:auto}
 </style>
 </head>
 <body class="pgSong">
@@ -1039,7 +1042,7 @@ body.mtk.mtMany:not(.wide) #mix .strip{flex:0 0 calc((100% - 15px) / 6)!importan
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.0.4';
+const VERSION='2.0.5';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
