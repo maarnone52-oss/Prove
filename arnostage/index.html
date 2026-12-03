@@ -1046,7 +1046,7 @@ body.wide .ptrow #pjK:not(#z){order:9;margin-left:auto}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.1.0';
+const VERSION='2.1.1';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1663,7 +1663,7 @@ $('bStart').onclick=async()=>{const s=songs[cur],en=LANG==='en';if(!s)return;if(
 async function play(){const s=songs[cur];if(!s||!s.tracks.length)return;
   if(pos>=dur-0.05)pos=0;
   let from=pos;if(NATIVE&&s.countIn&&s._ciOff!=null&&pos<0.05)from=Math.min(0,s._ciOff)-1;
-  if(NATIVE){await inSync(true);await eng({op:'play',from});}else waPlay(pos);
+  if(NATIVE){if(cfg.inOn)INUSE=true;await inSync(true);await eng({op:'play',from});}else waPlay(pos);
   playing=true;$('bPlay').textContent='■';$('bPlay').classList.add('on');syncVideo(true);tick();}
 async function stop(){if(NATIVE)await eng({op:'stop'});else{if(playing)pos=Math.min(dur,waPos());waStop();}
   playing=false;$('bPlay').textContent='▶';$('bPlay').classList.remove('on');syncVideo(true);inSync();}
@@ -1969,8 +1969,8 @@ function meters(pk,ip,ml,mr){const rows=$('mix').querySelectorAll('.strip[data-i
 if(!Array.isArray(cfg.inputs))cfg.inputs=[{a:cfg.inA||0,b:cfg.inB==null?1:cfg.inB,db:cfg.inDb||0,out:cfg.inOut||'s0',mute:!!cfg.inMute,name:cfg.inName||'',ico:cfg.inIco,lab:cfg.inLab,col:cfg.inCol,int:cfg.inInt}];
 // il microfono/ingresso si accende solo quando serve davvero (armato, in riproduzione o in registrazione):
 // aperto il progetto resta spento, così iOS non dà la precedenza ad ArnoStage e non ferma le altre app (ARNOCLICK)
-let INST=false;
-function inWanted(){return !!(NATIVE&&cfg.inOn&&(cfg.inArm||playing||REC||window._recArm));}
+let INST=false,INUSE=false; // INUSE: dal primo Play con «Suona sulle basi» attivo l'ingresso resta acceso (niente cambi di sessione a ogni Play/Pausa)
+function inWanted(){if(!cfg.inOn)INUSE=false;return !!(NATIVE&&cfg.inOn&&(cfg.inArm||INUSE||playing||REC||window._recArm));}
 async function inSync(force){if(!NATIVE||!cfg.inOn&&!INST)return;const w=force===true?!!cfg.inOn:inWanted();if(w!==INST){if(force===true){INST=w;return eng({op:'inputs',on:w,list:cfg.inputs.map(x=>{const o=outVal(x.out);return {a:x.a,b:x.b,gain:dbg(x.db),out:o.out,om:o.om,mute:!!x.mute,fx:x.fx||null};})});}return sendInput();}}
 function sendInput(){if(!NATIVE)return;
   INST=inWanted();return eng({op:'inputs',on:INST,list:cfg.inputs.map(x=>{const o=outVal(x.out);return {a:x.a,b:x.b,gain:dbg(x.db),out:o.out,om:o.om,mute:!!x.mute,fx:x.fx||null};})});}
