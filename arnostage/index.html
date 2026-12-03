@@ -873,6 +873,21 @@ body.pgLive #hdTools,body.pgProj #hdTools{display:none!important}
 #akb.on{display:block}#akb .kh{height:20px;display:flex;align-items:center;justify-content:center;cursor:grab}#akb .kh i{width:44px;height:5px;border-radius:3px;background:#777}
 #akb .kr{display:flex;gap:4px;margin-top:4px}#akb button{flex:1;height:36px;min-width:0;border:0;border-radius:6px;background:#3a3b40;color:#fff;font:600 16px -apple-system,system-ui,sans-serif;padding:0}#akb button:active{background:#6b6d75}#akb .w{flex:1.6;background:#2a2b2f;font-size:13px}#akb .sp{flex:4}#akb .ok{background:#f97316}
 @media (min-width:700px){#akb button{height:40px}}
+#plAuto~#bAddMT{}.mtadd{border-color:#f97316!important;color:#fdba74!important}
+#list .it .pl{flex:0 0 auto;width:40px;height:40px;border-radius:50%;border:1px solid #3b82f6;background:#1e3a8a55;color:#93c5fd;font-size:15px;padding:0;margin:0 6px 0 2px}
+#list .it.cur .pl{background:#3b82f6;color:#fff}
+#list .it .mtbtn{flex:0 0 auto;min-width:46px;height:40px;border-radius:9px;border:1px solid #f97316;background:#7c2d1288;color:#fed7aa;font:800 14px -apple-system,system-ui,sans-serif;padding:0 6px;display:flex;align-items:center;gap:2px}
+#list .it .mtbtn small{font-size:11px;opacity:.85}
+#list .mth{display:flex;align-items:center;gap:10px;padding:6px 4px 8px;position:sticky;top:0;z-index:2;background:var(--bg,#111)}#list .mth b{flex:1;font-size:18px;color:#fdba74;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#list .mth .mtn{font-size:12px;color:#f97316;font-weight:800}
+#list .it.mtit{background:linear-gradient(90deg,#7c2d1255,#43140755)!important;border-color:#f9731688!important}
+#list .it.mtit .n{color:#fdba74}#list .it.mtit .pl{border-color:#f97316;background:#7c2d1277;color:#fed7aa}#list .it.mtit.cur{border-color:#f97316!important;box-shadow:0 0 0 1px #f97316}#list .it.mtit.cur .pl{background:#f97316;color:#fff}
+body.mtList #bCopy,body.mtList #bDup,body.mtList #bSort,body.mtList #bDelClk,body.mtList #bPaste,body.mtList #bUndo{display:none!important}
+body.mtList #tbPlay{opacity:.35}
+.mtopt{display:flex;flex-direction:column;gap:10px;font-size:17px}.mtopt label{display:flex;align-items:center;gap:10px}.mtopt input{width:22px;height:22px;accent-color:#f97316}.mtopt hr{border:0;border-top:1px solid #444;margin:2px 0;width:100%}
+.mtcount{display:block;font-size:11px;font-weight:800;color:#fdba74}
+body.mtk.mtMany:not(.wide) #mix{overflow-x:auto!important}
+body.mtk.mtMany:not(.wide) #mix .strip{flex:0 0 calc((100% - 15px) / 6)!important}
+#mix .strip.sep6{margin-left:7px!important;position:relative;overflow:visible}#mix .strip.sep6::before{content:'';position:absolute;left:-6px;top:0;bottom:0;width:2px;border-radius:1px;background:#f97316}
 </style>
 </head>
 <body class="pgSong">
@@ -974,7 +989,7 @@ body.pgLive #hdTools,body.pgProj #hdTools{display:none!important}
     <div class="projbox"><div class="hlab">Progetto</div>
     <div class="ptrow"><span class="sk" id="pjK" title="Ruota per cambiare progetto, tocca per l'elenco"><i></i></span><img id="projC" alt="" hidden><div class="ptitle" id="projN">—</div><button class="btn pedit" id="projEd" title="Modifica progetto" style="display:none!important">✎ Edit</button></div></div>
     <div class="hlab">Playlist</div>
-    <div class="plrow"><span class="sk" id="plK" title="Ruota per cambiare playlist, tocca per l'elenco"><i></i></span><select id="setSel" hidden></select><img id="plC" alt="" onerror="this.style.visibility='hidden'" onload="this.style.visibility=''"><div class="plcol"><div class="ptitle" id="plN">—</div><div class="plbtns"><button class="btn" id="bAddSongs">+ Brani</button><button class="btn" id="bClk">+ Click</button><button class="btn pedit" id="setEd" title="Modifica playlist">Edit</button><button class="autotag" id="plAuto" title="Avanzamento automatico">AUTO</button></div></div></div>
+    <div class="plrow"><span class="sk" id="plK" title="Ruota per cambiare playlist, tocca per l'elenco"><i></i></span><select id="setSel" hidden></select><img id="plC" alt="" onerror="this.style.visibility='hidden'" onload="this.style.visibility=''"><div class="plcol"><div class="ptitle" id="plN">—</div><div class="plbtns"><button class="btn" id="bAddSongs">+ Brani</button><button class="btn" id="bClk">+ Click</button><button class="btn mtadd" id="bAddMT">+ MTrk</button><button class="btn pedit" id="setEd" title="Modifica playlist">Edit</button><button class="autotag" id="plAuto" title="Avanzamento automatico">AUTO</button></div></div></div>
     <div class="setbar"><button class="btn" data-s="new" title="Nuova playlist">＋</button><button class="btn" data-s="ren" title="Rinomina">✎</button><button class="btn" data-s="dup" title="Duplica">⧉</button><label class="btn" title="Copertina (foto)"><input type="file" id="fCover" accept="image/*" hidden>🖼</label><button class="btn" data-s="del" title="Elimina la playlist">🗑</button></div>
     <div class="cover" id="coverBox"></div>
     <div class="sech"><span id="setT">Playlist</span><span class="sp"></span><input type="file" id="fAud2" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" multiple hidden><input type="file" id="fDir2" webkitdirectory multiple hidden><button class="btn" id="bFromLib" style="display:none!important"></button></div>
@@ -1012,7 +1027,7 @@ body.pgLive #hdTools,body.pgProj #hdTools{display:none!important}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.9.3';
+const VERSION='1.9.4';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1147,8 +1162,9 @@ const MTSVG='<svg viewBox="0 0 24 24" width="14" height="14"><path d="M3 6h3M3 1
 const hasMT=s=>!!(s&&s.tracks.some(t=>t.mt));
 const mtBus=s=>s.mtb||(s.mtb={name:'MTrk',db:0,pan:0,out:'s0',mute:false,solo:false,ico:'🎚️'});
 // assoli: nel mixer principale contano base, click, video e la traccia MTrk; nella pagina MTrk contano le sue tracce
+let MTSOLO=null,MTS=null;const MSEL=new Set();
 const anySolo=s=>s.tracks.some(t=>t.solo&&!t.mt)||(hasMT(s)&&mtBus(s).solo);
-const effGain=(s,t)=>{if(!t.mt)return (t.mute||(anySolo(s)&&!t.solo))?0:dbg(t.db);const B=mtBus(s);
+const effGain=(s,t)=>{if(MTSOLO&&MTS===s&&s===songs[cur])return t.fid===MTSOLO?(t.mt?dbg(t.db)*dbg(mtBus(s).db):dbg(t.db)):0;if(!t.mt)return (t.mute||(anySolo(s)&&!t.solo))?0:dbg(t.db);const B=mtBus(s);
   if(B.mute||(anySolo(s)&&!B.solo))return 0;const ms=s.tracks.some(x=>x.mt&&x.solo);return (t.mute||(ms&&!t.solo))?0:dbg(t.db)*dbg(B.db);};
 function outVal(o){const m=/^([sm])(\d+)$/.exec(o||'s0')||['','s','0'];return {out:+m[2],om:m[1]==='m'?'mono':'st'};}
 function outOptions(sel,withMono=true){let h='';
@@ -1167,7 +1183,7 @@ const isClk=t=>t.click!=null?t.click:isClick(t.name);
 const clickIdx=s=>s?s.tracks.findIndex(isClk):-1;
 function busStrip(s,B,fad,dbs,inPage){return `<div class="strip ismt isbus" data-k="mtb" data-i="mtb" style="${stripBg(B.col||'#f97316',B.int==null?35:B.int)}">
     <button class="x" data-a="mtdel" title="Elimina la traccia MTrk e i suoi file">✕</button>
-    <div class="hd" data-a="${inPage?'look':'gomt'}" title="${inPage?'Colore e icona':'Apri la pagina MTrk'}"><span class="mtb">${MTSVG}<i>${s.tracks.filter(t=>t.mt).length}</i></span><span class="ico">${B.ico||'🎚️'}</span><b>MTrk</b><span class="lbl">${inPage?(LANG==='en'?'group':'gruppo'):(LANG==='en'?'open ›':'apri ›')}</span></div>
+    <div class="hd" data-a="${inPage?'look':'gomt'}" title="${inPage?'Colore e icona':'Apri la pagina MTrk'}"><span class="mtb">${MTSVG}<i>${s.tracks.filter(t=>t.mt).length}</i></span><span class="ico">${B.ico||'🎚️'}</span><b>MTrk</b><span class="mtcount">${s.tracks.filter(t=>t.mt).length} ${LANG==='en'?'tracks':'tracce'}</span><span class="lbl">${inPage?(LANG==='en'?'group':'gruppo'):(LANG==='en'?'open ›':'apri ›')}</span></div>
     <div class="tg"><button class="m${B.mute?' on':''}" data-a="mute">M</button><button class="s${B.solo?' on':''}" data-a="solo">S</button></div>
     <select data-a="out">${outOptions(B.out)}</select>
     <div class="pn"><input type="range" class="pan" data-a="pan" min="-1" max="1" step="0.05" value="${B.pan||0}" title="Panorama"><span class="panc${Math.abs(B.pan||0)>0.001?' off':''}">C</span></div>
@@ -1320,10 +1336,11 @@ async function undo(){const u=UNDO.pop();if(!u)return;const id=songs[cur]&&songs
 function selUI(){const n=SEL.size,en=LANG==='en';document.body.classList.toggle('hasUndo',UNDO.length>0);$('bUndo').textContent=(en?'Undo':'Annulla')+(UNDO.length?' ('+UNDO[UNDO.length-1].what+')':'');$('bCopy').textContent=(en?'Copy':'Copia')+(n?' ('+n+')':'');const c=CLIP.filter(id=>lib.some(x=>x.id===id)).length;
   document.body.classList.toggle('hasClip',c>0);$('bPaste').textContent=(en?'Paste':'Incolla')+' ('+c+')';$('bSel').textContent=document.body.classList.contains('selMode')?(en?'Done':'Fine'):(en?'Select':'Seleziona');}
 function renderList(){setTimeout(()=>{try{renderLive();}catch(e){}const st=curSetObj();if(st&&$('sgPlT'))$('sgPlT').innerHTML=(st.num?`<span class="pnum sm">${st.num}</span>`:'')+esc(plT(st));},0);document.body.classList.toggle('noProj',!cfg.proj);setTimeout(recMenu,0);setTimeout(fillDur,300);schedMiss();setTimeout(selUI,0);
-  renderSets();const l=$('list');
+  renderSets();const l=$('list');document.body.classList.toggle('mtList',!!MTS);
+  if(MTS&&lib.includes(MTS)){renderMTL(l);renderLib();return;}MTS=null;document.body.classList.remove('mtList');
   if(!songs.length)l.innerHTML='<div class="empty">La playlist è vuota: tocca «＋ Brani» per aggiungere file audio, una cartella intera o brani da Musica.</div>';
-  else l.innerHTML=songs.map((s,i)=>`<div class="it${i===cur?' cur':''}${SEL.has(i)?' sel':''}" data-i="${i}"><span class="ck">${SEL.has(i)?'✓':''}</span><span class="n">${i+1}</span><span class="t">${esc(s.name)}<br><small>${songInfo(s)}</small>${i===cur?'<span class="runt" id="runT"></span>':''}</span>${i===cur?'<i class="ldb"'+(songLoading&&songProg!=null?' style="width:calc('+songProg*100+'% - 16px)"':'')+'></i>':''}
-    <button data-a="ren" title="Rinomina il brano">✎</button><button data-a="rm" title="Elimina">🗑</button></div>`).join('');
+  else l.innerHTML=songs.map((s,i)=>`<div class="it${i===cur?' cur':''}${SEL.has(i)?' sel':''}" data-i="${i}"><span class="ck">${SEL.has(i)?'✓':''}</span><span class="n">${i+1}</span><button class="pl" data-a="play" title="Play">${i===cur&&playing?'■':'▶'}</button><span class="t">${esc(s.name)}<br><small>${songInfo(s).replace(/<span class="bdg mt"[^>]*>[^<]*<\/span>/,'')}</small>${i===cur?'<span class="runt" id="runT"></span>':''}</span>${i===cur?'<i class="ldb"'+(songLoading&&songProg!=null?' style="width:calc('+songProg*100+'% - 16px)"':'')+'></i>':''}
+    ${s.tracks.some(t=>t.mt)?`<button class="mtbtn" data-a="mt" title="Tracce MTrk">MT<small>${s.tracks.filter(t=>t.mt).length}</small></button>`:''}<button data-a="ren" title="Rinomina il brano">✎</button><button data-a="rm" title="Elimina">🗑</button></div>`).join('');
   renderLib();}
 function renderLib(){const st=curSetObj();$('libN').textContent='('+lib.length+')';
   $('libList').innerHTML=lib.length?lib.map(x=>`<div class="li" data-id="${x.id}"><span class="t">${esc(x.name)}${st.items.includes(x.id)?' <span class="in">● in playlist</span>':''}<br><small>${songInfo(x)}</small></span><button data-a="add" title="Aggiungi in fondo alla playlist">＋</button><button data-a="ren" title="Rinomina">✎</button><button data-a="del" title="Elimina dalla raccolta">🗑</button></div>`).join(''):'<div class="empty">Nessun brano: «🎵 Nuovi brani» (un file audio = un brano con la sua Base) o File › Importa .zip di ARNOCLICK.</div>';}
@@ -1364,12 +1381,13 @@ $('bPaste').onclick=async()=>{const en=LANG==='en',st=curSetObj(),ids=CLIP.filte
   let add=ids.filter(id=>!st.items.includes(id));const dup=ids.length-add.length;if(add.length>songRoom()){add=add.slice(0,songRoom());roomMsg();}if(add.length)snap(en?'paste':'incolla');st.items.push(...add);rebuild();saveSongs();renderList();
   status((en?add.length+' songs pasted into «':add.length+(add.length===1?' brano incollato in «':' brani incollati in «'))+st.title+'»'+(dup?(en?' ('+dup+' already there)':' ('+dup+' già presenti)'):'')+'.');
   if(cur<0&&songs.length)await loadSong(0,false);};
-$('list').addEventListener('click',async e=>{if(Date.now()-($('list')._nd||0)<500)return;const it=e.target.closest('.it');if(!it)return;const i=+it.dataset.i,b=e.target.closest('button');
+$('list').addEventListener('click',async e=>{if(Date.now()-($('list')._nd||0)<500)return;if(MTS){mtClick(e);return;}const it=e.target.closest('.it');if(!it)return;const i=+it.dataset.i,b=e.target.closest('button');
   if(document.body.classList.contains('selMode')){if(SEL.has(i))SEL.delete(i);else SEL.add(i);renderList();return;}
   // primo brano scelto all'apertura della playlist: si carica e parte con ▶; i brani scelti dopo partono da soli
-  if(!b){ // un tocco sul brano: parte subito, sempre da capo
-    if(i!==cur){await stop();pos=0;await loadSong(i,true);}else{await seekTo(0);if(!playing)await play();}return;}
+  if(!b)return; // il tocco vale solo sul simbolo ▶
   const a=b.dataset.a,st=curSetObj(),I=st.items;
+  if(a==='play'){if(i!==cur){await stop();pos=0;await loadSong(i,true);}else if(playing){await stop();}else{await seekTo(0);await play();}renderList();return;}
+  if(a==='mt'){mtOpen(songs[i]);return;}
   if(a==='up'&&i>0){[I[i-1],I[i]]=[I[i],I[i-1]];if(cur===i)cur--;else if(cur===i-1)cur++;}
   else if(a==='dn'&&i<I.length-1){[I[i+1],I[i]]=[I[i],I[i+1]];if(cur===i)cur++;else if(cur===i+1)cur--;}
   else if(a==='ren'){const n=prompt('Nome del brano',songs[i].name);if(n&&n.trim())songs[i].name=n.trim();if(i===cur)showTitle();}
@@ -1405,7 +1423,7 @@ $('bFromLib').onclick=()=>{const st=curSetObj(),L=lib.filter(x=>!st.items.includ
 // riordino della playlist: tieni premuto un brano e trascinalo su o giù
 (()=>{const L=$('list'),SC=()=>L;let drag=null,tm=0,p0=null;
   const stop=()=>{clearTimeout(tm);p0=null;};
-  L.addEventListener('pointerdown',e=>{const it=e.target.closest('.it');if(!it||e.target.closest('button')||document.body.classList.contains('selMode')||cfg.reorder===false)return;
+  L.addEventListener('pointerdown',e=>{const it=e.target.closest('.it');if(MTS||!it||e.target.closest('button')||document.body.classList.contains('selMode')||cfg.reorder===false)return;
     p0={x:e.clientX,y:e.clientY};tm=setTimeout(()=>{drag={it,i:+it.dataset.i,y0:p0.y,st:SC().scrollTop};it.classList.add('dragging');L.classList.add('dragmode');if(navigator.vibrate)navigator.vibrate(15);},420);});
   window.addEventListener('pointermove',e=>{if(p0&&!drag&&Math.hypot(e.clientX-p0.x,e.clientY-p0.y)>9)stop();if(!drag)return;
     const sc=SC(),r=sc.getBoundingClientRect();if(e.clientY<r.top+40)sc.scrollTop-=12;else if(e.clientY>r.bottom-40)sc.scrollTop+=12;
@@ -2178,6 +2196,53 @@ async function importClickPick(){if(NATIVE&&NS&&!/Mac/.test(navigator.platform))
     const f=r.files[0],parts=[],CH=4*1024*1024;for(let o=0;o<f.size;o+=CH){const b=await NS.postMessage({op:'rd',p:f.p,off:o,len:Math.min(CH,f.size-o)});const bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);parts.push(u);}
     NS.postMessage({op:'rdclear'}).catch(()=>{});importClickUI([new File(parts,f.p.split('/').pop())]);}
   else $('fClkImp').click();}
+
+// ===== ELENCO TRACCE MTrk nella pagina Playlist =====
+function renderMTL(l){const s=MTS,en=LANG==='en',T=s.tracks.filter(t=>t.mt).sort((a,b)=>a.mt-b.mt),sm=document.body.classList.contains('selMode');
+  l.innerHTML=`<div class="mth"><button class="btn" id="mtBack">‹ ${en?'Songs':'Brani'}</button><b>${esc(s.name)}</b><span class="mtn">MTrk · ${T.length}</span></div>`+
+   (T.length?T.map((t,k)=>`<div class="it mtit${MSEL.has(t.fid)?' sel':''}${MTSOLO===t.fid?' cur':''}" data-f="${t.fid}"><span class="ck">${MSEL.has(t.fid)?'✓':''}</span><span class="n">${k+1}</span><button class="pl" data-a="play" title="Play">${MTSOLO===t.fid&&playing?'■':'▶'}</button><span class="t">${esc(t.name)}<br><small>${t.dur?fmt(t.dur):''}</small></span></div>`).join(''):`<div class="empty">${en?'No MTrk tracks: use «+ MTrk».':'Nessuna traccia MTrk: usa «+ MTrk».'}</div>`);
+  $('mtBack').onclick=e=>{e.stopPropagation();mtClose();};}
+function mtOpen(s){MTS=s;MSEL.clear();document.body.classList.remove('selMode');renderList();}
+async function mtClose(){if(!MTS)return;MTS=null;MSEL.clear();document.body.classList.remove('selMode');if(MTSOLO){MTSOLO=null;if(playing)await stop();sendStrips();}renderList();}
+async function mtClick(e){const it=e.target.closest('.mtit');if(!it)return;const f=it.dataset.f,b=e.target.closest('button');
+  if(document.body.classList.contains('selMode')){if(MSEL.has(f))MSEL.delete(f);else MSEL.add(f);renderList();return;}
+  if(!b||b.dataset.a!=='play')return;
+  if(MTSOLO===f&&playing){await stop();MTSOLO=null;sendStrips();renderList();return;}
+  const i=songs.indexOf(MTS);if(i<0)return;
+  if(playing)await stop();MTSOLO=f;
+  if(i!==cur){pos=0;await loadSong(i,false);}
+  sendStrips();await seekTo(0);await play();renderList();}
+// i tasti della selezione valgono per le tracce quando l'elenco MTrk è aperto
+$('bSelAll').addEventListener('click',e=>{if(!MTS)return;e.stopImmediatePropagation();const T=MTS.tracks.filter(t=>t.mt);if(MSEL.size===T.length)MSEL.clear();else T.forEach(t=>MSEL.add(t.fid));renderList();},true);
+$('bSel').addEventListener('click',e=>{if(!MTS)return;e.stopImmediatePropagation();document.body.classList.toggle('selMode');MSEL.clear();renderList();selUI();},true);
+$('bDel').addEventListener('click',async e=>{if(!MTS)return;e.stopImmediatePropagation();const en=LANG==='en';
+  if(!MSEL.size){status(en?'Select one or more tracks first.':'Prima seleziona una o più tracce.',true);return;}
+  if(!confirm(en?'Delete '+MSEL.size+' MTrk track(s) and their files?':'Eliminare '+MSEL.size+(MSEL.size===1?' traccia MTrk':' tracce MTrk')+' e i loro file?'))return;
+  const s=MTS,gone=s.tracks.filter(t=>t.mt&&MSEL.has(t.fid));if(gone.some(t=>t.fid===MTSOLO))MTSOLO=null;
+  const isCur=s===songs[cur];if(isCur&&playing)await stop();
+  s.tracks=s.tracks.filter(t=>!gone.includes(t));s.tracks.filter(t=>t.mt).sort((a,b)=>a.mt-b.mt).forEach((t,k)=>t.mt=k+1);
+  MSEL.clear();normSong(s);saveSongs();if(isCur)await loadSong(cur,false);purge({tracks:gone});renderList();
+  status((en?'Deleted ':'Eliminate ')+gone.length+(en?' tracks.':' tracce.'));},true);
+document.addEventListener('click',e=>{const t=e.target.closest('#tabs button');if(t&&MTS&&t.id!=='tbList'){if(t.id==='tbPlay'){e.stopImmediatePropagation();status(LANG==='en'?'In the MTrk list use ▶ next to a track.':'Nell\'elenco MTrk usa ▶ accanto alla traccia.');return;}mtClose();}},true);
+// + MTrk: scelta della disposizione (4, 6, automatica) e della sorgente (file o cartella)
+function mtAddUI(){if(needProj())return;const en=LANG==='en',s=songs[cur];
+  if(!s){status(en?'Choose a song in the playlist first (it gets the MTrk tracks).':'Prima scegli un brano della playlist (le tracce MTrk vanno a quel brano).',true);return;}
+  let lay=s.mtLay||6,src='file';
+  const draw=()=>{sheet(`<h3>＋ MTrk</h3><p class="mut" style="font-size:13px;margin:0 0 8px">${en?'Multitrack tracks for':'Tracce multitraccia per'} «${esc(s.name)}»</p>
+   <div class="mtopt">${[[4,en?'4 tracks':'4 tracce'],[6,en?'6 tracks':'6 tracce'],['auto',en?'Auto size (more than 6)':'Auto dimensione (più di 6)']].map(([v,t])=>`<label><input type="checkbox" data-l="${v}"${lay==v?' checked':''}> ${t}</label>`).join('')}
+   <hr>${[['file',en?'📄 Files':'📄 File'],['dir',en?'📁 Folder':'📁 Cartella']].map(([v,t])=>`<label><input type="checkbox" data-s="${v}"${src===v?' checked':''}> ${t}</label>`).join('')}</div>
+   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" id="mtaX">${en?'Cancel':'Annulla'}</button><button class="btn acc" id="mtaGo">${en?'Load':'Carica'}</button></div>`);
+   $('sbox').querySelectorAll('[data-l]').forEach(c=>c.onchange=()=>{lay=c.dataset.l==='auto'?'auto':+c.dataset.l;draw();});
+   $('sbox').querySelectorAll('[data-s]').forEach(c=>c.onchange=()=>{src=c.dataset.s;draw();});
+   $('mtaX').onclick=closeSheet;
+   $('mtaGo').onclick=()=>{closeSheet();const go=l=>addMulti(l,lay);
+     if(NATIVE&&NS&&!/Mac/.test(navigator.platform))nativeDir(src==='dir'?'pickdir':'pickfiles',true,go);
+     else{const inp=document.createElement('input');inp.type='file';inp.multiple=true;if(src==='dir')inp.webkitdirectory=true;else inp.accept='audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac';inp.onchange=()=>{const L=[...inp.files];if(L.length)go(L);};inp.click();}};};
+  draw();}
+$('bAddMT').onclick=mtAddUI;
+// mixer MTrk: con più di 6 tracce le strisce restano larghe come con 6 e si scorre; una riga ogni 6
+const _renderMix=renderMix;renderMix=function(){_renderMix.apply(this,arguments);try{const mtk=document.body.classList.contains('mtk'),S=[...document.querySelectorAll('#mix .strip.ismt')];
+  document.body.classList.toggle('mtMany',mtk&&S.length>6);S.forEach((x,k)=>x.classList.toggle('sep6',k>0&&k%6===0));}catch(e){}};
 $('bAddSongs').onclick=()=>{if(needProj())return;const en=LANG==='en';
   sheet(`<h3>＋ ${en?'Add songs':'Aggiungi brani'}</h3><p class="mut" style="font-size:13px;margin:0 0 10px">${en?'Audio files only (WAV, AIFF, MP3, M4A, AAC, CAF, FLAC).':'Solo file audio (WAV, AIFF, MP3, M4A, AAC, CAF, FLAC).'}</p><div class="bkd">
    <button data-a="file"><span>📄</span><b>${en?'From Files':'Da File'}</b><small>${en?'one or more audio files':'uno o più file audio'}</small></button>
@@ -2206,30 +2271,30 @@ async function addClick(list){const s=songs[cur],f=list[0];if(!s){status('Prima 
   const t={fid,name:'Click',db:old?old.db:0,pan:old?old.pan:0,mute:false,solo:false,out:old?old.out:(outs>2?'m2':'s0'),click:true};
   s.tracks=s.tracks.filter(x=>!x.click);s.tracks.splice(1,0,t);normSong(s);saveSongs();await stop();await loadSong(cur,false);if(old)purge({tracks:[old]});}
 // tracce di un multitraccia (da 1 a 6): vanno nel mixer del brano come gruppo, ognuna con la sua striscia
-async function addMulti(list){const s=songs[cur],en=LANG==='en';if(!s){status(en?'Open a song from the playlist first.':'Prima apri un brano della playlist.',true);return;}
+async function addMulti(list,lay){const s=songs[cur],en=LANG==='en';if(!s){status(en?'Open a song from the playlist first.':'Prima apri un brano della playlist.',true);return;}
   let L=[...list].filter(f=>AUD.test(f.name)||/^audio\//.test(f.type));if(!L.length)return;
   const old=s.tracks.filter(t=>t.mt);let keep=[];
   if(old.length){if(confirm(en?'The song already has '+old.length+' multitrack tracks. OK = replace them, Cancel = add to them.':'Il brano ha già '+old.length+' tracce multitraccia.\nOK = sostituiscile, Annulla = aggiungile a quelle.'))keep=[];else keep=old;}
-  const room=6-keep.length;if(L.length>room){status((en?'Only ':'Solo ')+room+(en?' tracks fit (max 6): the first ones are added.':' tracce entrano (massimo 6): aggiungo le prime.'),true);L=L.slice(0,room);}
+  const MAXT=lay==4?4:lay==6||lay==null?6:24;if(lay!=null)s.mtLay=lay;const room=MAXT-keep.length;if(L.length>room){status((en?'Only ':'Solo ')+room+(en?' tracks fit (max ':' tracce entrano (massimo ')+MAXT+(en?'): the first ones are added.':'): aggiungo le prime.'),true);L=L.slice(0,room);}
   if(!L.length)return;const add=[];let k=0;
   for(const f of L){status((en?'Importing ':'Importo ')+f.name+' ('+(++k)+'/'+L.length+')…');const fid=await addFile(f.name,f);const nm=f.name.replace(/\.[^.]+$/,'');add.push({fid,name:nm,mt:0,db:0,pan:0,mute:false,solo:false,out:'s0',ico:guessIco(nm)});}
   const gone=old.filter(t=>!keep.includes(t));
   s.tracks=s.tracks.filter(t=>!t.mt).concat(keep,add);s.tracks.filter(t=>t.mt!==undefined&&t.mt!==false).forEach((t,i)=>t.mt=i+1);
-  normSong(s);saveSongs();await stop();await loadSong(cur,false);if(gone.length)purge({tracks:gone});
+  normSong(s);saveSongs();await stop();await loadSong(cur,false);if(gone.length)purge({tracks:gone});renderList();
   status((en?'Added ':'Aggiunte ')+add.length+(en?' multitrack tracks to «':' tracce multitraccia a «')+s.name+'».');}
 async function addVideo(f){const s=songs[cur];if(!s){status('Prima crea o scegli un brano.',true);return;}
   status('Importo il video '+f.name+'…');const fid=await addFile(f.name,f);s.tracks=s.tracks.filter(t=>!t.vid);s.video={fid,name:f.name,off:0};
   s.tracks.push({fid,name:'Audio del video',vid:true,ico:'🎬',db:0,pan:0,mute:s.tracks.some(t=>!isClick(t.name)),solo:false,out:'s0'});saveSongs();await stop();await loadSong(cur,false);}
 const onPick=(id,fn)=>$(id).addEventListener('change',async e=>{const l=[...e.target.files];e.target.value='';closeMenus();if(l.length)await fn(l);});
 // cartella intera dall'app File (iOS non permette di sceglierla dalla pagina)
-async function nativeDir(op,audioOnly){if(JOB.on)return;const r=await NS.postMessage({op:op||'pickdir'}).catch(()=>null);if(!r||!r.ok){if(r&&r.err==='denied')status(LANG==='en'?'Allow access to Music in Settings › ArnoStage PROVA.':'Consenti l\'accesso a Musica in Impostazioni › ArnoStage PROVA.',true);return;}
+async function nativeDir(op,audioOnly,cb){if(JOB.on)return;const r=await NS.postMessage({op:op||'pickdir'}).catch(()=>null);if(!r||!r.ok){if(r&&r.err==='denied')status(LANG==='en'?'Allow access to Music in Settings › ArnoStage PROVA.':'Consenti l\'accesso a Musica in Impostazioni › ArnoStage PROVA.',true);return;}
   if(audioOnly)r.files=r.files.filter(f=>/\.(wav|aiff?|mp3|m4a|aac|caf|flac)$/i.test(f.p));if(r.skipped)status((LANG==='en'?'Skipped (protected or not downloaded): ':'Saltati (protetti o non scaricati): ')+r.skipped);
   if(!r.files.length){status(LANG==='en'?'No audio or video files in that folder.':'In quella cartella non ci sono file audio o video.',true);return;}
   jobStart((LANG==='en'?'Reading folder «':'Leggo la cartella «')+r.name+'»');const ent=[],tot=r.files.reduce((a,f)=>a+f.size,0)||1;let got=0;
   try{for(const f of r.files){const parts=[],CH=4*1024*1024;for(let o=0;o<f.size;o+=CH){const b=await NS.postMessage({op:'rd',p:f.p,off:o,len:Math.min(CH,f.size-o)});
         const bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);parts.push(u);got+=u.length;jobSet(0.1*got/tot,(LANG==='en'?'Reading ':'Leggo ')+Math.round(100*got/tot)+'%',f.p.split('/').pop());}
       ent.push({n:f.p,blob:new Blob(parts)});}
-    await importBatch(ent,r.name);}catch(e){const msg=(LANG==='en'?'Folder not imported: ':'Cartella non importata: ')+e.message;if(JOB.on)jobEnd(msg,true);else status(msg,true);}
+    if(cb){jobEnd('');await cb(ent.map(x=>new File([x.blob],x.n.split('/').pop())));}else await importBatch(ent,r.name);}catch(e){const msg=(LANG==='en'?'Folder not imported: ':'Cartella non importata: ')+e.message;if(JOB.on)jobEnd(msg,true);else status(msg,true);}
   NS.postMessage({op:'rdclear'}).catch(()=>{});}
 window.unzipProg=(d,t)=>jobSet(0.03+0.6*(t?d/t:1),LANG==='en'?'Copying files':'Copio i file',mb(d)+(LANG==='en'?' of ':' di ')+mb(t));
 window.inboxZip=async(p,size,name,claimed)=>{if(!NATIVE||!NS)return;if(!claimed){const c=await NS.postMessage({op:'inbox'}).catch(()=>null);if(!c)return;}
@@ -2525,7 +2590,7 @@ setTimeout(liveViewUI,0);
  const end=()=>{clearTimeout(t);cancelAnimationFrame(raf);const i=u.querySelector('i');if(i)i.style.width='0';};
  u.addEventListener('pointerdown',e=>{e.preventDefault();t0=performance.now();fill();t=setTimeout(()=>{end();setLock(false);},1200);});['pointerup','pointercancel'].forEach(ev=>u.addEventListener(ev,end));u.addEventListener('contextmenu',e=>e.preventDefault());}
 document.addEventListener('touchmove',e=>{if(document.body.classList.contains('locked'))e.preventDefault();},{passive:false});$('lvPrev').onclick=async()=>{if(cur>0){const p=playing;await stop();await loadSong(cur-1,p);}else seekTo(0);};$('tbSong').onclick=()=>page('song');$('tbList').onclick=()=>page('list');$('tbMix').onclick=()=>page('mix');$('tbPlay').onclick=()=>$('bPlay').click();
-new MutationObserver(()=>{$('tbPlay').textContent=$('bPlay').textContent;$('tbPlay').classList.toggle('on',playing);$('lvPlay').querySelector('.ic').textContent=$('bPlay').textContent;$('lvPlay').classList.toggle('on',playing);updNext();renderLive();}).observe($('bPlay'),{childList:true,attributes:true});
+new MutationObserver(()=>{$('tbPlay').textContent=$('bPlay').textContent;if(document.body.classList.contains('pgList'))setTimeout(renderList,0);$('tbPlay').classList.toggle('on',playing);$('lvPlay').querySelector('.ic').textContent=$('bPlay').textContent;$('lvPlay').classList.toggle('on',playing);updNext();renderLive();}).observe($('bPlay'),{childList:true,attributes:true});
 // ===== Lingua: italiano / English (traduzione dell'interfaccia al volo) =====
 const LANG=(cfg.lang||((navigator.language||'it').slice(0,2)==='it'?'it':'en'));
 const EN_X={'File':'File','Playlist':'Playlist','Vista':'View','Base':'Backing','Brano':'Song','Progetti':'Projects','Attività':'Activity','Raccolta brani':'Song library',
