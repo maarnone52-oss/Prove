@@ -878,7 +878,7 @@ body.pgLive #hdTools,body.pgProj #hdTools{display:none!important}
 #list .it.cur .pl{background:#3b82f6;color:#fff}
 #list .it .mtbtn{flex:0 0 auto;min-width:46px;height:40px;border-radius:9px;border:1px solid #f97316;background:#7c2d1288;color:#fed7aa;font:800 14px -apple-system,system-ui,sans-serif;padding:0 6px;display:flex;align-items:center;gap:2px}
 #list .it .mtbtn small{font-size:11px;opacity:.85}
-#list .mth{display:flex;align-items:center;gap:10px;padding:6px 4px 8px;position:sticky;top:0;z-index:2;background:var(--bg,#111)}#list .mth b{flex:1;font-size:18px;color:#fdba74;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#list .mth .mtn{font-size:12px;color:#f97316;font-weight:800}
+#mtHead{display:none}body.mtList #mtHead{display:flex}.mth{display:flex;align-items:center;gap:10px;padding:6px 4px 8px;position:sticky;top:0;z-index:2;background:var(--bg,#111)}#mtHead b{flex:1;font-size:18px;color:#fdba74;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#mtHead .mtn{font-size:12px;color:#f97316;font-weight:800}
 #list .it.mtit{background:linear-gradient(90deg,#7c2d1255,#43140755)!important;border-color:#f9731688!important}
 #list .it.mtit .n{color:#fdba74}#list .it.mtit .pl{border-color:#f97316;background:#7c2d1277;color:#fed7aa}#list .it.mtit.cur{border-color:#f97316!important;box-shadow:0 0 0 1px #f97316}#list .it.mtit.cur .pl{background:#f97316;color:#fff}
 body.mtList #bCopy,body.mtList #bDup,body.mtList #bSort,body.mtList #bDelClk,body.mtList #bPaste,body.mtList #bUndo{display:none!important}
@@ -1034,7 +1034,7 @@ body.mtk.mtMany:not(.wide) #mix .strip{flex:0 0 calc((100% - 15px) / 6)!importan
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.0.0';
+const VERSION='2.0.1';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -2211,7 +2211,8 @@ async function importClickPick(){if(NATIVE&&NS&&!/Mac/.test(navigator.platform))
 
 // ===== ELENCO TRACCE MTrk nella pagina Playlist =====
 function renderMTL(l){const s=MTS,en=LANG==='en',T=s.tracks.filter(t=>t.mt).sort((a,b)=>a.mt-b.mt),sm=document.body.classList.contains('selMode');
-  l.innerHTML=`<div class="mth"><button class="btn" id="mtBack">‹ ${en?'Songs':'Brani'}</button><b>${esc(s.name)}</b><span class="mtn">MTrk · ${T.length}</span></div>`+
+  let hd=$('mtHead');if(!hd){hd=document.createElement('div');hd.id='mtHead';hd.className='mth';l.parentNode.insertBefore(hd,l);}hd.innerHTML=`<button class="btn" id="mtBack">‹ ${en?'Songs':'Brani'}</button><b>${esc(s.name)}</b><span class="mtn">MTrk · ${T.length}</span>`;
+  l.innerHTML=
    (T.length?T.map((t,k)=>`<div class="it mtit${MSEL.has(t.fid)?' sel':''}${MTON.has(t.fid)?' cur':''}" data-f="${t.fid}"><span class="ck">${MSEL.has(t.fid)?'✓':''}</span><span class="n">${k+1}</span><button class="pl" data-a="play" title="Play">${MTON.has(t.fid)&&playing?'■':'▶'}</button><span class="t">${esc(t.name)}<br><small>${t.dur?fmt(t.dur):''}</small></span><canvas class="wv" data-f="${t.fid}"></canvas></div>`).join(''):`<div class="empty">${en?'No MTrk tracks: use «+ MTrk».':'Nessuna traccia MTrk: usa «+ MTrk».'}</div>`);
   $('mtBack').onclick=e=>{e.stopPropagation();mtClose();};wvDraw();$('bDel').textContent=en?'Delete tracks':'Elimina tracce';const h=document.querySelector('.selbar+.lbl');if(h)h.textContent=en?'press and hold a track to rename it':'tieni premuto una traccia per rinominarla';}
 function mtOpen(s){MTS=s;MSEL.clear();document.body.classList.remove('selMode');renderList();}
