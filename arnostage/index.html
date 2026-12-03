@@ -1034,7 +1034,7 @@ body.mtk.mtMany:not(.wide) #mix .strip{flex:0 0 calc((100% - 15px) / 6)!importan
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.9.8';
+const VERSION='1.9.9';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1730,7 +1730,7 @@ function ins(t){if(!ta)return;const a=ta.selectionStart,b=ta.selectionEnd,v=ta.v
  else{ta.value=v.slice(0,a)+t+v.slice(b);ta.selectionStart=ta.selectionEnd=a+t.length;}ta.dispatchEvent(new Event('input',{bubbles:true}));}
 function show(t){ta=t;if(cfg.sysKb){t.removeAttribute('inputmode');return;}t.setAttribute('inputmode','none');mode='abc';up=false;draw();K.classList.add('on');place();}
 function hide(){K.classList.remove('on');window.sendRect&&sendRect();}
-window.akbHide=hide;
+window.akbHide=hide;window.akbShow=t=>{if(!cfg.sysKb)show(t);};
 const SW=document.createElement('button');SW.style.display='none';SW.id='akbSw';SW.textContent='⌨︎';SW.title='Tastiera compatta';document.body.appendChild(SW);
 SW.addEventListener('pointerdown',e=>{e.preventDefault();cfg.sysKb=false;saveCfg();SW.classList.remove('on');const t=ta;if(t){t.blur();t.setAttribute('inputmode','none');setTimeout(()=>t.focus(),60);}});
 document.addEventListener('focusout',()=>setTimeout(()=>{if(!isTxt(document.activeElement))SW.classList.remove('on');},50));
@@ -1757,7 +1757,7 @@ $('titForm').addEventListener('click',async e=>{const b=e.target.closest('[data-
   saveSongs();renderTit();});
 $('titNew').onclick=()=>{const s=curSong();if(!s){status(LANG==='en'?'Choose a song first.':'Prima scegli un brano.',true);return;}
   const L=songTit(s),last=L.slice().sort((a,b)=>b.t-a.t)[0],base=last?{font:last.font,size:last.size,color:last.color,bg:last.bg,pos:last.pos,align:last.align,fade:last.fade}:{font:'system',size:8,color:'#ffffff',bg:'shadow',pos:'bottom',align:'center',fade:true};
-  const x=Object.assign({id:uid(),text:LANG==='en'?'New title':'Nuovo titolo',t:Math.round(pos*10)/10,d:4},base);L.push(x);titSel=x.id;saveSongs();renderTit();setTimeout(()=>{const t=document.querySelector('#titForm textarea');if(t){t.scrollIntoView({block:'start',behavior:'smooth'});if(!titNoFocus){t.focus();t.select();}}titNoFocus=false;},50);};
+  const x=Object.assign({id:uid(),text:LANG==='en'?'New title':'Nuovo titolo',t:Math.round(pos*10)/10,d:4},base);L.push(x);titSel=x.id;saveSongs();renderTit();setTimeout(()=>{const t=document.querySelector('#titForm textarea');if(t){t.scrollIntoView({block:'start',behavior:'smooth'});if(!titNoFocus){if(!cfg.sysKb)t.setAttribute('inputmode','none');t.focus();t.select();t.setSelectionRange(0,t.value.length);window.akbShow&&akbShow(t);}}titNoFocus=false;},50);};
 
 let titNoFocus=false;
 $('titSongT').onclick=()=>{const s=curSong();titNoFocus=true;if(!s){status(LANG==='en'?'Choose a song first.':'Prima scegli un brano.',true);return;}$('titNew').onclick();const x=songTit(s).find(y=>y.id===titSel);if(x){x.text=s.name;saveSongs();renderTit();}};
