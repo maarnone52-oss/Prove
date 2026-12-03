@@ -918,6 +918,13 @@ body.wide .ptrow #pjK:not(#z){order:9;margin-left:auto}
 #fxBox .chain .ch{display:inline-flex;align-items:center;gap:5px}#fxBox .chain .ch .led{width:8px;height:8px;border-radius:50%;background:#333;border:1px solid #555;font-style:normal}
 #fxBox .chain .ch.on .led{background:#22c55e;border-color:#22c55e;box-shadow:0 0 6px #22c55e}
 #fxBox .chain .ch.cur:not(.on){background:#555!important;border-color:#777!important;color:#ddd!important}
+body.wide #fxBody:not(#z){display:block}
+body.wide #fxBox .fs.one{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 14px;align-items:start}
+body.wide #fxBox .fs.one>.t{grid-column:1/-1}
+body.wide #fxBox .fs.one>svg.gph,body.wide #fxBox .fs.one>.rw:first-of-type:has(select){grid-column:1}
+body.wide #fxBox .fs.one>svg.gph{grid-row:2/span 30}
+body.wide #fxBox .fs.one>.rw,body.wide #fxBox .fs.one>.kns{grid-column:2}
+body.wide #fxBox .fs.one>svg.gph{width:100%!important;height:auto!important;max-height:calc(94vh - 170px);position:sticky;top:0}
 </style>
 </head>
 <body class="pgSong">
@@ -1058,7 +1065,7 @@ body.wide .ptrow #pjK:not(#z){order:9;margin-left:auto}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.1.5';
+const VERSION='2.1.6';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1555,7 +1562,7 @@ let lastMon=0,lastRect='';
 // posizione dell'anteprima nativa (sopra la pagina) = riquadro #stage, ritagliato alla parte visibile
 function sendRect(){if(cfg.tc)placeTCB();if(!NATIVE)return;const st=$('stage'),s=songs[cur];const r=st.getBoundingClientRect();
   const c=st.closest('#colL').getBoundingClientRect();
-  const on=!!(s&&s.video)&&cfg.prev!==false&&!$('start').classList.contains('on')&&st.offsetParent!==null&&r.width>4&&!$('sheet').classList.contains('on')&&!document.querySelector('.menu.open')&&!(()=>{const q=$('akb');if(!q||!q.classList.contains('on'))return false;const a=q.getBoundingClientRect(),b=st.getBoundingClientRect();return a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;})()&&!(()=>{const q=$('recPop');if(!q.classList.contains('show'))return false;const a=q.getBoundingClientRect(),b=st.getBoundingClientRect();return a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;})();
+  const on=!!(s&&s.video)&&cfg.prev!==false&&!$('start').classList.contains('on')&&st.offsetParent!==null&&r.width>4&&!$('sheet').classList.contains('on')&&!$('fxSheet').classList.contains('on')&&!document.querySelector('.okBox')&&!($('askBox')&&$('askBox').classList.contains('on'))&&!document.querySelector('.menu.open')&&!(()=>{const q=$('akb');if(!q||!q.classList.contains('on'))return false;const a=q.getBoundingClientRect(),b=st.getBoundingClientRect();return a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;})()&&!(()=>{const q=$('recPop');if(!q.classList.contains('show'))return false;const a=q.getBoundingClientRect(),b=st.getBoundingClientRect();return a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;})();
   const cx=Math.max(r.left,c.left),cy=Math.max(r.top,c.top),cw=Math.min(r.right,c.right)-cx,ch=Math.min(r.bottom,c.bottom)-cy;
   const o={t:'rect',on,x:r.left,y:r.top,w:r.width,h:r.height,cx,cy,cw:Math.max(0,cw),ch:Math.max(0,ch)};
   const k=JSON.stringify(o);if(k!==lastRect){lastRect=k;mon(o);}}
@@ -1890,6 +1897,8 @@ const FXICO={hp:'<svg viewBox="0 0 20 20"><path d="M2 16C7 16 7 5 18 5"/></svg>'
  comp:'<svg viewBox="0 0 20 20"><path d="M3 17L10 10L17 8"/></svg>',dly:'<svg viewBox="0 0 20 20"><rect x="2" y="6" width="3" height="10"/><rect x="8" y="9" width="3" height="7"/><rect x="14" y="12" width="3" height="4"/></svg>',
  rev:'<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="3" class="f"/><circle cx="10" cy="10" r="6.5"/></svg>'};
 let fxCur='hp';
+new MutationObserver(()=>sendRect()).observe($('fxSheet'),{attributes:true,attributeFilter:['class']});
+new MutationObserver(()=>sendRect()).observe(document.body,{childList:true});
 function renderFX(){const x=cfg.inputs[fxK],F=x.fx,en=LANG==='en';const nm=x.name||((en?'Input ':'Ingresso ')+(fxK+1));cfg.fxView=cfg.fxView||{};
  if(F.rev.lo==null)F.rev.lo=150;if(F.rev.hi==null)F.rev.hi=7000;
  const sw=(k,on)=>`<button class="fxsw${on?' on':''}" data-sw="${k}"></button>`;
