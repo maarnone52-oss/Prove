@@ -1027,7 +1027,7 @@ body.mtk.mtMany:not(.wide) #mix .strip{flex:0 0 calc((100% - 15px) / 6)!importan
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.9.4';
+const VERSION='1.9.5';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1083,7 +1083,7 @@ async function doAuto(){clearTimeout(autoT);{if(!cfg.proj&&!lib.length)return;if
 function normSong(s){const T=s.tracks||[];const mts=T.filter(t=>t.mt),v=T.find(t=>t.vid&&!t.mt),c=T.find(t=>!t.vid&&!t.mt&&(t.click!=null?t.click:isClick(t.name))),b=T.find(t=>t!==v&&t!==c&&!t.mt);
   if(b){b.click=false;b.vid=false;if(!b.name||b.name==='Audio del video')b.name='Base';}
   if(c){c.click=true;c.vid=false;}
-  s.tracks=[b,c,v].filter(Boolean).concat(mts.slice(0,6));return s;}
+  s.tracks=[b,c,v].filter(Boolean).concat(mts.slice(0,24));return s;}
 function curSetObj(){let x=sets.find(y=>y.id===curSet);if(!x){if(!sets.length)sets.push({id:uid(),title:(LANG==='en'?'Playlist 1':'Playlist 1'),items:[]});x=sets[0];curSet=x.id;}return x;}
 function rebuild(){const m={};lib.forEach(x=>m[x.id]=x);const st=curSetObj();st.items=st.items.filter(id=>m[id]);songs=st.items.map(id=>m[id]);}
 const nSongs=d=>{const u=new Set();((d&&d.sets)||[]).forEach(x=>(x.items||[]).forEach(i=>u.add(i)));return u.size;};
