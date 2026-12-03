@@ -1065,7 +1065,7 @@ body.wide #fxBox .fs.one>svg.gph{width:100%!important;height:auto!important;max-
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.1.6';
+const VERSION='2.1.7';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -2815,7 +2815,7 @@ async function showStart(){const P=await projects(),names=Object.keys(P).sort((a
   const cov=d=>{const c=d.cover||((d.sets||[]).find(x=>x.cover)||{}).cover;return c?`<img src="${c}" alt="">`:'<span class="ph">☰</span>';};
   $('stVer').textContent=(LANG==='en'?'version ':'versione ')+VERSION+(NATIVE?'':' · web');
   const cd=cfg.proj&&P[cfg.proj]?projData(P[cfg.proj]):(lib.length?{lib,sets,looks,cover:pcover}:null);
-  $('stCont').innerHTML=cd?`<button class="go" data-st="cont">${cov(cd)}<span><em class="golbl">Ultimo aperto · Continua</em><b>${esc(cfg.proj||'—')}</b><small>${nSongs(cd)} ${nSongs(cd)===1?'brano':'brani'} · ${cd.sets.length} playlist</small></span></button>`:'';
+  $('stCont').innerHTML=cd?`<button class="go" data-st="cont">${cov(cd)}<span><em class="golbl">Ultimo aperto · Continua${window._booting?'<span class="ld"> · caricamento…</span>':''}</em><b>${esc(cfg.proj||'—')}</b><small>${nSongs(cd)} ${nSongs(cd)===1?'brano':'brani'} · ${cd.sets.length} playlist</small></span></button>`:'';
   document.querySelector('#start .sgrid').style.display='';document.querySelector('#start .stit').style.display='';
   $('stList').innerHTML=names.filter(n=>n!==cfg.proj).map(n=>{const d=projData(P[n]);return `<button class="pr" data-n="${esc(n)}">${cov(d)}<span><b>${P[n]&&P[n].num?`<span class="pnum sm">${P[n].num}</span>`:''}${esc(n)}</b>${P[n].shared?' <span class="shb">⇩ condiviso</span>':''}<br><small>${nSongs(d)} ${nSongs(d)===1?'brano':'brani'} · ${new Date(P[n].saved).toLocaleDateString(LANG==='en'?'en-GB':'it-IT')}</small></span></button>`;}).join('')||'<div class="empty">Nessun altro progetto salvato.</div>';
   // comparsa in dissolvenza: prima «Continua», poi i progetti recenti uno dopo l'altro (dal più recente)
@@ -2907,12 +2907,13 @@ window.appResume=()=>{bgAt=0;};
   try{let L=await kvGet('lib');if(L){setProject({lib:L,sets:(await kvGet('sets'))||[],curSet:await kvGet('curSet'),looks:(await kvGet('looks'))||{},cover:(await kvGet('pcover'))||''});}
     else{setProject(projData({songs:(await kvGet('songs'))||[],looks:(await kvGet('looks'))||{}}));saveSongs();}}catch(e){setProject({lib:[],sets:[]});}
   hdmiUI();showProj();
+  window._booting=true;showStart(); // il menu di avvio compare subito; il resto si carica intanto
   await refreshCard();
   if(NATIVE&&cfg.inOn)await sendInput();
   renderList();renderMix();showTitle();
   if(songs.length){await loadSong(0,false);}else status(lib.length?'Scegli o aggiungi i brani nella playlist (☰ Playlist).':'Benvenuto: per iniziare aggiungi i brani dalla Playlist con «+ Brani».');
   if(cfg.inOn)tick();
-  showStart();
+  window._booting=false;document.querySelectorAll('.golbl .ld').forEach(x=>x.remove());
 })();
 
 // barra di scorrimento a destra dell'elenco LIVE
