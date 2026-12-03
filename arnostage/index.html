@@ -882,7 +882,7 @@ body.pgLive #hdTools,body.pgProj #hdTools{display:none!important}
 #list .it.mtit{background:linear-gradient(90deg,#7c2d1255,#43140755)!important;border-color:#f9731688!important}
 #list .it.mtit .n{color:#fdba74}#list .it.mtit .pl{border-color:#f97316;background:#7c2d1277;color:#fed7aa}#list .it.mtit.cur{border-color:#f97316!important;box-shadow:0 0 0 1px #f97316}#list .it.mtit.cur .pl{background:#f97316;color:#fff}
 body.mtList #bCopy,body.mtList #bDup,body.mtList #bSort,body.mtList #bDelClk,body.mtList #bPaste,body.mtList #bUndo{display:none!important}
-body.mtList #tbPlay{opacity:.35}
+
 .mtopt{display:flex;flex-direction:column;gap:10px;font-size:17px}.mtopt label{display:flex;align-items:center;gap:10px}.mtopt input{width:22px;height:22px;accent-color:#f97316}.mtopt hr{border:0;border-top:1px solid #444;margin:2px 0;width:100%}
 .mtcount{display:block;font-size:11px;font-weight:800;color:#fdba74}
 body.mtk.mtMany:not(.wide) #mix{overflow-x:auto!important}
@@ -894,6 +894,9 @@ body.mtk.mtMany:not(.wide) #mix .strip{flex:0 0 calc((100% - 15px) / 6)!importan
 #askBox{position:fixed;inset:0;z-index:110;background:#000a;display:none;align-items:flex-start;justify-content:center;padding-top:calc(var(--sat,0px) + 70px)}#askBox.on{display:flex}
 #askBox .ab{background:#1f2024;border:1px solid #444;border-radius:14px;padding:14px;width:min(460px,92vw);display:flex;flex-direction:column;gap:10px}#askBox input{font-size:18px;padding:9px 10px;border-radius:9px;border:1px solid #555;background:#111;color:#fff}#askBox .abr{display:flex;gap:8px;justify-content:flex-end}
 #akbSw{position:fixed;right:10px;bottom:calc(var(--sab,0px) + 8px);z-index:121;display:none;border:1px solid #f97316;background:#1c1d21;color:#fdba74;border-radius:10px;font-size:18px;padding:4px 10px}#akbSw.on{display:block}
+#list .mtit .ms{display:flex;gap:4px;margin:0 6px 0 2px}#list .mtit .ms button{width:34px;height:34px;border-radius:8px;border:1px solid #666;background:#222;color:#ccc;font:800 14px -apple-system,system-ui,sans-serif;padding:0}
+#list .mtit .ms .mm.on{background:#dc2626;border-color:#dc2626;color:#fff}#list .mtit .ms .ss.on{background:#eab308;border-color:#eab308;color:#111}
+#list .it.mtit.mut .t{opacity:.5}#list .mtit .t{max-width:calc(58% - 112px)!important}#list .mtit canvas.wv{left:58%!important;width:calc(42% - 10px)!important}#list .mtit .ms button{width:30px!important;height:32px!important}
 </style>
 </head>
 <body class="pgSong">
@@ -1034,7 +1037,7 @@ body.mtk.mtMany:not(.wide) #mix .strip{flex:0 0 calc((100% - 15px) / 6)!importan
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.0.1';
+const VERSION='2.0.2';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1169,9 +1172,9 @@ const MTSVG='<svg viewBox="0 0 24 24" width="14" height="14"><path d="M3 6h3M3 1
 const hasMT=s=>!!(s&&s.tracks.some(t=>t.mt));
 const mtBus=s=>s.mtb||(s.mtb={name:'MTrk',db:0,pan:0,out:'s0',mute:false,solo:false,ico:'🎚️'});
 // assoli: nel mixer principale contano base, click, video e la traccia MTrk; nella pagina MTrk contano le sue tracce
-let MTON=new Set(),MTS=null;const MSEL=new Set();
+let MTS=null;const MSEL=new Set();
 const anySolo=s=>s.tracks.some(t=>t.solo&&!t.mt)||(hasMT(s)&&mtBus(s).solo);
-const effGain=(s,t)=>{if(MTON.size&&MTS===s&&s===songs[cur])return MTON.has(t.fid)?(t.mt?dbg(t.db)*dbg(mtBus(s).db):dbg(t.db)):0;if(!t.mt)return (t.mute||(anySolo(s)&&!t.solo))?0:dbg(t.db);const B=mtBus(s);
+const effGain=(s,t)=>{if(MTS===s&&s===songs[cur]&&!t.mt)return 0;if(!t.mt)return (t.mute||(anySolo(s)&&!t.solo))?0:dbg(t.db);const B=mtBus(s);
   if(B.mute||(anySolo(s)&&!B.solo))return 0;const ms=s.tracks.some(x=>x.mt&&x.solo);return (t.mute||(ms&&!t.solo))?0:dbg(t.db)*dbg(B.db);};
 function outVal(o){const m=/^([sm])(\d+)$/.exec(o||'s0')||['','s','0'];return {out:+m[2],om:m[1]==='m'?'mono':'st'};}
 function outOptions(sel,withMono=true){let h='';
@@ -2213,20 +2216,18 @@ async function importClickPick(){if(NATIVE&&NS&&!/Mac/.test(navigator.platform))
 function renderMTL(l){const s=MTS,en=LANG==='en',T=s.tracks.filter(t=>t.mt).sort((a,b)=>a.mt-b.mt),sm=document.body.classList.contains('selMode');
   let hd=$('mtHead');if(!hd){hd=document.createElement('div');hd.id='mtHead';hd.className='mth';l.parentNode.insertBefore(hd,l);}hd.innerHTML=`<button class="btn" id="mtBack">‹ ${en?'Songs':'Brani'}</button><b>${esc(s.name)}</b><span class="mtn">MTrk · ${T.length}</span>`;
   l.innerHTML=
-   (T.length?T.map((t,k)=>`<div class="it mtit${MSEL.has(t.fid)?' sel':''}${MTON.has(t.fid)?' cur':''}" data-f="${t.fid}"><span class="ck">${MSEL.has(t.fid)?'✓':''}</span><span class="n">${k+1}</span><button class="pl" data-a="play" title="Play">${MTON.has(t.fid)&&playing?'■':'▶'}</button><span class="t">${esc(t.name)}<br><small>${t.dur?fmt(t.dur):''}</small></span><canvas class="wv" data-f="${t.fid}"></canvas></div>`).join(''):`<div class="empty">${en?'No MTrk tracks: use «+ MTrk».':'Nessuna traccia MTrk: usa «+ MTrk».'}</div>`);
-  $('mtBack').onclick=e=>{e.stopPropagation();mtClose();};wvDraw();$('bDel').textContent=en?'Delete tracks':'Elimina tracce';const h=document.querySelector('.selbar+.lbl');if(h)h.textContent=en?'press and hold a track to rename it':'tieni premuto una traccia per rinominarla';}
+   (T.length?T.map((t,k)=>`<div class="it mtit${MSEL.has(t.fid)?' sel':''}${t.mute?' mut':''}${t.solo?' sol':''}" data-f="${t.fid}"><span class="ck">${MSEL.has(t.fid)?'✓':''}</span><span class="n">${k+1}</span><span class="ms"><button class="mm${t.mute?' on':''}" data-a="m" title="Mute">M</button><button class="ss${t.solo?' on':''}" data-a="s" title="Solo">S</button></span><span class="t">${esc(t.name)}<br><small>${t.dur?fmt(t.dur):''}</small></span><canvas class="wv" data-f="${t.fid}"></canvas></div>`).join(''):`<div class="empty">${en?'No MTrk tracks: use «+ MTrk».':'Nessuna traccia MTrk: usa «+ MTrk».'}</div>`);
+  $('mtBack').onclick=e=>{e.stopPropagation();mtClose();};wvDraw();$('bDel').textContent=en?'Delete tracks':'Elimina tracce';const h=document.querySelector('.selbar+.lbl');if(h)h.textContent=en?'press and hold a track to rename it':'tieni premuto una traccia per rinominarla · ▶ blu in basso: play delle tracce MTrk';}
 function mtOpen(s){MTS=s;MSEL.clear();document.body.classList.remove('selMode');renderList();}
-async function mtClose(){if(!MTS)return;MTS=null;MSEL.clear();document.body.classList.remove('selMode');if(MTON.size){MTON.clear();if(playing)await stop();sendStrips();}const en=LANG==='en';$('bDel').textContent=en?'Delete songs':'Elimina brani';const h=document.querySelector('.selbar+.lbl');if(h)h.textContent=en?'press and hold a song, then drag it to move it':'tieni premuto un brano e trascinalo per spostarlo';renderList();}
+async function mtClose(){if(!MTS)return;MTS=null;MSEL.clear();document.body.classList.remove('selMode');if(playing)await stop();sendStrips();const en=LANG==='en';$('bDel').textContent=en?'Delete songs':'Elimina brani';const h=document.querySelector('.selbar+.lbl');if(h)h.textContent=en?'press and hold a song, then drag it to move it':'tieni premuto un brano e trascinalo per spostarlo';renderList();}
 async function mtClick(e){const it=e.target.closest('.mtit');if(!it)return;const f=it.dataset.f,b=e.target.closest('button');
   if(document.body.classList.contains('selMode')){if(MSEL.has(f))MSEL.delete(f);else MSEL.add(f);renderList();return;}
-  if(!b||b.dataset.a!=='play')return;
-  const i=songs.indexOf(MTS);if(i<0)return;
-  if(playing&&i===cur&&MTON.size){ // si aggiunge o si toglie dal gruppo che sta suonando
-    if(MTON.has(f))MTON.delete(f);else MTON.add(f);
-    if(!MTON.size){await stop();sendStrips();}else sendStrips();renderList();return;}
-  if(playing)await stop();MTON.clear();MTON.add(f);
-  if(i!==cur){pos=0;await loadSong(i,false);}
-  sendStrips();await seekTo(0);await play();renderList();}
+  if(!b)return;const tr=MTS.tracks.find(x=>x.fid===f);if(!tr)return;
+  if(b.dataset.a==='m')tr.mute=!tr.mute;else if(b.dataset.a==='s')tr.solo=!tr.solo;else return;
+  saveSongs();if(MTS===songs[cur])sendStrips();renderList();if(document.body.classList.contains('mtk'))renderMix();}
+// tasto blu: nell'elenco MTrk fa partire e fermare solo le tracce MTrk di quel brano
+async function mtPlay(){const i=songs.indexOf(MTS);if(i<0)return;if(playing&&i===cur){await stop();renderList();return;}
+  if(i!==cur){if(playing)await stop();pos=0;await loadSong(i,false);}sendStrips();await play();renderList();}
 // tieni premuto una traccia MTrk per rinominarla
 (()=>{let t0=null,tm=null;const L=$('list');
   L.addEventListener('pointerdown',e=>{if(!MTS||document.body.classList.contains('selMode'))return;const it=e.target.closest('.mtit');if(!it||e.target.closest('button'))return;
@@ -2242,7 +2243,7 @@ async function peaksOf(fid){if(PEAKS[fid])return PEAKS[fid];if(!NATIVE)return nu
 function wvDraw(){document.querySelectorAll('#list canvas.wv').forEach(async c=>{const W=c.clientWidth,H=c.clientHeight;if(!W)return;const dp=devicePixelRatio||1;c.width=W*dp;c.height=H*dp;
   const g=c.getContext('2d');g.scale(dp,dp);g.fillStyle='#f9731622';g.fillRect(0,H/2-.5,W,1);const P=await peaksOf(c.dataset.f);if(!P)return;
   const tr=MTS&&MTS.tracks.find(x=>x.fid===c.dataset.f),sd=Math.max(1,...MTS.tracks.map(x=>x.dur||0)),fr=tr&&tr.dur?Math.min(1,tr.dur/sd):1;
-  g.fillStyle=MTON.has(c.dataset.f)?'#fdba74':'#f97316bb';for(let x=0;x<W*fr;x++){const k=Math.floor(x/(W*fr)*P.length),v=(P[k]||0)/255*(H/2-1);g.fillRect(x,H/2-v,1,Math.max(1,v*2));}});}
+  g.fillStyle=tr&&(tr.mute||(MTS.tracks.some(x=>x.mt&&x.solo)&&!tr.solo))?'#f9731644':'#fdba74';for(let x=0;x<W*fr;x++){const k=Math.floor(x/(W*fr)*P.length),v=(P[k]||0)/255*(H/2-1);g.fillRect(x,H/2-v,1,Math.max(1,v*2));}});}
 (function wvLoop(){requestAnimationFrame(wvLoop);if(!MTS)return;const L=$('list'),c=L.querySelector('canvas.wv');let cu=L.querySelector('.wvcur');
   if(!c){if(cu)cu.remove();return;}if(!cu){cu=document.createElement('i');cu.className='wvcur';L.appendChild(cu);}
   const sd=Math.max(1,...MTS.tracks.map(x=>x.dur||0)),p=MTS===songs[cur]?pos:0,lr=L.getBoundingClientRect(),cr=c.getBoundingClientRect(),last=[...L.querySelectorAll('canvas.wv')].pop().getBoundingClientRect();
@@ -2267,12 +2268,12 @@ $('bSel').addEventListener('click',e=>{if(!MTS)return;e.stopImmediatePropagation
 $('bDel').addEventListener('click',async e=>{if(!MTS)return;e.stopImmediatePropagation();const en=LANG==='en';
   if(!MSEL.size){status(en?'Select one or more tracks first.':'Prima seleziona una o più tracce.',true);return;}
   if(!confirm(en?'Delete '+MSEL.size+' MTrk track(s) and their files?':'Eliminare '+MSEL.size+(MSEL.size===1?' traccia MTrk':' tracce MTrk')+' e i loro file?'))return;
-  const s=MTS,gone=s.tracks.filter(t=>t.mt&&MSEL.has(t.fid));gone.forEach(t=>MTON.delete(t.fid));
+  const s=MTS,gone=s.tracks.filter(t=>t.mt&&MSEL.has(t.fid));
   const isCur=s===songs[cur];if(isCur&&playing)await stop();
   s.tracks=s.tracks.filter(t=>!gone.includes(t));s.tracks.filter(t=>t.mt).sort((a,b)=>a.mt-b.mt).forEach((t,k)=>t.mt=k+1);
   MSEL.clear();normSong(s);saveSongs();if(isCur)await loadSong(cur,false);purge({tracks:gone});renderList();
   status((en?'Deleted ':'Eliminate ')+gone.length+(en?' tracks.':' tracce.'));},true);
-document.addEventListener('click',e=>{const t=e.target.closest('#tabs button');if(t&&MTS&&t.id!=='tbList'&&t.id!=='tbMT'){if(t.id==='tbPlay'){e.stopImmediatePropagation();status(LANG==='en'?'In the MTrk list use ▶ next to a track.':'Nell\'elenco MTrk usa ▶ accanto alla traccia.');return;}mtClose();}},true);
+document.addEventListener('click',e=>{const t=e.target.closest('#tabs button');if(t&&MTS&&t.id!=='tbList'&&t.id!=='tbMT'){if(t.id==='tbPlay'){e.stopImmediatePropagation();mtPlay();return;}mtClose();}},true);
 // + MTrk: scelta della disposizione (4, 6, automatica) e della sorgente (file o cartella)
 function mtAddUI(){if(needProj())return;const en=LANG==='en',s=songs[cur];
   if(!s){status(en?'Choose a song in the playlist first (it gets the MTrk tracks).':'Prima scegli un brano della playlist (le tracce MTrk vanno a quel brano).',true);return;}
