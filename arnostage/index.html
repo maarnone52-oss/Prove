@@ -898,6 +898,7 @@ body.mtk.mtMany:not(.wide) #mix .strip{flex:0 0 calc((100% - 15px) / 6)!importan
 #list .mtit .ms .mm.on{background:#dc2626;border-color:#dc2626;color:#fff}#list .mtit .ms .ss.on{background:#eab308;border-color:#eab308;color:#111}
 #list .it.mtit.mut .t{opacity:.5}#list .mtit .t{max-width:calc(58% - 112px)!important}#list .mtit canvas.wv{left:58%!important;width:calc(42% - 10px)!important}#list .mtit .ms button{width:30px!important;height:32px!important}
 #pjK:not(#z),#plK:not(#z){width:58px;height:58px;margin-right:6px;flex:none}#pjK:not(#z) i,#plK:not(#z) i{top:4px;width:5px;height:15px;margin-left:-2.5px;transform-origin:50% 23px}
+#akb.kn{width:min(300px,80vw)}#akb.kn button{height:42px;font-size:20px}
 </style>
 </head>
 <body class="pgSong">
@@ -1038,7 +1039,7 @@ body.mtk.mtMany:not(.wide) #mix .strip{flex:0 0 calc((100% - 15px) / 6)!importan
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.0.3';
+const VERSION='2.0.4';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1725,22 +1726,22 @@ $('titForm').addEventListener('input',e=>{const k=e.target.dataset.k,x=songTit(c
 // ===== Tastiera compatta della titolatrice (sopra la pagina, spostabile) =====
 (function(){const K=document.createElement('div');K.id='akb';document.body.appendChild(K);let ta=null,mode='abc',up=false;
 const R={abc:['qwertyuiop','asdfghjkl','zxcvbnm'],num:['1234567890','àèéìòù\'"-/',':;!?.,()&@']};
-function draw(){const r=R[mode];const L=c=>up&&mode==='abc'?c.toUpperCase():c;
+function draw(){if(mode==='n'){K.classList.add('kn');K.innerHTML='<div class="kh"><i></i></div>'+['123','456','789',',0-'].map(row=>'<div class="kr">'+[...row].map(c=>`<button data-k="c" data-c="${c===','?'.':c}">${c}</button>`).join('')+'</div>').join('')+'<div class="kr"><button class="w" data-k="bs">⌫</button><button class="w ok" data-k="ok">OK</button></div>';return;}K.classList.remove('kn');const r=R[mode];const L=c=>up&&mode==='abc'?c.toUpperCase():c;
  K.innerHTML='<div class="kh"><i></i></div>'+r.map((row,j)=>'<div class="kr">'+(j===2?(mode==='abc'?`<button class="w" data-k="sh">${up?'⬆︎':'⇧'}</button>`:''):'')+[...row].map(c=>`<button data-k="c" data-c="${c.replace(/"/g,'&quot;')}">${esc(L(c))}</button>`).join('')+(j===2?'<button class="w" data-k="bs">⌫</button>':'')+'</div>').join('')
  +`<div class="kr"><button class="w" data-k="mo">${mode==='abc'?'123':'ABC'}</button><button class="sp" data-k="sp">${LANG==='en'?'space':'spazio'}</button><button class="w" data-k="nl">↵</button><button class="w ok" data-k="ok">OK</button></div>`;}
 function place(){setTimeout(()=>window.sendRect&&sendRect(),0);let x=cfg.kbX,y=cfg.kbY;const w=K.offsetWidth,h=K.offsetHeight;if(x==null){x=(innerWidth-w)/2;y=innerHeight-h-90;}x=Math.max(0,Math.min(innerWidth-w,x));y=Math.max(0,Math.min(innerHeight-h,y));K.style.left=x+'px';K.style.top=y+'px';}
 function ins(t){if(!ta)return;const a=ta.selectionStart,b=ta.selectionEnd,v=ta.value;
  if(t==='\b'){if(a===b&&a>0){ta.value=v.slice(0,a-1)+v.slice(b);ta.selectionStart=ta.selectionEnd=a-1;}else{ta.value=v.slice(0,a)+v.slice(b);ta.selectionStart=ta.selectionEnd=a;}}
  else{ta.value=v.slice(0,a)+t+v.slice(b);ta.selectionStart=ta.selectionEnd=a+t.length;}ta.dispatchEvent(new Event('input',{bubbles:true}));}
-function show(t){ta=t;if(cfg.sysKb){t.removeAttribute('inputmode');return;}t.setAttribute('inputmode','none');mode='abc';up=false;draw();K.classList.add('on');place();}
+function show(t){ta=t;if(cfg.sysKb){t.removeAttribute('inputmode');return;}t.setAttribute('inputmode','none');mode=t.dataset.num?'n':'abc';up=false;if(t.dataset.num)setTimeout(()=>{try{t.setSelectionRange(0,t.value.length);}catch(e){}},30);draw();K.classList.add('on');place();}
 function hide(){K.classList.remove('on');window.sendRect&&sendRect();}
 window.akbHide=hide;window.akbShow=t=>{if(!cfg.sysKb)show(t);};
 const SW=document.createElement('button');SW.style.display='none';SW.id='akbSw';SW.textContent='⌨︎';SW.title='Tastiera compatta';document.body.appendChild(SW);
 SW.addEventListener('pointerdown',e=>{e.preventDefault();cfg.sysKb=false;saveCfg();SW.classList.remove('on');const t=ta;if(t){t.blur();t.setAttribute('inputmode','none');setTimeout(()=>t.focus(),60);}});
 document.addEventListener('focusout',()=>setTimeout(()=>{if(!isTxt(document.activeElement))SW.classList.remove('on');},50));
-const isTxt=t=>t&&!t.readOnly&&!t.disabled&&(t.tagName==='TEXTAREA'||(t.tagName==='INPUT'&&/^(text|search)$/.test(t.type)));window.akbIsTxt=isTxt;
+const isTxt=t=>t&&!t.readOnly&&!t.disabled&&(t.tagName==='TEXTAREA'||(t.tagName==='INPUT'&&/^(text|search|number|tel)$/.test(t.type)));window.akbIsTxt=isTxt;
 document.addEventListener('focusin',e=>{const t=e.target;if(isTxt(t))show(t);});
-document.addEventListener('pointerdown',e=>{const t=e.target;if(isTxt(t)&&!cfg.sysKb)t.setAttribute('inputmode','none');},true);
+document.addEventListener('pointerdown',e=>{const t=e.target;if(isTxt(t)&&!cfg.sysKb){if(t.type==='number'||t.type==='tel'){t.dataset.num=1;if(t.type==='number')t.type='text';}t.setAttribute('inputmode','none');}},true);
 document.addEventListener('pointerdown',e=>{if(K.classList.contains('on')&&!K.contains(e.target)&&!isTxt(e.target))hide();},true);
 let rep=null;K.addEventListener('pointerdown',e=>{e.preventDefault();const h=e.target.closest('.kh');
  if(h){const r=K.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;const mv=ev=>{cfg.kbX=ev.clientX-dx;cfg.kbY=ev.clientY-dy;place();};const end=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',end);saveCfg();};addEventListener('pointermove',mv);addEventListener('pointerup',end);return;}
