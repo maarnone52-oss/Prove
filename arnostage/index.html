@@ -902,6 +902,9 @@ body.mtk.mtMany:not(.wide) #mix .strip{flex:0 0 calc((100% - 15px) / 6)!importan
 .ptrow:not(#z){flex-wrap:nowrap!important}.ptrow .ptitle:not(#z),.plcol:not(#z){min-width:0;flex:1 1 auto}.ptrow .ptitle:not(#z),#plN:not(#z){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ptrow #projC:not(#z),.plrow #plC:not(#z){flex:none}#pjK:not(#z),#plK:not(#z){flex:none!important}
 body.wide .ptrow #pjK:not(#z){order:9;margin-left:auto}
+.okBox{position:fixed;inset:0;z-index:115;background:#000a;display:flex;align-items:center;justify-content:center}
+.okBox .ab{background:#1f2024;border:1px solid #444;border-radius:14px;padding:16px;width:min(440px,90vw);display:flex;flex-direction:column;gap:12px;font:500 17px -apple-system,system-ui,sans-serif;color:#eee;box-shadow:0 8px 30px #000b}
+.okBox p{margin:0;line-height:1.35}.okBox .abr{display:flex;gap:8px;justify-content:flex-end}.okBox .btn{min-width:84px;font-size:16px;padding:8px 14px}
 </style>
 </head>
 <body class="pgSong">
@@ -1042,7 +1045,7 @@ body.wide .ptrow #pjK:not(#z){order:9;margin-left:auto}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.0.5';
+const VERSION='2.0.6';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1295,20 +1298,20 @@ $('mix').addEventListener('click',async e=>{if(Date.now()-($('mix')._nd||0)<500)
   if(a==='mute'||a==='solo'){const t=row.dataset.i==='mtb'?mtBus(s):s.tracks[i];t[a]=!t[a];renderMix();sendStrips();saveSongs();}
   else if(a==='gomt')page('mtrk');
   else if(a==='mtdel'){const en=LANG==='en',mts=s.tracks.filter(t=>t.mt);if(!mts.length)return;
-    if(!confirm(en?'Delete the MTrk track and its '+mts.length+' multitrack files from «'+s.name+'»?':'Eliminare la traccia MTrk e i suoi '+mts.length+' file multitraccia da «'+s.name+'»?'))return;
+    if(!await askOk(en?'Delete the MTrk track and its '+mts.length+' multitrack files from «'+s.name+'»?':'Eliminare la traccia MTrk e i suoi '+mts.length+' file multitraccia da «'+s.name+'»?'))return;
     s.tracks=s.tracks.filter(t=>!t.mt);delete s.mtb;saveSongs();await stop();await loadSong(cur,false);purge({tracks:mts});renderList();
     status(en?'MTrk track and its files deleted.':'Traccia MTrk e i suoi file eliminati.');}
-  else if(a==='del'){const t=s.tracks[i];if(!t.click&&!t.vid&&!t.mt)return;if(!confirm('Togliere «'+t.name+'» dal brano?'))return;s.tracks.splice(i,1);saveSongs();await stop();await loadSong(cur,false);}
+  else if(a==='del'){const t=s.tracks[i];if(!t.click&&!t.vid&&!t.mt)return;if(!await askOk('Togliere «'+t.name+'» dal brano?'))return;s.tracks.splice(i,1);saveSongs();await stop();await loadSong(cur,false);}
   else if(a==='up'||a==='dn'){const k=el.dataset.k,O=mixKeys.slice(),j=O.indexOf(k),n=a==='up'?j-1:j+1;if(j<0||n<0||n>=O.length)return;[O[j],O[n]]=[O[n],O[j]];s.order=O;saveSongs();renderMix();}
   else if(a==='look')lookSheet(row.dataset.i);
   else if(a==='mono'){cfg.mono=!cfg.mono;saveCfg();sendMono();renderMix();status(cfg.mono?'Master in MONO.':'Master in stereo.');}
   else if(a==='imute'){const x=cfg.inputs[+row.dataset.i.slice(2)];x.mute=!x.mute;saveCfg();sendInput();renderMix();}
   else if(a==='icfg')inputSheet(+row.dataset.i.slice(2));
   else if(a==='ifx'){openFX(+row.dataset.i.slice(2));}
-  else if(a==='idel'){const k=+row.dataset.i.slice(2);if(!confirm('Togliere «'+(cfg.inputs[k].name||(LANG==='en'?'Input ':'Ingresso ')+(k+1))+'»?'))return;cfg.inputs.splice(k,1);saveCfg();sendInput();renderMix();}
+  else if(a==='idel'){const k=+row.dataset.i.slice(2);if(!await askOk('Togliere «'+(cfg.inputs[k].name||(LANG==='en'?'Input ':'Ingresso ')+(k+1))+'»?'))return;cfg.inputs.splice(k,1);saveCfg();sendInput();renderMix();}
   else if(a==='voff'){s.video.off=(s.video.off||0)+(+el.dataset.d);saveSongs();renderMix();sendStrips();if(!NATIVE&&playing)waPlay(waPos());syncVideo(true);}
   else if(a==='vaud'){s.tracks.push({fid:s.video.fid,name:'Audio del video',vid:true,ico:'🎬',db:0,pan:0,mute:false,solo:false,out:'s0'});saveSongs();await stop();await loadSong(cur,false);}
-  else if(a==='vdel'){if(!confirm('Togliere il video (e il suo audio) dal brano?'))return;s.tracks=s.tracks.filter(t=>!t.vid&&t.fid!==s.video.fid);s.video=null;saveSongs();await loadSong(cur,false);}
+  else if(a==='vdel'){if(!await askOk('Togliere il video (e il suo audio) dal brano?'))return;s.tracks=s.tracks.filter(t=>!t.vid&&t.fid!==s.video.fid);s.video=null;saveSongs();await loadSong(cur,false);}
 });
 
 // ===== Playlist (più playlist per progetto) e Raccolta brani =====
@@ -1375,7 +1378,7 @@ $('bSort').onclick=()=>{const en=LANG==='en',ro=cfg.reorder!==false;
     rebuild();cur=songs.findIndex(x=>x.id===curId);SEL.clear();saveSongs();renderList();status(en?'Playlist sorted (↶ Undo to go back).':'Playlist ordinata (↶ Annulla per tornare indietro).');});};
 $('bDelClk').onclick=async()=>{const en=LANG==='en';if(!SEL.size){status(en?'Select one or more songs first.':'Prima seleziona uno o più brani.',true);return;}
   const L=[...SEL].map(i=>songs[i]).filter(x=>x&&x.tracks.some(t=>t.click));if(!L.length){status(en?'The selected songs have no click.':'I brani selezionati non hanno il click.',true);return;}
-  if(!confirm(en?'Remove the click from '+L.length+' song(s)?':'Tolgo il click da '+L.length+(L.length===1?' brano?':' brani?')))return;
+  if(!await askOk(en?'Remove the click from '+L.length+' song(s)?':'Tolgo il click da '+L.length+(L.length===1?' brano?':' brani?')))return;
   snap(en?'remove click':'elimina click');const curHit=L.includes(songs[cur]);if(curHit&&playing)await stop();
   L.forEach(x=>{x.tracks=x.tracks.filter(t=>!t.click);x.ci=null;x.countIn=false;x._ciTry=0;});SEL.clear();saveSongs();renderList();if(curHit)await loadSong(cur,false);
   status(en?'Click removed from '+L.length+' song(s) (↶ Undo to bring it back).':'Click tolto da '+L.length+(L.length===1?' brano':' brani')+' (↶ Annulla per rimetterlo).');};
@@ -1407,27 +1410,27 @@ $('list').addEventListener('click',async e=>{if(Date.now()-($('list')._nd||0)<50
   else if(a==='dn'&&i<I.length-1){[I[i+1],I[i]]=[I[i],I[i+1]];if(cur===i)cur++;else if(cur===i+1)cur--;}
   else if(a==='ren'){const n=await askText(LANG==='en'?'Song name':'Nome del brano',songs[i].name);if(n&&n.trim())songs[i].name=n.trim();if(i===cur)showTitle();}
   else if(a==='rm'){const x=songs[i],other=sets.some(o=>o!==st&&o.items.includes(x.id)),twice=I.filter(y=>y===x.id).length>1;
-    if(!confirm(other||twice?'Togliere «'+x.name+'» da questa playlist? (resta nelle altre)':'Eliminare «'+x.name+'»?'))return;
+    if(!await askOk(other||twice?'Togliere «'+x.name+'» da questa playlist? (resta nelle altre)':'Eliminare «'+x.name+'»?'))return;
     I.splice(i,1);if(!other&&!twice){lib=lib.filter(y=>y!==x);purge(x);}if(i===cur){await stop();cur=-1;rebuild();if(songs.length)await loadSong(Math.min(i,songs.length-1),false);else{renderMix();showTitle();setVideo(null);}}else if(cur>i)cur--;}
   rebuild();saveSongs();renderList();});
 $('libList').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const id=b.closest('.li').dataset.id,x=lib.find(y=>y.id===id);if(!x)return;const a=b.dataset.a;
   if(a==='add'){if(!songRoom()){roomMsg();return;}curSetObj().items.push(id);rebuild();saveSongs();renderList();status('«'+x.name+'» aggiunto in fondo a «'+curSetObj().title+'».');if(cur<0)await loadSong(songs.length-1,false);}
   else if(a==='ren'){const n=await askText(LANG==='en'?'Song name':'Nome del brano',x.name);if(n&&n.trim()){x.name=n.trim();saveSongs();renderList();showTitle();}}
-  else if(a==='del'){const nIn=sets.filter(st=>st.items.includes(id)).length;if(!confirm('Eliminare «'+x.name+'» dalla raccolta?'+(nIn?'\nVerrà tolto anche da '+nIn+' playlist'+'.':'')))return;
+  else if(a==='del'){const nIn=sets.filter(st=>st.items.includes(id)).length;if(!await askOk('Eliminare «'+x.name+'» dalla raccolta?'+(nIn?'\nVerrà tolto anche da '+nIn+' playlist'+'.':'')))return;
     const wasCur=songs[cur]&&songs[cur].id===id;if(wasCur)await stop();lib=lib.filter(y=>y!==x);sets.forEach(st=>st.items=st.items.filter(y=>y!==id));rebuild();saveSongs();
     if(wasCur){cur=-1;if(songs.length)await loadSong(0,false);else{renderMix();showTitle();setVideo(null);}}else cur=songs.indexOf(songs[cur]);renderList();purge(x);}});
 document.querySelector('.setbar').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.s,st=curSetObj();
-  if(a==='new'){if(sets.length>=maxPL()){alert(LANG==='en'?'Limit of '+maxPL()+' playlists reached (Vista › Limits).':'Limite di '+maxPL()+' playlist raggiunto (Vista › Limiti).');return;}const nx=(()=>{let k=1;while(sets.some(x=>x.num===k))k++;return k;})(),t=await askText((LANG==='en'?'Name of new playlist no. ':'Nome della nuova playlist n. ')+nx,'Playlist');if(!t||!t.trim())return;const n={id:uid(),num:nx,title:t.trim(),items:[],created:Date.now()};sets.push(n);await switchSet(n.id);}
+  if(a==='new'){if(sets.length>=maxPL()){appAlert(LANG==='en'?'Limit of '+maxPL()+' playlists reached (Vista › Limits).':'Limite di '+maxPL()+' playlist raggiunto (Vista › Limiti).');return;}const nx=(()=>{let k=1;while(sets.some(x=>x.num===k))k++;return k;})(),t=await askText((LANG==='en'?'Name of new playlist no. ':'Nome della nuova playlist n. ')+nx,'Playlist');if(!t||!t.trim())return;const n={id:uid(),num:nx,title:t.trim(),items:[],created:Date.now()};sets.push(n);await switchSet(n.id);}
   else if(a==='ren'){const t=await askText(LANG==='en'?'Playlist title':'Titolo della playlist',st.title);if(t&&t.trim()){st.title=t.trim();saveSongs();renderList();}}
-  else if(a==='dup'){if(sets.length>=maxPL()){alert(LANG==='en'?'Limit of '+maxPL()+' playlists reached (Vista › Limits).':'Limite di '+maxPL()+' playlist raggiunto (Vista › Limiti).');return;}const n={id:uid(),num:(()=>{let k=1;while(sets.some(x=>x.num===k))k++;return k;})(),title:st.title+' (copia)',items:st.items.slice(),created:Date.now()};sets.splice(sets.indexOf(st)+1,0,n);await switchSet(n.id);}
-  else if(a==='del'){if(!confirm('Eliminare la playlist «'+st.title+'»?'))return;snap(LANG==='en'?'delete playlist':'elimina playlist');sets=sets.filter(y=>y!==st);curSet=null;await switchSet(curSetObj().id);status((LANG==='en'?'Playlist deleted (↶ Undo to restore it).':'Playlist eliminata (↶ Annulla per ripristinarla).'));}});
+  else if(a==='dup'){if(sets.length>=maxPL()){appAlert(LANG==='en'?'Limit of '+maxPL()+' playlists reached (Vista › Limits).':'Limite di '+maxPL()+' playlist raggiunto (Vista › Limiti).');return;}const n={id:uid(),num:(()=>{let k=1;while(sets.some(x=>x.num===k))k++;return k;})(),title:st.title+' (copia)',items:st.items.slice(),created:Date.now()};sets.splice(sets.indexOf(st)+1,0,n);await switchSet(n.id);}
+  else if(a==='del'){if(!await askOk('Eliminare la playlist «'+st.title+'»?'))return;snap(LANG==='en'?'delete playlist':'elimina playlist');sets=sets.filter(y=>y!==st);curSet=null;await switchSet(curSetObj().id);status((LANG==='en'?'Playlist deleted (↶ Undo to restore it).':'Playlist eliminata (↶ Annulla per ripristinarla).'));}});
 $('setSel').onchange=e=>{SEL.clear();document.body.classList.remove('selMode');switchSet(e.target.value);};
 function shrinkImage(file,max=600){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');
   c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',0.82));};im.onerror=()=>{URL.revokeObjectURL(u);rej();};im.src=u;});}
 $('fCover').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{curSetObj().cover=await shrinkImage(f);saveSongs();renderList();status('Copertina di «'+curSetObj().title+'» impostata.');}catch(x){status('Non riesco a leggere questa immagine.',true);}});
 function renderCover(){const st=curSetObj(),b=$('coverBox');b.classList.toggle('on',!!st.cover);
   b.innerHTML=st.cover?`<img src="${st.cover}" alt=""><div><b>${esc(st.title)}</b><small>${st.items.length} brani</small><br><button class="btn" id="cvDel">Togli copertina</button></div>`:'';
-  if(st.cover)$('cvDel').onclick=()=>{if(confirm('Togliere la copertina di «'+st.title+'»?')){delete st.cover;saveSongs();renderList();}};}
+  if(st.cover)$('cvDel').onclick=async ()=>{if(await askOk('Togliere la copertina di «'+st.title+'»?')){delete st.cover;saveSongs();renderList();}};}
 async function switchSet(id){await stop();curSet=id;cur=-1;rebuild();saveSongs();renderList();renderMix();showTitle();if(songs.length)await loadSong(0,false);else setVideo(null);status('Playlist «'+curSetObj().title+'» ('+songs.length+' brani).');}
 // ＋: brani del progetto non presenti in questa playlist (es. per comporre un'altra playlist)
 $('bFromLib').onclick=()=>{const st=curSetObj(),L=lib.filter(x=>!st.items.includes(x.id));if(!L.length)return;
@@ -1457,7 +1460,7 @@ $('bFromLib').onclick=()=>{const st=curSetObj(),L=lib.filter(x=>!st.items.includ
   L.addEventListener('contextmenu',e=>e.preventDefault());})();
 async function assignAsClick(from,to){const en=LANG==='en',A=songs[from],B=songs[to];if(!A||!B||A===B)return;
   const tr=A.tracks.find(t=>t.click)||A.tracks[0];if(!tr){status(en?'That song has no audio.':'Quel brano non ha audio.',true);return;}
-  if(!confirm(en?`Use «${A.name}» as the click of «${B.name}»?${B.tracks.some(t=>t.click)?' Its current click will be replaced.':''}`:`Uso «${A.name}» come click di «${B.name}»?${B.tracks.some(t=>t.click)?' Il click attuale verrà sostituito.':''}`))return;
+  if(!await askOk(en?`Use «${A.name}» as the click of «${B.name}»?${B.tracks.some(t=>t.click)?' Its current click will be replaced.':''}`:`Uso «${A.name}» come click di «${B.name}»?${B.tracks.some(t=>t.click)?' Il click attuale verrà sostituito.':''}`))return;
   snap(en?'assign click':'assegna click');if(playing)await stop();
   B.tracks=B.tracks.filter(t=>!t.click);B.tracks.push(Object.assign({},tr,{name:'Click',click:true,mute:false,solo:false}));B.ci=null;B._ciTry=0;
   const I=curSetObj().items,curId=songs[cur]&&songs[cur].id;I.splice(from,1);rebuild();cur=songs.findIndex(x=>x.id===(curId===A.id?B.id:curId));
@@ -1610,7 +1613,7 @@ $('recPause').onclick=async()=>{if(!REC)return;REC.paused=!REC.paused;await eng(
 document.body.appendChild($('recPop'));$('recX').onclick=()=>$('recPop').classList.remove('show');
 new MutationObserver(()=>sendRect()).observe($('recPop'),{attributes:true,attributeFilter:['class']});
 $('recDrop').onclick=async()=>{$('recPop').classList.remove('show');if(!REC)return;const R=REC,en=LANG==='en';
-  if(!confirm(en?'Stop and throw away this recording?':'Fermo e butto via questa registrazione?')){$('recPop').classList.add('show');return;}
+  if(!await askOk(en?'Stop and throw away this recording?':'Fermo e butto via questa registrazione?')){$('recPop').classList.add('show');return;}
   REC=null;recUI();await eng({op:'rec',cmd:'stop'});NS&&NS.postMessage({op:'del',id:R.id}).catch(()=>{});status(en?'Recording discarded.':'Registrazione scartata.');};
 $('recStop').onclick=async()=>{$('recPop').classList.remove('show');if(!REC)return;const R=REC,en=LANG==='en';REC=null;recUI();if(R.vid)status(en?'Creating the video of the recording… (it may take a while)':'Creo il video della registrazione… (può volerci un po\')');const r=await eng({op:'rec',cmd:'stop',video:R.vid,vid:R.id+'v'});
   if(!r||!r.ok||!(r.dur>0.2)){status(en?'Recording empty, not saved.':'Registrazione vuota, non salvata.',true);return;}
@@ -1635,7 +1638,7 @@ function showRecs(){const en=LANG==='en';$('sheet').classList.add('rs');
   $('recClose').onclick=()=>{clearInterval(recTick);if(recPlaying){NS.postMessage({op:'recplay',id:''});recPlaying='';}$('sheet').classList.remove('rs');closeSheet();};
   $('sbox').querySelectorAll('[data-p]').forEach(b=>b.onclick=async()=>{if(!NATIVE)return;const id=b.dataset.p;recPlaying=recPlaying===id?'':id;await NS.postMessage({op:'recplay',id:recPlaying});showRecs();});
   $('sbox').querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>shareRec(b.dataset.sh));$('sbox').querySelectorAll('[data-shv]').forEach(b=>b.onclick=()=>shareRec(b.dataset.shv,true));
-  $('sbox').querySelectorAll('[data-dl]').forEach(b=>b.onclick=async()=>{const x=RECS.find(y=>y.id===b.dataset.dl);if(!x||!confirm((en?'Delete «':'Elimino «')+x.name+'»?'))return;
+  $('sbox').querySelectorAll('[data-dl]').forEach(b=>b.onclick=async()=>{const x=RECS.find(y=>y.id===b.dataset.dl);if(!x||!await askOk((en?'Delete «':'Elimino «')+x.name+'»?'))return;
     if(recPlaying===x.id){await NS.postMessage({op:'recplay',id:''});recPlaying='';}if(NATIVE){NS.postMessage({op:'del',id:x.id});if(x.vid)NS.postMessage({op:'del',id:x.vid});}RECS=RECS.filter(y=>y!==x);saveRecs();recMenu();showRecs();});}
 async function shareRec(id,v){const x=RECS.find(y=>y.id===id);if(!x||!NATIVE)return;const ok=await NS.postMessage({op:'sharefile',id:v&&x.vid?x.vid:id,name:x.name});if(!ok)status(LANG==='en'?'File not found.':'File non trovato.',true);}
 function recMenu(){const b=$('recList');if(!b)return;const en=LANG==='en';
@@ -1761,7 +1764,7 @@ window.renderKbSw=()=>{return;const l=document.querySelector('#titForm label.ful
 $('titForm').addEventListener('change',e=>{if(e.target.dataset.k==='t')renderTit();});
 $('titForm').addEventListener('click',async e=>{const b=e.target.closest('[data-ta]');if(!b)return;const s=curSong(),L=songTit(s),x=L.find(y=>y.id===titSel);if(!x)return;const a=b.dataset.ta;
   if(a==='now')x.t=Math.round(pos*10)/10;else if(a==='go'){await seekTo(x.t);}else if(a==='dup'){const c=Object.assign({},x,{id:uid(),t:Math.round((x.t+x.d)*10)/10});L.push(c);titSel=c.id;}
-  else if(a==='del'){if(!confirm((LANG==='en'?'Delete the title «':'Eliminare il titolo «')+x.text+'»?'))return;L.splice(L.indexOf(x),1);titSel=null;}
+  else if(a==='del'){if(!await askOk((LANG==='en'?'Delete the title «':'Eliminare il titolo «')+x.text+'»?'))return;L.splice(L.indexOf(x),1);titSel=null;}
   saveSongs();renderTit();});
 $('titNew').onclick=()=>{const s=curSong();if(!s){status(LANG==='en'?'Choose a song first.':'Prima scegli un brano.',true);return;}
   const L=songTit(s),last=L.slice().sort((a,b)=>b.t-a.t)[0],base=last?{font:last.font,size:last.size,color:last.color,bg:last.bg,pos:last.pos,align:last.align,fade:last.fade}:{font:'system',size:8,color:'#ffffff',bg:'shadow',pos:'bottom',align:'center',fade:true};
@@ -2262,6 +2265,12 @@ function kbLabel(){const en=LANG==='en';$('miKb').textContent='⌨︎ '+(en?'Key
 $('miKb').onclick=e=>{e.stopPropagation();cfg.sysKb=!cfg.sysKb;saveCfg();kbLabel();document.querySelectorAll('input,textarea').forEach(x=>{if(cfg.sysKb)x.removeAttribute('inputmode');});window.akbHide&&akbHide();
   status(cfg.sysKb?(LANG==='en'?'System keyboard (with dictation and autocorrect).':'Tastiera di sistema (con dettatura e correttore).'):(LANG==='en'?'Compact app keyboard, movable.':'Tastiera compatta dell\'app, spostabile.'));};
 setTimeout(kbLabel,0);
+
+// messaggi e conferme con la grafica dell'app (al posto delle finestre di sistema)
+function askOk(msg,only){return new Promise(res=>{const en=LANG==='en';const o=document.createElement('div');o.className='okBox on';
+  o.innerHTML=`<div class="ab"><p>${esc(String(msg)).replace(/\n/g,'<br>')}</p><div class="abr">${only?'':`<button class="btn" data-v="0">${en?'Cancel':'Annulla'}</button>`}<button class="btn acc" data-v="1">OK</button></div></div>`;
+  document.body.appendChild(o);o.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{o.remove();res(b.dataset.v==='1');});});}
+function appAlert(msg){return askOk(msg,true);}
 function askText(title,def){return new Promise(res=>{const en=LANG==='en';let o=$('askBox');if(!o){o=document.createElement('div');o.id='askBox';document.body.appendChild(o);}
   o.innerHTML=`<div class="ab"><b>${esc(title)}</b><input type="text" id="askIn" value="${esc(def||'')}" autocomplete="off"><div class="abr"><button class="btn" id="askX">${en?'Cancel':'Annulla'}</button><button class="btn acc" id="askOk">OK</button></div></div>`;
   o.classList.add('on');const I=$('askIn');const done=v=>{o.classList.remove('on');window.akbHide&&akbHide();I.blur();res(v);};
@@ -2272,7 +2281,7 @@ $('bSelAll').addEventListener('click',e=>{if(!MTS)return;e.stopImmediatePropagat
 $('bSel').addEventListener('click',e=>{if(!MTS)return;e.stopImmediatePropagation();document.body.classList.toggle('selMode');MSEL.clear();renderList();selUI();},true);
 $('bDel').addEventListener('click',async e=>{if(!MTS)return;e.stopImmediatePropagation();const en=LANG==='en';
   if(!MSEL.size){status(en?'Select one or more tracks first.':'Prima seleziona una o più tracce.',true);return;}
-  if(!confirm(en?'Delete '+MSEL.size+' MTrk track(s) and their files?':'Eliminare '+MSEL.size+(MSEL.size===1?' traccia MTrk':' tracce MTrk')+' e i loro file?'))return;
+  if(!await askOk(en?'Delete '+MSEL.size+' MTrk track(s) and their files?':'Eliminare '+MSEL.size+(MSEL.size===1?' traccia MTrk':' tracce MTrk')+' e i loro file?'))return;
   const s=MTS,gone=s.tracks.filter(t=>t.mt&&MSEL.has(t.fid));
   const isCur=s===songs[cur];if(isCur&&playing)await stop();
   s.tracks=s.tracks.filter(t=>!gone.includes(t));s.tracks.filter(t=>t.mt).sort((a,b)=>a.mt-b.mt).forEach((t,k)=>t.mt=k+1);
@@ -2319,7 +2328,7 @@ function importClickUI(list){const f=list&&list[0],en=LANG==='en';if(!f)return;
     if(s){s.ci=null;s._ciTry=0;}renderList();status((en?'Click assigned to «':'Click assegnato a «')+(s?s.name:'')+'».');};}
 // click del brano aperto (uno solo: se c'è già viene sostituito)
 async function addClick(list){const s=songs[cur],f=list[0];if(!s){status('Prima apri un brano della playlist.',true);return;}
-  const old=s.tracks.find(t=>t.click);if(old&&!confirm('Il brano ha già un click. Sostituirlo con «'+f.name+'»?'))return;
+  const old=s.tracks.find(t=>t.click);if(old&&!await askOk('Il brano ha già un click. Sostituirlo con «'+f.name+'»?'))return;
   status('Importo il click '+f.name+'…');const fid=await addFile(f.name,f);
   const t={fid,name:'Click',db:old?old.db:0,pan:old?old.pan:0,mute:false,solo:false,out:old?old.out:(outs>2?'m2':'s0'),click:true};
   s.tracks=s.tracks.filter(x=>!x.click);s.tracks.splice(1,0,t);normSong(s);saveSongs();await stop();await loadSong(cur,false);if(old)purge({tracks:[old]});}
@@ -2417,7 +2426,7 @@ async function saveProj(name,quiet){if(!pcover||cfg.proj!==name&&!(await project
   await kvSet('projects',P);cfg.proj=name;saveCfg();showProj();if(document.body.classList.contains('pgProj'))renderProj();if(!quiet)status('Progetto «'+name+'» salvato ('+nSongs({sets})+' brani, '+sets.length+' playlist'+').');}
 $('miSave').onclick=async()=>{closeMenus();if(!cfg.proj)return $('miSaveAs').onclick();await saveProj(cfg.proj);};
 $('miSaveAs').onclick=async()=>{closeMenus();const n=await askText(LANG==='en'?'Project name':'Nome del progetto',cfg.proj||'Concerto');if(!n||!n.trim())return;
-  const P=await projects();if(!P[n.trim()]&&Object.keys(P).length>=maxP()){alert(projLimitMsg());return;}await saveProj(uniqName(n.trim(),P,cfg.proj));};
+  const P=await projects();if(!P[n.trim()]&&Object.keys(P).length>=maxP()){appAlert(projLimitMsg());return;}await saveProj(uniqName(n.trim(),P,cfg.proj));};
 async function cleanOrphans(){const used=new Set(sets.flatMap(x=>x.items||[])),orph=lib.filter(x=>!used.has(x.id));if(!orph.length)return;if(!cfg.proj)return;lib=lib.filter(x=>used.has(x.id));await saveProj(cfg.proj,true);for(const x of orph)await purge(x);}
 async function openProj(name){if(name!==cfg.proj){await cleanOrphans().catch(()=>{});await doAuto();}const P=await projects(),p=P[name];if(!p)return;await stop();
   setProject(JSON.parse(JSON.stringify(projData(p))));cfg.proj=name;saveCfg();saveSongs();showProj();closeSheet();
@@ -2427,7 +2436,7 @@ $('miOpen').onclick=async()=>{closeMenus();const P=await projects(),names=Object
   <p>Tocca la copertina per aprire un progetto. I progetti si salvano da soli.</p><div style="text-align:right"><button class="btn" onclick="closeSheet()">Chiudi</button></div>`);
   $('pjL').onclick=async e=>{const t=e.target.closest('[data-o],[data-d]')||e.target,o=t.dataset.o,d=t.dataset.d;
     if(o!=null){await openProj(o);}
-    if(d!=null&&confirm('Eliminare il progetto «'+d+'»? (Sparisce da tutte le pagine.)')){const P=await projects();delete P[d];await kvSet('projects',P);await projGone(d);$('miOpen').onclick();}};};
+    if(d!=null&&await askOk('Eliminare il progetto «'+d+'»? (Sparisce da tutte le pagine.)')){const P=await projects();delete P[d];await kvSet('projects',P);await projGone(d);$('miOpen').onclick();}};};
 if($('miShare'))$('miShare').onclick=()=>{closeMenus();exportSheet(cfg.proj||'',projNow());};
 async function exportSheet(name,PJ){const SG=PJ.lib;
   if(!SG.length){status('La raccolta è vuota.',true);return;}
@@ -2450,13 +2459,13 @@ async function exportSheet(name,PJ){const SG=PJ.lib;
   document.querySelectorAll('input[name=exK]').forEach(r=>r.onchange=()=>{$('exW').innerHTML=msg(tot());$('exGo').disabled=tot()>LIM;});
   $('exGo').disabled=tot()>LIM;
   $('exGo').onclick=async()=>{const n=$('exN').value.trim()||'Progetto',k=kind(),d=document.querySelector('input[name=exD]:checked').value;closeSheet();
-    if(d==='iphone'){const r=await NS.postMessage({op:'bkdir',folder:'Progetti ArnoStage'});if(r&&!r.exists){if(!confirm('Sull\'iPhone non c\'è ancora la cartella «Progetti ArnoStage». La creo?'))return;await NS.postMessage({op:'bkdir',folder:'Progetti ArnoStage',create:true});}}
+    if(d==='iphone'){const r=await NS.postMessage({op:'bkdir',folder:'Progetti ArnoStage'});if(r&&!r.exists){if(!await askOk('Sull\'iPhone non c\'è ancora la cartella «Progetti ArnoStage». La creo?'))return;await NS.postMessage({op:'bkdir',folder:'Progetti ArnoStage',create:true});}}
     doExport(n,PJ,k==='v',k==='l',d);};
 }
 function backupAll(){const en=LANG==='en';if(busy)return;if(!NATIVE){status(en?'Backup works in the iPhone/iPad app.':'Il backup funziona nell\'app per iPhone/iPad.',true);return;}
   sheet(`<h3>🛟 ${en?'Where do I save the backup?':'Dove salvo il backup?'}</h3><div class="bkd"><button data-d="iphone"><span>📱</span><b>${en?'On this device':'Su questo iPhone'}</b><small>${en?'Files › On My iPhone › ArnoStage':'File › Sul mio iPhone › ArnoStage'}</small></button><button data-d="files"><span>☁️</span><b>iCloud Drive / File</b><small>${en?'choose or create a folder':'scegli o crea una cartella'}</small></button><button data-d="share"><span>📤</span><b>${en?'Share':'Condividi'}</b><small>AirDrop, Mail, ${en?'Messages':'Messaggi'}…</small></button></div><button class="recclose" id="bkX">${en?'Cancel':'Annulla'}</button>`);
   $('bkX').onclick=closeSheet;$('sbox').querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{closeSheet();const d=b.dataset.d;
-    if(d==='iphone'){const r=await NS.postMessage({op:'bkdir'});if(r&&!r.exists){if(!confirm(en?'There is no «Backup ArnoStage» folder on this device yet. Create it?':'Sull\'iPhone non c\'è ancora la cartella «Backup ArnoStage». La creo?'))return;await NS.postMessage({op:'bkdir',create:true});}}
+    if(d==='iphone'){const r=await NS.postMessage({op:'bkdir'});if(r&&!r.exists){if(!await askOk(en?'There is no «Backup ArnoStage» folder on this device yet. Create it?':'Sull\'iPhone non c\'è ancora la cartella «Backup ArnoStage». La creo?'))return;await NS.postMessage({op:'bkdir',create:true});}}
     hideStart();doBackup(d);});}
 async function doBackup(dest){const en=LANG==='en';
   await doAuto();const P=await projects(),names=Object.keys(P);if(!names.length){status(en?'No projects to back up.':'Nessun progetto da salvare.',true);return;}
@@ -2533,14 +2542,14 @@ $('projList').onclick=async e=>{if(Date.now()-($('projList')._nd||0)<500)return;
   else if(a==='shc')exportSheet(cfg.proj||'',projNow());
   else if(a==='open'){await openProj(n);page('list');}
   else if(a==='sh'){const P=await projects();exportSheet(n,projData(P[n]));}
-  else if(a==='del'&&confirm('Eliminare il progetto «'+n+'»? (Sparisce da tutte le pagine.)')){const P=await projects();delete P[n];await kvSet('projects',P);await projGone(n);renderProj();}};
+  else if(a==='del'&&await askOk('Eliminare il progetto «'+n+'»? (Sparisce da tutte le pagine.)')){const P=await projects();delete P[n];await kvSet('projects',P);await projGone(n);renderProj();}};
 onPick('fZip2',l=>importZip(l[0]));
 $('tbHome').onclick=()=>{closeMenus();showStart();};
 $('projEd').onclick=()=>editProject();
 $('miStart').onclick=()=>{closeMenus();showStart();};
-$('miNew').onclick=async()=>{closeMenus();$('start').classList.add('on');sendRect();return showNewProject();if(lib.length&&!confirm('Iniziare un nuovo progetto vuoto? Salva prima quello attuale se ti serve (i progetti salvati restano).'))return;
+$('miNew').onclick=async()=>{closeMenus();$('start').classList.add('on');sendRect();return showNewProject();if(lib.length&&!await askOk('Iniziare un nuovo progetto vuoto? Salva prima quello attuale se ti serve (i progetti salvati restano).'))return;
   await stop();const old=lib;setProject({lib:[],sets:[],looks:{}});cfg.proj='';pcover='';saveCfg();for(const x of old)await purge(x);saveSongs();showProj();renderList();renderMix();showTitle();setVideo(null);status('Nuovo progetto.');};
-$('miClear').onclick=async()=>{closeMenus();if(!songs.length||!confirm('Svuotare la playlist «'+curSetObj().title+'»? I brani restano nella raccolta.'))return;
+$('miClear').onclick=async()=>{closeMenus();if(!songs.length||!await askOk('Svuotare la playlist «'+curSetObj().title+'»? I brani restano nella raccolta.'))return;
   await stop();curSetObj().items=[];rebuild();cur=-1;saveSongs();renderList();renderMix();showTitle();setVideo(null);status('Playlist svuotata.');};
 $('miFiles').onclick=()=>{closeMenus();const en=LANG==='en',T=(i,e)=>en?e:i;
   const box=(x,y,t,u,c)=>`<rect x="${x}" y="${y}" width="248" height="50" rx="8" fill="${c}22" stroke="${c}" stroke-width="1"/><text x="${x+124}" y="${y+20}" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">${t}</text><text x="${x+124}" y="${y+38}" text-anchor="middle" fill="#bbb" font-size="12">${u}</text>`;
@@ -2606,7 +2615,7 @@ $('miUsage').onclick=async()=>{closeMenus();const en=LANG==='en',T=(i,e)=>en?e:i
    <button class="btn" id="clGo">🧹 ${T('Cancella i selezionati','Delete selected')}</button></div>`;
   sheet(`<h3>📊 ${T('Memoria occupata','Storage used')}</h3>${h}<button class="recclose" id="usX">${T('Chiudi','Close')}</button>`);$('usX').onclick=closeSheet;
   if(U)$('clGo').onclick=async()=>{const o=$('clO').checked&&orphIds.length,t=$('clT').checked,pk=$('clP').checked;if(!o&&!t&&!pk)return;
-    if(!confirm(T('Cancello definitivamente gli elementi selezionati? Progetti, brani e registrazioni non vengono toccati.','Permanently delete the selected items? Projects, songs and recordings are not touched.')))return;
+    if(!await askOk(T('Cancello definitivamente gli elementi selezionati? Progetti, brani e registrazioni non vengono toccati.','Permanently delete the selected items? Projects, songs and recordings are not touched.')))return;
     $('clGo').disabled=true;$('clGo').textContent=T('Cancello…','Deleting…');
     if(o)for(const i of orphIds){await NS.postMessage({op:'del',id:i}).catch(()=>{});try{await tx('files','readwrite',s=>s.delete(i));}catch(e){}}
     if(t||pk)await NS.postMessage({op:'clean',tmp:t,pkg:pk}).catch(()=>{});
@@ -2775,7 +2784,7 @@ window.arnoNewPage=v=>{if(!v||v===VERSION)return;const en=LANG==='en';let b=$('u
   b.textContent='⬆️ '+(en?'New version '+v+' ready: tap to update':'Nuova versione '+v+' pronta: tocca per aggiornare');b.classList.add('on');};
 const uniqName=(n,P,self)=>{if(!P[n]||n===self)return n;let k=2;while(P[n+' ('+k+')'])k++;return n+' ('+k+')';};
 const maxP=()=>cfg.maxProj||16,maxPL=()=>cfg.maxPl||8,MAXS=128;function projLimitMsg(){return LANG==='en'?'Limit of '+maxP()+' projects reached: delete a project to create a new one.':'Limite di '+maxP()+' progetti raggiunto: elimina un progetto per crearne uno nuovo.';}
-async function showNewProject(){const now=new Date(),P=await projects();if(Object.keys(P).length>=maxP()){status(projLimitMsg(),true);alert(projLimitMsg());return;}let n=(LANG==='en'?'New project':'Nuovo progetto'),k=2;while(P[n])n=(LANG==='en'?'New project ':'Nuovo progetto ')+(k++);
+async function showNewProject(){const now=new Date(),P=await projects();if(Object.keys(P).length>=maxP()){status(projLimitMsg(),true);appAlert(projLimitMsg());return;}let n=(LANG==='en'?'New project':'Nuovo progetto'),k=2;while(P[n])n=(LANG==='en'?'New project ':'Nuovo progetto ')+(k++);
   NP={name:n,seed:Math.floor(Math.random()*4294967296),created:now.getTime(),photo:false};NP.cover=genCover(n,NP.seed);
   document.querySelector('#start .sgrid').style.display='none';document.querySelector('#start .stit').style.display='none';$('stList').innerHTML='';
   const dt=now.toLocaleString(LANG==='en'?'en-GB':'it-IT',{dateStyle:'long',timeStyle:'short'});
