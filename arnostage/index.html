@@ -1045,7 +1045,7 @@ body.wide .ptrow #pjK:not(#z){order:9;margin-left:auto}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.0.6';
+const VERSION='2.0.7';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1741,7 +1741,8 @@ function ins(t){if(!ta)return;const a=ta.selectionStart,b=ta.selectionEnd,v=ta.v
  else{ta.value=v.slice(0,a)+t+v.slice(b);ta.selectionStart=ta.selectionEnd=a+t.length;}ta.dispatchEvent(new Event('input',{bubbles:true}));}
 function show(t){ta=t;if(cfg.sysKb){t.removeAttribute('inputmode');return;}t.setAttribute('inputmode','none');mode=t.dataset.num?'n':'abc';up=false;if(t.dataset.num)setTimeout(()=>{try{t.setSelectionRange(0,t.value.length);}catch(e){}},30);draw();K.classList.add('on');place();}
 function hide(){K.classList.remove('on');window.sendRect&&sendRect();}
-window.akbHide=hide;window.akbShow=t=>{if(!cfg.sysKb)show(t);};
+window.akbHide=hide;
+document.addEventListener('click',e=>{if(Date.now()-(window._akbSwallow||0)<500&&!K.contains(e.target)){e.stopImmediatePropagation();e.preventDefault();window._akbSwallow=0;}},true);window.akbShow=t=>{if(!cfg.sysKb)show(t);};
 const SW=document.createElement('button');SW.style.display='none';SW.id='akbSw';SW.textContent='⌨︎';SW.title='Tastiera compatta';document.body.appendChild(SW);
 SW.addEventListener('pointerdown',e=>{e.preventDefault();cfg.sysKb=false;saveCfg();SW.classList.remove('on');const t=ta;if(t){t.blur();t.setAttribute('inputmode','none');setTimeout(()=>t.focus(),60);}});
 document.addEventListener('focusout',()=>setTimeout(()=>{if(!isTxt(document.activeElement))SW.classList.remove('on');},50));
@@ -1749,7 +1750,7 @@ const isTxt=t=>t&&!t.readOnly&&!t.disabled&&(t.tagName==='TEXTAREA'||(t.tagName=
 document.addEventListener('focusin',e=>{const t=e.target;if(isTxt(t))show(t);});
 document.addEventListener('pointerdown',e=>{const t=e.target;if(isTxt(t)&&!cfg.sysKb){if(t.type==='number'||t.type==='tel'){t.dataset.num=1;if(t.type==='number')t.type='text';}t.setAttribute('inputmode','none');}},true);
 document.addEventListener('pointerdown',e=>{if(K.classList.contains('on')&&!K.contains(e.target)&&!isTxt(e.target))hide();},true);
-let rep=null;K.addEventListener('pointerdown',e=>{e.preventDefault();const h=e.target.closest('.kh');
+let rep=null;K.addEventListener('pointerdown',e=>{e.preventDefault();window._akbSwallow=Date.now();const h=e.target.closest('.kh');
  if(h){const r=K.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;const mv=ev=>{cfg.kbX=ev.clientX-dx;cfg.kbY=ev.clientY-dy;place();};const end=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',end);saveCfg();};addEventListener('pointermove',mv);addEventListener('pointerup',end);return;}
  const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;
  if(k==='c'){let c=b.dataset.c;if(up&&mode==='abc'){c=c.toUpperCase();up=false;draw();}ins(c);}
