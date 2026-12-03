@@ -941,6 +941,7 @@ body.mtk.mtMany:not(.wide) #mix .strip{flex:0 0 calc((100% - 15px) / 6)!importan
       <div class="sub"><button class="subh">Aspetto</button><div class="subb"><div class="sub"><button class="subh">Tema</button><div class="subb"><button class="chk thm" data-th="white"><span>Bianco</span><i class="sw" style="background:#f4f4f7"></i></button><button class="chk thm" data-th="black"><span>Nero</span><i class="sw" style="background:#000000"></i></button><button class="chk thm" data-th="gray"><span>Grigio</span><i class="sw" style="background:#525256"></i></button><button class="chk thm" data-th="blue"><span>Blu</span><i class="sw" style="background:#1d3f8f"></i></button><button class="chk thm" data-th="teal"><span>Ottanio</span><i class="sw" style="background:#0f5f5a"></i></button><button class="chk thm" data-th="green"><span>Verde</span><i class="sw" style="background:#1f6b2e"></i></button><button class="chk thm" data-th="purple"><span>Viola</span><i class="sw" style="background:#4a2a8a"></i></button><button class="chk thm" data-th="red"><span>Rosso</span><i class="sw" style="background:#8a1f2a"></i></button><button class="chk thm" data-th="amber"><span>Ambra</span><i class="sw" style="background:#8a5a12"></i></button><label class="thint">Intensità <input type="range" id="thInt" min="0" max="100" step="5"></label></div></div><div class="sub"><button class="subh">Icone</button><div class="subb"><button class="chk" id="miIcemoji"><span>Emoji</span><i class="isamp">🎵</i></button><button class="chk" id="miIcB"><span>Riquadro</span><i class="isamp sq"><svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></i></button><button class="chk" id="miIcC"><span>Anello</span><i class="isamp rg"><svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></i></button></div></div></div></div> <button id="miLang">🌐 Lingua: Italiano</button>
       <hr>
       <button id="miFiles">🗂 Dove sono i miei file</button>
+      <button id="miKb">⌨︎ Tastiera: compatta dell'app</button>
       <button id="miLimits">⚙️ Limiti progetti e playlist…</button>
       <button id="miUsage">📊 Memoria occupata</button>
       <button id="miAbout">Informazioni</button>
@@ -1033,7 +1034,7 @@ body.mtk.mtMany:not(.wide) #mix .strip{flex:0 0 calc((100% - 15px) / 6)!importan
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='1.9.7';
+const VERSION='1.9.8';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1722,15 +1723,15 @@ $('titForm').addEventListener('input',e=>{const k=e.target.dataset.k,x=songTit(c
 const R={abc:['qwertyuiop','asdfghjkl','zxcvbnm'],num:['1234567890','àèéìòù\'"-/',':;!?.,()&@']};
 function draw(){const r=R[mode];const L=c=>up&&mode==='abc'?c.toUpperCase():c;
  K.innerHTML='<div class="kh"><i></i></div>'+r.map((row,j)=>'<div class="kr">'+(j===2?(mode==='abc'?`<button class="w" data-k="sh">${up?'⬆︎':'⇧'}</button>`:''):'')+[...row].map(c=>`<button data-k="c" data-c="${c.replace(/"/g,'&quot;')}">${esc(L(c))}</button>`).join('')+(j===2?'<button class="w" data-k="bs">⌫</button>':'')+'</div>').join('')
- +`<div class="kr"><button class="w" data-k="mo">${mode==='abc'?'123':'ABC'}</button><button class="w" data-k="gl">🌐</button><button class="sp" data-k="sp">${LANG==='en'?'space':'spazio'}</button><button class="w" data-k="nl">↵</button><button class="w ok" data-k="ok">OK</button></div>`;}
+ +`<div class="kr"><button class="w" data-k="mo">${mode==='abc'?'123':'ABC'}</button><button class="sp" data-k="sp">${LANG==='en'?'space':'spazio'}</button><button class="w" data-k="nl">↵</button><button class="w ok" data-k="ok">OK</button></div>`;}
 function place(){setTimeout(()=>window.sendRect&&sendRect(),0);let x=cfg.kbX,y=cfg.kbY;const w=K.offsetWidth,h=K.offsetHeight;if(x==null){x=(innerWidth-w)/2;y=innerHeight-h-90;}x=Math.max(0,Math.min(innerWidth-w,x));y=Math.max(0,Math.min(innerHeight-h,y));K.style.left=x+'px';K.style.top=y+'px';}
 function ins(t){if(!ta)return;const a=ta.selectionStart,b=ta.selectionEnd,v=ta.value;
  if(t==='\b'){if(a===b&&a>0){ta.value=v.slice(0,a-1)+v.slice(b);ta.selectionStart=ta.selectionEnd=a-1;}else{ta.value=v.slice(0,a)+v.slice(b);ta.selectionStart=ta.selectionEnd=a;}}
  else{ta.value=v.slice(0,a)+t+v.slice(b);ta.selectionStart=ta.selectionEnd=a+t.length;}ta.dispatchEvent(new Event('input',{bubbles:true}));}
-function show(t){ta=t;if(cfg.sysKb){t.removeAttribute('inputmode');SW.classList.add('on');return;}t.setAttribute('inputmode','none');mode='abc';up=false;draw();K.classList.add('on');place();}
+function show(t){ta=t;if(cfg.sysKb){t.removeAttribute('inputmode');return;}t.setAttribute('inputmode','none');mode='abc';up=false;draw();K.classList.add('on');place();}
 function hide(){K.classList.remove('on');window.sendRect&&sendRect();}
 window.akbHide=hide;
-const SW=document.createElement('button');SW.id='akbSw';SW.textContent='⌨︎';SW.title='Tastiera compatta';document.body.appendChild(SW);
+const SW=document.createElement('button');SW.style.display='none';SW.id='akbSw';SW.textContent='⌨︎';SW.title='Tastiera compatta';document.body.appendChild(SW);
 SW.addEventListener('pointerdown',e=>{e.preventDefault();cfg.sysKb=false;saveCfg();SW.classList.remove('on');const t=ta;if(t){t.blur();t.setAttribute('inputmode','none');setTimeout(()=>t.focus(),60);}});
 document.addEventListener('focusout',()=>setTimeout(()=>{if(!isTxt(document.activeElement))SW.classList.remove('on');},50));
 const isTxt=t=>t&&!t.readOnly&&!t.disabled&&(t.tagName==='TEXTAREA'||(t.tagName==='INPUT'&&/^(text|search)$/.test(t.type)));window.akbIsTxt=isTxt;
@@ -1747,7 +1748,7 @@ let rep=null;K.addEventListener('pointerdown',e=>{e.preventDefault();const h=e.t
  else if(k==='ok'){hide();if(ta){ta.dispatchEvent(new Event('change',{bubbles:true}));if(ta.id==='askIn')$('askOk').click();ta.blur();}}
  else if(k==='gl'){cfg.sysKb=true;saveCfg();hide();const t=ta;t.removeAttribute('inputmode');t.blur();setTimeout(()=>t.focus(),60);status(LANG==='en'?'System keyboard. Tap ⌨︎ Compact next to the text to go back.':'Tastiera di sistema. Tocca ⌨︎ Compatta sopra il testo per tornare a quella piccola.');renderKbSw();}});
 addEventListener('resize',()=>{if(K.classList.contains('on'))place();});
-window.renderKbSw=()=>{const l=document.querySelector('#titForm label.full');if(!l||!cfg.sysKb||l.querySelector('.kbsw'))return;const b=document.createElement('button');b.type='button';b.className='btn kbsw';b.style.cssText='align-self:flex-start;font-size:12px;padding:3px 9px';b.textContent='⌨︎ '+(LANG==='en'?'Compact keyboard':'Compatta');b.onclick=()=>{cfg.sysKb=false;saveCfg();b.remove();const t=l.querySelector('textarea');t.blur();t.setAttribute('inputmode','none');setTimeout(()=>t.focus(),60);};l.appendChild(b);};
+window.renderKbSw=()=>{return;const l=document.querySelector('#titForm label.full');if(!l||!cfg.sysKb||l.querySelector('.kbsw'))return;const b=document.createElement('button');b.type='button';b.className='btn kbsw';b.style.cssText='align-self:flex-start;font-size:12px;padding:3px 9px';b.textContent='⌨︎ '+(LANG==='en'?'Compact keyboard':'Compatta');b.onclick=()=>{cfg.sysKb=false;saveCfg();b.remove();const t=l.querySelector('textarea');t.blur();t.setAttribute('inputmode','none');setTimeout(()=>t.focus(),60);};l.appendChild(b);};
 })();
 $('titForm').addEventListener('change',e=>{if(e.target.dataset.k==='t')renderTit();});
 $('titForm').addEventListener('click',async e=>{const b=e.target.closest('[data-ta]');if(!b)return;const s=curSong(),L=songTit(s),x=L.find(y=>y.id===titSel);if(!x)return;const a=b.dataset.ta;
@@ -2249,6 +2250,11 @@ $('list').addEventListener('click',async e=>{const c=e.target.closest('canvas.wv
   const r=c.getBoundingClientRect(),sd=Math.max(1,...MTS.tracks.map(x=>x.dur||0));await seekTo(Math.max(0,(e.clientX-r.left)/r.width*sd));},true);
 addEventListener('resize',()=>{if(MTS)setTimeout(wvDraw,100);});
 // ===== testo con la tastiera compatta dell'app (al posto della finestra di sistema) =====
+
+function kbLabel(){const en=LANG==='en';$('miKb').textContent='⌨︎ '+(en?'Keyboard: ':'Tastiera: ')+(cfg.sysKb?(en?'system':'di sistema'):(en?'compact (app)':'compatta dell\'app'));}
+$('miKb').onclick=e=>{e.stopPropagation();cfg.sysKb=!cfg.sysKb;saveCfg();kbLabel();document.querySelectorAll('input,textarea').forEach(x=>{if(cfg.sysKb)x.removeAttribute('inputmode');});window.akbHide&&akbHide();
+  status(cfg.sysKb?(LANG==='en'?'System keyboard (with dictation and autocorrect).':'Tastiera di sistema (con dettatura e correttore).'):(LANG==='en'?'Compact app keyboard, movable.':'Tastiera compatta dell\'app, spostabile.'));};
+setTimeout(kbLabel,0);
 function askText(title,def){return new Promise(res=>{const en=LANG==='en';let o=$('askBox');if(!o){o=document.createElement('div');o.id='askBox';document.body.appendChild(o);}
   o.innerHTML=`<div class="ab"><b>${esc(title)}</b><input type="text" id="askIn" value="${esc(def||'')}" autocomplete="off"><div class="abr"><button class="btn" id="askX">${en?'Cancel':'Annulla'}</button><button class="btn acc" id="askOk">OK</button></div></div>`;
   o.classList.add('on');const I=$('askIn');const done=v=>{o.classList.remove('on');window.akbHide&&akbHide();I.blur();res(v);};
