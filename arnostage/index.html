@@ -969,6 +969,19 @@ html.macapp body.startOn>*:not(#start):not(script):not(style):not(#sheet):not(.o
 #plTot:not(#z){min-width:72px;gap:1px}#plTot em{font:800 9px -apple-system,system-ui,sans-serif;letter-spacing:1px;color:#8b8b95;font-style:normal;margin-top:3px}
 #plTot b:not(#z){font-size:16px;color:#fff;font-variant-numeric:tabular-nums}#plTot b.tt{color:#cbd5e1}
 #plTot i:not(#z){width:72px;height:5px;margin:3px 0 1px}
+#lvTot{display:none}
+body.pgLive #lvTot{display:block;padding:4px 6px 2px}
+body.pgLive #songT:not(#z),body.pgLive #seek:not(#z),body.pgLive #colR .trow:not(#z),body.pgLive .trow:not(#z){display:none!important}
+#lvTot .lvpn{text-align:center;font:600 15px -apple-system,system-ui,sans-serif;color:#ddd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#lvTot .lvpn em{font-style:normal;font-weight:800;color:#8b8b95;letter-spacing:1px;font-size:12px}#lvTot .lvpn b{color:#fff;font-size:16px}
+#lvTot .lvtm{display:flex;align-items:center;gap:10px;margin-top:4px}#lvTot .lvtm span{display:flex;flex-direction:column;align-items:center;min-width:64px}
+#lvTot em{font:800 9px -apple-system,system-ui,sans-serif;letter-spacing:1px;color:#8b8b95;font-style:normal}#lvTot .lvtm b{font:700 16px -apple-system,system-ui;color:#fff;font-variant-numeric:tabular-nums}
+#lvTot .lvtm i{flex:1;height:6px;border-radius:3px;background:linear-gradient(90deg,#3b82f6 var(--p),#333 var(--p))}
+body.wide.pgLive #colL:not(#z){grid-template-rows:auto auto auto auto minmax(0,1fr)!important}
+body.wide.pgLive #colL>#lvTot:not(#z){grid-row:2;display:flex;align-items:center;gap:10px;padding:2px 2px 4px}
+body.wide.pgLive #colL>#lvTot .lvpn{flex:0 1 auto;max-width:45%;font-size:13px}body.wide.pgLive #colL>#lvTot .lvtm{flex:1;margin:0}body.wide.pgLive #colL>#lvTot .lvtm b{font-size:14px}
+body.wide.pgLive #colL>#nxtBox:not(#z){grid-row:3}body.wide.pgLive #colL>#lvBar:not(#z){grid-row:4}
+body.wide.pgLive #colL>#liveList:not(#z),body.wide.pgLive #colL>#mixSec:not(#z){grid-row:5}body.wide.pgLive #colL>#lvWrap:not(#z){grid-row:4/6!important}
+body.wide.pgLive #colL>.ltr:not(#z){grid-row:1/span 5!important}
 </style>
 </head>
 <body class="pgSong">
@@ -1029,6 +1042,7 @@ html.macapp body.startOn>*:not(#start):not(script):not(style):not(#sheet):not(.o
   <div id="grip" title="Trascina per ridimensionare il video"><i></i></div>
   <div id="novid"><div class="titov" id="titB"></div><div class="tco" id="tcB"><span id="tcBs">00:00:00:00</span></div><svg class="bars" viewBox="0 0 160 90" preserveAspectRatio="none"><g><rect x="0" width="23" height="60" fill="#c0c0c0"/><rect x="23" width="23" height="60" fill="#c0c000"/><rect x="46" width="23" height="60" fill="#00c0c0"/><rect x="69" width="22" height="60" fill="#00c000"/><rect x="91" width="23" height="60" fill="#c000c0"/><rect x="114" width="23" height="60" fill="#c00000"/><rect x="137" width="23" height="60" fill="#0000c0"/><rect y="60" width="160" height="8" fill="#111"/><rect y="68" x="0" width="40" height="22" fill="#00214c"/><rect y="68" x="40" width="40" height="22" fill="#fff"/><rect y="68" x="80" width="40" height="22" fill="#32006a"/><rect y="68" x="120" width="40" height="22" fill="#131313"/></g></svg><span>Nessun video caricato</span></div>
   <div id="songT">—</div>
+  <div id="lvTot"></div>
   <input type="range" id="seek" min="0" max="1000" value="0" step="1">
   <div class="trow"><span id="tCur">0:00</span><span style="flex:1"></span><button class="tcb stb" id="bStart" title="Start parlato prima del brano">🥢 START</button><span class="ciK stb" id="ciKnob" title="Volume dello start"><i></i></span><i class="led" id="ledT" title="Click"></i><span style="flex:1"></span><span id="tDur">0:00</span></div>
   <div class="transport">
@@ -1109,7 +1123,7 @@ html.macapp body.startOn>*:not(#start):not(script):not(style):not(#sheet):not(.o
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.3.3';
+const VERSION='2.3.4';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -2452,10 +2466,11 @@ function mtAddUI(){if(needProj())return;const en=LANG==='en',s=songs[cur];
 
 // durata totale della playlist e punto in cui siamo (sotto la manopola)
 const sLen=x=>x?Math.max(0,...(x.tracks||[]).map(t=>t.dur||0),x.video&&x.video.dur||0):0;
-setInterval(()=>{const el=$('plTot');if(!el||!document.body.classList.contains('pgList'))return;const tot=songs.reduce((a,x)=>a+sLen(x),0);
+setInterval(()=>{const el=$('plTot'),lv=$('lvTot'),inL=document.body.classList.contains('pgList'),inV=document.body.classList.contains('pgLive');if(!el||!(inL||inV))return;const tot=songs.reduce((a,x)=>a+sLen(x),0);
   let at=0;for(let k=0;k<cur&&k<songs.length;k++)at+=sLen(songs[k]);if(songs[cur])at+=Math.min(pos||0,sLen(songs[cur]));
   const f=t=>{t=Math.max(0,Math.round(t));const h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0');};
-  const en=LANG==='en',txt=tot?`<em>${en?'ELAPSED':'TRASCORSO'}</em><b>${f(at)}</b><i style="--p:${Math.min(100,at/tot*100)}%"></i><em>${en?'TOTAL':'TOTALE'}</em><b class="tt">${f(tot)}</b>`:'';if(el._t!==txt){el._t=txt;el.innerHTML=txt;}},500);
+  const en=LANG==='en',txt=tot?`<em>${en?'ELAPSED':'TRASCORSO'}</em><b>${f(at)}</b><i style="--p:${Math.min(100,at/tot*100)}%"></i><em>${en?'TOTAL':'TOTALE'}</em><b class="tt">${f(tot)}</b>`:'';if(inL&&el._t!==txt){el._t=txt;el.innerHTML=txt;}
+  if(inV&&lv){const st=curSetObj(),nm=st?(st.title||''):'',lt=`<div class="lvpn"><em>PLAYLIST:</em> <b>${esc(nm)}</b></div>`+(tot?`<div class="lvtm"><span><em>${en?'ELAPSED':'TRASCORSO'}</em><b>${f(at)}</b></span><i style="--p:${Math.min(100,at/tot*100)}%"></i><span><em>${en?'TOTAL':'TOTALE'}</em><b>${f(tot)}</b></span></div>`:'');if(lv._t!==lt){lv._t=lt;lv.innerHTML=lt;}}},500);
 $('bAddMT').onclick=mtAddUI;
 $('bAddVid').onclick=()=>{if(needProj())return;if(!songs[cur]){status(LANG==='en'?'Choose a song in the playlist first (the video goes to that song).':'Prima scegli un brano della playlist (il video va a quel brano).',true);return;}$('fVid').value='';$('fVid').click();};
 // mixer MTrk: con più di 6 tracce le strisce restano larghe come con 6 e si scorre; una riga ogni 6
