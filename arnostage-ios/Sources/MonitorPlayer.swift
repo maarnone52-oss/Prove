@@ -2,6 +2,7 @@
 import UIKit
 #endif
 import AVFoundation
+import ImageIO
 
 /// Cartella dei dati dell'app (su Mac una sottocartella propria, perché l'app non è in una «sandbox»).
 enum AppDirs {
@@ -83,22 +84,78 @@ final class VideoHub {
 
     private func apply() {
         CATransaction.begin(); CATransaction.setDisableActions(true)
-        monitorLayer?.isHidden = ended || pre || !monitorEnabled || curId == nil
-        previewLayer?.isHidden = ended || pre || curId == nil
+        if photoId != nil {
+            monitorLayer?.isHidden = !monitorEnabled; previewLayer?.isHidden = false
+        } else {
+            monitorLayer?.isHidden = ended || pre || !monitorEnabled || curId == nil
+            previewLayer?.isHidden = ended || pre || curId == nil
+        }
+        CATransaction.commit()
+    }
+
+    // ===== FOTO abbinata al brano: dura quanto il brano, apertura da nero 1 s, chiusura a nero 2 s =====
+    private var photoId: String?
+    private var photoImg: CGImage?
+    private var photoDur = 0.0, photoT0 = 0.0, photoAt = Date(), photoPlaying = false
+    private var photoTimer: Timer?
+    private var photoLayers: [CALayer] = []
+    private func photoLayer(on host: CALayer?) -> CALayer? {
+        guard let host = host else { return nil }
+        if let l = host.sublayers?.first(where: { $0.name == "photo" }) { return l }
+        let l = CALayer(); l.name = "photo"; l.contentsGravity = .resizeAspect; l.backgroundColor = CGColor(red: 0, green: 0, blue: 0, alpha: 1); l.opacity = 0
+        host.addSublayer(l); return l
+    }
+    private func showPhoto(_ m: [String: Any]) {
+        guard let id = m["id"] as? String else { black(); return }
+        guard let u = MediaStore.url(for: id) else { pending = m; return }
+        pending = nil
+        if id != photoId {
+            player.pause(); player.replaceCurrentItem(with: nil); curId = nil
+            let opt: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: 2400]
+            if let src = CGImageSourceCreateWithURL(u as CFURL, nil) { photoImg = CGImageSourceCreateThumbnailAtIndex(src, 0, opt as CFDictionary) }
+            photoId = id
+        }
+        photoDur = (m["dur"] as? Double) ?? photoDur
+        photoState(m); apply()
+        if photoTimer == nil { photoTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30, repeats: true) { [weak self] _ in self?.photoTick() } }
+        photoTick()
+    }
+    private func photoState(_ m: [String: Any]) {
+        photoT0 = (m["time"] as? Double) ?? photoT0; photoAt = Date(); photoPlaying = (m["playing"] as? Bool) ?? false
+        if let d = m["dur"] as? Double { photoDur = d }
+    }
+    private func photoTick() {
+        guard photoId != nil else { return }
+        let t = photoPlaying ? photoT0 + Date().timeIntervalSince(photoAt) : photoT0
+        var a = t < 0 ? 0 : min(1, t / 1.0)
+        if photoDur > 0 { a *= max(0, min(1, (photoDur - t) / 2.0)) }
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        for host in [monitorLayer, previewLayer] {
+            guard let host = host, let l = photoLayer(on: host) else { continue }
+            l.frame = host.bounds; if (l.contents as AnyObject?) !== (photoImg as AnyObject?) { l.contents = photoImg }
+            l.opacity = Float(a); l.isHidden = false
+        }
+        CATransaction.commit()
+    }
+    private func clearPhoto() {
+        photoId = nil; photoImg = nil; photoTimer?.invalidate(); photoTimer = nil
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        for host in [monitorLayer, previewLayer] { if let l = host?.sublayers?.first(where: { $0.name == "photo" }) { l.isHidden = true; l.contents = nil } }
         CATransaction.commit()
     }
 
     func handle(_ m: [String: Any]) {
         switch m["t"] as? String ?? "" {
-        case "show": show(m)
-        case "state": lastState = m; if !loading { state(m) }
+        case "show": clearPhoto(); show(m)
+        case "photo": showPhoto(m)
+        case "state": if photoId != nil { photoState(m); photoTick(); return }; lastState = m; if !loading { state(m) }
         case "hdmi": monitorEnabled = (m["on"] as? Bool) ?? true
         default: black()
         }
     }
-    func fileArrived(_ id: String) { if let p = pending, (p["id"] as? String) == id { pending = nil; show(p) } }
+    func fileArrived(_ id: String) { if let p = pending, (p["id"] as? String) == id { pending = nil; if (p["t"] as? String) == "photo" { showPhoto(p) } else { show(p) } } }
 
-    private func black() { player.pause(); player.replaceCurrentItem(with: nil); curId = nil; pending = nil; ended = false; apply() }
+    private func black() { clearPhoto(); player.pause(); player.replaceCurrentItem(with: nil); curId = nil; pending = nil; ended = false; apply() }
 
     private func show(_ m: [String: Any]) {
         guard let id = m["id"] as? String else { black(); return }
