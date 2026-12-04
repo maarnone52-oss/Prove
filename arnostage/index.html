@@ -958,6 +958,7 @@ html[data-mixw="1"] #mix:not(#z),html[data-mixw="1"] #shut:not(#z),html[data-mix
 html[data-mixw="1"] #mix select:not(#z),html[data-mixw="1"] #mix .tg button:not(.on):not(#z){background:color-mix(in srgb,#fff 10%,var(--mxw))!important}
 #mix .tg .arm:not(#z){font-size:9px;letter-spacing:-.2px;min-width:0}
 .menu .thint:not(#z){display:flex!important;flex-direction:column;align-items:stretch;gap:4px;width:100%;box-sizing:border-box;padding:6px 12px}.menu .thint input:not(#z){width:100%!important;max-width:100%;margin:0;box-sizing:border-box}
+.recbar{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}.recbar .btn{font-size:14px;padding:6px 10px}.recr .rck{display:flex;align-items:center;padding:0 4px}.recr .rck input{width:22px;height:22px;accent-color:#f97316}
 </style>
 </head>
 <body class="pgSong">
@@ -1098,7 +1099,7 @@ html[data-mixw="1"] #mix select:not(#z),html[data-mixw="1"] #mix .tg button:not(
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.2.8';
+const VERSION='2.2.9';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1696,7 +1697,7 @@ $('recStop').onclick=async()=>{$('recPop').classList.remove('show');if(!REC)retu
 let RECS=[];try{RECS=JSON.parse(localStorage.getItem('arnostage.recs')||'[]');}catch(e){}
 const saveRecs=()=>{try{localStorage.setItem('arnostage.recs',JSON.stringify(RECS));}catch(e){}};
 const fmtRec=d=>Math.floor(d/60)+':'+String(Math.round(d%60)).padStart(2,'0');
-let recPlaying='',recTick=0;
+let recPlaying='',recTick=0;const RSEL=new Set();
 function recPlayerUI(){const box=$('recPl');if(!box)return;const x=RECS.find(y=>y.id===recPlaying);if(!x){box.style.display='none';return;}box.style.display='block';
   if(!box.dataset.id||box.dataset.id!==x.id){box.dataset.id=x.id;box.innerHTML=`<b>▶ ${esc(x.name)}</b><div class="tm"><span id="rpT">0:00</span> <small>/ <span id="rpD">${fmtRec(x.dur)}</span></small></div><input type="range" id="rpS" min="0" max="1000" value="0"><div class="rb"><button id="rpP">⏸</button><button id="rpX">■</button></div>`;
     $('rpS').oninput=()=>{box._drag=true;$('rpT').textContent=fmtRec(x.dur*$('rpS').value/1000);};$('rpS').onchange=async()=>{await NS.postMessage({op:'recseek',t:x.dur*$('rpS').value/1000});box._drag=false;};
@@ -1705,9 +1706,18 @@ function recPlayerUI(){const box=$('recPl');if(!box)return;const x=RECS.find(y=>
     const d=r.d||x.dur;if(!box._drag){$('rpT').textContent=fmtRec(r.t);$('rpS').value=d?Math.round(r.t/d*1000):0;}$('rpD').textContent=fmtRec(d);$('rpP').textContent=r.playing?'⏸':'▶';},200);}
 function showRecs(){const en=LANG==='en';$('sheet').classList.add('rs');
   sheet(`<h3>⏺ ${en?'Recordings':'Registrazioni'}</h3><p class="mut" style="font-size:12px;margin:0 0 8px">${en?'Master recordings (without click and start).':'Registrazioni del master (senza click e start).'}</p><div id="recPl" style="display:none"></div>`+
-   (RECS.length?RECS.map(x=>`<div class="recr"><button class="rp" data-p="${x.id}">${recPlaying===x.id?'■':'▶'}</button><div><b>${esc(x.name)}</b><small>${fmtRec(x.dur)}</small></div>${x.vid?`<button data-shv="${x.id}" title="Video">🎬</button>`:''}<button data-sh="${x.id}" title="Audio">📤</button><button data-dl="${x.id}">🗑</button></div>`).join(''):`<p>${en?'No recordings yet. Use ⏺ REC in the mixer.':'Nessuna registrazione. Usa ⏺ REC nel mixer.'}</p>`)+
+   (RECS.length?`<div class="recbar"><button class="btn" id="rsAll">${RSEL.size===RECS.length?(en?'None':'Nessuna'):(en?'All':'Tutte')}</button><button class="btn" id="rsExp">📁 ${en?'Save to Files':'Salva in File'}${RSEL.size?' ('+RSEL.size+')':''}</button><button class="btn" id="rsDel" style="border-color:#ef4444;color:#fecaca">🗑 ${en?'Delete':'Elimina'}${RSEL.size?' ('+RSEL.size+')':''}</button></div>`:'')+(RECS.length?RECS.map(x=>`<div class="recr"><label class="rck"><input type="checkbox" data-rs="${x.id}"${RSEL.has(x.id)?' checked':''}></label><button class="rp" data-p="${x.id}">${recPlaying===x.id?'■':'▶'}</button><div><b>${esc(x.name)}</b><small>${fmtRec(x.dur)}</small></div>${x.vid?`<button data-shv="${x.id}" title="Video">🎬</button>`:''}<button data-sh="${x.id}" title="Audio">📤</button><button data-dl="${x.id}">🗑</button></div>`).join(''):`<p>${en?'No recordings yet. Use ⏺ REC in the mixer.':'Nessuna registrazione. Usa ⏺ REC nel mixer.'}</p>`)+
    (RECS.length?`<button class="recclose" id="recAll" style="background:#7f1d1d;border-color:#ef4444;color:#fecaca;margin-bottom:6px">🗑 ${en?'Delete all recordings':'Elimina tutte le registrazioni'} (${RECS.length})</button>`:'')+
    `<button class="recclose" id="recClose">${en?'Close':'Chiudi'}</button>`);
+  $('sbox').querySelectorAll('[data-rs]').forEach(c=>c.onchange=()=>{if(c.checked)RSEL.add(c.dataset.rs);else RSEL.delete(c.dataset.rs);showRecs();});
+  if($('rsAll'))$('rsAll').onclick=()=>{if(RSEL.size===RECS.length)RSEL.clear();else RECS.forEach(x=>RSEL.add(x.id));showRecs();};
+  if($('rsDel'))$('rsDel').onclick=async()=>{const L=RECS.filter(x=>RSEL.has(x.id));if(!L.length){status(en?'Tick the recordings first.':'Prima spunta le registrazioni.',true);return;}
+    if(!await askOk(en?'Delete '+L.length+' recording(s)?':'Elimino '+L.length+(L.length===1?' registrazione?':' registrazioni?')))return;
+    if(NATIVE)L.forEach(x=>{NS.postMessage({op:'del',id:x.id}).catch(()=>{});if(x.vid)NS.postMessage({op:'del',id:x.vid}).catch(()=>{});});
+    RECS=RECS.filter(x=>!RSEL.has(x.id));RSEL.clear();try{localStorage.setItem('arnostage.recs',JSON.stringify(RECS));}catch(e){}showRecs();status((en?'Deleted ':'Eliminate ')+L.length+'.');};
+  if($('rsExp'))$('rsExp').onclick=async()=>{const L=RECS.filter(x=>RSEL.has(x.id));if(!L.length){status(en?'Tick the recordings first.':'Prima spunta le registrazioni.',true);return;}if(!NATIVE)return;
+    let n=0;for(const x of L){if(await NS.postMessage({op:'copyout',id:x.id,name:x.name,folder:'Registrazioni ArnoStage'}).catch(()=>false))n++;if(x.vid&&await NS.postMessage({op:'copyout',id:x.vid,name:x.name,folder:'Registrazioni ArnoStage'}).catch(()=>false))n++;}
+    status((en?n+' file(s) saved in Files › ArnoStage PROVA › Registrazioni ArnoStage.':n+' file salvati in File › ArnoStage PROVA › Registrazioni ArnoStage.'),!n);};
   if($('recAll'))$('recAll').onclick=async()=>{const n=RECS.length,v=RECS.filter(x=>x.vid).length;
     if(!await askOk(en?'Delete all '+n+' recordings'+(v?' (and their '+v+' videos)':'')+'? Copies already saved in Photos or Files stay there.':'Elimino tutte le '+n+' registrazioni'+(v?' (con i loro '+v+' video)':'')+'? Le copie già salvate in Foto o in File restano lì.'))return;
     if(recPlaying&&NATIVE)NS.postMessage({op:'recpause'}).catch(()=>{});recPlaying='';
