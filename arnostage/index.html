@@ -1124,7 +1124,7 @@ body.wide .plrow .plkw:not(#z){order:9;margin-left:auto}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.3.5';
+const VERSION='2.3.6';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1178,7 +1178,7 @@ async function doAuto(){clearTimeout(autoT);{if(!cfg.proj&&!lib.length)return;if
 // ===== Raccolta brani e playlist =====
 // Un brano ha solo: Base (audio), Click, Video e Audio del video. Le altre strisce del mixer sono gli ingressi della scheda.
 function normSong(s){const T=s.tracks||[];const mts=T.filter(t=>t.mt),v=T.find(t=>t.vid&&!t.mt),c=T.find(t=>!t.vid&&!t.mt&&(t.click!=null?t.click:isClick(t.name))),b=T.find(t=>t!==v&&t!==c&&!t.mt);
-  if(b){b.click=false;b.vid=false;if(!b.name||b.name==='Audio del video')b.name='Base';}
+  if(b){b.click=false;b.vid=false;if(!b.name||b.name==='Audio del video'||b.name==='Base')b.name='Brano';}
   if(c){c.click=true;c.vid=false;}
   s.tracks=[b,c,v].filter(Boolean).concat(mts.slice(0,24));return s;}
 function curSetObj(){let x=sets.find(y=>y.id===curSet);if(!x){if(!sets.length)sets.push({id:uid(),title:(LANG==='en'?'Playlist 1':'Playlist 1'),items:[]});x=sets[0];curSet=x.id;}return x;}
@@ -1446,7 +1446,7 @@ function renderList(){setTimeout(()=>{try{renderLive();}catch(e){}const st=curSe
     ${s.tracks.some(t=>t.mt)?`<button class="mtbtn" data-a="mt" title="Tracce MTrk">MT<small>${s.tracks.filter(t=>t.mt).length}</small></button>`:''}<button data-a="ren" title="Rinomina il brano">✎</button><button data-a="rm" title="Elimina">🗑</button></div>`).join('');
   renderLib();}
 function renderLib(){const st=curSetObj();$('libN').textContent='('+lib.length+')';
-  $('libList').innerHTML=lib.length?lib.map(x=>`<div class="li" data-id="${x.id}"><span class="t">${esc(x.name)}${st.items.includes(x.id)?' <span class="in">● in playlist</span>':''}<br><small>${songInfo(x)}</small></span><button data-a="add" title="Aggiungi in fondo alla playlist">＋</button><button data-a="ren" title="Rinomina">✎</button><button data-a="del" title="Elimina dalla raccolta">🗑</button></div>`).join(''):'<div class="empty">Nessun brano: «🎵 Nuovi brani» (un file audio = un brano con la sua Base) o File › Importa .zip di ARNOCLICK.</div>';}
+  $('libList').innerHTML=lib.length?lib.map(x=>`<div class="li" data-id="${x.id}"><span class="t">${esc(x.name)}${st.items.includes(x.id)?' <span class="in">● in playlist</span>':''}<br><small>${songInfo(x)}</small></span><button data-a="add" title="Aggiungi in fondo alla playlist">＋</button><button data-a="ren" title="Rinomina">✎</button><button data-a="del" title="Elimina dalla raccolta">🗑</button></div>`).join(''):'<div class="empty">Nessun brano: «🎵 Nuovi brani» (un file audio = un brano) o File › Importa .zip di ARNOCLICK.</div>';}
 $('bUndo').onclick=()=>undo();$('jobX').onclick=()=>jobShow(false);$('bBackup').onclick=()=>backupAll();
 $('bSort').onclick=()=>{const en=LANG==='en',ro=cfg.reorder!==false;
   sheet(`<h3>↕ ${en?'Sort the playlist':'Ordina la playlist'}</h3><div class="bkd">
@@ -2128,7 +2128,7 @@ function lookSheet(i){const s=songs[cur],mst=i==='master',isIn=/^in\d+$/.test(i)
    <div class="frm" style="${mst?'display:none':''}"><span>Nome</span><input id="lkN" value="${esc(g.name)}" placeholder="${inp?'es. Chitarra':''}"></div>
    <p>Colore del fondo</p><div class="pal" id="lkP">${COLS.map(c=>`<button data-c="${c}" class="${c===g.col?'on':''}" style="background:${c||'var(--card)'}">${c?'':'∅'}</button>`).join('')}</div>
    <p>Intensità del colore: <b id="lkV">${g.int}%</b></p><input type="range" id="lkI" min="5" max="90" step="1" value="${g.int}">
-   ${inp?'':`<label style="display:flex;gap:8px;align-items:center;font-size:14px;margin:8px 0"><input type="checkbox" id="lkAll" ${cfg.lookAll!==false?'checked':''}> Uguale in tutti i brani (Base, Click, Audio del video)</label>`}
+   ${inp?'':`<label style="display:flex;gap:8px;align-items:center;font-size:14px;margin:8px 0"><input type="checkbox" id="lkAll" ${cfg.lookAll!==false?'checked':''}> Uguale in tutti i brani (Brano, Click, Audio del video)</label>`}
    <p>Icona</p><div class="icos" id="lkC">${ICONS.map(([e,n])=>`<button data-e="${e}" data-l="${n}" class="${e===g.ico&&(!g.lab||g.lab===n)?'on':''}">${e}<small>${n}</small></button>`).join('')}</div>
    <div style="text-align:right;margin-top:12px"><button class="btn acc" onclick="closeSheet()">Fine</button></div>`,true);
   const mark=()=>{$('mix').querySelectorAll('.editing').forEach(x=>x.classList.remove('editing'));const r=$('mix').querySelector(`.strip[data-i="${i}"]`);if(r){r.classList.add('editing');setTimeout(()=>r.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'}),60);}};
@@ -2219,7 +2219,7 @@ async function importZip(f){
   await importBatch(Object.keys(files).map(n=>({n,blob:files[n]})),f.name);
 }
 // ===== Importazione di più brani (cartella, più file o .zip di una cartella) =====
-const descSong=x=>[x.tracks.some(t=>!t.click&&!t.vid)?'Base':'audio del video come base'].concat(x.tracks.some(t=>t.click)?['Click']:[],x.video?['Video']:[]).join(' + ');
+const descSong=x=>[x.tracks.some(t=>!t.click&&!t.vid)?'Brano':'audio del video come brano'].concat(x.tracks.some(t=>t.click)?['Click']:[],x.video?['Video']:[]).join(' + ');
 function songRoom(){return Math.max(0,MAXS-((curSetObj()||{items:[]}).items.length));}
 function roomMsg(){status(LANG==='en'?'A playlist can hold at most '+MAXS+' songs.':'Una playlist può contenere al massimo '+MAXS+' brani.',true);}
 function addSongs(L){if(L.length>songRoom()){L=L.slice(0,songRoom());roomMsg();}L.forEach(x=>{lib.push(x);curSetObj().items.push(x.id);});rebuild();saveSongs();renderList();}
@@ -2230,7 +2230,7 @@ async function songFromGroup(ent,name,meta,cb){
   const vid=(meta&&vids.find(e=>e.n===meta.media))||vids[0];
   const todo=[bas,clk,vid].filter(Boolean);if(!bas&&!vid)return null;let k=0;
   const song={id:uid(),name,tracks:[],video:null};
-  if(bas){cb&&cb(++k,todo.length,'Copio la base');song.tracks.push({fid:await addFile(base(bas.n),bas.blob),name:'Base',db:0,pan:0,mute:false,solo:false,out:'s0',click:false});}
+  if(bas){cb&&cb(++k,todo.length,'Copio il brano');song.tracks.push({fid:await addFile(base(bas.n),bas.blob),name:'Brano',db:0,pan:0,mute:false,solo:false,out:'s0',click:false});}
   if(clk){cb&&cb(++k,todo.length,'Copio il click');song.tracks.push({fid:await addFile(base(clk.n),clk.blob),name:'Click',db:0,pan:0,mute:false,solo:false,out:outs>2?'m2':'s0',click:true});}
   if(vid){cb&&cb(++k,todo.length,'Copio il video');const fid=await addFile(base(vid.n),vid.blob);song.video={fid,name:base(vid.n),off:0};
     song.tracks.push({fid,name:'Audio del video',vid:true,ico:'🎬',db:0,pan:0,mute:!!bas,solo:false,out:'s0'});}
@@ -2265,7 +2265,7 @@ async function importFolder(list){if(busy||!list.length)return;busy=true;
 async function newFromAudio(list){if(!list.length)return;
   let fs=[...list];if(fs.length>songRoom()){fs=fs.slice(0,songRoom());roomMsg();}if(!fs.length)return;const first=songs.length;
   for(let i=0;i<fs.length;i++){status('Nuovo brano: '+fs[i].name+'…');prog((i+1)/fs.length);
-    const fid=await addFile(fs[i].name,fs[i]);const x={id:uid(),name:strip(fs[i].name),tracks:[{fid,name:'Base',db:0,pan:0,mute:false,solo:false,out:'s0',click:false}],video:null};
+    const fid=await addFile(fs[i].name,fs[i]);const x={id:uid(),name:strip(fs[i].name),tracks:[{fid,name:'Brano',db:0,pan:0,mute:false,solo:false,out:'s0',click:false}],video:null};
     lib.push(x);curSetObj().items.push(x.id);}
   prog(null);rebuild();saveSongs();renderList();if(!document.body.classList.contains('wide'))page('list');
   const it=$('list').querySelector(`.it[data-i="${first}"]`);if(it)it.scrollIntoView({block:'center',behavior:'smooth'});
@@ -2864,10 +2864,10 @@ const EN_P=[
  ['Anteprima spenta (Vista › Anteprima del video)','Preview off (View › Video preview)'],['Nessuna importazione o esportazione in corso.','No import or export in progress.'],
  ['Aggiungi i brani dalla Playlist con «+ Brani».','Import an ARNOCLICK project (File › Import) or some audio files.'],
  ['La playlist è vuota: aggiungi brani dalla raccolta qui sotto (＋).','The playlist is empty: add songs from the library below (＋).'],
- ['Nessun brano: «🎵 Nuovi brani» (un file audio = un brano con la sua Base) o File › Importa .zip di ARNOCLICK.','No songs: «🎵 New» (one audio file = one song with its backing) or File › Import an ARNOCLICK .zip.'],
+ ['Nessun brano: «🎵 Nuovi brani» (un file audio = un brano) o File › Importa .zip di ARNOCLICK.','No songs: «🎵 New» (one audio file = one song) or File › Import an ARNOCLICK .zip.'],
  ['Nessun progetto salvato (File › Salva progetto).','No saved projects (File › Save project).'],['Nessun progetto salvato: usa File › Salva progetto con nome.','No saved projects: use File › Save project as.'],
  ['Aprendo un progetto, la playlist attuale viene sostituita: salvala prima se ti serve.','Opening a project replaces the current one: save it first if you need it.'],
- ['Uguale in tutti i brani (Base, Click, Audio del video)','Same in every song (Backing, Click, Video audio)'],['Crea e condividi','Create and share'],
+ ['Uguale in tutti i brani (Brano, Click, Audio del video)','Same in every song (Backing, Click, Video audio)'],['Crea e condividi','Create and share'],
  ['Tutto il progetto, video compresi.','The whole project, videos included.'],['Tracce, click, mixer e colori, senza video.','Tracks, click, mixer and colours, without videos.'],
  [' L\'audio dei video viene estratto in file audio leggeri (.m4a).',' Video audio is extracted into small audio files (.m4a).'],
  ['Troppo pesante','Too large'],[': il file .zip non può superare 4 GB. Riduci il carico: esporta solo l\'audio o salva meno brani nel progetto.',': the .zip file cannot exceed 4 GB. Reduce the load: export audio only or keep fewer songs in the project.'],
