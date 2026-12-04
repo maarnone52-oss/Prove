@@ -992,6 +992,7 @@ body.wide .plrow .plkw:not(#z){order:9;margin-left:auto}
 #mix .pn:not(#z){display:flex!important;flex-direction:column;align-items:center;gap:3px}
 #mix .pn .panc:not(#z){order:-1;pointer-events:auto!important;cursor:pointer;margin:0 auto}
 #mix .pn .pan:not(#z){width:100%}
+#mix .pn:not(#z){gap:9px!important;margin:6px 0 12px!important}
 </style>
 </head>
 <body class="pgSong">
@@ -1133,7 +1134,7 @@ body.wide .plrow .plkw:not(#z){order:9;margin-left:auto}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.4.0';
+const VERSION='2.4.1';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -2496,6 +2497,13 @@ setInterval(()=>{const el=$('plTot'),lv=$('lvTot'),inL=document.body.classList.c
 
 // «C» sopra il panpot: un tocco lo rimette al centro
 $('mix').addEventListener('click',e=>{const c=e.target.closest('.panc');if(!c)return;const r=c.parentNode.querySelector('input.pan');if(!r)return;e.stopPropagation();r.value=0;r.dispatchEvent(new Event('input',{bubbles:true}));r.dispatchEvent(new Event('change',{bubbles:true}));},true);
+
+// panpot e «C» centrati sulla colonna del fader (che è spostato a sinistra per far posto al vu-meter)
+function alignPans(){document.querySelectorAll('#mix .strip').forEach(st=>{const pn=st.querySelector('.pn'),fd=st.querySelector('.fad');if(!pn||!fd)return;
+  pn.style.transform='';const a=pn.getBoundingClientRect(),b=fd.getBoundingClientRect();if(!a.width||!b.width)return;
+  const k0=(a.width/(pn.offsetWidth||a.width))||1,w=Math.min(a.width,Math.max(60,(b.left+b.width/2-a.left)*2))/k0;pn.style.width=w+'px';pn.style.alignSelf='flex-start';const a2=pn.getBoundingClientRect();
+  const k=(a2.width/(pn.offsetWidth||a2.width))||1;pn.style.transform=`translateX(${((b.left+b.width/2)-(a2.left+a2.width/2))/k}px)`;});}
+const _rmx2=renderMix;renderMix=function(){_rmx2.apply(this,arguments);requestAnimationFrame(alignPans);};addEventListener('resize',()=>setTimeout(alignPans,80));
 // manopole di progetto e playlist allineate una sotto l'altra (stessa colonna) in ogni disposizione
 function alignKnobs(){const a=$('pjK'),w=document.querySelector('.plkw'),b=$('plK');if(!a||!w||!b||!a.offsetParent||!b.offsetParent)return;
   w.style.marginLeft=w.style.marginRight='';const ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect(),d=Math.round((ra.left+ra.width/2)-(rb.left+rb.width/2));
