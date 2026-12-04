@@ -1099,7 +1099,7 @@ html[data-mixw="1"] #mix select:not(#z),html[data-mixw="1"] #mix .tg button:not(
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.2.9';
+const VERSION='2.3.0';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -2977,7 +2977,7 @@ function hideStart(){$('start').classList.remove('on');setTimeout(sendRect,30);}
 $('start').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.st==='cont'){hideStart();}
   else if(b.dataset.st==='new'){showNewProject();}
-  else if(b.dataset.st==='open'){if(!NATIVE||!NS){showOpenList();return;}const r=await NS.postMessage({op:'pickzip',folder:'Progetti ArnoStage'}).catch(()=>null);if(r&&r.ok){window.openAfter=true;hideStart();window.inboxZip(r.p,r.size,r.name,true);}}
+  else if(b.dataset.st==='open'){hideStart();page('proj');}
   else if(b.dataset.st==='recs'){showRecs();}
   else if(b.dataset.st==='restore'){const en=LANG==='en';
     sheet(`<h3>🛟 Backup</h3><div class="bkd"><button data-b="make"><span>💾</span><b>${en?'Create backup':'Crea backup'}</b><small>${en?'all projects in one .zip':'tutti i progetti in un .zip'}</small></button>
