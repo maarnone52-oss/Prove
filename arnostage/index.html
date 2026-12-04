@@ -926,6 +926,7 @@ body.wide #fxBox .fs.one>svg.gph{grid-row:2/span 30}
 body.wide #fxBox .fs.one>.rw,body.wide #fxBox .fs.one>.kns{grid-column:2}
 body.wide #fxBox .fs.one>svg.gph{width:100%!important;height:auto!important;max-height:calc(94vh - 170px);position:sticky;top:0}
 .vidadd{border-color:#ec4899!important;color:#f9a8d4!important}
+.okBox .pkb{font-size:18px;padding:12px;text-align:left}
 </style>
 </head>
 <body class="pgSong">
@@ -1066,7 +1067,7 @@ body.wide #fxBox .fs.one>svg.gph{width:100%!important;height:auto!important;max-
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.1.8';
+const VERSION='2.1.9';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -2304,6 +2305,33 @@ function wvDraw(){document.querySelectorAll('#list canvas.wv').forEach(async c=>
 $('list').addEventListener('click',async e=>{const c=e.target.closest('canvas.wv');if(!c||!MTS||MTS!==songs[cur])return;e.stopImmediatePropagation();
   const r=c.getBoundingClientRect(),sd=Math.max(1,...MTS.tracks.map(x=>x.dur||0));await seekTo(Math.max(0,(e.clientX-r.left)/r.width*sd));},true);
 addEventListener('resize',()=>{if(MTS)setTimeout(wvDraw,100);});
+
+// ===== scelta dei file con la grafica dell'app (al posto del menu di sistema «Libreria foto / Fai un video / Scegli file») =====
+async function nativeRead(r){const out=[],tot=r.files.reduce((a,f)=>a+f.size,0)||1;let got=0;jobStart(LANG==='en'?'Reading the chosen files':'Leggo i file scelti');
+  try{for(const f of r.files){const parts=[],CH=4*1024*1024;for(let o=0;o<f.size;o+=CH){const b=await NS.postMessage({op:'rd',p:f.p,off:o,len:Math.min(CH,f.size-o)});
+      const bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);parts.push(u);got+=u.length;jobSet(0.95*got/tot,Math.round(100*got/tot)+'%',f.p.split('/').pop());}
+    out.push(new File(parts,f.p.split('/').pop()));}jobEnd('');}catch(e){jobEnd((LANG==='en'?'Not read: ':'Non letto: ')+e.message,true);}
+  NS.postMessage({op:'rdclear'}).catch(()=>{});return out;}
+function pickChoices(inp){const a=(inp.accept||'').toLowerCase(),en=LANG==='en',L=[];
+  if(inp.webkitdirectory)return[['dir','📁 '+(en?'Folder':'Cartella')]];
+  const vid=/video|\.mp4|\.mov|\.m4v/.test(a),img=/image|\.png|\.jpe?g|\.heic/.test(a),aud=/audio|\.wav|\.mp3|\.m4a/.test(a);
+  if(vid||img)L.push(['photos','🖼 '+(en?'Photo library':'Libreria Foto')]);
+  L.push(['files','📄 '+(en?'Files':'File')]);if(aud&&!vid)L.push(['music','🎵 '+(en?'Music':'Musica')]);return L;}
+function pickTypes(inp){const a=(inp.accept||'').toLowerCase(),t=[];if(/audio|\.wav|\.mp3|\.m4a|\.aif|\.flac|\.caf/.test(a))t.push('audio');if(/video|\.mp4|\.mov|\.m4v/.test(a))t.push('video');if(/image|\.png|\.jpe?g/.test(a))t.push('image');if(/\.zip/.test(a))t.push('zip');if(/\.json/.test(a))t.push('json');return t.length?t.join(','):'any';}
+const pickNat=inp=>NATIVE&&NS&&!/Mac/.test(navigator.platform)&&inp&&inp.tagName==='INPUT'&&inp.type==='file'&&!inp.dataset.sys;
+const _ic=HTMLInputElement.prototype.click;HTMLInputElement.prototype.click=function(){if(pickNat(this)&&!this.isConnected){pickFor(this);return;}return _ic.call(this);};
+document.addEventListener('click',e=>{if(!pickNat(e.target))return;e.preventDefault();e.stopImmediatePropagation();pickFor(e.target);},true);
+function pickFor(inp){try{closeMenus();}catch(e){}const ch=pickChoices(inp),en=LANG==='en';
+  const go=async k=>{let r=null;const multi=!!inp.multiple;
+    if(k==='dir')r=await NS.postMessage({op:'pickdir'}).catch(()=>null);
+    else if(k==='photos')r=await NS.postMessage({op:'pickphotos',types:pickTypes(inp),multi}).catch(()=>null);
+    else if(k==='music')r=await NS.postMessage({op:'pickmusic'}).catch(()=>null);
+    else r=await NS.postMessage({op:'pickfiles',types:pickTypes(inp),multi}).catch(()=>null);
+    if(!r||!r.ok||!r.files||!r.files.length)return;const F=await nativeRead(r);if(!F.length)return;
+    const dt=new DataTransfer();F.forEach(f=>dt.items.add(f));inp.files=dt.files;inp.dispatchEvent(new Event('change',{bubbles:true}));};
+  if(ch.length===1){go(ch[0][0]);return;}
+  const o=document.createElement('div');o.className='okBox on';o.innerHTML=`<div class="ab"><p><b>${en?'Choose from':'Scegli da'}</b></p>${ch.map(([k,t])=>`<button class="btn pkb" data-k="${k}">${t}</button>`).join('')}<div class="abr"><button class="btn" data-k="">${en?'Cancel':'Annulla'}</button></div></div>`;
+  document.body.appendChild(o);o.onclick=ev=>{const b=ev.target.closest('[data-k]');if(!b&&ev.target!==o)return;o.remove();if(b&&b.dataset.k)go(b.dataset.k);};}
 // ===== testo con la tastiera compatta dell'app (al posto della finestra di sistema) =====
 
 function kbLabel(){const en=LANG==='en';$('miKb').textContent='⌨︎ '+(en?'Keyboard: ':'Tastiera: ')+(cfg.sysKb?(en?'system':'di sistema'):(en?'compact (app)':'compatta dell\'app'));}

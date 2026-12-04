@@ -1,6 +1,7 @@
 #if os(iOS)
 import UIKit
 import UniformTypeIdentifiers
+import PhotosUI
 #else
 import Cocoa
 #endif
@@ -273,7 +274,14 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
         case "pickfiles":
             #if os(iOS)
             guard let vc = webVC else { replyHandler(nil, "nessuna finestra"); return }
-            DirPick.shared.pickFiles(from: vc) { r in replyHandler(r, nil) }
+            DirPick.shared.pickFiles(from: vc, types: (m["types"] as? String) ?? "audio", multi: (m["multi"] as? Bool) ?? true) { r in replyHandler(r, nil) }
+            #else
+            replyHandler(["ok": false, "web": true], nil)
+            #endif
+        case "pickphotos":   // libreria Foto (video o immagini) con il selettore di iOS, senza il menu di sistema
+            #if os(iOS)
+            guard let vc = webVC else { replyHandler(nil, "nessuna finestra"); return }
+            DirPick.shared.pickPhotos(from: vc, types: (m["types"] as? String) ?? "video", multi: (m["multi"] as? Bool) ?? false) { r in replyHandler(r, nil) }
             #else
             replyHandler(["ok": false, "web": true], nil)
             #endif
@@ -523,12 +531,24 @@ final class DirPick: NSObject {
     #if os(iOS)
     var filesMode = false
     /// sceglie uno o più file audio da File (senza il menu Foto/Fotocamera)
-    func pickFiles(from vc: UIViewController, done: @escaping ([String: Any]) -> Void) {
+    func pickFiles(from vc: UIViewController, types: String = "audio", multi: Bool = true, done: @escaping ([String: Any]) -> Void) {
         self.done = done
         filesMode = true
-        let p = UIDocumentPickerViewController(forOpeningContentTypes: [.audio], asCopy: true)
+        var ut: [UTType] = []
+        for t in types.split(separator: ",") {
+            switch t {
+            case "audio": ut.append(.audio)
+            case "video": ut += [.movie, .video, .mpeg4Movie, .quickTimeMovie]
+            case "image": ut.append(.image)
+            case "zip": ut.append(.zip)
+            case "json": ut.append(.json)
+            default: ut.append(.item)
+            }
+        }
+        if ut.isEmpty { ut = [.item] }
+        let p = UIDocumentPickerViewController(forOpeningContentTypes: ut, asCopy: true)
         p.delegate = self
-        p.allowsMultipleSelection = true
+        p.allowsMultipleSelection = multi
         var top: UIViewController = vc
         while let q = top.presentedViewController { top = q }
         top.present(p, animated: true)
@@ -593,6 +613,48 @@ final class DirPick: NSObject {
     }
 }
 #if os(iOS)
+extension DirPick: PHPickerViewControllerDelegate {
+    func pickPhotos(from vc: UIViewController, types: String, multi: Bool, done: @escaping ([String: Any]) -> Void) {
+        self.done = done
+        var c = PHPickerConfiguration()
+        c.filter = types.contains("image") && types.contains("video") ? .any(of: [.videos, .images]) : (types.contains("image") ? .images : .videos)
+        c.selectionLimit = multi ? 0 : 1
+        c.preferredAssetRepresentationMode = .current
+        let p = PHPickerViewController(configuration: c)
+        p.delegate = self
+        var top: UIViewController = vc
+        while let q = top.presentedViewController { top = q }
+        top.present(p, animated: true)
+    }
+    func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+        picker.dismiss(animated: true)
+        let cb = done; done = nil
+        guard !results.isEmpty else { cb?(["ok": false]); return }
+        let fm = FileManager.default
+        try? fm.removeItem(at: DirPick.tmp)
+        try? fm.createDirectory(at: DirPick.tmp, withIntermediateDirectories: true)
+        var files: [[String: Any]] = []
+        let g = DispatchGroup(), lk = NSLock()
+        for r in results {
+            let ip = r.itemProvider
+            let tid = ip.registeredTypeIdentifiers.first { UTType($0)?.conforms(to: .movie) == true } ?? ip.registeredTypeIdentifiers.first { UTType($0)?.conforms(to: .image) == true }
+            guard let t = tid else { continue }
+            g.enter()
+            ip.loadFileRepresentation(forTypeIdentifier: t) { url, _ in
+                defer { g.leave() }
+                guard let url = url else { return }
+                var name = url.lastPathComponent
+                if let sn = ip.suggestedName, !sn.isEmpty { name = sn + "." + url.pathExtension }
+                let dst = DirPick.tmp.appendingPathComponent(name)
+                try? fm.removeItem(at: dst)
+                if (try? fm.copyItem(at: url, to: dst)) != nil, let sz = (try? fm.attributesOfItem(atPath: dst.path)[.size] as? NSNumber)?.intValue {
+                    lk.lock(); files.append(["p": name, "size": sz]); lk.unlock()
+                }
+            }
+        }
+        g.notify(queue: .main) { cb?(["ok": true, "name": "Foto", "files": files]) }
+    }
+}
 extension DirPick: UIDocumentPickerDelegate {
     func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
         done?(["ok": false]); done = nil
