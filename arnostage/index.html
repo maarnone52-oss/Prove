@@ -989,6 +989,9 @@ body.wide .plrow .plkw:not(#z){order:9;margin-left:auto}
 .selBox .so{display:flex;align-items:center;gap:10px;text-align:left;font:600 17px -apple-system,system-ui,sans-serif;color:#eee;background:#2a2b30;border:1px solid #3a3b40;border-radius:10px;padding:11px 12px}
 .selBox .so.on{border-color:#f97316;background:#3a2414;color:#fff}.selBox .so .ck{width:16px;color:#f97316;font-weight:900}.selBox .so:disabled{opacity:.4}
 .selBox .sgh{font:800 11px -apple-system,system-ui;letter-spacing:1px;color:#8b8b95;margin:8px 2px 2px;text-transform:uppercase}
+#mix .pn:not(#z){display:flex!important;flex-direction:column;align-items:center;gap:3px}
+#mix .pn .panc:not(#z){order:-1;pointer-events:auto!important;cursor:pointer;margin:0 auto}
+#mix .pn .pan:not(#z){width:100%}
 </style>
 </head>
 <body class="pgSong">
@@ -1130,7 +1133,7 @@ body.wide .plrow .plkw:not(#z){order:9;margin-left:auto}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.3.9';
+const VERSION='2.4.0';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -2490,6 +2493,9 @@ setInterval(()=>{const el=$('plTot'),lv=$('lvTot'),inL=document.body.classList.c
   const en=LANG==='en',txt=tot?`<em>${en?'ELAPSED':'TRASCORSO'}</em><b>${f(at)}</b><i style="--p:${Math.min(100,at/tot*100)}%"></i><em>${en?'TOTAL':'TOTALE'}</em><b class="tt">${f(tot)}</b>`:'';if(inL&&el._t!==txt){el._t=txt;el.innerHTML=txt;}
   if(inV&&lv){const st=curSetObj(),nm=st?(st.title||''):'',lt=`<div class="lvpn"><em>PLAYLIST:</em> <b>${esc(nm)}</b></div>`+(tot?`<div class="lvtm"><span><em>${en?'ELAPSED':'TRASCORSO'}</em><b>${f(at)}</b></span><i style="--p:${Math.min(100,at/tot*100)}%"></i><span><em>${en?'TOTAL':'TOTALE'}</em><b>${f(tot)}</b></span></div>`:'');if(lv._t!==lt){lv._t=lt;lv.innerHTML=lt;}}},500);
 
+
+// «C» sopra il panpot: un tocco lo rimette al centro
+$('mix').addEventListener('click',e=>{const c=e.target.closest('.panc');if(!c)return;const r=c.parentNode.querySelector('input.pan');if(!r)return;e.stopPropagation();r.value=0;r.dispatchEvent(new Event('input',{bubbles:true}));r.dispatchEvent(new Event('change',{bubbles:true}));},true);
 // manopole di progetto e playlist allineate una sotto l'altra (stessa colonna) in ogni disposizione
 function alignKnobs(){const a=$('pjK'),w=document.querySelector('.plkw'),b=$('plK');if(!a||!w||!b||!a.offsetParent||!b.offsetParent)return;
   w.style.marginLeft=w.style.marginRight='';const ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect(),d=Math.round((ra.left+ra.width/2)-(rb.left+rb.width/2));
