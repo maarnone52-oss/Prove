@@ -925,6 +925,7 @@ body.wide #fxBox .fs.one>svg.gph,body.wide #fxBox .fs.one>.rw:first-of-type:has(
 body.wide #fxBox .fs.one>svg.gph{grid-row:2/span 30}
 body.wide #fxBox .fs.one>.rw,body.wide #fxBox .fs.one>.kns{grid-column:2}
 body.wide #fxBox .fs.one>svg.gph{width:100%!important;height:auto!important;max-height:calc(94vh - 170px);position:sticky;top:0}
+.vidadd{border-color:#ec4899!important;color:#f9a8d4!important}
 </style>
 </head>
 <body class="pgSong">
@@ -1027,7 +1028,7 @@ body.wide #fxBox .fs.one>svg.gph{width:100%!important;height:auto!important;max-
     <div class="projbox"><div class="hlab">Progetto</div>
     <div class="ptrow"><span class="sk" id="pjK" title="Ruota per cambiare progetto, tocca per l'elenco"><i></i></span><img id="projC" alt="" hidden><div class="ptitle" id="projN">—</div><button class="btn pedit" id="projEd" title="Modifica progetto" style="display:none!important">✎ Edit</button></div></div>
     <div class="hlab">Playlist</div>
-    <div class="plrow"><span class="sk" id="plK" title="Ruota per cambiare playlist, tocca per l'elenco"><i></i></span><select id="setSel" hidden></select><img id="plC" alt="" onerror="this.style.visibility='hidden'" onload="this.style.visibility=''"><div class="plcol"><div class="ptitle" id="plN">—</div><div class="plbtns"><button class="btn" id="bAddSongs">+ Brani</button><button class="btn" id="bClk">+ Click</button><button class="btn mtadd" id="bAddMT">+ MTrk</button><button class="btn pedit" id="setEd" title="Modifica playlist">Edit</button><button class="autotag" id="plAuto" title="Avanzamento automatico">AUTO</button></div></div></div>
+    <div class="plrow"><span class="sk" id="plK" title="Ruota per cambiare playlist, tocca per l'elenco"><i></i></span><select id="setSel" hidden></select><img id="plC" alt="" onerror="this.style.visibility='hidden'" onload="this.style.visibility=''"><div class="plcol"><div class="ptitle" id="plN">—</div><div class="plbtns"><button class="btn" id="bAddSongs">+ Brani</button><button class="btn" id="bClk">+ Click</button><button class="btn mtadd" id="bAddMT">+ MTrk</button><button class="btn vidadd" id="bAddVid">+ Video</button><button class="btn pedit" id="setEd" title="Modifica playlist">Edit</button><button class="autotag" id="plAuto" title="Avanzamento automatico">AUTO</button></div></div></div>
     <div class="setbar"><button class="btn" data-s="new" title="Nuova playlist">＋</button><button class="btn" data-s="ren" title="Rinomina">✎</button><button class="btn" data-s="dup" title="Duplica">⧉</button><label class="btn" title="Copertina (foto)"><input type="file" id="fCover" accept="image/*" hidden>🖼</label><button class="btn" data-s="del" title="Elimina la playlist">🗑</button></div>
     <div class="cover" id="coverBox"></div>
     <div class="sech"><span id="setT">Playlist</span><span class="sp"></span><input type="file" id="fAud2" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" multiple hidden><input type="file" id="fDir2" webkitdirectory multiple hidden><button class="btn" id="bFromLib" style="display:none!important"></button></div>
@@ -1065,7 +1066,7 @@ body.wide #fxBox .fs.one>svg.gph{width:100%!important;height:auto!important;max-
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.1.7';
+const VERSION='2.1.8';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -2346,6 +2347,7 @@ function mtAddUI(){if(needProj())return;const en=LANG==='en',s=songs[cur];
      else{const inp=document.createElement('input');inp.type='file';inp.multiple=true;if(src==='dir')inp.webkitdirectory=true;else inp.accept='audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac';inp.onchange=()=>{const L=[...inp.files];if(L.length)go(L);};inp.click();}};};
   draw();}
 $('bAddMT').onclick=mtAddUI;
+$('bAddVid').onclick=()=>{if(needProj())return;if(!songs[cur]){status(LANG==='en'?'Choose a song in the playlist first (the video goes to that song).':'Prima scegli un brano della playlist (il video va a quel brano).',true);return;}$('fVid').value='';$('fVid').click();};
 // mixer MTrk: con più di 6 tracce le strisce restano larghe come con 6 e si scorre; una riga ogni 6
 const _renderMix=renderMix;renderMix=function(){_renderMix.apply(this,arguments);try{const mtk=document.body.classList.contains('mtk'),S=[...document.querySelectorAll('#mix .strip.ismt')];
   document.body.classList.toggle('mtMany',mtk&&S.length>6);S.forEach((x,k)=>x.classList.toggle('sep6',k>0&&k%6===0));}catch(e){}};
