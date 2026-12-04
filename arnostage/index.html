@@ -101,7 +101,7 @@ body.fromLive #goLive{background:#d00!important;color:#fff!important;border:1px 
 #mFile #miSave,#mFile #miStart,#mFile #miClear,#mFile label:has(#fMany){display:none!important}
 label:has(#fZip),label:has(#fZip3),label:has(#fMany3){display:none!important}
 .selbar{display:flex;gap:6px;flex-wrap:wrap;margin:0 2px 8px}.selbar .btn{font-size:13px;padding:6px 10px}
-#bSelAll,#bCopy,#bPaste,#bDup,#bDel,#bDelClk,#bSort,#bUndo{display:none}body.selMode #bSelAll,body.selMode #bCopy,body.selMode #bDup,body.selMode #bDel,body.selMode #bDelClk,body.selMode #bSort{display:inline-flex}body.hasUndo #bUndo{display:inline-flex}.selbar .sdel{background:#3a0d0d;border-color:#e33;color:#ff8080;font-weight:700}#bUndo{border-color:#2ecc71;color:#7dffb0}body.hasClip #bPaste{display:inline-flex}
+#bSelAll,#bCopy,#bPaste,#bDup,#bDel,#bDelClk,#bSort,#bUndo,#bDelVid,#bDelMT{display:none}body.selMode #bDelVid,body.selMode #bDelMT,body.selMode #bSelAll,body.selMode #bCopy,body.selMode #bDup,body.selMode #bDel,body.selMode #bDelClk,body.selMode #bSort{display:inline-flex}body.hasUndo #bUndo{display:inline-flex}.selbar .sdel{background:#3a0d0d;border-color:#e33;color:#ff8080;font-weight:700}#bUndo{border-color:#2ecc71;color:#7dffb0}body.hasClip #bPaste{display:inline-flex}
 body.selMode #bSel{background:#2f6fed;color:#fff;border-color:#2f6fed}.selbar .sgo{background:#3a2c08;border-color:#ffb020;color:#ffd060;font-weight:700}
 #list .ck{display:none;flex:none;width:26px;height:26px;border-radius:7px;border:2px solid #888;margin-right:6px;align-items:center;justify-content:center;font-weight:900;color:#fff}
 body.selMode #list .ck{display:flex}body.selMode #list .it button{display:none}#list .it.sel{background:rgba(47,111,237,.22);outline:2px solid #2f6fed}#list .it.sel .ck{background:#2f6fed;border-color:#2f6fed}
@@ -881,7 +881,7 @@ body.pgLive #hdTools,body.pgProj #hdTools{display:none!important}
 #mtHead{display:none}body.mtList #mtHead{display:flex}.mth{display:flex;align-items:center;gap:10px;padding:6px 4px 8px;position:sticky;top:0;z-index:2;background:var(--bg,#111)}#mtHead b{flex:1;font-size:18px;color:#fdba74;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#mtHead .mtn{font-size:12px;color:#f97316;font-weight:800}
 #list .it.mtit{background:linear-gradient(90deg,#7c2d1255,#43140755)!important;border-color:#f9731688!important}
 #list .it.mtit .n{color:#fdba74}#list .it.mtit .pl{border-color:#f97316;background:#7c2d1277;color:#fed7aa}#list .it.mtit.cur{border-color:#f97316!important;box-shadow:0 0 0 1px #f97316}#list .it.mtit.cur .pl{background:#f97316;color:#fff}
-body.mtList #bCopy,body.mtList #bDup,body.mtList #bSort,body.mtList #bDelClk,body.mtList #bPaste,body.mtList #bUndo{display:none!important}
+body.mtList #bCopy,body.mtList #bDup,body.mtList #bSort,body.mtList #bDelClk,body.mtList #bDelVid,body.mtList #bDelMT,body.mtList #bPaste,body.mtList #bUndo{display:none!important}
 
 .mtopt{display:flex;flex-direction:column;gap:10px;font-size:17px}.mtopt label{display:flex;align-items:center;gap:10px}.mtopt input{width:22px;height:22px;accent-color:#f97316}.mtopt hr{border:0;border-top:1px solid #444;margin:2px 0;width:100%}
 .mtcount{display:block;font-size:11px;font-weight:800;color:#fdba74}
@@ -1035,7 +1035,7 @@ body.wide #fxBox .fs.one>svg.gph{width:100%!important;height:auto!important;max-
     <div class="sech"><span id="setT">Playlist</span><span class="sp"></span><input type="file" id="fAud2" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" multiple hidden><input type="file" id="fDir2" webkitdirectory multiple hidden><button class="btn" id="bFromLib" style="display:none!important"></button></div>
     <div id="npBan">📂 <span>Nessun progetto aperto: crea o apri un progetto prima di aggiungere brani.</span> <button class="btn" id="npGo">Progetto…</button></div>
     <div class="ncrow" style="display:none"><input type="file" id="fClkImp" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" hidden></div>
-        <div class="selbar"><button class="btn" id="bSel">Seleziona</button><button class="btn" id="bSelAll">Tutti</button><button class="btn sgo" id="bCopy">Copia</button><button class="btn sgo" id="bDup">Duplica</button><button class="btn sdel" id="bDel">Elimina brani</button><button class="btn sgo" id="bSort">Ordina</button><button class="btn sdel" id="bDelClk">Elimina click</button><button class="btn" id="bUndo">Annulla</button><button class="btn sgo" id="bPaste">Incolla</button></div>
+        <div class="selbar"><button class="btn" id="bSel">Seleziona</button><button class="btn" id="bSelAll">Tutti</button><button class="btn sgo" id="bCopy">Copia</button><button class="btn sgo" id="bDup">Duplica</button><button class="btn sdel" id="bDel">Elimina brani</button><button class="btn sgo" id="bSort">Ordina</button><button class="btn sdel" id="bDelClk">Togli click</button><button class="btn sdel" id="bDelVid">Togli video</button><button class="btn sdel" id="bDelMT">Togli MTrk</button><button class="btn" id="bUndo">Annulla</button><button class="btn sgo" id="bPaste">Incolla</button></div>
     <div class="lbl" style="margin:-2px 4px 6px">tieni premuto un brano e trascinalo per spostarlo</div>
     <div id="list"></div>
     <div id="libList" style="display:none"></div><span id="libN" style="display:none"></span>
@@ -1067,7 +1067,7 @@ body.wide #fxBox .fs.one>svg.gph{width:100%!important;height:auto!important;max-
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.1.9';
+const VERSION='2.2.0';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1419,6 +1419,17 @@ $('bDup').onclick=()=>{const en=LANG==='en';if(!SEL.size){status(en?'Select one 
   const at=idx[idx.length-1]+1;st.items.splice(at,0,...copies);if(cur>=at)cur+=copies.length;SEL.clear();copies.forEach((_,k)=>SEL.add(at+k));rebuild();saveSongs();renderList();
   status(en?n+' songs duplicated (the copies are selected).':n+(n===1?' brano duplicato':' brani duplicati')+' (le copie sono selezionate).');};
 $('bSel').onclick=()=>{const on=!document.body.classList.contains('selMode');document.body.classList.toggle('selMode',on);SEL.clear();renderList();};
+
+// togli video / togli MTrk dai brani selezionati
+async function selStrip(kind){const en=LANG==='en';if(!SEL.size){status(en?'Select one or more songs first.':'Prima seleziona uno o più brani.',true);return;}
+  const has=x=>kind==='vid'?!!x.video:x.tracks.some(t=>t.mt),L=[...SEL].map(i=>songs[i]).filter(x=>x&&has(x));
+  const what=kind==='vid'?(en?'video':'video'):'MTrk';
+  if(!L.length){status(en?'The selected songs have no '+what+'.':'I brani selezionati non hanno '+(kind==='vid'?'il video':'tracce MTrk')+'.',true);return;}
+  if(!await askOk(en?'Remove the '+what+' from '+L.length+' song(s)?':'Tolgo '+(kind==='vid'?'il video':'le tracce MTrk')+' da '+L.length+(L.length===1?' brano?':' brani?')))return;
+  snap(en?'remove '+what:'togli '+what);const curHit=L.includes(songs[cur]);if(curHit&&playing)await stop();
+  L.forEach(x=>{if(kind==='vid')x.video=null;else x.tracks=x.tracks.filter(t=>!t.mt);});SEL.clear();saveSongs();renderList();if(curHit)await loadSong(cur,false);
+  status((en?what+' removed from '+L.length+' song(s) (↶ Undo to bring it back).':(kind==='vid'?'Video tolto':'Tracce MTrk tolte')+' da '+L.length+(L.length===1?' brano':' brani')+' (↶ Annulla per rimetterl'+(kind==='vid'?'o':'e')+').'));}
+$('bDelVid').onclick=()=>selStrip('vid');$('bDelMT').onclick=()=>selStrip('mt');
 $('bSelAll').onclick=()=>{if(SEL.size===songs.length)SEL.clear();else songs.forEach((_,i)=>SEL.add(i));renderList();};
 $('bCopy').onclick=()=>{const en=LANG==='en';if(!SEL.size){status(en?'Select one or more songs first.':'Prima seleziona uno o più brani.',true);return;}
   CLIP=[...SEL].sort((a,b)=>a-b).map(i=>curSetObj().items[i]);SEL.clear();document.body.classList.remove('selMode');renderList();
@@ -1428,6 +1439,7 @@ $('bPaste').onclick=async()=>{const en=LANG==='en',st=curSetObj(),ids=CLIP.filte
   status((en?add.length+' songs pasted into «':add.length+(add.length===1?' brano incollato in «':' brani incollati in «'))+st.title+'»'+(dup?(en?' ('+dup+' already there)':' ('+dup+' già presenti)'):'')+'.');
   if(cur<0&&songs.length)await loadSong(0,false);};
 $('list').addEventListener('click',async e=>{if(Date.now()-($('list')._nd||0)<500)return;if(MTS){mtClick(e);return;}const it=e.target.closest('.it');if(!it)return;const i=+it.dataset.i,b=e.target.closest('button');
+  if(e.target.closest('.n')&&!document.body.classList.contains('selMode')){document.body.classList.add('selMode');SEL.clear();SEL.add(i);renderList();return;} // tocco sul numero giallo: evidenzia il brano
   if(document.body.classList.contains('selMode')){if(SEL.has(i))SEL.delete(i);else SEL.add(i);renderList();return;}
   // primo brano scelto all'apertura della playlist: si carica e parte con ▶; i brani scelti dopo partono da soli
   if(!b)return; // il tocco vale solo sul simbolo ▶
@@ -2730,7 +2742,7 @@ new MutationObserver(()=>{$('tbPlay').textContent=$('bPlay').textContent;if(docu
 // ===== Lingua: italiano / English (traduzione dell'interfaccia al volo) =====
 const LANG=(cfg.lang||((navigator.language||'it').slice(0,2)==='it'?'it':'en'));
 const EN_X={'File':'File','Playlist':'Playlist','Vista':'View','Base':'Backing','Brano':'Song','Progetti':'Projects','Attività':'Activity','Raccolta brani':'Song library',
- 'Annulla':'Cancel','Apri':'Open','Chiudi':'Close','Fine':'Done','Nome':'Name','Icona':'Icon','Uscita':'Output','Canale 1':'Channel 1','Canale 2':'Channel 2','Duplica':'Duplicate','Elimina brani':'Delete songs','Elimina click':'Remove click','Ordina':'Sort','Incolla':'Paste','Copia':'Copy','Tutti':'All',
+ 'Annulla':'Cancel','Apri':'Open','Chiudi':'Close','Fine':'Done','Nome':'Name','Icona':'Icon','Uscita':'Output','Canale 1':'Channel 1','Canale 2':'Channel 2','Duplica':'Duplicate','Elimina brani':'Delete songs','Togli click':'Remove click','Togli video':'Remove video','Togli MTrk':'Remove MTrk','Ordina':'Sort','Incolla':'Paste','Copia':'Copy','Tutti':'All',
  'Rinomina':'Rename','Solo audio':'Audio only','Audio e video':'Audio and video','Colore del fondo':'Background colour','Modifica:':'Edit:','Panorama':'Pan','Informazioni':'About','⚙️ Limiti progetti e playlist…':'⚙️ Project and playlist limits…','📊 Memoria occupata':'📊 Storage used','🗂 Dove sono i miei file':'🗂 Where are my files',
  'Tema grigio':'Grey theme','Pronto.':'Ready.','HDMI spento':'HDMI off','Audio del video':'Video audio','Voce':'Voice','Microfono':'Microphone','Chitarra':'Guitar','Basso':'Bass',
  'Tastiera':'Keyboard','Batteria':'Drums','Percussioni':'Percussion','Tromba':'Trumpet','Violino':'Violin','Fisarmonica':'Accordion','Flauto':'Flute','Musica':'Music','Cuffie':'Headphones',
