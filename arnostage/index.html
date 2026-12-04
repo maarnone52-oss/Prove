@@ -966,6 +966,9 @@ html.macapp body.startOn>*:not(#start):not(script):not(style):not(#sheet):not(.o
 .plkw{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none}
 #plTot{display:flex;flex-direction:column;align-items:center;font:700 11px -apple-system,system-ui,sans-serif;color:#aaa;line-height:1.15;min-width:58px}
 #plTot b{color:#fff;font-size:12px}#plTot i{display:block;width:58px;height:4px;border-radius:2px;margin-top:3px;background:linear-gradient(90deg,#3b82f6 var(--p),#333 var(--p))}
+#plTot:not(#z){min-width:72px;gap:1px}#plTot em{font:800 9px -apple-system,system-ui,sans-serif;letter-spacing:1px;color:#8b8b95;font-style:normal;margin-top:3px}
+#plTot b:not(#z){font-size:16px;color:#fff;font-variant-numeric:tabular-nums}#plTot b.tt{color:#cbd5e1}
+#plTot i:not(#z){width:72px;height:5px;margin:3px 0 1px}
 </style>
 </head>
 <body class="pgSong">
@@ -1106,7 +1109,7 @@ html.macapp body.startOn>*:not(#start):not(script):not(style):not(#sheet):not(.o
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.3.2';
+const VERSION='2.3.3';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -2452,7 +2455,7 @@ const sLen=x=>x?Math.max(0,...(x.tracks||[]).map(t=>t.dur||0),x.video&&x.video.d
 setInterval(()=>{const el=$('plTot');if(!el||!document.body.classList.contains('pgList'))return;const tot=songs.reduce((a,x)=>a+sLen(x),0);
   let at=0;for(let k=0;k<cur&&k<songs.length;k++)at+=sLen(songs[k]);if(songs[cur])at+=Math.min(pos||0,sLen(songs[cur]));
   const f=t=>{t=Math.max(0,Math.round(t));const h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0');};
-  const txt=tot?`<b>${f(at)}</b><span>/ ${f(tot)}</span><i style="--p:${Math.min(100,at/tot*100)}%"></i>`:'';if(el._t!==txt){el._t=txt;el.innerHTML=txt;}},500);
+  const en=LANG==='en',txt=tot?`<em>${en?'ELAPSED':'TRASCORSO'}</em><b>${f(at)}</b><i style="--p:${Math.min(100,at/tot*100)}%"></i><em>${en?'TOTAL':'TOTALE'}</em><b class="tt">${f(tot)}</b>`:'';if(el._t!==txt){el._t=txt;el.innerHTML=txt;}},500);
 $('bAddMT').onclick=mtAddUI;
 $('bAddVid').onclick=()=>{if(needProj())return;if(!songs[cur]){status(LANG==='en'?'Choose a song in the playlist first (the video goes to that song).':'Prima scegli un brano della playlist (il video va a quel brano).',true);return;}$('fVid').value='';$('fVid').click();};
 // mixer MTrk: con più di 6 tracce le strisce restano larghe come con 6 e si scorre; una riga ogni 6
