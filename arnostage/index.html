@@ -983,6 +983,8 @@ body.wide.pgLive #colL>#nxtBox:not(#z){grid-row:3}body.wide.pgLive #colL>#lvBar:
 body.wide.pgLive #colL>#liveList:not(#z),body.wide.pgLive #colL>#mixSec:not(#z){grid-row:5}body.wide.pgLive #colL>#lvWrap:not(#z){grid-row:4/6!important}
 body.wide.pgLive #colL>.ltr:not(#z){grid-row:1/span 5!important}
 body.wide .plrow .plkw:not(#z){order:9;margin-left:auto}
+#mix .armw{display:block;width:calc(100% - 8px);margin:4px auto 2px;height:24px;border-radius:7px;border:1px solid #7f1d1d;background:#2a1214;color:#fca5a5;font:800 11px -apple-system,system-ui,sans-serif;letter-spacing:1px;padding:0}
+#mix .armw.on{background:#dc2626;border-color:#ef4444;color:#fff;box-shadow:0 0 10px #dc2626aa}
 </style>
 </head>
 <body class="pgSong">
@@ -1124,7 +1126,7 @@ body.wide .plrow .plkw:not(#z){order:9;margin-left:auto}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.3.6';
+const VERSION='2.3.7';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1312,8 +1314,8 @@ function renderMix(){
   if(MTV){/* pagina MTrk: solo le sue tracce */}else if(cfg.inOn)cfg.inputs.forEach((x,k)=>add('in'+k,`<div class="strip" data-k="in${k}" data-i="in${k}" style="${stripBg(x.col,x.int)}">
     <button class="x" data-a="idel" title="Togli l'ingresso">✕</button>
     <div class="hd" data-a="look" title="Colore e icona"><span class="ico">${x.ico||'🎤'}</span><b>${esc(x.name||((LANG==='en'?'Input ':'Ingresso ')+(k+1)))}</b><span class="lbl">In ${x.a+1}${x.b>=0&&x.b!==x.a?'-'+(x.b+1):''}</span></div>
-    <div class="tg"><button class="arm${cfg.inArm?' on':''}" data-a="iarm" title="${LANG==='en'?'Keep the input live (sound check)':'Tieni l\'ingresso acceso (prova suono)'}">ARM</button><button class="m${x.mute?' on':''}" data-a="imute">M</button><button class="fxb${x.fx&&x.fx.on?' on':''}" data-a="ifx" title="Effetti">FX</button><button data-a="icfg">⚙</button></div>
-    <select data-a="iout">${outOptions(x.out)}</select><div class="pn"></div>
+    <div class="tg"><button class="m${x.mute?' on':''}" data-a="imute">M</button><button class="fxb${x.fx&&x.fx.on?' on':''}" data-a="ifx" title="Effetti">FX</button><button data-a="icfg">⚙</button></div>
+    <select data-a="iout">${outOptions(x.out)}</select><div class="pn"></div><button class="armw${cfg.inArm?' on':''}" data-a="iarm" title="${LANG==='en'?'Keep the input live (sound check)':'Tieni l\'ingresso acceso (prova suono)'}">● ARM</button>
     <div class="body">${fad('idb',-60,12,x.db,x.col||'#22c55e')}<div class="vm"><i></i></div></div>
     <div class="db">${dbs(x.db)} dB</div>${ord('in'+k)}</div>`));
   add('master',`<div class="strip mstr" data-k="master" data-i="master" style="${stripBg(cfg.mCol,cfg.mInt)}">
