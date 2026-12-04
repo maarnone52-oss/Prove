@@ -963,6 +963,9 @@ html.macapp #start.on{position:fixed!important;inset:0!important;width:100vw!imp
 html.macapp #start .sbox:not(#z){display:flex!important;flex-direction:column;max-width:560px!important;width:100%;margin:0 auto;height:auto!important}
 html.macapp #start .sbox>*:not(#z){grid-column:auto!important;grid-row:auto!important}
 html.macapp body.startOn>*:not(#start):not(script):not(style):not(#sheet):not(.okBox):not(#akb):not(#askBox){visibility:hidden}
+.plkw{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none}
+#plTot{display:flex;flex-direction:column;align-items:center;font:700 11px -apple-system,system-ui,sans-serif;color:#aaa;line-height:1.15;min-width:58px}
+#plTot b{color:#fff;font-size:12px}#plTot i{display:block;width:58px;height:4px;border-radius:2px;margin-top:3px;background:linear-gradient(90deg,#3b82f6 var(--p),#333 var(--p))}
 </style>
 </head>
 <body class="pgSong">
@@ -1065,7 +1068,7 @@ html.macapp body.startOn>*:not(#start):not(script):not(style):not(#sheet):not(.o
     <div class="projbox"><div class="hlab">Progetto</div>
     <div class="ptrow"><span class="sk" id="pjK" title="Ruota per cambiare progetto, tocca per l'elenco"><i></i></span><img id="projC" alt="" hidden><div class="ptitle" id="projN">—</div><button class="btn pedit" id="projEd" title="Modifica progetto" style="display:none!important">✎ Edit</button></div></div>
     <div class="hlab">Playlist</div>
-    <div class="plrow"><span class="sk" id="plK" title="Ruota per cambiare playlist, tocca per l'elenco"><i></i></span><select id="setSel" hidden></select><img id="plC" alt="" onerror="this.style.visibility='hidden'" onload="this.style.visibility=''"><div class="plcol"><div class="ptitle" id="plN">—</div><div class="plbtns"><button class="pp" style="--c:#22c55e" id="bAddSongs"><span class="ic">♫</span><b>+ BRANI</b></button><button class="pp" style="--c:#38bdf8" id="bClk"><span class="ic">◷</span><b>+ CLICK</b></button><button class="pp" style="--c:#f97316" id="bAddMT"><span class="ic">☰</span><b>+ MTRK</b></button><button class="pp" style="--c:#ec4899" id="bAddVid"><span class="ic">▶︎</span><b>+ VIDEO</b></button><button class="pp" style="--c:#a78bfa" id="setEd" title="Modifica playlist"><span class="ic">✎</span><b>EDIT</b></button><button class="pp autotag" style="--c:#22c55e" id="plAuto" title="Avanzamento automatico"><span class="ic">⏩︎</span><b>AUTO</b></button></div></div></div>
+    <div class="plrow"><span class="plkw"><span class="sk" id="plK" title="Ruota per cambiare playlist, tocca per l'elenco"><i></i></span><span id="plTot"></span></span><select id="setSel" hidden></select><img id="plC" alt="" onerror="this.style.visibility='hidden'" onload="this.style.visibility=''"><div class="plcol"><div class="ptitle" id="plN">—</div><div class="plbtns"><button class="pp" style="--c:#22c55e" id="bAddSongs"><span class="ic">♫</span><b>+ BRANI</b></button><button class="pp" style="--c:#38bdf8" id="bClk"><span class="ic">◷</span><b>+ CLICK</b></button><button class="pp" style="--c:#f97316" id="bAddMT"><span class="ic">☰</span><b>+ MTRK</b></button><button class="pp" style="--c:#ec4899" id="bAddVid"><span class="ic">▶︎</span><b>+ VIDEO</b></button><button class="pp" style="--c:#a78bfa" id="setEd" title="Modifica playlist"><span class="ic">✎</span><b>EDIT</b></button><button class="pp autotag" style="--c:#22c55e" id="plAuto" title="Avanzamento automatico"><span class="ic">⏩︎</span><b>AUTO</b></button></div></div></div>
     <div class="setbar"><button class="btn" data-s="new" title="Nuova playlist">＋</button><button class="btn" data-s="ren" title="Rinomina">✎</button><button class="btn" data-s="dup" title="Duplica">⧉</button><label class="btn" title="Copertina (foto)"><input type="file" id="fCover" accept="image/*" hidden>🖼</label><button class="btn" data-s="del" title="Elimina la playlist">🗑</button></div>
     <div class="cover" id="coverBox"></div>
     <div class="sech"><span id="setT">Playlist</span><span class="sp"></span><input type="file" id="fAud2" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" multiple hidden><input type="file" id="fDir2" webkitdirectory multiple hidden><button class="btn" id="bFromLib" style="display:none!important"></button></div>
@@ -1103,7 +1106,7 @@ html.macapp body.startOn>*:not(#start):not(script):not(style):not(#sheet):not(.o
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.3.1';
+const VERSION='2.3.2';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -2443,6 +2446,13 @@ function mtAddUI(){if(needProj())return;const en=LANG==='en',s=songs[cur];
      if(NATIVE&&NS&&!/Mac/.test(navigator.platform))nativeDir(src==='dir'?'pickdir':'pickfiles',true,go);
      else{const inp=document.createElement('input');inp.type='file';inp.multiple=true;if(src==='dir')inp.webkitdirectory=true;else inp.accept='audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac';inp.onchange=()=>{const L=[...inp.files];if(L.length)go(L);};inp.click();}};};
   draw();}
+
+// durata totale della playlist e punto in cui siamo (sotto la manopola)
+const sLen=x=>x?Math.max(0,...(x.tracks||[]).map(t=>t.dur||0),x.video&&x.video.dur||0):0;
+setInterval(()=>{const el=$('plTot');if(!el||!document.body.classList.contains('pgList'))return;const tot=songs.reduce((a,x)=>a+sLen(x),0);
+  let at=0;for(let k=0;k<cur&&k<songs.length;k++)at+=sLen(songs[k]);if(songs[cur])at+=Math.min(pos||0,sLen(songs[cur]));
+  const f=t=>{t=Math.max(0,Math.round(t));const h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0');};
+  const txt=tot?`<b>${f(at)}</b><span>/ ${f(tot)}</span><i style="--p:${Math.min(100,at/tot*100)}%"></i>`:'';if(el._t!==txt){el._t=txt;el.innerHTML=txt;}},500);
 $('bAddMT').onclick=mtAddUI;
 $('bAddVid').onclick=()=>{if(needProj())return;if(!songs[cur]){status(LANG==='en'?'Choose a song in the playlist first (the video goes to that song).':'Prima scegli un brano della playlist (il video va a quel brano).',true);return;}$('fVid').value='';$('fVid').click();};
 // mixer MTrk: con più di 6 tracce le strisce restano larghe come con 6 e si scorre; una riga ogni 6
