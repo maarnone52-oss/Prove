@@ -943,6 +943,12 @@ body.plPads.isPlay:not(.mtList) #list .it.cur{animation:padbl .9s infinite}
 body.plPads:not(.mtList) #list .it{padding:28px 6px 6px!important;justify-content:flex-start}
 body.plPads:not(.mtList) #list .it .t{display:block!important;-webkit-line-clamp:unset;max-height:62px;line-height:1.2}
 body.plPads:not(.mtList) #list .it .mtbtn{top:auto!important;bottom:4px;right:4px}
+.plbtns:not(#z){display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px;width:100%}
+.plbtns .pp{position:relative;height:54px;border-radius:9px;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font:inherit;padding:0 2px;margin:0!important;color:var(--c);background:color-mix(in srgb,var(--c) 14%,#121214)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 35%,#222);-webkit-tap-highlight-color:transparent}
+.plbtns .pp .ic{font-size:18px;line-height:1}.plbtns .pp b{font-size:10px;font-weight:900;letter-spacing:.8px;margin-top:3px;white-space:nowrap}
+.plbtns .pp:active,.plbtns .pp.autotag.on{color:#111!important;background:radial-gradient(circle at 50% 45%,#fff 0%,color-mix(in srgb,var(--c) 35%,#fff) 25%,var(--c) 65%,color-mix(in srgb,var(--c) 70%,#000) 100%)!important;box-shadow:0 0 14px 1px color-mix(in srgb,var(--c) 80%,transparent)}
+.plbtns .pp.autotag.on{animation:padbl .9s infinite}
+body.wide.pgList .plbtns .pp{height:44px}body.wide.pgList .plbtns .pp .ic{font-size:15px}
 </style>
 </head>
 <body class="pgSong">
@@ -990,7 +996,6 @@ body.plPads:not(.mtList) #list .it .mtbtn{top:auto!important;bottom:4px;right:4p
       <div class="sub"><button class="subh">Aspetto</button><div class="subb"><div class="sub"><button class="subh">Tema</button><div class="subb"><button class="chk thm" data-th="white"><span>Bianco</span><i class="sw" style="background:#f4f4f7"></i></button><button class="chk thm" data-th="black"><span>Nero</span><i class="sw" style="background:#000000"></i></button><button class="chk thm" data-th="gray"><span>Grigio</span><i class="sw" style="background:#525256"></i></button><button class="chk thm" data-th="blue"><span>Blu</span><i class="sw" style="background:#1d3f8f"></i></button><button class="chk thm" data-th="teal"><span>Ottanio</span><i class="sw" style="background:#0f5f5a"></i></button><button class="chk thm" data-th="green"><span>Verde</span><i class="sw" style="background:#1f6b2e"></i></button><button class="chk thm" data-th="purple"><span>Viola</span><i class="sw" style="background:#4a2a8a"></i></button><button class="chk thm" data-th="red"><span>Rosso</span><i class="sw" style="background:#8a1f2a"></i></button><button class="chk thm" data-th="amber"><span>Ambra</span><i class="sw" style="background:#8a5a12"></i></button><label class="thint">Intensità <input type="range" id="thInt" min="0" max="100" step="5"></label></div></div><div class="sub"><button class="subh">Icone</button><div class="subb"><button class="chk" id="miIcemoji"><span>Emoji</span><i class="isamp">🎵</i></button><button class="chk" id="miIcB"><span>Riquadro</span><i class="isamp sq"><svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></i></button><button class="chk" id="miIcC"><span>Anello</span><i class="isamp rg"><svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></i></button></div></div></div></div> <button id="miLang">🌐 Lingua: Italiano</button>
       <hr>
       <button id="miFiles">🗂 Dove sono i miei file</button>
-      <button id="miPads">▦ Playlist: elenco</button>
       <button id="miKb">⌨︎ Tastiera: compatta dell'app</button>
       <button id="miLimits">⚙️ Limiti progetti e playlist…</button>
       <button id="miUsage">📊 Memoria occupata</button>
@@ -1046,7 +1051,7 @@ body.plPads:not(.mtList) #list .it .mtbtn{top:auto!important;bottom:4px;right:4p
     <div class="projbox"><div class="hlab">Progetto</div>
     <div class="ptrow"><span class="sk" id="pjK" title="Ruota per cambiare progetto, tocca per l'elenco"><i></i></span><img id="projC" alt="" hidden><div class="ptitle" id="projN">—</div><button class="btn pedit" id="projEd" title="Modifica progetto" style="display:none!important">✎ Edit</button></div></div>
     <div class="hlab">Playlist</div>
-    <div class="plrow"><span class="sk" id="plK" title="Ruota per cambiare playlist, tocca per l'elenco"><i></i></span><select id="setSel" hidden></select><img id="plC" alt="" onerror="this.style.visibility='hidden'" onload="this.style.visibility=''"><div class="plcol"><div class="ptitle" id="plN">—</div><div class="plbtns"><button class="btn" id="bAddSongs">+ Brani</button><button class="btn" id="bClk">+ Click</button><button class="btn mtadd" id="bAddMT">+ MTrk</button><button class="btn vidadd" id="bAddVid">+ Video</button><button class="btn pedit" id="setEd" title="Modifica playlist">Edit</button><button class="autotag" id="plAuto" title="Avanzamento automatico">AUTO</button></div></div></div>
+    <div class="plrow"><span class="sk" id="plK" title="Ruota per cambiare playlist, tocca per l'elenco"><i></i></span><select id="setSel" hidden></select><img id="plC" alt="" onerror="this.style.visibility='hidden'" onload="this.style.visibility=''"><div class="plcol"><div class="ptitle" id="plN">—</div><div class="plbtns"><button class="pp" style="--c:#22c55e" id="bAddSongs"><span class="ic">♫</span><b>+ BRANI</b></button><button class="pp" style="--c:#38bdf8" id="bClk"><span class="ic">◷</span><b>+ CLICK</b></button><button class="pp" style="--c:#f97316" id="bAddMT"><span class="ic">☰</span><b>+ MTRK</b></button><button class="pp" style="--c:#ec4899" id="bAddVid"><span class="ic">▶︎</span><b>+ VIDEO</b></button><button class="pp" style="--c:#a78bfa" id="setEd" title="Modifica playlist"><span class="ic">✎</span><b>EDIT</b></button><button class="pp autotag" style="--c:#22c55e" id="plAuto" title="Avanzamento automatico"><span class="ic">⏩︎</span><b>AUTO</b></button></div></div></div>
     <div class="setbar"><button class="btn" data-s="new" title="Nuova playlist">＋</button><button class="btn" data-s="ren" title="Rinomina">✎</button><button class="btn" data-s="dup" title="Duplica">⧉</button><label class="btn" title="Copertina (foto)"><input type="file" id="fCover" accept="image/*" hidden>🖼</label><button class="btn" data-s="del" title="Elimina la playlist">🗑</button></div>
     <div class="cover" id="coverBox"></div>
     <div class="sech"><span id="setT">Playlist</span><span class="sp"></span><input type="file" id="fAud2" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" multiple hidden><input type="file" id="fDir2" webkitdirectory multiple hidden><button class="btn" id="bFromLib" style="display:none!important"></button></div>
@@ -1084,7 +1089,7 @@ body.plPads:not(.mtList) #list .it .mtbtn{top:auto!important;bottom:4px;right:4p
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.2.2';
+const VERSION='2.2.3';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -2366,8 +2371,8 @@ function pickFor(inp){try{closeMenus();}catch(e){}const ch=pickChoices(inp),en=L
 // ===== testo con la tastiera compatta dell'app (al posto della finestra di sistema) =====
 
 
-function padsUI(){const en=LANG==='en';document.body.classList.toggle('plPads',!!cfg.plPads);$('miPads').textContent='▦ Playlist: '+(cfg.plPads?(en?'pads':'pad a matrice'):(en?'list':'elenco'));}
-$('miPads').onclick=e=>{e.stopPropagation();cfg.plPads=!cfg.plPads;saveCfg();padsUI();renderList();};setTimeout(padsUI,0);
+function padsUI(){cfg.plPads=false;return;const en=LANG==='en';document.body.classList.toggle('plPads',!!cfg.plPads);$('miPads').textContent='▦ Playlist: '+(cfg.plPads?(en?'pads':'pad a matrice'):(en?'list':'elenco'));}
+setTimeout(padsUI,0);
 function kbLabel(){const en=LANG==='en';$('miKb').textContent='⌨︎ '+(en?'Keyboard: ':'Tastiera: ')+(cfg.sysKb?(en?'system':'di sistema'):(en?'compact (app)':'compatta dell\'app'));}
 $('miKb').onclick=e=>{e.stopPropagation();cfg.sysKb=!cfg.sysKb;saveCfg();kbLabel();document.querySelectorAll('input,textarea').forEach(x=>{if(cfg.sysKb)x.removeAttribute('inputmode');});window.akbHide&&akbHide();
   status(cfg.sysKb?(LANG==='en'?'System keyboard (with dictation and autocorrect).':'Tastiera di sistema (con dettatura e correttore).'):(LANG==='en'?'Compact app keyboard, movable.':'Tastiera compatta dell\'app, spostabile.'));};
@@ -2764,7 +2769,7 @@ new MutationObserver(()=>{$('tbPlay').textContent=$('bPlay').textContent;documen
 // ===== Lingua: italiano / English (traduzione dell'interfaccia al volo) =====
 const LANG=(cfg.lang||((navigator.language||'it').slice(0,2)==='it'?'it':'en'));
 const EN_X={'File':'File','Playlist':'Playlist','Vista':'View','Base':'Backing','Brano':'Song','Progetti':'Projects','Attività':'Activity','Raccolta brani':'Song library',
- 'Annulla':'Cancel','Apri':'Open','Chiudi':'Close','Fine':'Done','Nome':'Name','Icona':'Icon','Uscita':'Output','Canale 1':'Channel 1','Canale 2':'Channel 2','Duplica':'Duplicate','Elimina brani':'Delete songs','Togli click':'Remove click','Togli video':'Remove video','Togli MTrk':'Remove MTrk','Ordina':'Sort','Incolla':'Paste','Copia':'Copy','Tutti':'All',
+ 'Annulla':'Cancel','Apri':'Open','Chiudi':'Close','Fine':'Done','Nome':'Name','Icona':'Icon','Uscita':'Output','Canale 1':'Channel 1','Canale 2':'Channel 2','Duplica':'Duplicate','Elimina brani':'Delete songs','Togli click':'Remove click','+ BRANI':'+ SONGS','Togli video':'Remove video','Togli MTrk':'Remove MTrk','Ordina':'Sort','Incolla':'Paste','Copia':'Copy','Tutti':'All',
  'Rinomina':'Rename','Solo audio':'Audio only','Audio e video':'Audio and video','Colore del fondo':'Background colour','Modifica:':'Edit:','Panorama':'Pan','Informazioni':'About','⚙️ Limiti progetti e playlist…':'⚙️ Project and playlist limits…','📊 Memoria occupata':'📊 Storage used','🗂 Dove sono i miei file':'🗂 Where are my files',
  'Tema grigio':'Grey theme','Pronto.':'Ready.','HDMI spento':'HDMI off','Audio del video':'Video audio','Voce':'Voice','Microfono':'Microphone','Chitarra':'Guitar','Basso':'Bass',
  'Tastiera':'Keyboard','Batteria':'Drums','Percussioni':'Percussion','Tromba':'Trumpet','Violino':'Violin','Fisarmonica':'Accordion','Flauto':'Flute','Musica':'Music','Cuffie':'Headphones',
