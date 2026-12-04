@@ -982,6 +982,7 @@ body.wide.pgLive #colL>#lvTot .lvpn{flex:0 1 auto;max-width:45%;font-size:13px}b
 body.wide.pgLive #colL>#nxtBox:not(#z){grid-row:3}body.wide.pgLive #colL>#lvBar:not(#z){grid-row:4}
 body.wide.pgLive #colL>#liveList:not(#z),body.wide.pgLive #colL>#mixSec:not(#z){grid-row:5}body.wide.pgLive #colL>#lvWrap:not(#z){grid-row:4/6!important}
 body.wide.pgLive #colL>.ltr:not(#z){grid-row:1/span 5!important}
+body.wide .plrow .plkw:not(#z){order:9;margin-left:auto}
 </style>
 </head>
 <body class="pgSong">
@@ -1123,7 +1124,7 @@ body.wide.pgLive #colL>.ltr:not(#z){grid-row:1/span 5!important}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.3.4';
+const VERSION='2.3.5';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -2471,6 +2472,12 @@ setInterval(()=>{const el=$('plTot'),lv=$('lvTot'),inL=document.body.classList.c
   const f=t=>{t=Math.max(0,Math.round(t));const h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0');};
   const en=LANG==='en',txt=tot?`<em>${en?'ELAPSED':'TRASCORSO'}</em><b>${f(at)}</b><i style="--p:${Math.min(100,at/tot*100)}%"></i><em>${en?'TOTAL':'TOTALE'}</em><b class="tt">${f(tot)}</b>`:'';if(inL&&el._t!==txt){el._t=txt;el.innerHTML=txt;}
   if(inV&&lv){const st=curSetObj(),nm=st?(st.title||''):'',lt=`<div class="lvpn"><em>PLAYLIST:</em> <b>${esc(nm)}</b></div>`+(tot?`<div class="lvtm"><span><em>${en?'ELAPSED':'TRASCORSO'}</em><b>${f(at)}</b></span><i style="--p:${Math.min(100,at/tot*100)}%"></i><span><em>${en?'TOTAL':'TOTALE'}</em><b>${f(tot)}</b></span></div>`:'');if(lv._t!==lt){lv._t=lt;lv.innerHTML=lt;}}},500);
+
+// manopole di progetto e playlist allineate una sotto l'altra (stessa colonna) in ogni disposizione
+function alignKnobs(){const a=$('pjK'),w=document.querySelector('.plkw'),b=$('plK');if(!a||!w||!b||!a.offsetParent||!b.offsetParent)return;
+  w.style.marginLeft=w.style.marginRight='';const ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect(),d=Math.round((ra.left+ra.width/2)-(rb.left+rb.width/2));
+  if(!d)return;if(document.body.classList.contains('wide'))w.style.marginRight=(-d)+'px';else w.style.marginLeft=d+'px';}
+setInterval(alignKnobs,700);addEventListener('resize',()=>setTimeout(alignKnobs,60));
 $('bAddMT').onclick=mtAddUI;
 $('bAddVid').onclick=()=>{if(needProj())return;if(!songs[cur]){status(LANG==='en'?'Choose a song in the playlist first (the video goes to that song).':'Prima scegli un brano della playlist (il video va a quel brano).',true);return;}$('fVid').value='';$('fVid').click();};
 // mixer MTrk: con più di 6 tracce le strisce restano larghe come con 6 e si scorre; una riga ogni 6
