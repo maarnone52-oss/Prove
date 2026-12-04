@@ -996,6 +996,7 @@ body.wide .plrow .plkw:not(#z){order:9;margin-left:auto}
 #sheet:not(#z){z-index:150!important}html.macapp #sheet:not(#z){z-index:210!important}.okBox:not(#z){z-index:220!important}#askBox:not(#z){z-index:215!important}#akb:not(#z){z-index:230!important}
 #vimg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;opacity:0;display:none;pointer-events:none;z-index:1}
 body.hasPhoto #vimg{display:block}body.hasPhoto #vid{visibility:hidden}
+#akb .caps{background:#f97316!important;color:#111!important}
 </style>
 </head>
 <body class="pgSong">
@@ -1137,7 +1138,7 @@ body.hasPhoto #vimg{display:block}body.hasPhoto #vid{visibility:hidden}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.4.6';
+const VERSION='2.4.7';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1864,16 +1865,16 @@ $('titForm').addEventListener('input',e=>{const k=e.target.dataset.k,x=songTit(c
   if(k==='text'||k==='t'||k==='d'){const r=document.querySelector('#titList .tr.sel');if(r){r.querySelector('b').textContent=fmtL(x.t);r.querySelector('span').textContent=x.text;r.querySelector('small').textContent=x.d+'s';}}});
 
 // ===== Tastiera compatta della titolatrice (sopra la pagina, spostabile) =====
-(function(){const K=document.createElement('div');K.id='akb';document.body.appendChild(K);let ta=null,mode='abc',up=false;
+(function(){const K=document.createElement('div');K.id='akb';document.body.appendChild(K);let ta=null,mode='abc',up=false,caps=false,shT=0;
 const R={abc:['qwertyuiop','asdfghjkl','zxcvbnm'],num:['1234567890','àèéìòù\'"-/',':;!?.,()&@']};
-function draw(){if(mode==='n'){K.classList.add('kn');K.innerHTML='<div class="kh"><i></i></div>'+['123','456','789',',0-'].map(row=>'<div class="kr">'+[...row].map(c=>`<button data-k="c" data-c="${c===','?'.':c}">${c}</button>`).join('')+'</div>').join('')+'<div class="kr"><button class="w" data-k="bs">⌫</button><button class="w ok" data-k="ok">OK</button></div>';return;}K.classList.remove('kn');const r=R[mode];const L=c=>up&&mode==='abc'?c.toUpperCase():c;
- K.innerHTML='<div class="kh"><i></i></div>'+r.map((row,j)=>'<div class="kr">'+(j===2?(mode==='abc'?`<button class="w" data-k="sh">${up?'⬆︎':'⇧'}</button>`:''):'')+[...row].map(c=>`<button data-k="c" data-c="${c.replace(/"/g,'&quot;')}">${esc(L(c))}</button>`).join('')+(j===2?'<button class="w" data-k="bs">⌫</button>':'')+'</div>').join('')
+function draw(){if(mode==='n'){K.classList.add('kn');K.innerHTML='<div class="kh"><i></i></div>'+['123','456','789',',0-'].map(row=>'<div class="kr">'+[...row].map(c=>`<button data-k="c" data-c="${c===','?'.':c}">${c}</button>`).join('')+'</div>').join('')+'<div class="kr"><button class="w" data-k="bs">⌫</button><button class="w ok" data-k="ok">OK</button></div>';return;}K.classList.remove('kn');const r=R[mode];const L=c=>(up||caps)&&mode==='abc'?c.toUpperCase():c;
+ K.innerHTML='<div class="kh"><i></i></div>'+r.map((row,j)=>'<div class="kr">'+(j===2?(mode==='abc'?`<button class="w${caps?' caps':''}" data-k="sh">${caps?'⇪':up?'⬆︎':'⇧'}</button>`:''):'')+[...row].map(c=>`<button data-k="c" data-c="${c.replace(/"/g,'&quot;')}">${esc(L(c))}</button>`).join('')+(j===2?'<button class="w" data-k="bs">⌫</button>':'')+'</div>').join('')
  +`<div class="kr"><button class="w" data-k="mo">${mode==='abc'?'123':'ABC'}</button><button class="sp" data-k="sp">${LANG==='en'?'space':'spazio'}</button><button class="w" data-k="nl">↵</button><button class="w ok" data-k="ok">OK</button></div>`;}
 function place(){setTimeout(()=>window.sendRect&&sendRect(),0);let x=cfg.kbX,y=cfg.kbY;const w=K.offsetWidth,h=K.offsetHeight;if(x==null){x=(innerWidth-w)/2;y=innerHeight-h-90;}x=Math.max(0,Math.min(innerWidth-w,x));y=Math.max(0,Math.min(innerHeight-h,y));K.style.left=x+'px';K.style.top=y+'px';}
 function ins(t){if(!ta)return;const a=ta.selectionStart,b=ta.selectionEnd,v=ta.value;
  if(t==='\b'){if(a===b&&a>0){ta.value=v.slice(0,a-1)+v.slice(b);ta.selectionStart=ta.selectionEnd=a-1;}else{ta.value=v.slice(0,a)+v.slice(b);ta.selectionStart=ta.selectionEnd=a;}}
  else{ta.value=v.slice(0,a)+t+v.slice(b);ta.selectionStart=ta.selectionEnd=a+t.length;}ta.dispatchEvent(new Event('input',{bubbles:true}));}
-function show(t){ta=t;if(cfg.sysKb){t.removeAttribute('inputmode');return;}t.setAttribute('inputmode','none');mode=t.dataset.num?'n':'abc';up=false;if(t.dataset.num)setTimeout(()=>{try{t.setSelectionRange(0,t.value.length);}catch(e){}},30);draw();K.classList.add('on');place();}
+function show(t){ta=t;if(cfg.sysKb){t.removeAttribute('inputmode');return;}t.setAttribute('inputmode','none');mode=t.dataset.num?'n':'abc';up=false;caps=false;if(t.dataset.num)setTimeout(()=>{try{t.setSelectionRange(0,t.value.length);}catch(e){}},30);draw();K.classList.add('on');place();}
 function hide(){K.classList.remove('on');window.sendRect&&sendRect();}
 window.akbHide=hide;
 document.addEventListener('click',e=>{if(Date.now()-(window._akbSwallow||0)<500&&!K.contains(e.target)){e.stopImmediatePropagation();e.preventDefault();window._akbSwallow=0;}},true);window.akbShow=t=>{if(!cfg.sysKb)show(t);};
@@ -1887,9 +1888,9 @@ document.addEventListener('pointerdown',e=>{if(K.classList.contains('on')&&!K.co
 let rep=null;K.addEventListener('pointerdown',e=>{e.preventDefault();window._akbSwallow=Date.now();const h=e.target.closest('.kh');
  if(h){const r=K.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;const mv=ev=>{cfg.kbX=ev.clientX-dx;cfg.kbY=ev.clientY-dy;place();};const end=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',end);saveCfg();};addEventListener('pointermove',mv);addEventListener('pointerup',end);return;}
  const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;
- if(k==='c'){let c=b.dataset.c;if(up&&mode==='abc'){c=c.toUpperCase();up=false;draw();}ins(c);}
+ if(k==='c'){let c=b.dataset.c;if(caps&&mode==='abc')c=c.toUpperCase();else if(up&&mode==='abc'){c=c.toUpperCase();up=false;draw();}ins(c);}
  else if(k==='bs'){ins('\b');clearInterval(rep);const t0=setTimeout(()=>{rep=setInterval(()=>ins('\b'),80);},450);const st=()=>{clearTimeout(t0);clearInterval(rep);removeEventListener('pointerup',st);};addEventListener('pointerup',st);}
- else if(k==='sh'){up=!up;draw();}else if(k==='mo'){mode=mode==='abc'?'num':'abc';draw();}
+ else if(k==='sh'){const now=Date.now();if(caps){caps=false;up=false;}else if(now-shT<380){caps=true;up=false;}else up=!up;shT=now;draw();}else if(k==='mo'){mode=mode==='abc'?'num':'abc';draw();}
  else if(k==='sp')ins(' ');else if(k==='nl'){if(ta&&ta.tagName==='INPUT'){ta.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));ta.dispatchEvent(new Event('change',{bubbles:true}));hide();}else ins('\n');}
  else if(k==='ok'){hide();if(ta){ta.dispatchEvent(new Event('change',{bubbles:true}));if(ta.id==='askIn')$('askOk').click();ta.blur();}}
  else if(k==='gl'){cfg.sysKb=true;saveCfg();hide();const t=ta;t.removeAttribute('inputmode');t.blur();setTimeout(()=>t.focus(),60);status(LANG==='en'?'System keyboard. Tap ⌨︎ Compact next to the text to go back.':'Tastiera di sistema. Tocca ⌨︎ Compatta sopra il testo per tornare a quella piccola.');renderKbSw();}});
