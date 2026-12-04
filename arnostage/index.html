@@ -1067,7 +1067,7 @@ body.wide #fxBox .fs.one>svg.gph{width:100%!important;height:auto!important;max-
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.2.0';
+const VERSION='2.2.1';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1439,10 +1439,12 @@ $('bPaste').onclick=async()=>{const en=LANG==='en',st=curSetObj(),ids=CLIP.filte
   status((en?add.length+' songs pasted into «':add.length+(add.length===1?' brano incollato in «':' brani incollati in «'))+st.title+'»'+(dup?(en?' ('+dup+' already there)':' ('+dup+' già presenti)'):'')+'.');
   if(cur<0&&songs.length)await loadSong(0,false);};
 $('list').addEventListener('click',async e=>{if(Date.now()-($('list')._nd||0)<500)return;if(MTS){mtClick(e);return;}const it=e.target.closest('.it');if(!it)return;const i=+it.dataset.i,b=e.target.closest('button');
-  if(e.target.closest('.n')&&!document.body.classList.contains('selMode')){document.body.classList.add('selMode');SEL.clear();SEL.add(i);renderList();return;} // tocco sul numero giallo: evidenzia il brano
   if(document.body.classList.contains('selMode')){if(SEL.has(i))SEL.delete(i);else SEL.add(i);renderList();return;}
   // primo brano scelto all'apertura della playlist: si carica e parte con ▶; i brani scelti dopo partono da soli
-  if(!b)return; // il tocco vale solo sul simbolo ▶
+  // metà sinistra della finestrella (play compreso): 1° tocco evidenzia il brano, 2° tocco lo fa partire
+  const rr=it.getBoundingClientRect(),left=e.clientX<rr.left+rr.width/2;
+  if((!b&&left)||(b&&b.dataset.a==='play')){if(i!==cur){if(playing)await stop();pos=0;await loadSong(i,false);}else if(playing){await stop();}else{await seekTo(0);await play();}renderList();return;}
+  if(!b)return;
   const a=b.dataset.a,st=curSetObj(),I=st.items;
   if(a==='play'){if(i!==cur){await stop();pos=0;await loadSong(i,true);}else if(playing){await stop();}else{await seekTo(0);await play();}renderList();return;}
   if(a==='mt'){mtOpen(songs[i]);return;}
