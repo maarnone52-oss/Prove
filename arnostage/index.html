@@ -993,6 +993,7 @@ body.wide .plrow .plkw:not(#z){order:9;margin-left:auto}
 #mix .pn .panc:not(#z){order:-1;pointer-events:auto!important;cursor:pointer;margin:0 auto}
 #mix .pn .pan:not(#z){width:100%}
 #mix .pn:not(#z){gap:9px!important;margin:6px 0 12px!important}
+#sheet:not(#z){z-index:150!important}html.macapp #sheet:not(#z){z-index:210!important}.okBox:not(#z){z-index:220!important}#askBox:not(#z){z-index:215!important}#akb:not(#z){z-index:230!important}
 </style>
 </head>
 <body class="pgSong">
@@ -1134,7 +1135,7 @@ body.wide .plrow .plkw:not(#z){order:9;margin-left:auto}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.4.2';
+const VERSION='2.4.3';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -2504,6 +2505,8 @@ function alignPans(){document.querySelectorAll('#mix .strip').forEach(st=>{const
   const k0=(a.width/(pn.offsetWidth||a.width))||1,w=Math.min(a.width,Math.max(60,(b.left+b.width/2-a.left)*2))/k0;pn.style.width=w+'px';pn.style.alignSelf='flex-start';const a2=pn.getBoundingClientRect();
   const k=(a2.width/(pn.offsetWidth||a2.width))||1;pn.style.transform=`translateX(${((b.left+b.width/2)-(a2.left+a2.width/2))/k}px)`;});}
 const _rmx2=renderMix;renderMix=function(){_rmx2.apply(this,arguments);requestAnimationFrame(alignPans);};addEventListener('resize',()=>setTimeout(alignPans,80));
+// i riquadri (sheet) stanno sempre sopra la Home, qualunque sia la disposizione
+try{document.body.appendChild($('sheet'));}catch(e){}
 // manopole di progetto e playlist allineate una sotto l'altra (stessa colonna) in ogni disposizione
 function alignKnobs(){const a=$('pjK'),w=document.querySelector('.plkw'),b=$('plK');if(!a||!w||!b||!a.offsetParent||!b.offsetParent)return;
   w.style.marginLeft=w.style.marginRight='';const ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect(),d=Math.round((ra.left+ra.width/2)-(rb.left+rb.width/2));
