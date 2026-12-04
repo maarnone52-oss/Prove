@@ -985,6 +985,10 @@ body.wide.pgLive #colL>.ltr:not(#z){grid-row:1/span 5!important}
 body.wide .plrow .plkw:not(#z){order:9;margin-left:auto}
 #mix .armw{display:block;width:calc(100% - 8px);margin:4px auto 2px;height:24px;border-radius:7px;border:1px solid #7f1d1d;background:#2a1214;color:#fca5a5;font:800 11px -apple-system,system-ui,sans-serif;letter-spacing:1px;padding:0}
 #mix .armw.on{background:#dc2626;border-color:#ef4444;color:#fff;box-shadow:0 0 10px #dc2626aa}
+.selBox .ab{max-height:80vh}.selBox .sl{display:flex;flex-direction:column;gap:4px;overflow-y:auto;max-height:60vh}
+.selBox .so{display:flex;align-items:center;gap:10px;text-align:left;font:600 17px -apple-system,system-ui,sans-serif;color:#eee;background:#2a2b30;border:1px solid #3a3b40;border-radius:10px;padding:11px 12px}
+.selBox .so.on{border-color:#f97316;background:#3a2414;color:#fff}.selBox .so .ck{width:16px;color:#f97316;font-weight:900}.selBox .so:disabled{opacity:.4}
+.selBox .sgh{font:800 11px -apple-system,system-ui;letter-spacing:1px;color:#8b8b95;margin:8px 2px 2px;text-transform:uppercase}
 </style>
 </head>
 <body class="pgSong">
@@ -1126,7 +1130,7 @@ body.wide .plrow .plkw:not(#z){order:9;margin-left:auto}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.3.7';
+const VERSION='2.3.8';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -2421,6 +2425,17 @@ function pickFor(inp){try{closeMenus();}catch(e){}const ch=pickChoices(inp),en=L
   if(ch.length===1){go(ch[0][0]);return;}
   const o=document.createElement('div');o.className='okBox on';o.innerHTML=`<div class="ab"><p><b>${en?'Choose from':'Scegli da'}</b></p>${ch.map(([k,t])=>`<button class="btn pkb" data-k="${k}">${t}</button>`).join('')}<div class="abr"><button class="btn" data-k="">${en?'Cancel':'Annulla'}</button></div></div>`;
   document.body.appendChild(o);o.onclick=ev=>{const b=ev.target.closest('[data-k]');if(!b&&ev.target!==o)return;o.remove();if(b&&b.dataset.k)go(b.dataset.k);};}
+
+// menu a tendina (select) con la grafica dell'app al posto della finestra di iOS
+function selPick(sel){if(sel.disabled)return;const en=LANG==='en';const o=document.createElement('div');o.className='okBox on selBox';
+  const lab=(sel.closest('label')&&sel.closest('label').childNodes[0]&&sel.closest('label').childNodes[0].textContent||'').trim();
+  const items=[];[...sel.children].forEach(c=>{if(c.tagName==='OPTGROUP'){items.push(`<div class="sgh">${esc(c.label)}</div>`);[...c.children].forEach(x=>items.push(x));}else items.push(c);});
+  o.innerHTML=`<div class="ab">${lab?`<p><b>${esc(lab)}</b></p>`:''}<div class="sl">${items.map(x=>typeof x==='string'?x:`<button class="so${x.value===sel.value?' on':''}" data-v="${esc(x.value)}"${x.disabled?' disabled':''}><span class="ck">${x.value===sel.value?'✓':''}</span>${esc(x.textContent)}</button>`).join('')}</div><div class="abr"><button class="btn" data-x="1">${en?'Cancel':'Annulla'}</button></div></div>`;
+  document.body.appendChild(o);const on=o.querySelector('.so.on');if(on)on.scrollIntoView({block:'center'});
+  const t0=Date.now();o.onclick=ev=>{if(Date.now()-t0<450)return;const b=ev.target.closest('.so');if(b){o.remove();if(sel.value!==b.dataset.v){sel.value=b.dataset.v;sel.dispatchEvent(new Event('input',{bubbles:true}));sel.dispatchEvent(new Event('change',{bubbles:true}));}return;}
+    if(ev.target===o||ev.target.closest('[data-x]'))o.remove();};}
+['pointerdown','mousedown'].forEach(k=>document.addEventListener(k,e=>{const sel=e.target.closest&&e.target.closest('select');if(!sel||sel.multiple||sel.hidden||sel.dataset.sys)return;e.preventDefault();e.stopPropagation();if(k==='pointerdown')selPick(sel);},true));
+document.addEventListener('keydown',e=>{if(e.target.tagName==='SELECT'&&(e.key===' '||e.key==='Enter')){e.preventDefault();selPick(e.target);}},true);
 // ===== testo con la tastiera compatta dell'app (al posto della finestra di sistema) =====
 
 
