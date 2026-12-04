@@ -957,6 +957,7 @@ html[data-mixw="1"] #mix .strip:not([style*="background"]):not(#z){background:li
 html[data-mixw="1"] #mix:not(#z),html[data-mixw="1"] #shut:not(#z),html[data-mixw="1"] .fs:not(#z){background-color:var(--mxw2)!important}
 html[data-mixw="1"] #mix select:not(#z),html[data-mixw="1"] #mix .tg button:not(.on):not(#z){background:color-mix(in srgb,#fff 10%,var(--mxw))!important}
 #mix .tg .arm:not(#z){font-size:9px;letter-spacing:-.2px;min-width:0}
+.menu .thint:not(#z){display:flex!important;flex-direction:column;align-items:stretch;gap:4px;width:100%;box-sizing:border-box;padding:6px 12px}.menu .thint input:not(#z){width:100%!important;max-width:100%;margin:0;box-sizing:border-box}
 </style>
 </head>
 <body class="pgSong">
@@ -1097,7 +1098,7 @@ html[data-mixw="1"] #mix select:not(#z),html[data-mixw="1"] #mix .tg button:not(
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.2.6';
+const VERSION='2.2.7';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
