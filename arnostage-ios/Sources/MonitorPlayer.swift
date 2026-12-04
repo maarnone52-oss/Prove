@@ -315,19 +315,22 @@ final class PreviewView: UIView {
     let titles = TitlesView(frame: .zero)
     required init?(coder: NSCoder) { fatalError() }
     private let tc = UILabel()
+    private var tcX: CGFloat = 0.5, tcY: CGFloat = 0.5, tcS: CGFloat = 1
     /// time code solo sull'anteprima interna (mai su HDMI)
     func setTC(_ m: [String: Any]) {
         let on = (m["on"] as? Bool) ?? false
         tc.isHidden = !on
         tc.textColor = ((m["red"] as? Bool) ?? false) ? UIColor(red: 1, green: 0.16, blue: 0.16, alpha: 1) : .white
         if let t = m["txt"] as? String { tc.text = t }
+        if let x = m["x"] as? Double { tcX = CGFloat(x) }; if let y = m["y"] as? Double { tcY = CGFloat(y) }; if let k = m["s"] as? Double { tcS = CGFloat(k) }
         layoutTC()
     }
     /// time code come nella 0.9.8: centrato e grande nel riquadro
     private func layoutTC() {
-        let h = max(14, min(bounds.height * 0.22, bounds.width * 0.12))
+        let h = max(8, min(bounds.height * 0.2, bounds.width * 0.1) * tcS)
         tc.font = UIFont.monospacedDigitSystemFont(ofSize: h, weight: .heavy)
-        tc.frame = bounds.insetBy(dx: 6, dy: 0)
+        let w = bounds.width, hh = h * 1.4
+        tc.frame = CGRect(x: tcX * bounds.width - w / 2, y: tcY * bounds.height - hh / 2, width: w, height: hh)
     }
     override func layoutSubviews() { super.layoutSubviews(); layoutTC() }
     /// clip = parte visibile; r = riquadro intero (coordinate della pagina)
