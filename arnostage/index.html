@@ -927,6 +927,22 @@ body.wide #fxBox .fs.one>.rw,body.wide #fxBox .fs.one>.kns{grid-column:2}
 body.wide #fxBox .fs.one>svg.gph{width:100%!important;height:auto!important;max-height:calc(94vh - 170px);position:sticky;top:0}
 .vidadd{border-color:#ec4899!important;color:#f9a8d4!important}
 .okBox .pkb{font-size:18px;padding:12px;text-align:left}
+body.plPads:not(.mtList) #list{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-content:start;padding:8px}
+body.plPads.wide:not(.mtList) #list{grid-template-columns:repeat(4,minmax(0,1fr))}
+body.plPads:not(.mtList) #list .it{--c:#22c55e;position:relative;height:96px;margin:0!important;border-radius:10px!important;border:0!important;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:18px 6px 6px!important;color:var(--c);background:color-mix(in srgb,var(--c) 14%,#121214)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 30%,#222)}
+body.plPads:not(.mtList) #list .it:nth-child(6n+2){--c:#eab308}body.plPads:not(.mtList) #list .it:nth-child(6n+3){--c:#38bdf8}body.plPads:not(.mtList) #list .it:nth-child(6n+4){--c:#c084fc}body.plPads:not(.mtList) #list .it:nth-child(6n+5){--c:#2dd4bf}body.plPads:not(.mtList) #list .it:nth-child(6n){--c:#f472b6}
+body.plPads:not(.mtList) #list .it .n{position:absolute;left:5px;top:5px;margin:0}
+body.plPads:not(.mtList) #list .it .pl,body.plPads:not(.mtList) #list .it [data-a=ren],body.plPads:not(.mtList) #list .it [data-a=rm],body.plPads:not(.mtList) #list .it .bdg{display:none!important}
+body.plPads:not(.mtList) #list .it .t{max-width:100%;font:900 12px -apple-system,system-ui,sans-serif;letter-spacing:.3px;text-transform:uppercase;color:var(--c);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal}
+body.plPads:not(.mtList) #list .it .t small{display:block;font:600 11px -apple-system,system-ui;color:#aaa;text-transform:none;margin-top:3px}
+body.plPads:not(.mtList) #list .it .mtbtn{position:absolute;right:4px;top:4px;height:22px!important;min-width:0!important;font-size:10px!important;padding:0 4px!important}
+body.plPads:not(.mtList) #list .it .ck{position:absolute;right:5px;bottom:5px}
+body.plPads:not(.mtList) #list .it.cur{color:#111;background:radial-gradient(circle at 50% 45%,#fff 0%,color-mix(in srgb,var(--c) 35%,#fff) 25%,var(--c) 65%,color-mix(in srgb,var(--c) 70%,#000) 100%)!important;box-shadow:0 0 16px 1px color-mix(in srgb,var(--c) 80%,transparent)}
+body.plPads:not(.mtList) #list .it.cur .t,body.plPads:not(.mtList) #list .it.cur .t small{color:#111}
+body.plPads.isPlay:not(.mtList) #list .it.cur{animation:padbl .9s infinite}
+body.plPads:not(.mtList) #list .it{padding:28px 6px 6px!important;justify-content:flex-start}
+body.plPads:not(.mtList) #list .it .t{display:block!important;-webkit-line-clamp:unset;max-height:62px;line-height:1.2}
+body.plPads:not(.mtList) #list .it .mtbtn{top:auto!important;bottom:4px;right:4px}
 </style>
 </head>
 <body class="pgSong">
@@ -974,6 +990,7 @@ body.wide #fxBox .fs.one>svg.gph{width:100%!important;height:auto!important;max-
       <div class="sub"><button class="subh">Aspetto</button><div class="subb"><div class="sub"><button class="subh">Tema</button><div class="subb"><button class="chk thm" data-th="white"><span>Bianco</span><i class="sw" style="background:#f4f4f7"></i></button><button class="chk thm" data-th="black"><span>Nero</span><i class="sw" style="background:#000000"></i></button><button class="chk thm" data-th="gray"><span>Grigio</span><i class="sw" style="background:#525256"></i></button><button class="chk thm" data-th="blue"><span>Blu</span><i class="sw" style="background:#1d3f8f"></i></button><button class="chk thm" data-th="teal"><span>Ottanio</span><i class="sw" style="background:#0f5f5a"></i></button><button class="chk thm" data-th="green"><span>Verde</span><i class="sw" style="background:#1f6b2e"></i></button><button class="chk thm" data-th="purple"><span>Viola</span><i class="sw" style="background:#4a2a8a"></i></button><button class="chk thm" data-th="red"><span>Rosso</span><i class="sw" style="background:#8a1f2a"></i></button><button class="chk thm" data-th="amber"><span>Ambra</span><i class="sw" style="background:#8a5a12"></i></button><label class="thint">Intensità <input type="range" id="thInt" min="0" max="100" step="5"></label></div></div><div class="sub"><button class="subh">Icone</button><div class="subb"><button class="chk" id="miIcemoji"><span>Emoji</span><i class="isamp">🎵</i></button><button class="chk" id="miIcB"><span>Riquadro</span><i class="isamp sq"><svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></i></button><button class="chk" id="miIcC"><span>Anello</span><i class="isamp rg"><svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></i></button></div></div></div></div> <button id="miLang">🌐 Lingua: Italiano</button>
       <hr>
       <button id="miFiles">🗂 Dove sono i miei file</button>
+      <button id="miPads">▦ Playlist: elenco</button>
       <button id="miKb">⌨︎ Tastiera: compatta dell'app</button>
       <button id="miLimits">⚙️ Limiti progetti e playlist…</button>
       <button id="miUsage">📊 Memoria occupata</button>
@@ -1067,7 +1084,7 @@ body.wide #fxBox .fs.one>svg.gph{width:100%!important;height:auto!important;max-
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.2.1';
+const VERSION='2.2.2';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1442,7 +1459,7 @@ $('list').addEventListener('click',async e=>{if(Date.now()-($('list')._nd||0)<50
   if(document.body.classList.contains('selMode')){if(SEL.has(i))SEL.delete(i);else SEL.add(i);renderList();return;}
   // primo brano scelto all'apertura della playlist: si carica e parte con ▶; i brani scelti dopo partono da soli
   // metà sinistra della finestrella (play compreso): 1° tocco evidenzia il brano, 2° tocco lo fa partire
-  const rr=it.getBoundingClientRect(),left=e.clientX<rr.left+rr.width/2;
+  const rr=it.getBoundingClientRect(),left=document.body.classList.contains('plPads')||e.clientX<rr.left+rr.width/2;
   if((!b&&left)||(b&&b.dataset.a==='play')){if(i!==cur){if(playing)await stop();pos=0;await loadSong(i,false);}else if(playing){await stop();}else{await seekTo(0);await play();}renderList();return;}
   if(!b)return;
   const a=b.dataset.a,st=curSetObj(),I=st.items;
@@ -2348,6 +2365,9 @@ function pickFor(inp){try{closeMenus();}catch(e){}const ch=pickChoices(inp),en=L
   document.body.appendChild(o);o.onclick=ev=>{const b=ev.target.closest('[data-k]');if(!b&&ev.target!==o)return;o.remove();if(b&&b.dataset.k)go(b.dataset.k);};}
 // ===== testo con la tastiera compatta dell'app (al posto della finestra di sistema) =====
 
+
+function padsUI(){const en=LANG==='en';document.body.classList.toggle('plPads',!!cfg.plPads);$('miPads').textContent='▦ Playlist: '+(cfg.plPads?(en?'pads':'pad a matrice'):(en?'list':'elenco'));}
+$('miPads').onclick=e=>{e.stopPropagation();cfg.plPads=!cfg.plPads;saveCfg();padsUI();renderList();};setTimeout(padsUI,0);
 function kbLabel(){const en=LANG==='en';$('miKb').textContent='⌨︎ '+(en?'Keyboard: ':'Tastiera: ')+(cfg.sysKb?(en?'system':'di sistema'):(en?'compact (app)':'compatta dell\'app'));}
 $('miKb').onclick=e=>{e.stopPropagation();cfg.sysKb=!cfg.sysKb;saveCfg();kbLabel();document.querySelectorAll('input,textarea').forEach(x=>{if(cfg.sysKb)x.removeAttribute('inputmode');});window.akbHide&&akbHide();
   status(cfg.sysKb?(LANG==='en'?'System keyboard (with dictation and autocorrect).':'Tastiera di sistema (con dettatura e correttore).'):(LANG==='en'?'Compact app keyboard, movable.':'Tastiera compatta dell\'app, spostabile.'));};
@@ -2740,7 +2760,7 @@ setTimeout(liveViewUI,0);
  const end=()=>{clearTimeout(t);cancelAnimationFrame(raf);const i=u.querySelector('i');if(i)i.style.width='0';};
  u.addEventListener('pointerdown',e=>{e.preventDefault();t0=performance.now();fill();t=setTimeout(()=>{end();setLock(false);},1200);});['pointerup','pointercancel'].forEach(ev=>u.addEventListener(ev,end));u.addEventListener('contextmenu',e=>e.preventDefault());}
 document.addEventListener('touchmove',e=>{if(document.body.classList.contains('locked'))e.preventDefault();},{passive:false});$('lvPrev').onclick=async()=>{if(cur>0){const p=playing;await stop();await loadSong(cur-1,p);}else seekTo(0);};$('tbSong').onclick=()=>page('song');$('tbList').onclick=()=>page('list');$('tbMix').onclick=()=>page('mix');$('tbPlay').onclick=()=>$('bPlay').click();
-new MutationObserver(()=>{$('tbPlay').textContent=$('bPlay').textContent;if(document.body.classList.contains('pgList'))setTimeout(renderList,0);$('tbPlay').classList.toggle('on',playing);$('lvPlay').querySelector('.ic').textContent=$('bPlay').textContent;$('lvPlay').classList.toggle('on',playing);updNext();renderLive();}).observe($('bPlay'),{childList:true,attributes:true});
+new MutationObserver(()=>{$('tbPlay').textContent=$('bPlay').textContent;document.body.classList.toggle('isPlay',!!playing);if(document.body.classList.contains('pgList'))setTimeout(renderList,0);$('tbPlay').classList.toggle('on',playing);$('lvPlay').querySelector('.ic').textContent=$('bPlay').textContent;$('lvPlay').classList.toggle('on',playing);updNext();renderLive();}).observe($('bPlay'),{childList:true,attributes:true});
 // ===== Lingua: italiano / English (traduzione dell'interfaccia al volo) =====
 const LANG=(cfg.lang||((navigator.language||'it').slice(0,2)==='it'?'it':'en'));
 const EN_X={'File':'File','Playlist':'Playlist','Vista':'View','Base':'Backing','Brano':'Song','Progetti':'Projects','Attività':'Activity','Raccolta brani':'Song library',
