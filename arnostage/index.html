@@ -1137,7 +1137,7 @@ body.hasPhoto #vimg{display:block}body.hasPhoto #vid{visibility:hidden}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.4.5';
+const VERSION='2.4.6';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1595,7 +1595,7 @@ async function loadSong(i,autoplay){
     status('Carico «'+s.name+'»…');
     const ids=s.tracks.map(t=>t.fid);
     if(NATIVE){
-      await ensureNative(ids.concat(s.video?[s.video.fid]:[]));
+      await ensureNative(ids.concat(s.video?[s.video.fid]:[]).concat(s.photo?[s.photo.fid]:[]));
       let d=0;const lp=ids.map(id=>eng({op:'load',id}));
       for(let k=0;k<ids.length;k++){status('Preparo «'+s.tracks[k].name+'» ('+(k+1)+'/'+ids.length+')…');prog((k+.5)/ids.length);
         const r=await (lp[k]||eng({op:'load',id:ids[k]}));if(!r||!r.ok){status('Non riesco a leggere «'+s.tracks[k].name+'»',true);}else{d=Math.max(d,r.dur);s.tracks[k].dur=r.dur;}}
@@ -1625,7 +1625,7 @@ let nxtReady=-1;
 function nxtIdx(){return cur>=0&&cur+1<songs.length?cur+1:-1;}
 function updNext(f){try{renderLive();}catch(e){}const j=nxtIdx(),s=songs[j];$('nxtL').textContent=s?((LANG==='en'?'Next: ':'Prossimo: ')+s.name+(nxtReady===j&&f==null?' ✓':'')):(LANG==='en'?'Next: — (end of playlist)':'Prossimo: — (fine playlist)');$('nxtBar').style.width=(!s?0:f!=null?f*100:nxtReady===j?100:0)+'%';}
 let preT=0;function schedPreload(){if(!NATIVE)return;clearTimeout(preT);preT=setTimeout(()=>{const j=nxtIdx();if(j>=0&&nxtReady!==j)preloadNext(j);},300);}
-async function preloadNext(j){const s=songs[j];if(!s||busy||j!==nxtIdx())return;try{updNext(0.05);await ensureNative(s.tracks.map(t=>t.fid).concat(s.video?[s.video.fid]:[]));updNext(0.3);let k=0;for(const t of s.tracks){await eng({op:'load',id:t.fid});updNext(0.3+0.7*(++k)/s.tracks.length);}nxtReady=j;updNext();status('Pronto anche il successivo: «'+s.name+'».');}catch(e){}}
+async function preloadNext(j){const s=songs[j];if(!s||busy||j!==nxtIdx())return;try{updNext(0.05);await ensureNative(s.tracks.map(t=>t.fid).concat(s.video?[s.video.fid]:[]).concat(s.photo?[s.photo.fid]:[]));updNext(0.3);let k=0;for(const t of s.tracks){await eng({op:'load',id:t.fid});updNext(0.3+0.7*(++k)/s.tracks.length);}nxtReady=j;updNext();status('Pronto anche il successivo: «'+s.name+'».');}catch(e){}}
 
 // ===== Video =====
 const vid=$('vid');
@@ -2720,7 +2720,7 @@ async function doExport(name,PJ,withVideo,keepLoc,dest){dest=dest||'share';const
   try{const S=JSON.parse(JSON.stringify(SG));
     const vset=new Set(S.filter(x=>x.video).map(x=>x.video.fid));
     if(!withVideo&&!keepLoc)S.forEach(x=>{x.video=null;});
-    let ids=[...new Set(S.flatMap(x=>x.tracks.map(t=>t.fid).concat(x.video?[x.video.fid]:[])))];
+    let ids=[...new Set(S.flatMap(x=>x.tracks.map(t=>t.fid).concat(x.video?[x.video.fid]:[]).concat(x.photo?[x.photo.fid]:[])))];
     jobSet(0,'Preparo i file','');
     await ensureNative(ids,null,(f,n,d,t)=>jobSet(f*(withVideo?0.35:0.2),'Copio i file nell\'app',n+' · '+mb(d)+(LANG==='en'?' of ':' di ')+mb(t)));
     const names={};for(const id of ids){const f=await fGet(id);names[id]=f?f.name:id;}
