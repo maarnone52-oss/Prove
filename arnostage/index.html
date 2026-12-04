@@ -1098,7 +1098,7 @@ html[data-mixw="1"] #mix select:not(#z),html[data-mixw="1"] #mix .tg button:not(
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.2.7';
+const VERSION='2.2.8';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -1706,7 +1706,13 @@ function recPlayerUI(){const box=$('recPl');if(!box)return;const x=RECS.find(y=>
 function showRecs(){const en=LANG==='en';$('sheet').classList.add('rs');
   sheet(`<h3>⏺ ${en?'Recordings':'Registrazioni'}</h3><p class="mut" style="font-size:12px;margin:0 0 8px">${en?'Master recordings (without click and start).':'Registrazioni del master (senza click e start).'}</p><div id="recPl" style="display:none"></div>`+
    (RECS.length?RECS.map(x=>`<div class="recr"><button class="rp" data-p="${x.id}">${recPlaying===x.id?'■':'▶'}</button><div><b>${esc(x.name)}</b><small>${fmtRec(x.dur)}</small></div>${x.vid?`<button data-shv="${x.id}" title="Video">🎬</button>`:''}<button data-sh="${x.id}" title="Audio">📤</button><button data-dl="${x.id}">🗑</button></div>`).join(''):`<p>${en?'No recordings yet. Use ⏺ REC in the mixer.':'Nessuna registrazione. Usa ⏺ REC nel mixer.'}</p>`)+
+   (RECS.length?`<button class="recclose" id="recAll" style="background:#7f1d1d;border-color:#ef4444;color:#fecaca;margin-bottom:6px">🗑 ${en?'Delete all recordings':'Elimina tutte le registrazioni'} (${RECS.length})</button>`:'')+
    `<button class="recclose" id="recClose">${en?'Close':'Chiudi'}</button>`);
+  if($('recAll'))$('recAll').onclick=async()=>{const n=RECS.length,v=RECS.filter(x=>x.vid).length;
+    if(!await askOk(en?'Delete all '+n+' recordings'+(v?' (and their '+v+' videos)':'')+'? Copies already saved in Photos or Files stay there.':'Elimino tutte le '+n+' registrazioni'+(v?' (con i loro '+v+' video)':'')+'? Le copie già salvate in Foto o in File restano lì.'))return;
+    if(recPlaying&&NATIVE)NS.postMessage({op:'recpause'}).catch(()=>{});recPlaying='';
+    if(NATIVE)RECS.forEach(x=>{NS.postMessage({op:'del',id:x.id}).catch(()=>{});if(x.vid)NS.postMessage({op:'del',id:x.vid}).catch(()=>{});});
+    RECS=[];try{localStorage.setItem('arnostage.recs','[]');}catch(e){}showRecs();status(en?'Recordings archive emptied.':'Archivio registrazioni svuotato.');};
   recPlayerUI();
   $('recClose').onclick=()=>{clearInterval(recTick);if(recPlaying){NS.postMessage({op:'recplay',id:''});recPlaying='';}$('sheet').classList.remove('rs');closeSheet();};
   $('sbox').querySelectorAll('[data-p]').forEach(b=>b.onclick=async()=>{if(!NATIVE)return;const id=b.dataset.p;recPlaying=recPlaying===id?'':id;await NS.postMessage({op:'recplay',id:recPlaying});showRecs();});
