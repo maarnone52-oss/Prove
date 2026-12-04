@@ -949,6 +949,8 @@ body.plPads:not(.mtList) #list .it .mtbtn{top:auto!important;bottom:4px;right:4p
 .plbtns .pp:active,.plbtns .pp.autotag.on{color:#111!important;background:radial-gradient(circle at 50% 45%,#fff 0%,color-mix(in srgb,var(--c) 35%,#fff) 25%,var(--c) 65%,color-mix(in srgb,var(--c) 70%,#000) 100%)!important;box-shadow:0 0 14px 1px color-mix(in srgb,var(--c) 80%,transparent)}
 .plbtns .pp.autotag.on{animation:padbl .9s infinite}
 body.wide.pgList .plbtns .pp{height:44px}body.wide.pgList .plbtns .pp .ic{font-size:15px}
+.plbtns .pp{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 30%,#141416),color-mix(in srgb,var(--c) 16%,#0e0e10))!important;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 75%,#000),inset 0 0 22px color-mix(in srgb,var(--c) 30%,transparent),0 0 10px color-mix(in srgb,var(--c) 35%,transparent)!important;text-shadow:0 0 8px color-mix(in srgb,var(--c) 90%,transparent);color:color-mix(in srgb,var(--c) 70%,#fff)!important}
+.plbtns .pp .ic{filter:drop-shadow(0 0 5px var(--c))}
 </style>
 </head>
 <body class="pgSong">
@@ -1089,7 +1091,7 @@ body.wide.pgList .plbtns .pp{height:44px}body.wide.pgList .plbtns .pp .ic{font-s
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.2.3';
+const VERSION='2.2.4';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
