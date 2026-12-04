@@ -214,6 +214,14 @@ final class StageEngine {
             observing = true
             NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: .main) { [weak self] n in
                 guard let self = self, (n.object as AnyObject?) === self.engine else { return }
+                // caricatore, accessori USB ecc.: se uscite, ingressi e frequenza non cambiano basta ripartire subito (niente ricostruzione = niente vuoto lungo)
+                let hw = self.engine.outputNode.outputFormat(forBus: 0)
+                let sameOut = max(2, Int(hw.channelCount)) == self.channels && (hw.sampleRate <= 0 || hw.sampleRate == self.hwRate)
+                let sameIn = !self.inOn || Int(self.engine.inputNode.inputFormat(forBus: 0).channelCount) == self.inChannels
+                if sameOut && sameIn && self.source != nil {
+                    if !self.engine.isRunning { self.engine.prepare(); try? self.engine.start() }
+                    if self.engine.isRunning { self.onChange?(); return }
+                }
                 self.needRebuild = true
                 if Date().timeIntervalSince(self.lastRebuild) < 0.4 {
                     if self.rebuildPending { return }
