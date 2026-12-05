@@ -333,6 +333,7 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
             if (m["tmp"] as? Bool) == true, let l = try? fm.contentsOfDirectory(at: fm.temporaryDirectory, includingPropertiesForKeys: nil) {
                 for f in l { try? fm.removeItem(at: f) }
             }
+            if (m["media"] as? Bool) == true { try? fm.removeItem(at: MediaStore.dir); try? fm.createDirectory(at: MediaStore.dir, withIntermediateDirectories: true) }
             if (m["pkg"] as? Bool) == true {
                 let d = fm.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("Pacchetti", isDirectory: true)
                 try? fm.removeItem(at: d)
