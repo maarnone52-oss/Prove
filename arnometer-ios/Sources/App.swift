@@ -18,7 +18,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 }
 
-final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate {
+final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrollViewDelegate {
     // indirizzo sicuro fittizio: serve solo perché la pagina possa usare il microfono e ricordare la taratura
     static let base = URL(string: "https://maarnone52-oss.github.io/arnometer/")!
     var web: WKWebView!
@@ -33,6 +33,13 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate {
         web.isOpaque = false
         web.backgroundColor = UIColor(red: 0.067, green: 0.078, blue: 0.094, alpha: 1)
         web.scrollView.backgroundColor = web.backgroundColor
+        // nessuna funzione di sistema: niente zoom, scorrimento, rimbalzo o anteprime dei link
+        let sv = web.scrollView
+        sv.isScrollEnabled = false; sv.bounces = false; sv.delegate = self
+        sv.minimumZoomScale = 1; sv.maximumZoomScale = 1; sv.pinchGestureRecognizer?.isEnabled = false
+        sv.contentInsetAdjustmentBehavior = .never
+        web.allowsLinkPreview = false
+        web.allowsBackForwardNavigationGestures = false
         view = web
     }
 
@@ -57,6 +64,10 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate {
         a.addAction(UIAlertAction(title: "OK", style: .default) { _ in completionHandler() })
         present(a, animated: true)
     }
+
+    func viewForZooming(in scrollView: UIScrollView) -> UIView? { nil }
+    override var prefersHomeIndicatorAutoHidden: Bool { true }
+    override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .all }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
 }

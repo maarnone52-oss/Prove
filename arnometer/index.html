@@ -2,11 +2,13 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>ARNOMETER (prova)</title>
 <style>
-*{box-sizing:border-box}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+input{-webkit-user-select:text;user-select:text}
+html,body{overscroll-behavior:none;touch-action:none}
 html,body{height:100%;overflow:hidden}
 body{margin:0;background:#111418;color:#e8eaed;font:15px -apple-system,Helvetica,Arial,sans-serif;padding:calc(env(safe-area-inset-top) + 4px) 10px calc(env(safe-area-inset-bottom) + 6px);display:flex;flex-direction:column}
 h1{font-size:16px;margin:2px 0 6px;text-align:center;letter-spacing:1px}
@@ -73,6 +75,9 @@ select{width:100%}
 </div>
 
 <script>
+// niente zoom, menu o selezione di sistema
+['gesturestart','gesturechange','dblclick','contextmenu'].forEach(e=>document.addEventListener(e,ev=>ev.preventDefault(),{passive:false}));
+let lastTouch=0; document.addEventListener('touchend',e=>{const n=Date.now(); if(n-lastTouch<350&&e.target.tagName!=='SELECT'&&e.target.tagName!=='INPUT') e.preventDefault(); lastTouch=n},{passive:false});
 let ctx, src, an, stream, raf, recNode, recBuf=null;
 const $=id=>document.getElementById(id);
 let cal=100; try{const c=localStorage.getItem('arnometer_cal'); if(c!==null) cal=+c;}catch(e){}
