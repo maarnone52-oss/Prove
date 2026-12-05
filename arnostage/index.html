@@ -999,12 +999,20 @@ body.hasPhoto #vimg{display:block}body.hasPhoto #vid{visibility:hidden}
 #akb .caps{background:#f97316!important;color:#111!important}
 body.tcOn #stage{touch-action:none}
 #tcV:not(#z){position:absolute;transform:translate(-50%,-50%);white-space:nowrap;pointer-events:none}
+.brandw .mbtn.brand{background:none;border:0;padding:0;display:flex;align-items:center;gap:6px;color:inherit;font-weight:700;font-size:15px;cursor:pointer}
 </style>
 </head>
 <body class="pgSong">
 <div id="prog"></div>
 <header>
-  <div class="brand"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><rect x="4" y="3" width="3" height="18" rx="1.5"/><rect x="10.5" y="3" width="3" height="18" rx="1.5"/><rect x="17" y="3" width="3" height="18" rx="1.5"/><rect x="2" y="13" width="7" height="4" rx="1.5"/><rect x="8.5" y="6" width="7" height="4" rx="1.5"/><rect x="15" y="10" width="7" height="4" rx="1.5"/></svg></i><b>Arno<span>Stage</span></b></div>
+  <div style="position:relative" class="brandw"><button class="mbtn brand" data-m="mApp" title="ArnoStage"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><rect x="4" y="3" width="3" height="18" rx="1.5"/><rect x="10.5" y="3" width="3" height="18" rx="1.5"/><rect x="17" y="3" width="3" height="18" rx="1.5"/><rect x="2" y="13" width="7" height="4" rx="1.5"/><rect x="8.5" y="6" width="7" height="4" rx="1.5"/><rect x="15" y="10" width="7" height="4" rx="1.5"/></svg></i><b>Arno<span>Stage</span></b></button>
+    <div class="menu" id="mApp">
+      <button id="miFiles">🗂 Dove sono i miei file</button>
+      <button id="miKb">⌨︎ Tastiera: compatta dell'app</button>
+      <button id="miLimits">⚙️ Limiti progetti e playlist…</button>
+      <button id="miUsage">📊 Memoria occupata</button>
+      <button id="miAbout">Informazioni</button>
+    </div></div>
   <div style="position:relative"><button class="mbtn" data-m="mFile">File</button>
     <div class="menu" id="mFile">
       <div class="sub"><button class="subh">Audio</button><div class="subb"><label><input type="file" id="fAud" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" multiple hidden>🎵 Aggiungi brani (WAV, AIFF, MP3, M4A, AAC, CAF, FLAC)…</label><label><input type="file" id="fAdd" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" hidden>♩ Click audio del brano (WAV, AIFF, MP3, M4A…)…</label><label><input type="file" id="fMT" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac" multiple hidden>🎚 Aggiungi tracce multitraccia (da 1 a 6)…</label><label><input type="file" id="fDir" webkitdirectory multiple hidden>📁 Aggiungi cartella di brani…</label></div></div><div class="sub"><button class="subh">Video</button><div class="subb"><label><input type="file" id="fVid" accept="video/*,.mp4,.mov,.m4v,image/*,.jpg,.jpeg,.png,.heic" hidden>🎬 Aggiungi video al brano selezionato (MP4, MOV, M4V)…</label></div></div>
@@ -1049,12 +1057,6 @@ body.tcOn #stage{touch-action:none}
       <div class="sub"><button class="subh">Video e time code</button><div class="subb"><button id="miTit">🅣 Titolatrice</button><button class="chk" id="miPrev">Anteprima del video sull'iPhone</button><button class="chk" id="miPrevH">Anteprima anche con l'HDMI acceso</button><button class="chk" id="miTC">⏱ Time code sul video</button><button class="chk" id="miTCR">Time code rosso</button></div></div>
       <div class="sub"><button class="subh">Stile del mixer</button><div class="subb"><button class="chk" id="miSTD">🎚 Mixer: stile classico</button><button class="chk" id="miAC">🎚 Mixer: stile ARNOCLICK</button><button class="chk" id="miBAR">🎚 Mixer: barra piena colorata</button><button class="chk" id="miGLOW">🎚 Mixer: barra con bordo luminoso</button></div></div>
       <div class="sub"><button class="subh">Aspetto</button><div class="subb"><div class="sub"><button class="subh">Tema</button><div class="subb"><button class="chk thm" data-th="white"><span>Bianco</span><i class="sw" style="background:#f4f4f7"></i></button><button class="chk thm" data-th="black"><span>Nero</span><i class="sw" style="background:#000000"></i></button><button class="chk thm" data-th="gray"><span>Grigio</span><i class="sw" style="background:#525256"></i></button><button class="chk thm" data-th="blue"><span>Blu</span><i class="sw" style="background:#1d3f8f"></i></button><button class="chk thm" data-th="teal"><span>Ottanio</span><i class="sw" style="background:#0f5f5a"></i></button><button class="chk thm" data-th="green"><span>Verde</span><i class="sw" style="background:#1f6b2e"></i></button><button class="chk thm" data-th="purple"><span>Viola</span><i class="sw" style="background:#4a2a8a"></i></button><button class="chk thm" data-th="red"><span>Rosso</span><i class="sw" style="background:#8a1f2a"></i></button><button class="chk thm" data-th="amber"><span>Ambra</span><i class="sw" style="background:#8a5a12"></i></button><label class="thint">Intensità <input type="range" id="thInt" min="0" max="100" step="5"></label><label class="thint">Fondo finestre <input type="range" id="winL" min="0" max="100" step="5"></label><label class="thint">Fondo mixer e comandi <input type="range" id="mixL" min="0" max="100" step="5"></label></div></div><div class="sub"><button class="subh">Icone</button><div class="subb"><button class="chk" id="miIcemoji"><span>Emoji</span><i class="isamp">🎵</i></button><button class="chk" id="miIcB"><span>Riquadro</span><i class="isamp sq"><svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></i></button><button class="chk" id="miIcC"><span>Anello</span><i class="isamp rg"><svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></i></button></div></div></div></div> <button id="miLang">🌐 Lingua: Italiano</button>
-      <hr>
-      <button id="miFiles">🗂 Dove sono i miei file</button>
-      <button id="miKb">⌨︎ Tastiera: compatta dell'app</button>
-      <button id="miLimits">⚙️ Limiti progetti e playlist…</button>
-      <button id="miUsage">📊 Memoria occupata</button>
-      <button id="miAbout">Informazioni</button>
     </div></div>
   <span id="hdTools"><button class="tcb" id="bTC" title="Time code">TC</button><button class="tcb titb" id="bTit" title="Titolatrice">TITOLI</button><button class="tcb recb" id="bRec" title="Registra il master">● REC</button></span><button id="hdmi" title="Accendi / spegni il video sul monitor HDMI">HDMI</button>
 </header>
@@ -1145,7 +1147,7 @@ body.tcOn #stage{touch-action:none}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.5.1';
+const VERSION='2.5.2';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
