@@ -1019,14 +1019,22 @@ html[lang=zh] #tabs button:not(.tp):not(#z){font-size:12.5px}
  #start:has(.npw){overflow:hidden!important}
  #start:has(.npw) .sbox{padding-top:calc(var(--sat,0px) + 8px)!important;padding-bottom:6px!important}
  #start:has(.npw) [data-st=back]{margin-bottom:4px!important;padding:4px 10px}
- #start:has(.npw) .otit{margin:0 0 6px;font-size:17px}
+ #start:has(.npw) .otit{margin:0 0 4px;font-size:15px}
+ #start:has(.npw) .sbox{padding-left:calc(env(safe-area-inset-left) + 10px)!important;padding-right:calc(env(safe-area-inset-right) + 10px)!important}
+ .npw:not(#z){row-gap:5px!important;max-height:calc(100vh - 110px)}
+ .npw .npi{font-size:11.5px!important;padding:5px 8px!important}.npw .npb .btn{padding:4px 9px!important;font-size:13px!important}.npw .npok{padding:7px!important;font-size:15px}
  .npw:not(#z){display:grid!important;grid-template-columns:auto minmax(0,1fr);grid-auto-rows:min-content;column-gap:22px;row-gap:7px;align-items:start;justify-items:stretch;max-width:860px;margin:0 auto}
- .npw img:not(#z){grid-row:1/span 7;width:auto;height:min(62vh,340px);align-self:center}
+ .npw img:not(#z){grid-row:1/span 7;width:auto;height:min(52vh,300px);align-self:center}
  .npw .npb{display:flex;gap:8px;justify-content:flex-start}.npw .npb .btn{padding:6px 10px;font-size:14px}
  .npw .npl input{padding:6px 9px!important;font-size:16px!important}
  .npw .npi{font-size:12.5px;margin:0;text-align:left}
  .npw .npok{margin-top:4px;padding:9px!important}
 }
+html,body,#start{overscroll-behavior:none}
+@media (orientation:portrait){#start:has(.npw) .slogo,#start:has(.npw) #stPromo{display:none!important}
+ #start:has(.npw) .sbox{padding-bottom:calc(env(safe-area-inset-bottom) + 16px)!important}
+ .npw:not(#z){gap:9px}.npw img:not(#z){width:min(62vw,36vh,280px)}}
+@media (orientation:landscape){#start:not(:has(.npw)){overflow:hidden!important;touch-action:none}#start:not(:has(.npw)) #stList{touch-action:pan-y}}
 </style>
 </head>
 <body class="pgSong">
@@ -1178,7 +1186,7 @@ html[lang=zh] #tabs button:not(.tp):not(#z){font-size:12.5px}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.6.9';
+const VERSION='2.7.0';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
