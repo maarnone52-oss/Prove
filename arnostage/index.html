@@ -1140,7 +1140,7 @@ body.tcOn #stage{touch-action:none}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.4.9';
+const VERSION='2.5.0';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -2437,7 +2437,7 @@ async function nativeRead(r){const out=[],tot=r.files.reduce((a,f)=>a+f.size,0)|
 function pickChoices(inp){const a=(inp.accept||'').toLowerCase(),en=LANG==='en',L=[];
   if(inp.webkitdirectory)return[['dir','📁 '+(en?'Folder':'Cartella')]];
   const vid=/video|\.mp4|\.mov|\.m4v/.test(a),img=/image|\.png|\.jpe?g|\.heic/.test(a),aud=/audio|\.wav|\.mp3|\.m4a/.test(a);
-  if(vid||img)L.push(['photos','🖼 '+(en?'Photo library':'Libreria Foto')]);
+  if(vid)L.push(['photos:video','🎬 '+(en?'Video library':'Libreria video')]);if(img)L.push(['photos:image','🖼 '+(en?'Photo library':'Libreria foto')]);
   L.push(['files','📄 '+(en?'Files':'File')]);if(aud&&!vid)L.push(['music','🎵 '+(en?'Music':'Musica')]);return L;}
 function pickTypes(inp){const a=(inp.accept||'').toLowerCase(),t=[];if(/audio|\.wav|\.mp3|\.m4a|\.aif|\.flac|\.caf/.test(a))t.push('audio');if(/video|\.mp4|\.mov|\.m4v/.test(a))t.push('video');if(/image|\.png|\.jpe?g/.test(a))t.push('image');if(/\.zip/.test(a))t.push('zip');if(/\.json/.test(a))t.push('json');return t.length?t.join(','):'any';}
 const pickNat=inp=>NATIVE&&NS&&!(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints<2)&&inp&&inp.tagName==='INPUT'&&inp.type==='file'&&!inp.dataset.sys;
@@ -2446,7 +2446,7 @@ document.addEventListener('click',e=>{if(!pickNat(e.target))return;e.preventDefa
 function pickFor(inp){try{closeMenus();}catch(e){}const ch=pickChoices(inp),en=LANG==='en';
   const go=async k=>{let r=null;const multi=!!inp.multiple;
     if(k==='dir')r=await NS.postMessage({op:'pickdir'}).catch(()=>null);
-    else if(k==='photos')r=await NS.postMessage({op:'pickphotos',types:pickTypes(inp),multi}).catch(()=>null);
+    else if(k.startsWith('photos'))r=await NS.postMessage({op:'pickphotos',types:k.split(':')[1]||pickTypes(inp),multi}).catch(()=>null);
     else if(k==='music')r=await NS.postMessage({op:'pickmusic'}).catch(()=>null);
     else r=await NS.postMessage({op:'pickfiles',types:pickTypes(inp),multi}).catch(()=>null);
     if(!r||!r.ok||!r.files||!r.files.length)return;const F=await nativeRead(r);if(!F.length)return;
