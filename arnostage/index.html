@@ -1028,8 +1028,13 @@ body.tcOn #stage{touch-action:none}
     </div></div>
   <div style="position:relative"><button class="mbtn" data-m="mList">Playlist</button>
     <div class="menu" id="mList">
+      <div class="sub"><button class="subh">📋 Playlist attuale</button><div class="subb">
+        <button data-pad="bAddSongs">♫ + Brani…</button><button data-pad="bClk">◷ + Click…</button><button data-pad="bAddMT">☰ + MTrk…</button><button data-pad="bAddVid">▶︎ + Vid/Foto…</button><button data-pad="setEd">✎ Edit playlist…</button><button class="chk" data-pad="plAuto" id="miPadAuto">⏩︎ AUTO</button>
+      </div></div>
+      <div class="sub"><button class="subh">⚙ Impostazioni</button><div class="subb">
       <button class="chk" id="miAuto">Passa da sola al brano successivo</button>
       <button class="chk" id="miKeep">Passando a Brano o Mixer la riproduzione continua</button>
+      </div></div>
     </div></div>
   <div style="position:relative"><button class="mbtn" data-m="mAudio">Audio</button>
     <div class="menu" id="mAudio">
@@ -1140,7 +1145,7 @@ body.tcOn #stage{touch-action:none}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.5.0';
+const VERSION='2.5.1';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -2536,6 +2541,10 @@ function alignKnobs(){const a=$('pjK'),w=document.querySelector('.plkw'),b=$('pl
   w.style.marginLeft=w.style.marginRight='';const ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect(),d=Math.round((ra.left+ra.width/2)-(rb.left+rb.width/2));
   if(!d)return;if(document.body.classList.contains('wide'))w.style.marginRight=(-d)+'px';else w.style.marginLeft=d+'px';}
 setInterval(alignKnobs,700);addEventListener('resize',()=>setTimeout(alignKnobs,60));
+
+// menu Playlist › Playlist attuale: le stesse funzioni dei pulsanti luminosi
+document.querySelectorAll('#mList [data-pad]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();const id=b.dataset.pad;closeMenus();if(id!=='plAuto'&&!document.body.classList.contains('pgList'))page('list');setTimeout(()=>{$(id).click();if(id==='plAuto')$('miPadAuto').classList.toggle('on',$('plAuto').classList.contains('on'));},30);}));
+document.querySelector('[data-m="mList"]').addEventListener('click',()=>{$('miPadAuto').classList.toggle('on',$('plAuto').classList.contains('on'));});
 $('bAddMT').onclick=mtAddUI;
 $('bAddVid').onclick=()=>{if(needProj())return;if(!songs[cur]){status(LANG==='en'?'Choose a song in the playlist first (the video goes to that song).':'Prima scegli un brano della playlist (il video va a quel brano).',true);return;}$('fVid').value='';$('fVid').click();};
 // mixer MTrk: con più di 6 tracce le strisce restano larghe come con 6 e si scorre; una riga ogni 6
@@ -2897,7 +2906,7 @@ new MutationObserver(()=>{$('tbPlay').textContent=$('bPlay').textContent;documen
 // ===== Lingua: italiano / English (traduzione dell'interfaccia al volo) =====
 const LANG=(cfg.lang||((navigator.language||'it').slice(0,2)==='it'?'it':'en'));
 const EN_X={'File':'File','Playlist':'Playlist','Vista':'View','Base':'Backing','Brano':'Song','Progetti':'Projects','Attività':'Activity','Raccolta brani':'Song library',
- 'Annulla':'Cancel','Apri':'Open','Chiudi':'Close','Fine':'Done','Nome':'Name','Icona':'Icon','Uscita':'Output','Canale 1':'Channel 1','Canale 2':'Channel 2','Duplica':'Duplicate','Elimina brani':'Delete songs','Togli click':'Remove click','+ BRANI':'+ SONGS','+ VID/FOTO':'+ VID/PHOTO','Fondo finestre':'Window background','Fondo mixer e comandi':'Mixer and controls background','Togli video/foto':'Remove video/photo','Togli MTrk':'Remove MTrk','Ordina':'Sort','Incolla':'Paste','Copia':'Copy','Tutti':'All',
+ 'Annulla':'Cancel','Apri':'Open','Chiudi':'Close','Fine':'Done','Nome':'Name','Icona':'Icon','Uscita':'Output','Canale 1':'Channel 1','Canale 2':'Channel 2','Duplica':'Duplicate','Elimina brani':'Delete songs','Togli click':'Remove click','📋 Playlist attuale':'📋 Current playlist','⚙ Impostazioni':'⚙ Settings','✎ Edit playlist…':'✎ Edit playlist…','+ BRANI':'+ SONGS','+ VID/FOTO':'+ VID/PHOTO','Fondo finestre':'Window background','Fondo mixer e comandi':'Mixer and controls background','Togli video/foto':'Remove video/photo','Togli MTrk':'Remove MTrk','Ordina':'Sort','Incolla':'Paste','Copia':'Copy','Tutti':'All',
  'Rinomina':'Rename','Solo audio':'Audio only','Audio e video':'Audio and video','Colore del fondo':'Background colour','Modifica:':'Edit:','Panorama':'Pan','Informazioni':'About','⚙️ Limiti progetti e playlist…':'⚙️ Project and playlist limits…','📊 Memoria occupata':'📊 Storage used','🗂 Dove sono i miei file':'🗂 Where are my files',
  'Tema grigio':'Grey theme','Pronto.':'Ready.','HDMI spento':'HDMI off','Audio del video':'Video audio','Voce':'Voice','Microfono':'Microphone','Chitarra':'Guitar','Basso':'Bass',
  'Tastiera':'Keyboard','Batteria':'Drums','Percussioni':'Percussion','Tromba':'Trumpet','Violino':'Violin','Fisarmonica':'Accordion','Flauto':'Flute','Musica':'Music','Cuffie':'Headphones',
