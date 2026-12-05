@@ -6,7 +6,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "2.7.3"
+    MARKETING_VERSION: "2.7.4"
     CURRENT_PROJECT_VERSION: "1"
 targets:
   ArnoStage:
@@ -27,7 +27,7 @@ targets:
     info:
       path: Info.plist
       properties:
-        CFBundleDisplayName: ArnoStage PROVA
+        CFBundleDisplayName: ArnoStage
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
