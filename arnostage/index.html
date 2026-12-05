@@ -1153,7 +1153,7 @@ body.tcOn #stage{touch-action:none}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.5.7';
+const VERSION='2.5.8';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -2493,7 +2493,7 @@ $('miKb').onclick=e=>{e.stopPropagation();closeMenus();const en=LANG==='en';
     <button data-kb="0" class="${!cfg.sysKb?'on':''}">${comp}<b>${en?'Compact (app)':'Compatta dell\'app'}</b><small>${en?'small, movable, covers nothing':'piccola, spostabile, non sposta la pagina'}</small></button>
     <button data-kb="1" class="${cfg.sysKb?'on':''}">${sys}<b>${en?'System':'Di sistema'}</b><small>${en?'with dictation and autocorrect':'con dettatura e correttore'}</small></button></div>
     <button class="recclose" id="kbX">${en?'Close':'Chiudi'}</button>`);
-    $('kbX').onclick=closeSheet;$('sbox').querySelectorAll('[data-kb]').forEach(b=>b.onclick=()=>{cfg.sysKb=b.dataset.kb==='1';saveCfg();kbLabel();document.querySelectorAll('input,textarea').forEach(x=>{if(cfg.sysKb)x.removeAttribute('inputmode');});window.akbHide&&akbHide();draw();});};
+    $('kbX').onclick=closeSheet;$('sbox').querySelectorAll('[data-kb]').forEach(b=>b.onclick=()=>{cfg.sysKb=b.dataset.kb==='1';saveCfg();kbLabel();document.querySelectorAll('input,textarea').forEach(x=>{if(cfg.sysKb)x.removeAttribute('inputmode');});window.akbHide&&akbHide();draw();setTimeout(closeSheet,350);status(cfg.sysKb?(en?'System keyboard.':'Tastiera di sistema.'):(en?'Compact app keyboard.':'Tastiera compatta dell\'app.'));});};
   draw();};
 setTimeout(kbLabel,0);
 
