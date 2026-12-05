@@ -281,7 +281,7 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
         case "promo":   // video di presentazione incluso nell'app (funziona senza internet)
             #if os(iOS)
             guard let vc = webVC, let u = Bundle.main.url(forResource: "promo", withExtension: "mp4") else { replyHandler(false, nil); return }
-            let p = PromoVC(url: u); p.modalPresentationStyle = .fullScreen
+            let p = PromoVC(url: u, lang: (m["lang"] as? String) ?? "it", voice: (m["voice"] as? Bool) ?? true); p.modalPresentationStyle = .fullScreen
             var top: UIViewController = vc; while let q = top.presentedViewController { top = q }
             top.present(p, animated: true); replyHandler(true, nil)
             #else
@@ -879,7 +879,20 @@ final class MusicPick: NSObject, MPMediaPickerControllerDelegate {
 final class PromoVC: UIViewController {
     private let player: AVPlayer
     private let pl: AVPlayerLayer
-    init(url: URL) { player = AVPlayer(url: url); pl = AVPlayerLayer(player: player); super.init(nibName: nil, bundle: nil) }
+    private let lang: String, voiceOn: Bool
+    private let synth = AVSpeechSynthesizer()
+    private var obs: Any?
+    private var spoken = Set<Int>()
+    // commento parlato: (secondo, testo) per lingua, una frase per scena
+    private static let lines: [String: [(Double, String)]] = [
+        "it": [(0.3, "ArnoStage. Basi, click e video, per suonare dal vivo."), (3.4, "Pad luminosi, pensati per il palco."), (6.8, "Le tue scalette, sempre pronte."), (10.2, "Multitraccia, con forme d'onda, mute e solo."), (13.6, "Un mixer completo, con uscite separate."), (16.8, "Effetti sugli ingressi."), (19.9, "ArnoStage, per iPhone e iPad.")],
+        "en": [(0.3, "ArnoStage. Backing tracks, click and video, for playing live."), (3.4, "Glowing pads, made for the stage."), (6.8, "Your set lists, always ready."), (10.2, "Multitrack, with waveforms, mute and solo."), (13.6, "A full mixer, with separate outputs."), (16.8, "Effects on your inputs."), (19.9, "ArnoStage, for iPhone and iPad.")]]
+    init(url: URL, lang: String = "it", voice: Bool = true) { player = AVPlayer(url: url); pl = AVPlayerLayer(player: player); self.lang = lang == "it" ? "it" : "en"; voiceOn = voice; super.init(nibName: nil, bundle: nil) }
+    private func bestVoice() -> AVSpeechSynthesisVoice? {
+        let code = lang == "it" ? "it-IT" : "en-US"
+        let vs = AVSpeechSynthesisVoice.speechVoices().filter { $0.language == code || $0.language.hasPrefix(lang) }
+        return vs.max { $0.quality.rawValue < $1.quality.rawValue } ?? AVSpeechSynthesisVoice(language: code)
+    }
     required init?(coder: NSCoder) { fatalError() }
     override func viewDidLoad() {
         super.viewDidLoad(); view.backgroundColor = .black
@@ -893,8 +906,20 @@ final class PromoVC: UIViewController {
         NotificationCenter.default.addObserver(self, selector: #selector(close), name: .AVPlayerItemDidPlayToEndTime, object: player.currentItem)
     }
     override func viewDidLayoutSubviews() { super.viewDidLayoutSubviews(); pl.frame = view.bounds.inset(by: UIEdgeInsets(top: view.safeAreaInsets.top, left: 0, bottom: view.safeAreaInsets.bottom + 56, right: 0)) }
-    override func viewDidAppear(_ a: Bool) { super.viewDidAppear(a); player.play() }
-    @objc private func toggle() { if player.rate > 0 { player.pause() } else { player.play() } }
+    override func viewDidAppear(_ a: Bool) {
+        super.viewDidAppear(a); player.play()
+        guard voiceOn, let L = PromoVC.lines[lang] else { return }
+        let v = bestVoice()
+        obs = player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 10), queue: .main) { [weak self] t in
+            guard let self = self, self.player.rate > 0 else { return }
+            let s = t.seconds
+            for (i, l) in L.enumerated() where !self.spoken.contains(i) && s >= l.0 && s < l.0 + 1.5 {
+                self.spoken.insert(i); let u = AVSpeechUtterance(string: l.1); u.voice = v; u.rate = 0.5; u.volume = 1; self.synth.speak(u)
+            }
+        }
+    }
+    override func viewWillDisappear(_ a: Bool) { super.viewWillDisappear(a); synth.stopSpeaking(at: .immediate); if let o = obs { player.removeTimeObserver(o) } }
+    @objc private func toggle() { if player.rate > 0 { player.pause(); synth.pauseSpeaking(at: .word) } else { player.play(); synth.continueSpeaking() } }
     @objc private func close() { player.pause(); dismiss(animated: true) }
 }
 #endif
