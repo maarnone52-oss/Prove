@@ -1013,6 +1013,7 @@ html[lang=zh] #tabs button:not(.tp):not(#z){font-size:12.5px}
 .stpromo{display:block;width:100%;margin:10px 0 6px;padding:12px;border-radius:12px;border:1px solid #5b8cff;background:linear-gradient(90deg,#1e3a8a,#312e81);color:#fff;font:700 16px -apple-system,system-ui,sans-serif}
 .promoBox{position:fixed;inset:0;z-index:240;background:#000e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px}
 .promoBox video{max-width:100%;max-height:82vh;border-radius:14px;background:#000}.promoBox .btn{min-width:140px;font-size:17px}
+.stpromo:not(#z){width:auto;display:flex;align-items:center;justify-content:center;margin:12px auto 6px;padding:10px 18px;border-radius:16px;color:#cfe0ff}
 </style>
 </head>
 <body class="pgSong">
@@ -1155,14 +1156,14 @@ html[lang=zh] #tabs button:not(.tp):not(#z){font-size:12.5px}
     <label><input type="file" id="fMany3" accept="audio/*,video/*,.zip,.wav,.aif,.aiff,.mp3,.m4a,.aac,.caf,.flac,.mp4,.mov,.m4v" multiple hidden><span>🗂</span>Importa brani</label>
   </div>
   <div class="stit">Progetti recenti</div><div id="stList"></div>
-  <button class="stpromo" id="stPromo">▶ Guarda il video di presentazione</button>
+  <button class="stpromo" id="stPromo" title="Video di presentazione"><svg viewBox="0 0 48 48" width="40" height="40"><rect x="3" y="9" width="30" height="30" rx="7" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M33 20l11-7v22l-11-7z" fill="currentColor"/><path d="M14 17l11 7-11 7z" fill="currentColor"/></svg></button>
   <div class="airw"><b>✈️ Concerto dal vivo: attiva la modalità aereo</b>È indispensabile: una chiamata, una notifica o un avviso può interrompere o disturbare l'audio e il video durante lo spettacolo.</div>
 </div></div>
 <div id="sheet"><div class="box" id="sbox"></div></div>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.6.3';
+const VERSION='2.6.4';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -3052,8 +3053,8 @@ document.querySelectorAll('[data-lang]').forEach(b=>{b.classList.toggle('on',b.d
 
 // video di presentazione nella Home
 $('stPromo').onclick=()=>{const o=document.createElement('div');o.className='promoBox';const src=location.protocol.startsWith('http')&&!NATIVE?'promo.mp4':'https://maarnone52-oss.github.io/Prove/arnostage/promo.mp4';
-  o.innerHTML=`<video src="${src}" controls autoplay playsinline></video><button class="btn">${LANG==='en'?'Close':'Chiudi'}</button>`;document.body.appendChild(o);
-  o.querySelector('button').onclick=()=>{o.querySelector('video').pause();o.remove();};};
+  o.innerHTML=`<video src="${src}" autoplay playsinline></video><button class="btn">${LANG==='en'?'Close':'Chiudi'}</button>`;document.body.appendChild(o);
+  const v=o.querySelector('video');v.onclick=()=>{if(v.paused)v.play();else v.pause();};v.onended=()=>o.remove();o.querySelector('button').onclick=()=>{v.pause();o.remove();};};
 // ===== Menu di accesso all'apertura =====
 if(NATIVE&&(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints<2))document.documentElement.classList.add('macapp');
 async function showStart(){const P=await projects(),names=Object.keys(P).sort((a,b)=>P[b].saved-P[a].saved);
