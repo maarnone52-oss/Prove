@@ -1014,6 +1014,19 @@ html[lang=zh] #tabs button:not(.tp):not(#z){font-size:12.5px}
 .promoBox{position:fixed;inset:0;z-index:240;background:#000e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px}
 .promoBox video{max-width:100%;max-height:82vh;border-radius:14px;background:#000}.promoBox .btn{min-width:140px;font-size:17px}
 .stpromo:not(#z){width:auto;display:flex;align-items:center;justify-content:center;margin:10px auto 6px;padding:5px 9px;border-radius:9px;color:#cfe0ff}
+@media (orientation:landscape){
+ #start:has(.npw) .slogo,#start:has(.npw) #stPromo{display:none!important}
+ #start:has(.npw){overflow:hidden!important}
+ #start:has(.npw) .sbox{padding-top:calc(var(--sat,0px) + 8px)!important;padding-bottom:6px!important}
+ #start:has(.npw) [data-st=back]{margin-bottom:4px!important;padding:4px 10px}
+ #start:has(.npw) .otit{margin:0 0 6px;font-size:17px}
+ .npw:not(#z){display:grid!important;grid-template-columns:auto minmax(0,1fr);grid-auto-rows:min-content;column-gap:22px;row-gap:7px;align-items:start;justify-items:stretch;max-width:860px;margin:0 auto}
+ .npw img:not(#z){grid-row:1/span 7;width:auto;height:min(62vh,340px);align-self:center}
+ .npw .npb{display:flex;gap:8px;justify-content:flex-start}.npw .npb .btn{padding:6px 10px;font-size:14px}
+ .npw .npl input{padding:6px 9px!important;font-size:16px!important}
+ .npw .npi{font-size:12.5px;margin:0;text-align:left}
+ .npw .npok{margin-top:4px;padding:9px!important}
+}
 </style>
 </head>
 <body class="pgSong">
@@ -1165,7 +1178,7 @@ html[lang=zh] #tabs button:not(.tp):not(#z){font-size:12.5px}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.6.8';
+const VERSION='2.6.9';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
