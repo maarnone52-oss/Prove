@@ -1000,6 +1000,8 @@ body.hasPhoto #vimg{display:block}body.hasPhoto #vid{visibility:hidden}
 body.tcOn #stage{touch-action:none}
 #tcV:not(#z){position:absolute;transform:translate(-50%,-50%);white-space:nowrap;pointer-events:none}
 .brandw .mbtn.brand{background:none;border:0;padding:0;display:flex;align-items:center;gap:6px;color:inherit;font-weight:700;font-size:15px;cursor:pointer}
+.kbch{display:flex;gap:10px;justify-content:center;margin:6px 0 12px}.kbch button{flex:1;max-width:170px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px;border-radius:14px;border:2px solid #3a3b40;background:#1f2024;color:#ddd}
+.kbch button.on{border-color:#f97316;background:#2a1a0e;box-shadow:0 0 12px #f9731655}.kbch b{font-size:15px}.kbch small{font-size:11px;color:#9a9aa2;text-align:center}
 </style>
 </head>
 <body class="pgSong">
@@ -1147,7 +1149,7 @@ body.tcOn #stage{touch-action:none}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.5.5';
+const VERSION='2.5.6';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -2478,8 +2480,17 @@ document.addEventListener('keydown',e=>{if(e.target.tagName==='SELECT'&&(e.key==
 function padsUI(){cfg.plPads=false;return;const en=LANG==='en';document.body.classList.toggle('plPads',!!cfg.plPads);$('miPads').textContent='▦ Playlist: '+(cfg.plPads?(en?'pads':'pad a matrice'):(en?'list':'elenco'));}
 setTimeout(padsUI,0);
 function kbLabel(){const en=LANG==='en';$('miKb').textContent='⌨︎ '+(en?'Keyboard: ':'Tastiera: ')+(cfg.sysKb?(en?'system':'di sistema'):(en?'compact (app)':'compatta dell\'app'));}
-$('miKb').onclick=e=>{e.stopPropagation();cfg.sysKb=!cfg.sysKb;saveCfg();kbLabel();document.querySelectorAll('input,textarea').forEach(x=>{if(cfg.sysKb)x.removeAttribute('inputmode');});window.akbHide&&akbHide();
-  status(cfg.sysKb?(LANG==='en'?'System keyboard (with dictation and autocorrect).':'Tastiera di sistema (con dettatura e correttore).'):(LANG==='en'?'Compact app keyboard, movable.':'Tastiera compatta dell\'app, spostabile.'));};
+$('miKb').onclick=e=>{e.stopPropagation();closeMenus();const en=LANG==='en';
+  const keys=(x,y,w,h,r,c)=>{let o='';const kw=(w-(c+1)*2)/c,kh=(h-(r+1)*2)/r;for(let a=0;a<r;a++)for(let b=0;b<c;b++)o+=`<rect x="${x+2+b*(kw+2)}" y="${y+2+a*(kh+2)}" width="${kw}" height="${kh}" rx="1.5" fill="#5b5d66"/>`;return o;};
+  const scr=inner=>`<svg viewBox="0 0 90 150" width="90" height="150"><rect x="1" y="1" width="88" height="148" rx="12" fill="#111" stroke="#555" stroke-width="2"/><rect x="8" y="14" width="74" height="40" rx="4" fill="#2b3440"/><rect x="8" y="60" width="74" height="8" rx="3" fill="#333"/><rect x="8" y="72" width="50" height="6" rx="3" fill="#333"/>${inner}</svg>`;
+  const comp=scr(`<g><rect x="16" y="84" width="58" height="44" rx="6" fill="#1c1d21" stroke="#f97316" stroke-width="1.5"/><rect x="38" y="87" width="14" height="2" rx="1" fill="#888"/>${keys(18,91,54,35,3,7)}</g>`);
+  const sys=scr(`<g><rect x="1" y="96" width="88" height="53" rx="0" fill="#2c2d31"/>${keys(4,99,82,46,4,10)}</g>`);
+  const draw=()=>{sheet(`<h3>⌨︎ ${en?'Keyboard':'Tastiera'}</h3><div class="kbch">
+    <button data-kb="0" class="${!cfg.sysKb?'on':''}">${comp}<b>${en?'Compact (app)':'Compatta dell\'app'}</b><small>${en?'small, movable, covers nothing':'piccola, spostabile, non sposta la pagina'}</small></button>
+    <button data-kb="1" class="${cfg.sysKb?'on':''}">${sys}<b>${en?'System':'Di sistema'}</b><small>${en?'with dictation and autocorrect':'con dettatura e correttore'}</small></button></div>
+    <button class="recclose" id="kbX">${en?'Close':'Chiudi'}</button>`);
+    $('kbX').onclick=closeSheet;$('sbox').querySelectorAll('[data-kb]').forEach(b=>b.onclick=()=>{cfg.sysKb=b.dataset.kb==='1';saveCfg();kbLabel();document.querySelectorAll('input,textarea').forEach(x=>{if(cfg.sysKb)x.removeAttribute('inputmode');});window.akbHide&&akbHide();draw();});};
+  draw();};
 setTimeout(kbLabel,0);
 
 // messaggi e conferme con la grafica dell'app (al posto delle finestre di sistema)
