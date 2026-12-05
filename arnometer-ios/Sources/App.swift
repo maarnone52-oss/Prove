@@ -2,7 +2,7 @@ import UIKit
 import WebKit
 import AVFoundation
 
-/// ARNOMETER per iPhone: apre la pagina di ARNOMETER (sempre aggiornata) con il microfono senza elaborazioni.
+/// ARNOMETER per iPhone (definitiva): usa la pagina contenuta nell'app, senza internet, con il microfono senza elaborazioni.
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
@@ -19,7 +19,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
 }
 
 final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate {
-    static let remote = URL(string: "https://maarnone52-oss.github.io/Prove/arnometer/")!
+    // indirizzo sicuro fittizio: serve solo perché la pagina possa usare il microfono e ricordare la taratura
+    static let base = URL(string: "https://maarnone52-oss.github.io/arnometer/")!
     var web: WKWebView!
 
     override func loadView() {
@@ -38,14 +39,11 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate {
     override func viewDidLoad() {
         super.viewDidLoad()
         AVAudioSession.sharedInstance().requestRecordPermission { _ in
-            DispatchQueue.main.async { self.web.load(URLRequest(url: WebVC.remote, cachePolicy: .reloadRevalidatingCacheData, timeoutInterval: 15)) }
-        }
-    }
-
-    // senza internet: usa la copia dentro l'app
-    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-        if let u = Bundle.main.url(forResource: "index", withExtension: "html") {
-            webView.loadFileURL(u, allowingReadAccessTo: u.deletingLastPathComponent())
+            DispatchQueue.main.async {
+                if let u = Bundle.main.url(forResource: "index", withExtension: "html"), let h = try? String(contentsOf: u, encoding: .utf8) {
+                    self.web.loadHTMLString(h.replacingOccurrences(of: "<span style=\"color:#f5a623;font-size:12px\">PROVA</span>", with: ""), baseURL: WebVC.base)
+                }
+            }
         }
     }
 
