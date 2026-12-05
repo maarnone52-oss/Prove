@@ -1002,6 +1002,10 @@ body.tcOn #stage{touch-action:none}
 .brandw .mbtn.brand{background:none;border:0;padding:0;display:flex;align-items:center;gap:6px;color:inherit;font-weight:700;font-size:15px;cursor:pointer}
 .kbch{display:flex;gap:10px;justify-content:center;margin:6px 0 12px}.kbch button{flex:1;max-width:170px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px;border-radius:14px;border:2px solid #3a3b40;background:#1f2024;color:#ddd}
 .kbch button.on{border-color:#f97316;background:#2a1a0e;box-shadow:0 0 12px #f9731655}.kbch b{font-size:15px}.kbch small{font-size:11px;color:#9a9aa2;text-align:center}
+#tabs:not(#z){justify-content:flex-start;gap:2px;padding:0 4px 0 2px;overflow:hidden}
+#tabs button:not(.tp):not(#z){flex:0 1 auto;padding-left:5px;padding-right:5px;white-space:nowrap;min-width:0;letter-spacing:-.2px}
+#tabs .tp:not(#z){width:52px}
+@media (min-width:600px){#tabs button:not(.tp):not(#z){flex:1 1 auto}}
 </style>
 </head>
 <body class="pgSong">
@@ -1128,7 +1132,7 @@ body.tcOn #stage{touch-action:none}
   <div class="sec"><div class="sech">Progetti<span class="sp"></span><label class="btn"><input type="file" id="fZip2" accept=".zip,application/zip" hidden>📥 Ricevi progetto</label><button class="btn bkb" id="bBackup" style="display:none!important">🛟 Backup</button></div><div id="projList"></div></div>
  </div>
 </main>
-<div id="tabs"><button id="tbLive">LIVE</button><button id="tbList">Playlist</button><button class="tp" id="tbPlay">▶</button><button id="tbSong" class="on">Brano</button><button id="tbMix">Mixer</button><button id="tbMT" title="Mixer delle tracce multitraccia">MTrk</button><button id="tbProj">Progetti</button><button id="tbHome" title="Menu principale">Home</button></div>
+<div id="tabs"><button id="tbLive">LIVE</button><button id="tbList">Playlist</button><button class="tp" id="tbPlay">▶</button><button id="tbSong" class="on">Brano</button><button id="tbMix">Mixer</button><button id="tbMT" title="Mixer delle tracce multitraccia">MTrk</button><button id="tbProj">Progetti</button><button id="tbHome" title="Menu principale">HOME</button></div>
 <div id="fxSheet"><div id="fxBox"></div></div><div id="status">Pronto.</div>
 <div id="splash"><div class="spl"><i><svg width="70" height="70" viewBox="0 0 24 24" fill="#fff"><rect x="4" y="3" width="3" height="18" rx="1.5"/><rect x="10.5" y="3" width="3" height="18" rx="1.5"/><rect x="17" y="3" width="3" height="18" rx="1.5"/><rect x="2" y="13" width="7" height="4" rx="1.5"/><rect x="8.5" y="6" width="7" height="4" rx="1.5"/><rect x="15" y="10" width="7" height="4" rx="1.5"/></svg></i><b>Arno<span>Stage</span></b></div></div>
 <div id="start" class="on"><div class="sbox">
@@ -1149,7 +1153,7 @@ body.tcOn #stage{touch-action:none}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.5.6';
+const VERSION='2.5.7';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
