@@ -322,6 +322,29 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
                 }
                 DispatchQueue.main.async { replyHandler(r, nil) }
             }
+        case "pastezip":   // incolla un .zip copiato (da File, iCloud, altre app)
+            #if os(iOS)
+            let provs = UIPasteboard.general.itemProviders
+            guard let pv = provs.first(where: { $0.hasItemConformingToTypeIdentifier(UTType.zip.identifier) || $0.hasItemConformingToTypeIdentifier("com.pkware.zip-archive") }) ?? provs.first(where: { ($0.suggestedName ?? "").lowercased().hasSuffix(".zip") }) else {
+                if let s = UIPasteboard.general.string, s.lowercased().contains(".zip") { replyHandler(["ok": false, "why": "link"], nil) } else { replyHandler(["ok": false, "why": "none"], nil) }
+                return }
+            let tid = pv.registeredTypeIdentifiers.first(where: { UTType($0)?.conforms(to: .zip) == true }) ?? UTType.zip.identifier
+            pv.loadFileRepresentation(forTypeIdentifier: tid) { url, _ in
+                guard let u = url else { DispatchQueue.main.async { replyHandler(["ok": false, "why": "read"], nil) }; return }
+                let fm = FileManager.default
+                let dir = DirPick.tmp.appendingPathComponent("inbox", isDirectory: true)
+                try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+                var nm = pv.suggestedName ?? u.deletingPathExtension().lastPathComponent
+                if !nm.lowercased().hasSuffix(".zip") { nm += ".zip" }
+                let dst = dir.appendingPathComponent(nm)
+                try? fm.removeItem(at: dst)
+                let ok = (try? fm.copyItem(at: u, to: dst)) != nil
+                let sz = ((try? fm.attributesOfItem(atPath: dst.path))?[.size] as? NSNumber)?.intValue ?? 0
+                DispatchQueue.main.async { replyHandler(ok ? ["ok": true, "p": "inbox/" + nm, "size": sz, "name": nm] : ["ok": false, "why": "read"], nil) }
+            }
+            #else
+            replyHandler(["ok": false, "why": "none"], nil)
+            #endif
         case "pickzip":   // sceglie un pacchetto .zip da File e lo mette nella cartella temporanea
             guard let vc = webVC else { replyHandler(nil, "nessuna finestra"); return }
             ZipPick.shared.pick(from: vc, folder: m["folder"] as? String) { r in replyHandler(r, nil) }

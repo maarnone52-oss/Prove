@@ -1170,7 +1170,7 @@ html,body,#start{overscroll-behavior:none}
  </div>
  <div id="colP">
   <div class="sec" id="jobSec"><div class="sech">Attività<span class="sp"></span><button class="btn" id="jobX" title="Chiudi">✕</button></div><div id="jobBox"><div class="empty">Nessuna importazione o esportazione in corso.</div></div></div>
-  <div class="sec"><div class="sech">Progetti<span class="sp"></span><label class="btn"><input type="file" id="fZip2" accept=".zip,application/zip" hidden>📥 Ricevi progetto</label><button class="btn bkb" id="bBackup" style="display:none!important">🛟 Backup</button></div><div id="projList"></div></div>
+  <div class="sec"><div class="sech">Progetti<span class="sp"></span><label class="btn"><input type="file" id="fZip2" accept=".zip,application/zip" hidden>📥 Ricevi progetto</label><button class="btn" id="bPasteZip">📋 Incolla progetto</button><button class="btn bkb" id="bBackup" style="display:none!important">🛟 Backup</button></div><div id="projList"></div></div>
  </div>
 </main>
 <div id="tabs"><button id="tbLive">LIVE</button><button id="tbList">Playlist</button><button class="tp" id="tbPlay">▶</button><button id="tbSong" class="on">Brano</button><button id="tbMix">Mixer</button><button id="tbMT" title="Mixer delle tracce multitraccia">MTrk</button><button id="tbProj">Progetti</button><button id="tbHome" title="Menu principale">HOME</button></div>
@@ -1195,7 +1195,7 @@ html,body,#start{overscroll-behavior:none}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.7.2';
+const VERSION='2.7.3';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
@@ -3216,6 +3216,13 @@ window.appResume=()=>{bgAt=0;};
   T.addEventListener('pointerdown',e=>{e.preventDefault();drag=true;T.setPointerCapture(e.pointerId);const hr=H.getBoundingClientRect();off=(e.clientY>=hr.top&&e.clientY<=hr.bottom)?e.clientY-hr.top:H.offsetHeight/2;mv(e);});
   T.addEventListener('pointermove',e=>{if(drag)mv(e);});['pointerup','pointercancel'].forEach(k=>T.addEventListener(k,()=>drag=false));
   setInterval(()=>{if(document.body.classList.contains('pgLive'))upd();},700);})();
+
+$('bPasteZip').onclick=async()=>{const en=LANG==='en';
+  if(NATIVE&&NS){const r=await NS.postMessage({op:'pastezip'}).catch(()=>null);
+    if(r&&r.ok){window.inboxZip(r.p,r.size,r.name,true);return;}
+    appAlert(r&&r.why==='link'?(en?'You copied a link, not the file. Download the .zip first (or use “Copy” on the file itself in Files), then paste again.':'Hai copiato un link, non il file. Scarica prima lo .zip (oppure in File tieni premuto sul file e scegli «Copia»), poi incolla di nuovo.'):(en?'No .zip project found to paste. In Files (or iCloud, Drive…) press and hold the .zip file, choose “Copy”, then come back here and tap “Paste project”.':'Non trovo un progetto .zip da incollare. In File (o iCloud, Drive…) tieni premuto sul file .zip, scegli «Copia», poi torna qui e tocca «Incolla progetto».'));return;}
+  try{const it=await navigator.clipboard.read();for(const c of it){const t=c.types.find(x=>/zip|octet/.test(x));if(t){const b=await c.getType(t);const dt=new DataTransfer();dt.items.add(new File([b],'progetto.zip',{type:'application/zip'}));const i=$('fZip2');i.files=dt.files;i.dispatchEvent(new Event('change'));return;}}}catch(e){}
+  appAlert(en?'Nothing to paste: copy a .zip project first.':'Niente da incollare: copia prima un progetto .zip.');};
 </script>
 </body>
 </html>
