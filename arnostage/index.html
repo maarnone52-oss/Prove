@@ -1035,6 +1035,15 @@ html,body,#start{overscroll-behavior:none}
  #start:has(.npw) .sbox{padding-bottom:calc(env(safe-area-inset-bottom) + 16px)!important}
  .npw:not(#z){gap:9px}.npw img:not(#z){width:min(62vw,36vh,280px)}}
 @media (orientation:landscape){#start:not(:has(.npw)){overflow:hidden!important;touch-action:none}#start:not(:has(.npw)) #stList{touch-action:pan-y}}
+@media (orientation:landscape){
+ #start:has(.npw) #stCont>.btn:first-child{display:inline-block;margin:0 12px 6px 0!important;padding:4px 10px!important;font-size:13px}
+ #start:has(.npw) #stCont>.otit{display:inline-block;margin:0!important;vertical-align:middle}
+ #start:has(.npw) .sbox{padding-top:calc(env(safe-area-inset-top) + 4px)!important}
+ .npw img:not(#z){height:min(46vh,280px)}
+ .npw .npl{font-size:12px}.npw .npl input{padding:4px 8px!important;font-size:15px!important}
+ .npw .npok{padding:5px!important;margin-top:2px}
+ .npw .npb[style]{margin-top:0!important}
+}
 </style>
 </head>
 <body class="pgSong">
@@ -1186,7 +1195,7 @@ html,body,#start{overscroll-behavior:none}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const VERSION='2.7.0';
+const VERSION='2.7.1';
 // ===== Motore nativo (app) o Web Audio (browser) =====
 const MH=window.__arnoMH||(window.webkit&&window.webkit.messageHandlers)||{};
 const NE=MH.eng||null, NS=MH.store||null, NM=MH.mon||null;
