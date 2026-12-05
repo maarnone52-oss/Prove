@@ -278,6 +278,15 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
             #else
             replyHandler(["ok": false, "web": true], nil)
             #endif
+        case "promo":   // video di presentazione incluso nell'app (funziona senza internet)
+            #if os(iOS)
+            guard let vc = webVC, let u = Bundle.main.url(forResource: "promo", withExtension: "mp4") else { replyHandler(false, nil); return }
+            let p = PromoVC(url: u); p.modalPresentationStyle = .fullScreen
+            var top: UIViewController = vc; while let q = top.presentedViewController { top = q }
+            top.present(p, animated: true); replyHandler(true, nil)
+            #else
+            replyHandler(false, nil)
+            #endif
         case "pickphotos":   // libreria Foto (video o immagini) con il selettore di iOS, senza il menu di sistema
             #if os(iOS)
             guard let vc = webVC else { replyHandler(nil, "nessuna finestra"); return }
@@ -862,5 +871,30 @@ final class MusicPick: NSObject, MPMediaPickerControllerDelegate {
             DispatchQueue.main.async { self.done?(["ok": true, "name": "Musica", "files": files, "skipped": skipped]); self.done = nil }
         }
     }
+}
+#endif
+
+#if os(iOS)
+/// Video di presentazione a schermo intero: nessun comando sopra, tocco = pausa/riprendi, si chiude alla fine o con «Chiudi».
+final class PromoVC: UIViewController {
+    private let player: AVPlayer
+    private let pl: AVPlayerLayer
+    init(url: URL) { player = AVPlayer(url: url); pl = AVPlayerLayer(player: player); super.init(nibName: nil, bundle: nil) }
+    required init?(coder: NSCoder) { fatalError() }
+    override func viewDidLoad() {
+        super.viewDidLoad(); view.backgroundColor = .black
+        pl.videoGravity = .resizeAspect; view.layer.addSublayer(pl)
+        let b = UIButton(type: .system); b.setTitle(Locale.preferredLanguages.first?.hasPrefix("it") == true ? "Chiudi" : "Close", for: .normal)
+        b.titleLabel?.font = .systemFont(ofSize: 17, weight: .semibold); b.tintColor = .white; b.backgroundColor = UIColor(white: 0.2, alpha: 0.85); b.layer.cornerRadius = 10
+        b.translatesAutoresizingMaskIntoConstraints = false; view.addSubview(b)
+        NSLayoutConstraint.activate([b.centerXAnchor.constraint(equalTo: view.centerXAnchor), b.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -8), b.widthAnchor.constraint(equalToConstant: 140), b.heightAnchor.constraint(equalToConstant: 42)])
+        b.addTarget(self, action: #selector(close), for: .touchUpInside)
+        view.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(toggle)))
+        NotificationCenter.default.addObserver(self, selector: #selector(close), name: .AVPlayerItemDidPlayToEndTime, object: player.currentItem)
+    }
+    override func viewDidLayoutSubviews() { super.viewDidLayoutSubviews(); pl.frame = view.bounds.inset(by: UIEdgeInsets(top: view.safeAreaInsets.top, left: 0, bottom: view.safeAreaInsets.bottom + 56, right: 0)) }
+    override func viewDidAppear(_ a: Bool) { super.viewDidAppear(a); player.play() }
+    @objc private func toggle() { if player.rate > 0 { player.pause() } else { player.play() } }
+    @objc private func close() { player.pause(); dismiss(animated: true) }
 }
 #endif
