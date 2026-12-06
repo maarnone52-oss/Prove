@@ -64,6 +64,7 @@ select{width:100%}
 <div class="panel" id="p2">
 <canvas id="spec"></canvas>
 <div class="row gridrow"></div>
+<div class="row"><span style="font-size:13px;color:#aab;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" id="mcName">Taratura microfono: nessuna</span><button id="mcLoad">Carica file</button><button id="mcDel">✕</button><input type="file" id="mcFile" accept=".txt,.cal,.frd,.csv,text/plain" style="display:none"></div>
 <div class="row"><button id="hold">Blocca picchi: no</button><button id="clrHold">Azzera picchi</button></div>
 
 </div>
@@ -123,6 +124,20 @@ function drawVU(db){const c=$('vu'); if(!c.width) return; const g=c.getContext('
  for(let v=lo;v<=hi;v+=10){const y=Y(v); gL(g,bx-6*d,y,5*d,1); gT(g,String(v),1*d,y+4*d);}}
 let ctx, src, an, stream, raf, recNode, recBuf=null;
 const $=id=>document.getElementById(id);
+// --- file di taratura del microfono (es. Dayton Audio iMM-6 / iMM-6C, UMIK-1) ---
+let micCal=null; try{micCal=JSON.parse(localStorage.getItem('arnometer_miccal')||'null')}catch(e){}
+function calAt(f){if(!micCal) return 0; const F=micCal.f,D=micCal.d,n=F.length; if(f<=F[0]) return D[0]; if(f>=F[n-1]) return D[n-1];
+ let a=0,b=n-1; while(b-a>1){const m=(a+b)>>1; F[m]<=f?a=m:b=m} const t=Math.log(f/F[a])/Math.log(F[b]/F[a]); return D[a]+t*(D[b]-D[a])}
+function showCal(){$('mcName').textContent='Taratura microfono: '+(micCal?micCal.name+(micCal.sens?' (sens. '+micCal.sens+')':''):'nessuna')}
+function parseCal(txt,name){const F=[],D=[]; let sens=''; txt.split(/\r?\n/).forEach(l=>{const sm=l.match(/sens[^=]*=\s*([-+\d.]+\s*dB)/i); if(sm) sens=sm[1];
+  const m=l.match(/^\s*([-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)[\s,;]+([-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/); if(m&&+m[1]>0){F.push(+m[1]); D.push(+m[2])}});
+ if(F.length<5) throw new Error('nel file non trovo la tabella frequenza / dB');
+ const o=F.map((f,i)=>[f,D[i]]).sort((a,b)=>a[0]-b[0]); return {name, sens, f:o.map(x=>x[0]), d:o.map(x=>x[1])}}
+$('mcLoad').onclick=()=>$('mcFile').click();
+$('mcFile').onchange=async()=>{const f=$('mcFile').files[0]; if(!f) return; try{micCal=parseCal(await f.text(),f.name.replace(/\.[^.]+$/,'')); localStorage.setItem('arnometer_miccal',JSON.stringify(micCal))}catch(e){alert('File di taratura non valido: '+e.message)} $('mcFile').value=''; showCal(); redrawSweep()};
+$('mcDel').onclick=()=>{if(!micCal||!confirm('Togliere la taratura del microfono?')) return; micCal=null; try{localStorage.removeItem('arnometer_miccal')}catch(e){} showCal(); redrawSweep()};
+showCal();
+
 let cal=100; try{const c=localStorage.getItem('arnometer_cal'); if(c!==null) cal=+c;}catch(e){}
 $('cal').value=cal;
 $('cal').oninput=()=>{cal=+$('cal').value||0; try{localStorage.setItem('arnometer_cal',cal)}catch(e){}};
@@ -213,7 +228,7 @@ function _drawSpec(c,an,cal,live){const g=c.getContext('2d'),W=c.width,H=c.heigh
  const bw=ctx.sampleRate/an.fftSize;
  const plot=(arr,col)=>{g.strokeStyle=col; g.lineWidth=1.5*d; g.beginPath(); let first=true;
   for(let px=0;px<W;px+=2){const f1=20*Math.pow(1000,px/W), f2=20*Math.pow(1000,(px+2)/W);
-   let i1=Math.max(1,Math.floor(f1/bw)), i2=Math.max(i1,Math.min(arr.length-1,Math.floor(f2/bw))); let m=-200; for(let i=i1;i<=i2;i++) m=Math.max(m,arr[i]);
+   let i1=Math.max(1,Math.floor(f1/bw)), i2=Math.max(i1,Math.min(arr.length-1,Math.floor(f2/bw))); let m=-200; for(let i=i1;i<=i2;i++) m=Math.max(m,arr[i]); m-=calAt(Math.sqrt(f1*f2));
    const y=H-(m-lo)/(hi-lo)*H; first?g.moveTo(px,y):g.lineTo(px,y); first=false;} g.stroke();};
  if(live&&holdArr) plot(holdArr,'#f5a623'); plot(fd,'#4fa3ff');}
 
@@ -294,7 +309,7 @@ function drawFr(){const c=$('fr'),g=c.getContext('2d'),W=c.width,H=c.height,d=de
  fft(re,im,false); const P=new Float64Array(M/2); for(let k=0;k<M/2;k++) P[k]=re[k]*re[k]+im[k]*im[k];
  const bw=fs/M, pts=[]; let mxv=-1e9;
  for(let px=0;px<=W;px+=2){const f=20*Math.pow(1000,px/W); const k1=Math.max(1,Math.floor(f*Math.pow(2,-1/12)/bw)), k2=Math.min(M/2-1,Math.max(k1,Math.ceil(f*Math.pow(2,1/12)/bw)));
-  let s=0; for(let k=k1;k<=k2;k++) s+=P[k]; const db=10*Math.log10(s/(k2-k1+1)+1e-20); pts.push([px,db]); if(f>100&&f<10000) mxv=Math.max(mxv,db);}
+  let s=0; for(let k=k1;k<=k2;k++) s+=P[k]; const db=10*Math.log10(s/(k2-k1+1)+1e-20)-calAt(f); pts.push([px,db]); if(f>100&&f<10000) mxv=Math.max(mxv,db);}
  g.clearRect(0,0,W,H); gridF(g,W,H,d); const top=mxv+6, rng=48;
  for(let v=0;v<=rng;v+=12){const y=v/rng*H; gL(g,0,y,W,1); gT(g,(-v+6)+' dB',2*d,y+11*d);}
  g.strokeStyle='#4fd1a5'; g.lineWidth=2*d; g.beginPath(); pts.forEach(([x,db],i)=>{const y=(top-db)/rng*H; i?g.lineTo(x,y):g.moveTo(x,y)}); g.stroke();}
@@ -305,7 +320,7 @@ const NB=240; // bande dello spettro salvate (20 Hz - 20 kHz)
 const _sf=new Float32Array(4096);
 function specFrame(){an.getFloatFrequencyData(_sf); const bw=ctx.sampleRate/an.fftSize, out=new Int8Array(NB);
  for(let j=0;j<NB;j++){const f1=20*Math.pow(1000,j/NB), f2=20*Math.pow(1000,(j+1)/NB);
-  let i1=Math.max(1,Math.floor(f1/bw)), i2=Math.max(i1,Math.min(_sf.length-1,Math.floor(f2/bw))), m=-200; for(let i=i1;i<=i2;i++) m=Math.max(m,_sf[i]);
+  let i1=Math.max(1,Math.floor(f1/bw)), i2=Math.max(i1,Math.min(_sf.length-1,Math.floor(f2/bw))), m=-200; for(let i=i1;i<=i2;i++) m=Math.max(m,_sf[i]); m-=calAt(Math.sqrt(f1*f2));
   out[j]=Math.max(-128,Math.min(0,Math.round(m)));} return out}
 const fmt=t=>{t=Math.max(0,t); const m=Math.floor(t/60), s=Math.floor(t%60); return m+':'+(s<10?'0':'')+s};
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('arnometer_reg',1); r.onupgradeneeded=()=>r.result.createObjectStore('reg',{keyPath:'id'}); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error)})}
