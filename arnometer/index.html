@@ -47,17 +47,23 @@ select{width:100%}
 
 <!-- DECIBEL -->
 <div class="panel show" id="p1">
+<div style="display:flex;gap:8px;flex:1;min-height:0">
+<canvas id="vu" style="flex:0 0 58px;width:58px;min-height:0"></canvas>
+<div style="display:flex;flex-direction:column;flex:1;min-width:0;min-height:0">
 <div class="big-db" id="db">--</div>
 <div class="sub"><span>Medio (Leq)<br><b id="leq">--</b></span><span>Max<br><b id="pk">--</b></span><span>Min<br><b id="mn">--</b></span></div>
 <canvas id="hist" style="margin-top:8px"></canvas>
+</div></div>
 <div class="row"><button id="reset">Azzera</button>
 <label>Taratura dB <input id="cal" type="number" step="0.5" style="width:80px"></label></div>
+<div class="row gridrow"></div>
 
 </div>
 
 <!-- SPETTRO -->
 <div class="panel" id="p2">
 <canvas id="spec"></canvas>
+<div class="row gridrow"></div>
 <div class="row"><button id="hold">Blocca picchi: no</button><button id="clrHold">Azzera picchi</button></div>
 
 </div>
@@ -70,6 +76,7 @@ select{width:100%}
 <canvas id="ptl" style="margin-top:6px"></canvas>
 <div class="row"><span id="ptime" style="font-variant-numeric:tabular-nums;font-size:13px;min-width:92px">0:00 / 0:00</span><input type="range" id="pseek" min="0" max="1000" value="0"></div>
 <canvas id="pspec"></canvas>
+<div class="row gridrow"></div>
 <div class="row"><button id="pplay" class="big" style="margin:0">▶ Ascolta</button></div>
 </div>
 
@@ -80,6 +87,7 @@ select{width:100%}
 <canvas id="etc"></canvas>
 <p class="note">Risposta in frequenza dell'ambiente</p>
 <canvas id="fr"></canvas>
+<div class="row gridrow"></div>
 <div class="row">
 <label>Finestra<br><select id="win"><option value="0.02">20 ms (solo diretto)</option><option value="0.08">80 ms</option><option value="0.3" selected>300 ms</option><option value="1">1 s (tutto)</option></select></label>
 <label>Volume<br><select id="vol"><option>0.3</option><option selected>0.6</option><option>1</option></select></label>
@@ -92,6 +100,27 @@ select{width:100%}
 // niente zoom, menu o selezione di sistema
 ['gesturestart','gesturechange','dblclick','contextmenu'].forEach(e=>document.addEventListener(e,ev=>ev.preventDefault(),{passive:false}));
 let lastTouch=0; document.addEventListener('touchend',e=>{const n=Date.now(); if(n-lastTouch<350&&e.target.tagName!=='SELECT'&&e.target.tagName!=='INPUT') e.preventDefault(); lastTouch=n},{passive:false});
+// --- griglia e valori di riferimento: luminosità regolabile ---
+let gridA=0.35; try{const v=localStorage.getItem('arnometer_grid'); if(v!==null) gridA=+v}catch(e){}
+function gL(g,x,y,w,h){const d=devicePixelRatio, lw=Math.max(1,d*(0.6+1.6*gridA)); if(w===1) w=lw; if(h===1) h=lw;
+ g.fillStyle='rgba(160,170,185,'+(0.12+0.88*gridA)+')'; g.fillRect(x,y,w,h)}
+function gT(g,t,x,y){const d=devicePixelRatio; g.font=(gridA>0.6?'bold ':'')+Math.round((9+4*gridA)*d)+'px sans-serif';
+ g.fillStyle='rgba(225,230,240,'+(0.3+0.7*gridA)+')'; g.fillText(t,x,y)}
+document.querySelectorAll('.gridrow').forEach(r=>{r.innerHTML='<span style="font-size:13px;color:#aab">Griglia</span><input type="range" class="gridsl" min="0" max="100">'});
+document.querySelectorAll('.gridsl').forEach(sl=>{sl.value=Math.round(gridA*100); sl.oninput=()=>{gridA=sl.value/100;
+ document.querySelectorAll('.gridsl').forEach(o=>o.value=sl.value); try{localStorage.setItem('arnometer_grid',gridA)}catch(e){} redrawSweep(); drawHist();}});
+// --- VU meter ---
+let vuLev=-200, vuPk=-200, vuPkT=0, vuLastT=0;
+function drawVU(db){const c=$('vu'); if(!c.width) return; const g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio, now=performance.now();
+ const dt=Math.min(0.1,(now-(vuLastT||now))/1000); vuLastT=now; vuLev+= (db-vuLev)*Math.min(1,dt/0.3); if(!isFinite(vuLev)||vuLev<-100) vuLev=db;
+ if(db>vuPk||now-vuPkT>1500){vuPk=db; vuPkT=now}
+ const lo=20,hi=120, top=8*d, bot=H-8*d, Y=v=>bot-(Math.max(lo,Math.min(hi,v))-lo)/(hi-lo)*(bot-top);
+ g.clearRect(0,0,W,H); const bx=W*0.48, bw=W*0.46, seg=Math.max(3*d,(bot-top)/50);
+ for(let y=bot;y>top;y-=seg){const v=lo+(bot-y)/(bot-top)*(hi-lo), on=v<=vuLev;
+  const col=v>=100?[255,77,77]:v>=85?[245,200,40]:[79,209,165];
+  g.fillStyle='rgba('+col+','+(on?1:0.13)+')'; g.fillRect(bx,y-seg+d,bw,seg-1.5*d);}
+ g.fillStyle='#fff'; g.fillRect(bx,Y(vuPk)-d,bw,2*d);
+ for(let v=lo;v<=hi;v+=10){const y=Y(v); gL(g,bx-6*d,y,5*d,1); gT(g,String(v),1*d,y+4*d);}}
 let ctx, src, an, stream, raf, recNode, recBuf=null;
 const $=id=>document.getElementById(id);
 let cal=100; try{const c=localStorage.getItem('arnometer_cal'); if(c!==null) cal=+c;}catch(e){}
@@ -157,20 +186,22 @@ function loop(){
   $('db').textContent=db.toFixed(1); $('leq').textContent=(10*Math.log10(eSum/eN)).toFixed(1); $('pk').textContent=mx.toFixed(1); $('mn').textContent=mnv.toFixed(1);
   $('db').style.color=dbfs>-3?'#ff4d4d':'#fff';
   if($('p1').classList.contains('show')) drawHist();
+  
  }
+ if($('p1').classList.contains('show')) drawVU(db);
  if($('p2').classList.contains('show')) drawSpec();
 }
 
 function drawHist(){const c=$('hist'),g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio;
  g.clearRect(0,0,W,H); const lo=20,hi=120; g.font=10*d+'px sans-serif'; g.fillStyle='#667';
- for(let v=lo;v<=hi;v+=20){const y=H-(v-lo)/(hi-lo)*H; g.fillRect(0,y,W,1); g.fillText(v,2*d,y-2*d);}
+ for(let v=lo;v<=hi;v+=20){const y=H-(v-lo)/(hi-lo)*H; gL(g,0,y,W,1); gT(g,v,2*d,y-2*d);}
  g.strokeStyle='#4fd1a5'; g.lineWidth=2*d; g.beginPath();
  hist.forEach((v,i)=>{const x=W-(hist.length-1-i)/600*W, y=H-(v-lo)/(hi-lo)*H; i?g.lineTo(x,y):g.moveTo(x,y)}); g.stroke();
- g.fillStyle='#889'; g.fillText('ultimi 60 s',W-60*d,12*d);}
+ gT(g,'ultimi 60 s',W-60*d,12*d);}
 
 const fx=(f,W)=>Math.log10(f/20)/3*W;
 function gridF(g,W,H,d){g.fillStyle='#667'; g.font=10*d+'px sans-serif';
- [20,50,100,200,500,1000,2000,5000,10000,20000].forEach(f=>{const x=fx(f,W); g.fillRect(x,0,1,H); g.fillText(f>=1000?f/1000+'k':f,x+2*d,H-3*d)});}
+ [20,50,100,200,500,1000,2000,5000,10000,20000].forEach(f=>{const x=fx(f,W); gL(g,x,0,1,H); gT(g,f>=1000?f/1000+'k':f,x+2*d,H-3*d)});}
 
 function drawSpec(c0,an0,cal0){return _drawSpec(c0||$('spec'), an0||an, cal0===undefined?cal:cal0, !c0)}
 function _drawSpec(c,an,cal,live){const g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio;
@@ -178,7 +209,7 @@ function _drawSpec(c,an,cal,live){const g=c.getContext('2d'),W=c.width,H=c.heigh
  an.getFloatFrequencyData(fd);
  if(live&&holdOn){if(!holdArr) holdArr=Float32Array.from(fd); else for(let i=0;i<fd.length;i++) holdArr[i]=Math.max(holdArr[i],fd[i]);}
  g.clearRect(0,0,W,H); gridF(g,W,H,d);
- const lo=-130,hi=-10; for(let v=-120;v<=-20;v+=20){const y=H-(v-lo)/(hi-lo)*H; g.fillRect(0,y,W,1); g.fillText(Math.round(v+cal)+' dB',2*d,y-2*d);}
+ const lo=-130,hi=-10; for(let v=-120;v<=-20;v+=20){const y=H-(v-lo)/(hi-lo)*H; gL(g,0,y,W,1); gT(g,Math.round(v+cal)+' dB',2*d,y-2*d);}
  const bw=ctx.sampleRate/an.fftSize;
  const plot=(arr,col)=>{g.strokeStyle=col; g.lineWidth=1.5*d; g.beginPath(); let first=true;
   for(let px=0;px<W;px+=2){const f1=20*Math.pow(1000,px/W), f2=20*Math.pow(1000,(px+2)/W);
@@ -246,9 +277,9 @@ function redrawSweep(){if(!IR) return; drawEtc(); drawFr();}
 function drawEtc(){const c=$('etc'),g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio,fs=irFs,pre=Math.round(0.005*fs);
  const win=+$('win').value, span=Math.max(0.1,win), n=Math.min(IR.length,pre+Math.round(span*fs));
  g.clearRect(0,0,W,H); g.font=10*d+'px sans-serif'; g.fillStyle='#667';
- for(let v=0;v>=-80;v-=20){const y=-v/80*H; g.fillRect(0,y,W,1); g.fillText(v+' dB',2*d,y+11*d);}
+ for(let v=0;v>=-80;v-=20){const y=-v/80*H; gL(g,0,y,W,1); gT(g,v+' dB',2*d,y+11*d);}
  const step=span>0.5?100:span>0.2?50:10;
- for(let ms=0;ms<=span*1000;ms+=step){const x=(ms/1000*fs+pre)/n*W; g.fillRect(x,0,1,H); g.fillText(ms+' ms',x+2*d,H-3*d);}
+ for(let ms=0;ms<=span*1000;ms+=step){const x=(ms/1000*fs+pre)/n*W; gL(g,x,0,1,H); gT(g,ms+' ms',x+2*d,H-3*d);}
  g.fillStyle='#4fa3ff'; const per=n/W;
  for(let px=0;px<W;px++){let m=0; for(let i=Math.floor(px*per);i<Math.floor((px+1)*per)&&i<n;i++) m=Math.max(m,Math.abs(IR[i]));
   const db=Math.max(-80,20*Math.log10(m+1e-9)), y=-db/80*H; g.fillRect(px,y,Math.max(1,d),H-y);}
@@ -265,7 +296,7 @@ function drawFr(){const c=$('fr'),g=c.getContext('2d'),W=c.width,H=c.height,d=de
  for(let px=0;px<=W;px+=2){const f=20*Math.pow(1000,px/W); const k1=Math.max(1,Math.floor(f*Math.pow(2,-1/12)/bw)), k2=Math.min(M/2-1,Math.max(k1,Math.ceil(f*Math.pow(2,1/12)/bw)));
   let s=0; for(let k=k1;k<=k2;k++) s+=P[k]; const db=10*Math.log10(s/(k2-k1+1)+1e-20); pts.push([px,db]); if(f>100&&f<10000) mxv=Math.max(mxv,db);}
  g.clearRect(0,0,W,H); gridF(g,W,H,d); const top=mxv+6, rng=48;
- for(let v=0;v<=rng;v+=12){const y=v/rng*H; g.fillRect(0,y,W,1); g.fillText((-v+6)+' dB',2*d,y+11*d);}
+ for(let v=0;v<=rng;v+=12){const y=v/rng*H; gL(g,0,y,W,1); gT(g,(-v+6)+' dB',2*d,y+11*d);}
  g.strokeStyle='#4fd1a5'; g.lineWidth=2*d; g.beginPath(); pts.forEach(([x,db],i)=>{const y=(top-db)/rng*H; i?g.lineTo(x,y):g.moveTo(x,y)}); g.stroke();}
 
 // --- Registrazione ---
@@ -314,14 +345,14 @@ $('pseek').oninput=()=>{if(!cur) return; const t=$('pseek').value/1000*cur.dur; 
 $('ptl').onclick=e=>{if(!cur) return; const r=$('ptl').getBoundingClientRect(), t=(e.clientX-r.left)/r.width*cur.dur; pbPlaying?playFrom(t):(pbPos=t)};
 // spettro registrato durante la misura (non ricalcolato dall'audio)
 function drawSaved(k){const c=$('pspec'),g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio; g.clearRect(0,0,W,H); gridF(g,W,H,d);
- const lo=-130,hi=-10; for(let v=-120;v<=-20;v+=20){const y=H-(v-lo)/(hi-lo)*H; g.fillRect(0,y,W,1); g.fillText(Math.round(v+cur.cal)+' dB',2*d,y-2*d);}
+ const lo=-130,hi=-10; for(let v=-120;v<=-20;v+=20){const y=H-(v-lo)/(hi-lo)*H; gL(g,0,y,W,1); gT(g,Math.round(v+cur.cal)+' dB',2*d,y-2*d);}
  if(cur.spec.length<(k+1)*NB) return; g.strokeStyle='#4fa3ff'; g.lineWidth=1.5*d; g.beginPath();
  for(let j=0;j<NB;j++){const x=(j+0.5)/NB*W, y=H-(cur.spec[k*NB+j]-lo)/(hi-lo)*H; j?g.lineTo(x,y):g.moveTo(x,y)} g.stroke();}
 function drawPlayback(){const c=$('ptl'),g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio; g.clearRect(0,0,W,H);
  if(!cur){$('pdb').textContent='--';['pleq','ppk','pmn'].forEach(i=>$(i).textContent='--'); $('ptime').textContent='0:00 / 0:00'; const s=$('pspec'); s.getContext('2d').clearRect(0,0,s.width,s.height); return}
  const t=pos(), n=cur.db.length, lo=20,hi=120; if(!n||!cur.ts.length) return;
  let k=0; while(k<n-1&&cur.ts[k+1]<=t) k++;
- g.font=10*d+'px sans-serif'; g.fillStyle='#667'; for(let v=lo;v<=hi;v+=20){const y=H-(v-lo)/(hi-lo)*H; g.fillRect(0,y,W,1); g.fillText(v,2*d,y-2*d)}
+ g.font=10*d+'px sans-serif'; g.fillStyle='#667'; for(let v=lo;v<=hi;v+=20){const y=H-(v-lo)/(hi-lo)*H; gL(g,0,y,W,1); gT(g,v,2*d,y-2*d)}
  g.lineWidth=1.5*d;
  const line=(a,b,col)=>{g.strokeStyle=col; g.beginPath(); for(let i=a;i<=b;i++){const x=cur.ts[i]/cur.dur*W, y=H-(cur.db[i]-lo)/(hi-lo)*H; i===a?g.moveTo(x,y):g.lineTo(x,y)} g.stroke()};
  line(0,n-1,'#3a4048'); line(0,k,'#4fd1a5');
