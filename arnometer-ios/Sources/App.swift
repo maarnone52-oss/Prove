@@ -73,6 +73,8 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         // nell'app il microfono lo apre sempre l'app (mono o stereo): la pagina non tocca più l'audio di iOS
         web.evaluateJavaScript("window.arnoNativeMode&&arnoNativeMode(true)", completionHandler: nil)
+        let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        web.evaluateJavaScript("window.arnoVer&&arnoVer('\(v)')", completionHandler: nil)
         sendMics()
         disableSystemGestures(in: web)
     }
