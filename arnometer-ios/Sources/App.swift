@@ -146,12 +146,16 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
         let (l, cur) = micList()
         guard let d = try? JSONSerialization.data(withJSONObject: ["list": l, "cur": cur]), let j = String(data: d, encoding: .utf8) else { return }
         web.evaluateJavaScript("window.arnoSetMics&&arnoSetMics(\(j))", completionHandler: nil)
+        sendOutInfo()
     }
 
     func userContentController(_ uc: WKUserContentController, didReceive m: WKScriptMessage) {
         guard let id = m.body as? String else { return }
         if id == "nstart" { nativeStart(); return }
         if id == "nstop" { nativeStop(); return }
+        if id.hasPrefix("out:") { outFeed(id); return }
+        if id.hasPrefix("outmap:") { let v = id.dropFirst(7).split(separator: ",").compactMap { Int($0) }; if v.count == 2 { outA = v[0]; outB = v[1]; if outEngine != nil { outStart(outRate) } }; return }
+        if id == "outoff" { outStop(); return }
         if id.hasPrefix("ch:") { // quali ingressi della scheda vanno a sinistra e a destra
             let v = id.dropFirst(3).split(separator: ",").compactMap { Int($0) }
             if v.count == 2 { chA = max(0, v[0]); chB = max(0, v[1]) }
@@ -239,6 +243,47 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
     var engine: AVAudioEngine?
     var stereoMode = false
     var chA = 0, chB = 1
+    // --- uscite della scheda: l'audio della pagina arriva qui e va sulle uscite scelte ---
+    var outEngine: AVAudioEngine?, outA = 0, outB = 1, outRate: Double = 48000
+    var oBuf = [Float](repeating: 0, count: 48000 * 4), oR = 0, oW = 0
+    let oLock = NSLock()
+    func outStop() { outEngine?.stop(); outEngine = nil }
+    func outStart(_ rate: Double) {
+        outStop(); outRate = rate
+        let ss = AVAudioSession.sharedInstance()
+        try? ss.setPreferredOutputNumberOfChannels(ss.maximumOutputNumberOfChannels)
+        let e = AVAudioEngine()
+        guard let fmt = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 2) else { return }
+        let src = AVAudioSourceNode(format: fmt) { [weak self] _, _, frames, abl -> OSStatus in
+            guard let self = self else { return noErr }
+            let L = UnsafeMutableAudioBufferListPointer(abl)
+            guard L.count >= 2, let p0 = L[0].mData?.assumingMemoryBound(to: Float.self), let p1 = L[1].mData?.assumingMemoryBound(to: Float.self) else { return noErr }
+            self.oLock.lock(); let cap = self.oBuf.count
+            for i in 0..<Int(frames) {
+                if (self.oW - self.oR + cap) % cap >= 2 { p0[i] = self.oBuf[self.oR]; p1[i] = self.oBuf[self.oR + 1]; self.oR = (self.oR + 2) % cap } else { p0[i] = 0; p1[i] = 0 }
+            }
+            self.oLock.unlock(); return noErr
+        }
+        e.attach(src); e.connect(src, to: e.outputNode, format: fmt)
+        let n = Int(e.outputNode.outputFormat(forBus: 0).channelCount)
+        var map = [NSNumber](repeating: -1, count: max(n, 2))
+        if outA < map.count { map[outA] = 0 }; if outB < map.count { map[outB] = 1 }
+        e.outputNode.auAudioUnit.channelMap = map
+        do { try e.start(); outEngine = e } catch { outEngine = nil }
+    }
+    func outFeed(_ msg: String) {
+        let parts = msg.split(separator: ":", maxSplits: 2); guard parts.count == 3, let rate = Double(parts[1]), let d = Data(base64Encoded: String(parts[2])) else { return }
+        if outEngine == nil || rate != outRate { outStart(rate) }
+        d.withUnsafeBytes { raw in
+            let q = raw.bindMemory(to: Int16.self); oLock.lock(); let cap = oBuf.count
+            for i in 0..<q.count { oBuf[oW] = Float(q[i]) / 32767; oW = (oW + 1) % cap; if oW == oR { oR = (oR + 2) % cap } }
+            oLock.unlock() }
+    }
+    func sendOutInfo() {
+        let ss = AVAudioSession.sharedInstance()
+        try? ss.setPreferredOutputNumberOfChannels(ss.maximumOutputNumberOfChannels)
+        web.evaluateJavaScript("window.arnoOutInfo&&arnoOutInfo(\(ss.maximumOutputNumberOfChannels))", completionHandler: nil)
+    }
     func nativeStop() { if let e = engine { e.inputNode.removeTap(onBus: 0); e.stop() }; engine = nil }
     var engObs: NSObjectProtocol?
     func nativeStart() {

@@ -33,13 +33,13 @@ canvas{width:100%;background:#0a0c0f;border-radius:8px;display:block;flex:1 1 0;
 .res b{font-size:20px}
 select{width:100%}
 @media (orientation:landscape) and (max-height:620px){
- body{display:grid;grid-template-columns:200px 1fr;grid-template-rows:auto auto auto minmax(0,1fr);height:100%;column-gap:10px;padding-left:max(env(safe-area-inset-left),10px);padding-right:max(env(safe-area-inset-right),10px)}
+ body{display:grid;grid-template-columns:200px 1fr;grid-template-rows:auto auto auto auto minmax(0,1fr);height:100%;column-gap:10px;padding-left:max(env(safe-area-inset-left),10px);padding-right:max(env(safe-area-inset-right),10px)}
  h1{grid-column:1;grid-row:1;margin:0 0 4px}
  .toprow{grid-column:1;grid-row:2;flex-wrap:wrap}.toprow select{flex:1 1 100%!important}
- #chrow{grid-column:1;grid-row:3;flex-wrap:wrap}#chrow span{display:none}#chrow select{flex:1 1 40%!important;padding:5px 18px 5px 6px}
- .tabs{grid-column:1;grid-row:4;display:grid!important;grid-template-columns:1fr 1fr;align-self:start;margin-top:4px!important;gap:4px!important}
+ #chrow,#outrow{grid-column:1;flex-wrap:wrap}#outrow span{display:none}#outrow select{flex:1 1 40%!important;padding:5px 18px 5px 6px}#chrow{grid-row:3}#outrow{grid-row:4}#chrow span{display:none}#chrow select{flex:1 1 40%!important;padding:5px 18px 5px 6px}
+ .tabs{grid-column:1;grid-row:5;display:grid!important;grid-template-columns:1fr 1fr;align-self:start;margin-top:4px!important;gap:4px!important}
  .toprow button{flex:1 1 0!important;padding:6px 2px!important;white-space:nowrap}.toprow #start{flex:2.2 1 0!important;font-size:13px}
- .panel.show{grid-column:2;grid-row:1/5}
+ .panel.show{grid-column:2;grid-row:1/6}
  .note{display:none}.big-db{font-size:40px!important}.row{margin:3px 0}
  html,body{touch-action:manipulation}
  body{padding-bottom:max(env(safe-area-inset-bottom),6px)}
@@ -102,6 +102,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;heigh
 <div class="row toprow" style="margin-top:0"><select id="dev" data-title="Microfono" style="flex:1;min-width:0"><option value="">Microfono predefinito</option></select><button id="start" style="flex:0 0 auto;background:#e0262b;border-color:#e0262b;color:#fff;font-weight:600">▶ Avvia</button><button id="camb" style="flex:0 0 auto">📷</button><button id="rvid" style="flex:0 0 auto">🎥</button><button id="rec" style="flex:0 0 auto;color:#ff5a5a;font-weight:600">● Reg</button></div>
 
 <div class="row" id="chrow" style="display:none;margin-top:4px"><span style="font-size:13px;color:#aab">Scheda: sinistra</span><select id="chA" data-title="Ingresso a sinistra (L)" style="flex:1;min-width:0"></select><span style="font-size:13px;color:#aab">destra</span><select id="chB" data-title="Ingresso a destra (R)" style="flex:1;min-width:0"></select></div>
+<div class="row" id="outrow" style="display:none;margin-top:4px"><span style="font-size:13px;color:#aab">Uscite: sinistra</span><select id="oA" data-title="Uscita sinistra (L)" style="flex:1;min-width:0"></select><span style="font-size:13px;color:#aab">destra</span><select id="oB" data-title="Uscita destra (R)" style="flex:1;min-width:0"></select></div>
 <div class="tabs" style="margin-top:4px">
 <button class="on" data-p="p1">dB</button>
 <button data-p="p2">Spettro</button>
@@ -304,6 +305,21 @@ function chSend(){const nat=window.webkit&&window.webkit.messageHandlers&&window
 function showChRow(tot){const r=$('chrow'); if(!(tot>2)){r.style.display='none'; return} r.style.display='';
  ['chA','chB'].forEach((id,k)=>{const sl=$(id); sl.innerHTML=''; for(let i=0;i<tot;i++){const o=document.createElement('option'); o.value=i; o.textContent='Ingr. '+(i+1); sl.appendChild(o)} if(chSel[k]>=tot) chSel[k]=Math.min(k,tot-1); sl.value=chSel[k];
   sl.onchange=()=>{chSel[k]=+sl.value; try{localStorage.setItem('arnometer_ch',JSON.stringify(chSel))}catch(e){} chSend(); mapSm=null; lrSmL=lrSmR=null; if(typeof tfReset==='function') tfReset()}}); chSend()}
+// uscite della scheda: lo sweep, il tono, l'impulso e il riascolto vanno alle uscite scelte (passando dall'app)
+let outSel=[0,1], outN=2; try{const v=JSON.parse(localStorage.getItem('arnometer_out')||'null'); if(v) outSel=v}catch(e){}
+const natMsg=m=>{const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.mic; if(h) h.postMessage(m)};
+const outRouted=()=>outN>2&&!(outSel[0]===0&&outSel[1]===1)&&!!(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.mic);
+const outCtxs=new Set();
+function outBus(cx){if(!cx._bus){cx._bus=cx.createGain(); cx._snd=cx.createScriptProcessor(4096,2,2);
+  cx._snd.onaudioprocess=e=>{if(!outRouted()) return; const a=e.inputBuffer.getChannelData(0), b=e.inputBuffer.numberOfChannels>1?e.inputBuffer.getChannelData(1):a, n=a.length; let str='';
+   for(let i=0;i<n;i++){let l=Math.max(-32767,Math.min(32767,Math.round(a[i]*32767)))&65535, r=Math.max(-32767,Math.min(32767,Math.round(b[i]*32767)))&65535; str+=String.fromCharCode(l&255,l>>8,r&255,r>>8)}
+   natMsg('out:'+cx.sampleRate+':'+btoa(str))};
+  const z=cx.createGain(); z.gain.value=0; cx._snd.connect(z); z.connect(cx.destination); outCtxs.add(cx); outWire(cx)} return cx._bus}
+function outWire(cx){try{cx._bus.disconnect()}catch(e){} cx._bus.connect(outRouted()?cx._snd:cx.destination)}
+function outApply(){natMsg('outmap:'+outSel[0]+','+outSel[1]); if(!outRouted()) natMsg('outoff'); outCtxs.forEach(cx=>{if(cx.state!=='closed') outWire(cx)})}
+window.arnoOutInfo=n=>{outN=n||2; const r=$('outrow'); if(!(outN>2)){r.style.display='none'; outApply(); return} r.style.display='';
+ ['oA','oB'].forEach((id,k)=>{const sl=$(id); sl.innerHTML=''; for(let i=0;i<outN;i++){const o=document.createElement('option'); o.value=i; o.textContent='Usc. '+(i+1); sl.appendChild(o)} if(outSel[k]>=outN) outSel[k]=Math.min(k,outN-1); sl.value=outSel[k];
+  sl.onchange=()=>{outSel[k]=+sl.value; try{localStorage.setItem('arnometer_out',JSON.stringify(outSel))}catch(e){} outApply()}}); outApply()};
 let nativeMode=false, nq=[], nqLen=0, nRate=0, nCh=0, nWait=null, nPos=0, nPrev=[0,0];
 window.arnoNativeMode=on=>{nativeMode=!!on};
 window.arnoVer=v=>{$('ver').textContent='v'+v};
@@ -398,7 +414,7 @@ function tUpd(){const f=tF(); $('tf').textContent=(f>=1000?(f/1000).toFixed(f>=1
  if(tOsc) tOsc.frequency.setTargetAtTime(f,ctx.currentTime,0.02); if(tGain) tGain.gain.setTargetAtTime(tOn?$('tvol').value/100:0,ctx.currentTime,0.02)}
 $('tfreq').oninput=tUpd; $('tvol').oninput=tUpd;
 $('tm1').onclick=()=>tSetF(tF()/Math.pow(2,1/3)); $('tp1').onclick=()=>tSetF(tF()*Math.pow(2,1/3));
-async function tEnsure(){if(!an) await startMic(); if(!tOsc){tOsc=ctx.createOscillator(); tGain=ctx.createGain(); tGain.gain.value=0; tOsc.connect(tGain); tGain.connect(ctx.destination); tOsc.start()}}
+async function tEnsure(){if(!an) await startMic(); if(!tOsc){tOsc=ctx.createOscillator(); tGain=ctx.createGain(); tGain.gain.value=0; tOsc.connect(tGain); tGain.connect(outBus(ctx)); tOsc.start()}}
 $('tplay').onclick=async()=>{try{await tEnsure()}catch(e){alert('Microfono non disponibile: '+e.message);return} tOn=!tOn; $('tplay').textContent=tOn?'■ Ferma tono':'▶ Tono continuo'; tUpd()};
 $('tclr').onclick=()=>{tMap={}; tDec=null; $('trt').textContent='--'; drawTone(); drawDec()};
 const _tf=new Float32Array(4096);
@@ -422,7 +438,7 @@ $('tburst').onclick=async()=>{if(tBusy) return; try{await tEnsure()}catch(e){ale
  const was=tOn; tOn=false; tUpd(); tBusy=true; $('tburst').textContent='…';
  const fs=ctx.sampleRate, f=tF(), BL=0.15, N=Math.round(BL*fs), fd=Math.round(0.004*fs), b=ctx.createBuffer(1,N,fs), ch=b.getChannelData(0), vol=$('tvol').value/100;
  for(let i=0;i<N;i++){let w=1; if(i<fd) w=i/fd; if(i>N-fd) w=(N-i)/fd; ch[i]=vol*w*Math.sin(2*Math.PI*f*i/fs)}
- await new Promise(r=>setTimeout(r,150)); recBuf=[]; const src2=ctx.createBufferSource(); src2.buffer=b; src2.connect(ctx.destination); src2.start(ctx.currentTime+0.1);
+ await new Promise(r=>setTimeout(r,150)); recBuf=[]; const src2=ctx.createBufferSource(); src2.buffer=b; src2.connect(outBus(ctx)); src2.start(ctx.currentTime+0.1);
  await new Promise(r=>setTimeout(r,1300)); const parts=recBuf; recBuf=null; let tot=0; parts.forEach(p=>tot+=p.length); const x=new Float32Array(tot); let o=0; parts.forEach(p=>{x.set(p,o);o+=p.length});
  // inviluppo alla sola frequenza del tono (demodulazione), passi di 1 ms
  const hop=Math.round(fs*0.001), L=Math.max(Math.round(fs*0.003),Math.round(2*fs/f)), env=[], w=2*Math.PI*f/fs;
@@ -799,7 +815,7 @@ $('sweep').onclick=async()=>{
  const sw=new Float32Array(N), fade=Math.round(0.02*fs);
  for(let n=0;n<N;n++){const t=n/fs; let v=Math.sin(2*Math.PI*f1*L*(Math.exp(t/L)-1)); if(n<fade) v*=n/fade; if(n>N-fade) v*=(N-n)/fade; sw[n]=v;}
  const buf=ctx.createBuffer(1,N,fs); buf.getChannelData(0).set(sw.map(v=>v*vol));
- const s=ctx.createBufferSource(); s.buffer=buf; s.connect(ctx.destination);
+ const s=ctx.createBufferSource(); s.buffer=buf; s.connect(outBus(ctx));
  $('sweep').disabled=true; $('sw-msg').textContent='Misura in corso… silenzio!';
  recBuf=[]; s.start(ctx.currentTime+0.3);
  await new Promise(r=>setTimeout(r,(T+2.3)*1000));
@@ -917,7 +933,7 @@ function playFrom(t){stopPb(); if(!pbBuf) return;
  if(an) stopMic(); // durante il riascolto la misura dal vivo si ferma
  if(!pbSrc&&pbCtx&&pbCtx.state!=='closed'&&!window._pbSeek){try{pbCtx.close()}catch(e){} pbCtx=null}
  const nat=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.mic; if(nat) nat.postMessage('play');
- const buf=pbPrepare(); pbCtx.resume(); pbSrc=pbCtx.createBufferSource(); pbSrc.buffer=buf; if(!pbCtx._g){pbCtx._g=pbCtx.createGain(); pbCtx._g.connect(pbCtx.destination)} pbSrc.connect(pbCtx._g); pvolUpd(); pbCtx._g.gain.value=(cur.norm||1)*Math.pow($('pvol').value/100,2);
+ const buf=pbPrepare(); pbCtx.resume(); pbSrc=pbCtx.createBufferSource(); pbSrc.buffer=buf; if(!pbCtx._g){pbCtx._g=pbCtx.createGain(); pbCtx._g.connect(outBus(pbCtx))} pbSrc.connect(pbCtx._g); pvolUpd(); pbCtx._g.gain.value=(cur.norm||1)*Math.pow($('pvol').value/100,2);
  pbSrc.onended=()=>{if(pbSrc&&pbPlaying&&pos()>=cur.dur-0.05){pbPlaying=false; pbPos=0; $('pplay').textContent='▶ Ascolta'}};
  pbSrc.start(0,t); pbStart=pbCtx.currentTime-t; pbPlaying=true; $('pplay').textContent='❚❚ Pausa';}
 function stopPb(){if(pbSrc){pbPos=pos(); pbPlaying=false; try{pbSrc.onended=null; pbSrc.stop()}catch(e){} pbSrc=null;} $('pplay').textContent='▶ Ascolta';}
