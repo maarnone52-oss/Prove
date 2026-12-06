@@ -143,9 +143,9 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
                 try? s.setPreferredInputNumberOfChannels(1)
             }
             if wantStereo {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
                     let ch = s.inputNumberOfChannels
-                    if ch < 2 {
+                    if ch < 2 && (self.engine?.inputNode.outputFormat(forBus: 0).channelCount ?? 0) < 2 {
                         let msg = "Questo iPhone/iPad non ha dato la ripresa stereo (canali: \(ch), massimo: \(s.maximumInputNumberOfChannels))." + (err.isEmpty ? "" : " Dettaglio: " + err)
                         self.web.evaluateJavaScript("alert(\(String(reflecting: msg)))", completionHandler: nil)
                     }
