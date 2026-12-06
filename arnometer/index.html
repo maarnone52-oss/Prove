@@ -13,7 +13,9 @@ html,body{height:100%;overflow:hidden}
 body{margin:0;background:#111418;color:#e8eaed;font:15px -apple-system,Helvetica,Arial,sans-serif;padding:calc(env(safe-area-inset-top) + 4px) 10px calc(env(safe-area-inset-bottom) + 6px);display:flex;flex-direction:column}
 h1{font-size:16px;margin:2px 0 6px;text-align:center;letter-spacing:1px}
 .tabs{display:flex;gap:6px;margin-bottom:10px}
-.tabs button{flex:1}
+.tabs button{flex:1;padding:9px 2px;font-size:13px}
+button.recon{background:#e0262b!important;color:#fff!important;border-color:#e0262b!important}
+input[type=range]{flex:1;min-width:0;accent-color:#2f7cf6}
 button,select,input{font:inherit;border-radius:8px;border:1px solid #3a4048;background:#232830;color:#e8eaed;padding:9px 8px}
 button.on{background:#2f7cf6;border-color:#2f7cf6}
 button.big{width:100%;padding:11px;font-weight:600;background:#2f7cf6;border-color:#2f7cf6}
@@ -34,12 +36,13 @@ select{width:100%}
 <body>
 <h1>ARNOMETER <span style="color:#f5a623;font-size:12px">PROVA</span></h1>
 
-<div class="row" style="margin-top:0"><select id="dev" style="flex:1;min-width:0"><option value="">Microfono predefinito</option></select><button id="start" style="flex:0 0 auto;background:#2f7cf6;border-color:#2f7cf6;font-weight:600">Avvia</button></div>
+<div class="row" style="margin-top:0"><select id="dev" style="flex:1;min-width:0"><option value="">Microfono predefinito</option></select><button id="start" style="flex:0 0 auto;background:#2f7cf6;border-color:#2f7cf6;font-weight:600">Avvia</button><button id="rec" style="flex:0 0 auto;color:#ff5a5a;font-weight:600">● Reg</button></div>
 
 <div class="tabs" style="margin-top:4px">
 <button class="on" data-p="p1">Decibel</button>
 <button data-p="p2">Spettro</button>
 <button data-p="p3">Riflessioni</button>
+<button data-p="p4">Registrazioni</button>
 </div>
 
 <!-- DECIBEL -->
@@ -57,6 +60,17 @@ select{width:100%}
 <canvas id="spec"></canvas>
 <div class="row"><button id="hold">Blocca picchi: no</button><button id="clrHold">Azzera picchi</button></div>
 
+</div>
+
+<!-- REGISTRAZIONI -->
+<div class="panel" id="p4">
+<div class="row" style="margin-top:0"><select id="rlist" style="flex:1;min-width:0"><option value="">Nessuna registrazione</option></select><button id="rdel">Elimina</button></div>
+<div class="big-db" id="pdb" style="font-size:44px;margin:0">--</div>
+<div class="sub"><span>Medio (Leq)<br><b id="pleq">--</b></span><span>Max<br><b id="ppk">--</b></span><span>Min<br><b id="pmn">--</b></span></div>
+<canvas id="ptl" style="margin-top:6px"></canvas>
+<div class="row"><span id="ptime" style="font-variant-numeric:tabular-nums;font-size:13px;min-width:92px">0:00 / 0:00</span><input type="range" id="pseek" min="0" max="1000" value="0"></div>
+<canvas id="pspec"></canvas>
+<div class="row"><button id="pplay" class="big" style="margin:0">▶ Ascolta</button></div>
 </div>
 
 <!-- RIFLESSIONI -->
@@ -106,7 +120,7 @@ async function startMic(){
  an=ctx.createAnalyser(); an.fftSize=8192; an.smoothingTimeConstant=0.6;
  src.connect(an);
  recNode=ctx.createScriptProcessor(4096,1,1);
- recNode.onaudioprocess=e=>{if(recBuf) recBuf.push(new Float32Array(e.inputBuffer.getChannelData(0)));};
+ recNode.onaudioprocess=e=>{const d=e.inputBuffer.getChannelData(0); if(recBuf) recBuf.push(new Float32Array(d)); if(recOn) recChunks.push(new Float32Array(d));};
  src.connect(recNode); const g=ctx.createGain(); g.gain.value=0; recNode.connect(g); g.connect(ctx.destination);
  $('start').textContent='● '+Math.round(ctx.sampleRate/100)/10+' kHz';
  listDevs(); resetStats(); sizeCanvases();
@@ -125,6 +139,8 @@ $('clrHold').onclick=()=>holdArr=null;
 
 function loop(){
  raf=requestAnimationFrame(loop);
+ if($('p4').classList.contains('show')) drawPlayback();
+ if(recOn) $('rec').textContent='■ '+fmt((performance.now()-recT0)/1000);
  if(!an) return;
  an.getFloatTimeDomainData(td);
  let s=0; for(let i=0;i<td.length;i++) s+=td[i]*td[i];
@@ -150,10 +166,11 @@ const fx=(f,W)=>Math.log10(f/20)/3*W;
 function gridF(g,W,H,d){g.fillStyle='#667'; g.font=10*d+'px sans-serif';
  [20,50,100,200,500,1000,2000,5000,10000,20000].forEach(f=>{const x=fx(f,W); g.fillRect(x,0,1,H); g.fillText(f>=1000?f/1000+'k':f,x+2*d,H-3*d)});}
 
-function drawSpec(){const c=$('spec'),g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio;
- if(!fd||fd.length!==an.frequencyBinCount) fd=new Float32Array(an.frequencyBinCount);
+function drawSpec(c0,an0,cal0){return _drawSpec(c0||$('spec'), an0||an, cal0===undefined?cal:cal0, !c0)}
+function _drawSpec(c,an,cal,live){const g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio;
+ let fd=live?(window._fd&&_fd.length===an.frequencyBinCount?_fd:(window._fd=new Float32Array(an.frequencyBinCount))):(window._pfd&&_pfd.length===an.frequencyBinCount?_pfd:(window._pfd=new Float32Array(an.frequencyBinCount)));
  an.getFloatFrequencyData(fd);
- if(holdOn){if(!holdArr) holdArr=Float32Array.from(fd); else for(let i=0;i<fd.length;i++) holdArr[i]=Math.max(holdArr[i],fd[i]);}
+ if(live&&holdOn){if(!holdArr) holdArr=Float32Array.from(fd); else for(let i=0;i<fd.length;i++) holdArr[i]=Math.max(holdArr[i],fd[i]);}
  g.clearRect(0,0,W,H); gridF(g,W,H,d);
  const lo=-130,hi=-10; for(let v=-120;v<=-20;v+=20){const y=H-(v-lo)/(hi-lo)*H; g.fillRect(0,y,W,1); g.fillText(Math.round(v+cal)+' dB',2*d,y-2*d);}
  const bw=ctx.sampleRate/an.fftSize;
@@ -161,7 +178,7 @@ function drawSpec(){const c=$('spec'),g=c.getContext('2d'),W=c.width,H=c.height,
   for(let px=0;px<W;px+=2){const f1=20*Math.pow(1000,px/W), f2=20*Math.pow(1000,(px+2)/W);
    let i1=Math.max(1,Math.floor(f1/bw)), i2=Math.max(i1,Math.min(arr.length-1,Math.floor(f2/bw))); let m=-200; for(let i=i1;i<=i2;i++) m=Math.max(m,arr[i]);
    const y=H-(m-lo)/(hi-lo)*H; first?g.moveTo(px,y):g.lineTo(px,y); first=false;} g.stroke();};
- if(holdArr) plot(holdArr,'#f5a623'); plot(fd,'#4fa3ff');}
+ if(live&&holdArr) plot(holdArr,'#f5a623'); plot(fd,'#4fa3ff');}
 
 // --- FFT ---
 function fft(re,im,inv){const n=re.length;
@@ -244,6 +261,60 @@ function drawFr(){const c=$('fr'),g=c.getContext('2d'),W=c.width,H=c.height,d=de
  g.clearRect(0,0,W,H); gridF(g,W,H,d); const top=mxv+6, rng=48;
  for(let v=0;v<=rng;v+=12){const y=v/rng*H; g.fillRect(0,y,W,1); g.fillText((-v+6)+' dB',2*d,y+11*d);}
  g.strokeStyle='#4fd1a5'; g.lineWidth=2*d; g.beginPath(); pts.forEach(([x,db],i)=>{const y=(top-db)/rng*H; i?g.lineTo(x,y):g.moveTo(x,y)}); g.stroke();}
+
+// --- Registrazione ---
+let recOn=false, recChunks=[], recT0=0;
+const fmt=t=>{t=Math.max(0,t); const m=Math.floor(t/60), s=Math.floor(t%60); return m+':'+(s<10?'0':'')+s};
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('arnometer_reg',1); r.onupgradeneeded=()=>r.result.createObjectStore('reg',{keyPath:'id'}); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error)})}
+async function dbDo(mode,fn){const db=await idb(); return new Promise((res,rej)=>{const t=db.transaction('reg',mode), st=t.objectStore('reg'); const r=fn(st); t.oncomplete=()=>res(r&&r.result); t.onerror=()=>rej(t.error)})}
+$('rec').onclick=async()=>{
+ if(!recOn){ if(!an){try{await startMic()}catch(e){alert('Microfono non disponibile: '+e.message);return}}
+  recChunks=[]; recOn=true; recT0=performance.now(); $('rec').classList.add('recon'); return; }
+ recOn=false; $('rec').classList.remove('recon'); $('rec').textContent='● Reg';
+ let n=0; recChunks.forEach(c=>n+=c.length); if(n<ctx.sampleRate*0.5){recChunks=[];return}
+ const fs=ctx.sampleRate, pcm=new Int16Array(n); let o=0; recChunks.forEach(c=>{for(let i=0;i<c.length;i++) pcm[o++]=Math.max(-32767,Math.min(32767,Math.round(c[i]*32767)))}); recChunks=[];
+ const db=dbSeries(pcm,fs,cal), d=new Date();
+ const rec={id:Date.now(), name:d.toLocaleDateString('it-IT')+' '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})+' ('+fmt(n/fs)+')', fs, cal, pcm:pcm.buffer, db:db.buffer};
+ try{await dbDo('readwrite',st=>st.put(rec))}catch(e){alert('Non riesco a salvare: '+e.message);return}
+ await loadList(rec.id); document.querySelector('[data-p=p4]').click();
+};
+function dbSeries(pcm,fs,c){const step=Math.round(fs/10), out=new Float32Array(Math.ceil(pcm.length/step));
+ for(let k=0;k<out.length;k++){let s=0,m=0; for(let i=k*step;i<Math.min(pcm.length,(k+1)*step);i++){const v=pcm[i]/32767; s+=v*v; m++} out[k]=10*Math.log10(s/Math.max(1,m)+1e-12)+c;} return out}
+let cur=null, pbBuf=null, pbSrc=null, pbAn=null, pbStart=0, pbPos=0, pbPlaying=false;
+async function loadList(sel){let all=[]; try{all=await dbDo('readonly',st=>st.getAll())}catch(e){}
+ const l=$('rlist'); l.innerHTML=all.length?'':'<option value="">Nessuna registrazione</option>';
+ all.sort((a,b)=>b.id-a.id).forEach(r=>{const o=document.createElement('option'); o.value=r.id; o.textContent=r.name; l.appendChild(o)});
+ if(sel) l.value=sel; await select();}
+async function select(){stopPb(); pbPos=0; cur=null; pbBuf=null; const id=+$('rlist').value; if(!id){drawPlayback();return}
+ const r=await dbDo('readonly',st=>st.get(id)); if(!r) return;
+ cur={...r, pcm:new Int16Array(r.pcm), db:new Float32Array(r.db)}; cur.dur=cur.pcm.length/cur.fs;
+ if(!ctx) ctx=new (window.AudioContext||window.webkitAudioContext)();
+ pbBuf=ctx.createBuffer(1,cur.pcm.length,cur.fs); const ch=pbBuf.getChannelData(0); for(let i=0;i<cur.pcm.length;i++) ch[i]=cur.pcm[i]/32767;
+ pbAn=ctx.createAnalyser(); pbAn.fftSize=8192; pbAn.smoothingTimeConstant=0.6; pbAn.connect(ctx.destination);}
+$('rlist').onchange=select;
+$('rdel').onclick=async()=>{if(!cur||!confirm('Eliminare questa registrazione?')) return; stopPb(); await dbDo('readwrite',st=>st.delete(cur.id)); loadList();};
+function pos(){return pbPlaying?Math.min(cur.dur,ctx.currentTime-pbStart):pbPos}
+function playFrom(t){stopPb(); if(!pbBuf) return; ctx.resume(); pbSrc=ctx.createBufferSource(); pbSrc.buffer=pbBuf; pbSrc.connect(pbAn);
+ pbSrc.onended=()=>{if(pbSrc&&pbPlaying&&pos()>=cur.dur-0.05){pbPlaying=false; pbPos=0; $('pplay').textContent='▶ Ascolta'}};
+ pbSrc.start(0,t); pbStart=ctx.currentTime-t; pbPlaying=true; $('pplay').textContent='❚❚ Pausa';}
+function stopPb(){if(pbSrc){pbPos=pos(); pbPlaying=false; try{pbSrc.onended=null; pbSrc.stop()}catch(e){} pbSrc=null;} $('pplay').textContent='▶ Ascolta';}
+$('pplay').onclick=()=>{if(!cur) return; pbPlaying?stopPb():playFrom(pbPos>=cur.dur?0:pbPos)};
+$('pseek').oninput=()=>{if(!cur) return; const t=$('pseek').value/1000*cur.dur; if(pbPlaying) playFrom(t); else pbPos=t;};
+$('ptl').onclick=e=>{if(!cur) return; const r=$('ptl').getBoundingClientRect(), t=(e.clientX-r.left)/r.width*cur.dur; pbPlaying?playFrom(t):(pbPos=t)};
+function drawPlayback(){const c=$('ptl'),g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio; g.clearRect(0,0,W,H);
+ if(!cur){$('pdb').textContent='--';['pleq','ppk','pmn'].forEach(i=>$(i).textContent='--'); $('ptime').textContent='0:00 / 0:00'; const s=$('pspec'); s.getContext('2d').clearRect(0,0,s.width,s.height); return}
+ const t=pos(), k=Math.min(cur.db.length-1,Math.floor(t*10)), lo=20,hi=120;
+ g.font=10*d+'px sans-serif'; g.fillStyle='#667'; for(let v=lo;v<=hi;v+=20){const y=H-(v-lo)/(hi-lo)*H; g.fillRect(0,y,W,1); g.fillText(v,2*d,y-2*d)}
+ g.lineWidth=1.5*d; const n=cur.db.length;
+ const line=(a,b,col)=>{g.strokeStyle=col; g.beginPath(); for(let i=a;i<=b;i++){const x=i/(n-1||1)*W, y=H-(cur.db[i]-lo)/(hi-lo)*H; i===a?g.moveTo(x,y):g.lineTo(x,y)} g.stroke()};
+ line(0,n-1,'#3a4048'); line(0,k,'#4fd1a5');
+ g.fillStyle='#fff'; g.fillRect(t/cur.dur*W-d,0,2*d,H);
+ $('pdb').textContent=cur.db[k].toFixed(1);
+ let e=0,mx=-1e9,mn=1e9; for(let i=0;i<=k;i++){e+=Math.pow(10,cur.db[i]/10); mx=Math.max(mx,cur.db[i]); mn=Math.min(mn,cur.db[i])}
+ $('pleq').textContent=(10*Math.log10(e/(k+1))).toFixed(1); $('ppk').textContent=mx.toFixed(1); $('pmn').textContent=mn.toFixed(1);
+ $('ptime').textContent=fmt(t)+' / '+fmt(cur.dur); if(document.activeElement!==$('pseek')) $('pseek').value=Math.round(t/cur.dur*1000);
+ drawSpec($('pspec'),pbAn,cur.cal);}
+loadList(); if(!raf) loop();
 
 sizeCanvases();
 </script>
