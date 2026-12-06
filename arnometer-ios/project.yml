@@ -31,6 +31,7 @@ targets:
         UILaunchScreen: {}
         ITSAppUsesNonExemptEncryption: false
         NSMicrophoneUsageDescription: ARNOMETER usa il microfono per misurare i decibel, lo spettro e le riflessioni dell'ambiente. / ARNOMETER uses the microphone to measure sound level, spectrum and room reflections.
+        NSCameraUsageDescription: ARNOMETER mostra l'immagine della telecamera frontale in una piccola finestra accanto ai grafici. / ARNOMETER shows the front camera in a small window next to the graphs.
         UIRequiresFullScreen: true
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait

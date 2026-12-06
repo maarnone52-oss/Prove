@@ -13,7 +13,8 @@ html,body{height:100%;overflow:hidden}
 body{margin:0;background:#111418;color:#e8eaed;font:15px -apple-system,Helvetica,Arial,sans-serif;padding:calc(env(safe-area-inset-top) + 4px) 10px calc(env(safe-area-inset-bottom) + 6px);display:flex;flex-direction:column}
 h1{font-size:16px;margin:2px 0 6px;text-align:center;letter-spacing:1px}
 .tabs{display:flex;gap:6px;margin-bottom:10px}
-.tabs button{flex:1;padding:9px 2px;font-size:13px}
+.tabs button{flex:1 1 auto;padding:9px 1px;font-size:12px;min-width:0}
+#cam{position:fixed;z-index:20;display:none;border-radius:8px;border:1px solid #3a4048;transform:scaleX(-1);object-fit:cover;background:#000;pointer-events:none}
 button.recon{background:#e0262b!important;color:#fff!important;border-color:#e0262b!important}
 input[type=range]{flex:1;min-width:0;accent-color:#2f7cf6}
 button,select,input{font:inherit;border-radius:8px;border:1px solid #3a4048;background:#232830;color:#e8eaed;padding:9px 8px}
@@ -36,13 +37,14 @@ select{width:100%}
 <body>
 <h1>ARNOMETER <span style="color:#f5a623;font-size:12px">PROVA</span></h1>
 
-<div class="row" style="margin-top:0"><select id="dev" style="flex:1;min-width:0"><option value="">Microfono predefinito</option></select><button id="start" style="flex:0 0 auto;background:#2f7cf6;border-color:#2f7cf6;font-weight:600">Avvia</button><button id="rec" style="flex:0 0 auto;color:#ff5a5a;font-weight:600">● Reg</button></div>
+<div class="row" style="margin-top:0"><select id="dev" style="flex:1;min-width:0"><option value="">Microfono predefinito</option></select><button id="start" style="flex:0 0 auto;background:#2f7cf6;border-color:#2f7cf6;font-weight:600">Avvia</button><button id="camb" style="flex:0 0 auto">📷</button><button id="rec" style="flex:0 0 auto;color:#ff5a5a;font-weight:600">● Reg</button></div>
 
 <div class="tabs" style="margin-top:4px">
 <button class="on" data-p="p1">Decibel</button>
 <button data-p="p2">Spettro</button>
-<button data-p="p3">Riflessioni</button>
-<button data-p="p4">Registrazioni</button>
+<button data-p="p3">Sweep</button>
+<button data-p="p5">Tono</button>
+<button data-p="p4">Registraz.</button>
 </div>
 
 <!-- DECIBEL -->
@@ -81,6 +83,18 @@ select{width:100%}
 <div class="row"><button id="pplay" class="big" style="margin:0">▶ Ascolta</button></div>
 </div>
 
+<!-- TONO -->
+<div class="panel" id="p5">
+<div class="res" style="margin-top:0"><span>Frequenza<br><b id="tf">1000 Hz</b></span><span>Livello misurato<br><b id="tl">--</b></span><span>Decadimento<br><b id="trt">--</b></span></div>
+<p class="note">Risposta alle frequenze provate (punti) e attuale (linea)</p>
+<canvas id="tmap"></canvas>
+<div class="row"><span style="font-size:13px;color:#aab;min-width:62px">Frequenza</span><input type="range" id="tfreq" min="0" max="1000" value="500"></div>
+<div class="row"><button id="tm1">−1/3 ott</button><button id="tp1">+1/3 ott</button><span style="font-size:13px;color:#aab">Volume</span><input type="range" id="tvol" min="0" max="100" value="50"></div>
+<p class="note">Riflessioni a questa frequenza (impulso di tono)</p>
+<canvas id="tdec"></canvas>
+<div class="row"><button id="tplay" class="big" style="margin:0;flex:1">▶ Tono continuo</button><button id="tburst" class="big" style="margin:0;flex:1;background:#232830;border-color:#3a4048">Impulso</button><button id="tclr">Azzera</button></div>
+</div>
+
 <!-- RIFLESSIONI -->
 <div class="panel" id="p3">
 <div class="res"><span>RT60<br><b id="rt">--</b></span><span>EDT<br><b id="edt">--</b></span><span>Rapporto S/R<br><b id="snr">--</b></span></div>
@@ -109,7 +123,7 @@ function gT(g,t,x,y){const d=devicePixelRatio; g.font=(gridA>0.6?'bold ':'')+Mat
  g.fillStyle='rgba(225,230,240,'+(0.3+0.7*gridA)+')'; g.fillText(t,x,y)}
 document.querySelectorAll('.gridrow').forEach(r=>{r.innerHTML='<span style="font-size:13px;color:#aab">Griglia</span><input type="range" class="gridsl" min="0" max="100">'});
 document.querySelectorAll('.gridsl').forEach(sl=>{sl.value=Math.round(gridA*100); sl.oninput=()=>{gridA=sl.value/100;
- document.querySelectorAll('.gridsl').forEach(o=>o.value=sl.value); try{localStorage.setItem('arnometer_grid',gridA)}catch(e){} redrawSweep(); drawHist();}});
+ document.querySelectorAll('.gridsl').forEach(o=>o.value=sl.value); try{localStorage.setItem('arnometer_grid',gridA)}catch(e){} redrawSweep(); drawHist(); drawDec();}});
 // --- VU meter ---
 let vuLev=-200, vuPk=-200, vuPkT=0, vuLastT=0;
 function drawVU(db){const c=$('vu'); if(!c.width) return; const g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio, now=performance.now();
@@ -148,7 +162,7 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
  setTimeout(sizeCanvases,0);
 });
 
-function sizeCanvases(){document.querySelectorAll('canvas').forEach(c=>{const r=c.getBoundingClientRect(); if(r.width&&r.height){c.width=r.width*devicePixelRatio; c.height=r.height*devicePixelRatio;}}); redrawSweep();}
+function sizeCanvases(){document.querySelectorAll('canvas').forEach(c=>{const r=c.getBoundingClientRect(); if(r.width&&r.height){c.width=r.width*devicePixelRatio; c.height=r.height*devicePixelRatio;}}); redrawSweep(); try{drawDec()}catch(e){}}
 addEventListener('resize',sizeCanvases);
 
 async function listDevs(){if(nativeMics) return; try{const d=await navigator.mediaDevices.enumerateDevices(); const s=$('dev'); const v=s.value; s.innerHTML='<option value="">Microfono predefinito</option>'; d.filter(x=>x.kind==='audioinput').forEach(x=>{const o=document.createElement('option'); o.value=x.deviceId; o.textContent=x.label||'Microfono'; s.appendChild(o)}); s.value=v;}catch(e){}}
@@ -178,6 +192,57 @@ let nativeMics=false;
 window.arnoSetMics=o=>{nativeMics=true; const s=$('dev'); s.innerHTML=''; o.list.forEach(m=>{const e=document.createElement('option'); e.value=m.id; e.textContent=m.label; s.appendChild(e)}); if(o.cur) s.value=o.cur;};
 window.arnoMicChanged=()=>{if(ctx&&stream) startMic().catch(e=>alert(e.message))};
 
+// --- Tono a frequenza scelta ---
+let tOsc=null, tGain=null, tOn=false, tMap={}, tDec=null, tBusy=false;
+const tF=()=>Math.round(20*Math.pow(1000,$('tfreq').value/1000));
+function tSetF(f){f=Math.max(20,Math.min(20000,f)); $('tfreq').value=Math.round(Math.log(f/20)/Math.log(1000)*1000); tUpd()}
+function tUpd(){const f=tF(); $('tf').textContent=(f>=1000?(f/1000).toFixed(f>=10000?1:2)+' kHz':f+' Hz');
+ if(tOsc) tOsc.frequency.setTargetAtTime(f,ctx.currentTime,0.02); if(tGain) tGain.gain.setTargetAtTime(tOn?$('tvol').value/100:0,ctx.currentTime,0.02)}
+$('tfreq').oninput=tUpd; $('tvol').oninput=tUpd;
+$('tm1').onclick=()=>tSetF(tF()/Math.pow(2,1/3)); $('tp1').onclick=()=>tSetF(tF()*Math.pow(2,1/3));
+async function tEnsure(){if(!an) await startMic(); if(!tOsc){tOsc=ctx.createOscillator(); tGain=ctx.createGain(); tGain.gain.value=0; tOsc.connect(tGain); tGain.connect(ctx.destination); tOsc.start()}}
+$('tplay').onclick=async()=>{try{await tEnsure()}catch(e){alert('Microfono non disponibile: '+e.message);return} tOn=!tOn; $('tplay').textContent=tOn?'■ Ferma tono':'▶ Tono continuo'; tUpd()};
+$('tclr').onclick=()=>{tMap={}; tDec=null; $('trt').textContent='--'; drawTone(); drawDec()};
+const _tf=new Float32Array(4096);
+function toneLevel(f){an.getFloatFrequencyData(_tf); const bw=ctx.sampleRate/an.fftSize, k=Math.round(f/bw); let m=-200;
+ for(let i=Math.max(1,k-2);i<=Math.min(_tf.length-1,k+2);i++) m=Math.max(m,_tf[i]); return m+cal-calAt(f)}
+function drawTone(){const c=$('tmap'); if(!c.width) return; const g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio; g.clearRect(0,0,W,H); gridF(g,W,H,d);
+ const lo=20,hi=120; for(let v=lo+20;v<hi;v+=20){const y=H-(v-lo)/(hi-lo)*H; gL(g,0,y,W,1); gT(g,v+' dB',2*d,y-2*d)}
+ const ks=Object.keys(tMap).map(Number).sort((a,b)=>a-b);
+ g.strokeStyle='rgba(79,209,165,.5)'; g.lineWidth=1.5*d; g.beginPath(); ks.forEach((f,i)=>{const x=fx(f,W),y=H-(tMap[f]-lo)/(hi-lo)*H; i?g.lineTo(x,y):g.moveTo(x,y)}); g.stroke();
+ g.fillStyle='#4fd1a5'; ks.forEach(f=>{const x=fx(f,W),y=H-(tMap[f]-lo)/(hi-lo)*H; g.beginPath(); g.arc(x,y,3*d,0,7); g.fill()});
+ const x=fx(tF(),W); g.fillStyle=tOn?'#f5a623':'rgba(245,166,35,.45)'; g.fillRect(x-d,0,2*d,H);}
+function toneTick(){if(!an){drawTone();return} if(tOn){const f=tF(), L=toneLevel(f); $('tl').textContent=L.toFixed(1)+' dB';
+  const key=Math.round(f); tMap[key]=tMap[key]===undefined?L:tMap[key]*0.8+L*0.2;} drawTone()}
+function drawDec(){const c=$('tdec'); if(!c.width) return; const g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio; g.clearRect(0,0,W,H);
+ const span=0.6; for(let v=0;v>=-60;v-=20){const y=-v/60*H; gL(g,0,y,W,1); gT(g,v+' dB',2*d,y+11*d)}
+ for(let ms=0;ms<=span*1000;ms+=100){const x=ms/1000/span*W; gL(g,x,0,1,H); gT(g,ms+' ms',x+2*d,H-3*d)}
+ if(!tDec) return; g.fillStyle='#4fa3ff'; const n=tDec.env.length, step=tDec.dt;
+ for(let i=0;i<n;i++){const t=i*step; if(t>span) break; const v=Math.max(-60,tDec.env[i]), x=t/span*W, y=-v/60*H; g.fillRect(x,y,Math.max(d,W*step/span),H-y)}
+ if(tDec.endT!=null){const x=tDec.endT/span*W; g.fillStyle='#f5a623'; g.fillRect(x-d,0,2*d,H)}}
+$('tburst').onclick=async()=>{if(tBusy) return; try{await tEnsure()}catch(e){alert('Microfono non disponibile: '+e.message);return}
+ const was=tOn; tOn=false; tUpd(); tBusy=true; $('tburst').textContent='…';
+ const fs=ctx.sampleRate, f=tF(), BL=0.15, N=Math.round(BL*fs), fd=Math.round(0.004*fs), b=ctx.createBuffer(1,N,fs), ch=b.getChannelData(0), vol=$('tvol').value/100;
+ for(let i=0;i<N;i++){let w=1; if(i<fd) w=i/fd; if(i>N-fd) w=(N-i)/fd; ch[i]=vol*w*Math.sin(2*Math.PI*f*i/fs)}
+ await new Promise(r=>setTimeout(r,150)); recBuf=[]; const src2=ctx.createBufferSource(); src2.buffer=b; src2.connect(ctx.destination); src2.start(ctx.currentTime+0.1);
+ await new Promise(r=>setTimeout(r,1300)); const parts=recBuf; recBuf=null; let tot=0; parts.forEach(p=>tot+=p.length); const x=new Float32Array(tot); let o=0; parts.forEach(p=>{x.set(p,o);o+=p.length});
+ // inviluppo alla sola frequenza del tono (demodulazione), passi di 1 ms
+ const hop=Math.round(fs*0.001), L=Math.max(Math.round(fs*0.003),Math.round(2*fs/f)), env=[], w=2*Math.PI*f/fs;
+ for(let s0=0;s0+L<x.length;s0+=hop){let I=0,Q=0; for(let i=0;i<L;i++){const v=x[s0+i]; I+=v*Math.cos(w*(s0+i)); Q+=v*Math.sin(w*(s0+i))} env.push(Math.sqrt(I*I+Q*Q)/L)}
+ let pk=0,pi=0; env.forEach((v,i)=>{if(v>pk){pk=v;pi=i}}); let st=pi; while(st>0&&env[st]>pk*0.1) st--; // inizio del tono
+ const db=env.slice(st).map(v=>20*Math.log10(v/pk+1e-9));
+ const endI=Math.round(BL/0.001); let i5=null,i25=null; for(let i=endI;i<db.length;i++){if(i5==null&&db[i]<=db[endI]-5) i5=i; if(i25==null&&db[i]<=db[endI]-25){i25=i;break}}
+ tDec={env:db, dt:0.001, endT:BL}; $('trt').textContent=(i5!=null&&i25!=null)?(3*(i25-i5)/1000).toFixed(2)+' s':'--';
+ drawDec(); tBusy=false; $('tburst').textContent='Impulso'; if(was){tOn=true; tUpd()}};
+tUpd();
+// --- telecamera frontale (finestra in alto a destra del grafico) ---
+let camStream=null;
+function placeCam(){const v=$('cam'); if(!camStream) return; const p=document.querySelector('.panel.show'), c=p&&p.querySelector('canvas'); if(!c){v.style.display='none';return}
+ const r=c.getBoundingClientRect(), w=Math.min(r.width*0.32,150), h=w*4/3; v.style.display='block'; v.style.width=w+'px'; v.style.height=Math.min(h,r.height-8)+'px'; v.style.left=(r.right-w-6)+'px'; v.style.top=(r.top+6)+'px'}
+$('camb').onclick=async()=>{if(camStream){camStream.getTracks().forEach(t=>t.stop()); camStream=null; $('cam').style.display='none'; $('camb').classList.remove('on'); return}
+ try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false}); $('cam').srcObject=camStream; $('cam').play().catch(()=>{}); $('camb').classList.add('on'); placeCam()}
+ catch(e){alert('Telecamera non disponibile: '+e.message)}};
+addEventListener('resize',()=>setTimeout(placeCam,50));
 // --- Decibel ---
 let hist=[], eSum=0, eN=0, mx=-1e9, mnv=1e9, lastT=0;
 function resetStats(){hist=[];eSum=0;eN=0;mx=-1e9;mnv=1e9;}
@@ -189,6 +254,8 @@ $('clrHold').onclick=()=>holdArr=null;
 function loop(){
  raf=requestAnimationFrame(loop);
  if($('p4').classList.contains('show')) drawPlayback();
+ if($('p5').classList.contains('show')) toneTick();
+ if(camStream) placeCam();
  if(recOn) $('rec').textContent='■ '+fmt((performance.now()-recT0)/1000);
  if(!an) return;
  an.getFloatTimeDomainData(td);
@@ -381,5 +448,6 @@ loadList(); if(!raf) loop();
 
 sizeCanvases();
 </script>
+<video id="cam" playsinline muted autoplay></video>
 </body>
 </html>
