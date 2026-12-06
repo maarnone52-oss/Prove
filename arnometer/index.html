@@ -119,11 +119,41 @@ let lastTouch=0; document.addEventListener('touchend',e=>{const n=Date.now(); if
 let gridA=0.35; try{const v=localStorage.getItem('arnometer_grid'); if(v!==null) gridA=+v}catch(e){}
 function gL(g,x,y,w,h){const d=devicePixelRatio, lw=Math.max(1,d*(0.6+1.6*gridA)); if(w===1) w=lw; if(h===1) h=lw;
  g.fillStyle='rgba(160,170,185,'+(0.12+0.88*gridA)+')'; g.fillRect(x,y,w,h)}
-function gT(g,t,x,y){const d=devicePixelRatio; g.font=(gridA>0.6?'bold ':'')+Math.round((9+4*gridA)*d)+'px sans-serif';
+function gT(g,t,x,y){const d=devicePixelRatio; const zv0=g.canvas._v; if(zv0&&zv0.z>1.001){const CW=g.canvas.width; if(x<12*d&&y<g.canvas.height-14*d) x+=Math.round(zv0.off*CW); else if(x>CW-100*d) x-=Math.round((1-zv0.off-1/zv0.z)*CW);} g.font=(gridA>0.6?'bold ':'')+Math.round((9+4*gridA)*d)+'px sans-serif';
  g.fillStyle='rgba(225,230,240,'+(0.3+0.7*gridA)+')'; g.fillText(t,x,y)}
-document.querySelectorAll('.gridrow').forEach(r=>{r.innerHTML='<span style="font-size:13px;color:#aab">Griglia</span><input type="range" class="gridsl" min="0" max="100">'});
+document.querySelectorAll('.gridrow').forEach(r=>{r.innerHTML='<span style="font-size:13px;color:#aab">Griglia</span><input type="range" class="gridsl" min="0" max="100"><span style="font-size:13px;color:#aab">Zoom</span><input type="range" class="zoomsl" min="0" max="1000" value="0">'});
 document.querySelectorAll('.gridsl').forEach(sl=>{sl.value=Math.round(gridA*100); sl.oninput=()=>{gridA=sl.value/100;
  document.querySelectorAll('.gridsl').forEach(o=>o.value=sl.value); try{localStorage.setItem('arnometer_grid',gridA)}catch(e){} redrawSweep(); drawHist(); drawDec();}});
+// --- zoom orizzontale dei grafici (cursore Zoom oppure due dita; un dito sposta, doppio tocco azzera) ---
+const ZV={}, OC={}, ZMAX=20;
+function zv(id){return ZV[id]||(ZV[id]={z:1,off:0})}
+function ZC(id){const c=$(id), v=zv(id); if(v.z<=1.001||!c.width) return c;
+ const oc=OC[id]||(OC[id]=document.createElement('canvas')), W=Math.min(16000,Math.round(c.width*v.z));
+ if(oc.width!==W||oc.height!==c.height){oc.width=W; oc.height=c.height} oc._v=v;
+ if(!oc._p){oc._p=1; Promise.resolve().then(()=>{oc._p=0; const g=c.getContext('2d'); g.clearRect(0,0,c.width,c.height); g.drawImage(oc,Math.round(v.off*oc.width),0,c.width,c.height,0,0,c.width,c.height);})}
+ return oc}
+function setZoom(id,z,cx){const v=zv(id); z=Math.max(1,Math.min(ZMAX,z)); const center=cx===undefined?v.off+0.5/v.z:cx; v.z=z; v.off=Math.max(0,Math.min(1-1/z,center-0.5/z)); zRedraw(id)}
+function panZoom(id,off){const v=zv(id); v.off=Math.max(0,Math.min(1-1/v.z,off)); zRedraw(id)}
+const zSel={};
+function zRedraw(id){try{redrawSweep(); drawDec(); drawHist(); drawTone()}catch(e){}
+ const p=$(id).closest('.panel'); if(p&&zSel[p.id]===id){const sl=p.querySelector('.zoomsl'); if(sl) sl.value=Math.round(Math.log(zv(id).z)/Math.log(ZMAX)*1000)}}
+function selCanvas(p,id){zSel[p.id]=id; const cs=p.querySelectorAll('canvas:not(#vu)'); cs.forEach(c=>c.style.outline=(cs.length>1&&c.id===id)?'1px solid #2f7cf6':'none');
+ const sl=p.querySelector('.zoomsl'); if(sl) sl.value=Math.round(Math.log(zv(id).z)/Math.log(ZMAX)*1000)}
+document.querySelectorAll('.panel').forEach(p=>{const cs=[...p.querySelectorAll('canvas:not(#vu)')]; if(!cs.length) return; zSel[p.id]=cs[0].id;
+ const sl=p.querySelector('.zoomsl'); if(sl) sl.oninput=()=>setZoom(zSel[p.id],Math.pow(ZMAX,sl.value/1000));
+ cs.forEach(c=>{let st=null, lastTap=0;
+  c.addEventListener('touchstart',e=>{selCanvas(p,c.id); const r=c.getBoundingClientRect(), v=zv(c.id), T=e.touches;
+   if(T.length===2){const mx=(T[0].clientX+T[1].clientX)/2-r.left; st={two:1,d0:Math.abs(T[0].clientX-T[1].clientX)||1,z0:v.z,cx:v.off+mx/r.width/v.z}}
+   else {st={two:0,x0:T[0].clientX,off0:v.off,moved:0}; const n=Date.now(); if(n-lastTap<300){setZoom(c.id,1,0.5); st=null} lastTap=n}
+   e.preventDefault()},{passive:false});
+  c.addEventListener('touchmove',e=>{if(!st) return; const r=c.getBoundingClientRect(), T=e.touches;
+   if(st.two&&T.length===2){const d=Math.abs(T[0].clientX-T[1].clientX)||1, mx=(T[0].clientX+T[1].clientX)/2-r.left, z=Math.max(1,Math.min(ZMAX,st.z0*d/st.d0));
+    const v=zv(c.id); v.z=z; v.off=Math.max(0,Math.min(1-1/z,st.cx-mx/r.width/z)); zRedraw(c.id)}
+   else if(!st.two&&T.length===1){const dx=T[0].clientX-st.x0; if(Math.abs(dx)>4) st.moved=1; panZoom(c.id,st.off0-dx/r.width/zv(c.id).z)}
+   e.preventDefault()},{passive:false});
+  c.addEventListener('touchend',e=>{if(st&&!st.two&&!st.moved&&e.touches.length===0&&c.onclick){const t=e.changedTouches[0]; c.onclick({clientX:t.clientX})} if(!e.touches.length) st=null},{passive:false});
+ });
+ selCanvas(p,cs[0].id);});
 // --- VU meter ---
 let vuLev=-200, vuPk=-200, vuPkT=0, vuLastT=0;
 function drawVU(db){const c=$('vu'); if(!c.width) return; const g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio, now=performance.now();
@@ -206,7 +236,7 @@ $('tclr').onclick=()=>{tMap={}; tDec=null; $('trt').textContent='--'; drawTone()
 const _tf=new Float32Array(4096);
 function toneLevel(f){an.getFloatFrequencyData(_tf); const bw=ctx.sampleRate/an.fftSize, k=Math.round(f/bw); let m=-200;
  for(let i=Math.max(1,k-2);i<=Math.min(_tf.length-1,k+2);i++) m=Math.max(m,_tf[i]); return m+cal-calAt(f)}
-function drawTone(){const c=$('tmap'); if(!c.width) return; const g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio; g.clearRect(0,0,W,H); gridF(g,W,H,d);
+function drawTone(){const c=ZC('tmap'); if(!c.width) return; const g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio; g.clearRect(0,0,W,H); gridF(g,W,H,d);
  const lo=20,hi=120; for(let v=lo+20;v<hi;v+=20){const y=H-(v-lo)/(hi-lo)*H; gL(g,0,y,W,1); gT(g,v+' dB',2*d,y-2*d)}
  const ks=Object.keys(tMap).map(Number).sort((a,b)=>a-b);
  g.strokeStyle='rgba(79,209,165,.5)'; g.lineWidth=1.5*d; g.beginPath(); ks.forEach((f,i)=>{const x=fx(f,W),y=H-(tMap[f]-lo)/(hi-lo)*H; i?g.lineTo(x,y):g.moveTo(x,y)}); g.stroke();
@@ -214,7 +244,7 @@ function drawTone(){const c=$('tmap'); if(!c.width) return; const g=c.getContext
  const x=fx(tF(),W); g.fillStyle=tOn?'#f5a623':'rgba(245,166,35,.45)'; g.fillRect(x-d,0,2*d,H);}
 function toneTick(){if(!an){drawTone();return} if(tOn){const f=tF(), L=toneLevel(f); $('tl').textContent=L.toFixed(1)+' dB';
   const key=Math.round(f); tMap[key]=tMap[key]===undefined?L:tMap[key]*0.8+L*0.2;} drawTone()}
-function drawDec(){const c=$('tdec'); if(!c.width) return; const g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio; g.clearRect(0,0,W,H);
+function drawDec(){const c=ZC('tdec'); if(!c.width) return; const g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio; g.clearRect(0,0,W,H);
  const span=0.6; for(let v=0;v>=-60;v-=20){const y=-v/60*H; gL(g,0,y,W,1); gT(g,v+' dB',2*d,y+11*d)}
  for(let ms=0;ms<=span*1000;ms+=100){const x=ms/1000/span*W; gL(g,x,0,1,H); gT(g,ms+' ms',x+2*d,H-3*d)}
  if(!tDec) return; g.fillStyle='#4fa3ff'; const n=tDec.env.length, step=tDec.dt;
@@ -280,7 +310,7 @@ function loop(){
  if($('p2').classList.contains('show')) drawSpec();
 }
 
-function drawHist(){const c=$('hist'),g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio;
+function drawHist(){const c=ZC('hist'),g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio;
  g.clearRect(0,0,W,H); const lo=20,hi=120; g.font=10*d+'px sans-serif'; g.fillStyle='#667';
  for(let v=lo;v<=hi;v+=20){const y=H-(v-lo)/(hi-lo)*H; gL(g,0,y,W,1); gT(g,v,2*d,y-2*d);}
  g.strokeStyle='#4fd1a5'; g.lineWidth=2*d; g.beginPath();
@@ -291,7 +321,7 @@ const fx=(f,W)=>Math.log10(f/20)/3*W;
 function gridF(g,W,H,d){g.fillStyle='#667'; g.font=10*d+'px sans-serif';
  [20,50,100,200,500,1000,2000,5000,10000,20000].forEach(f=>{const x=fx(f,W); gL(g,x,0,1,H); gT(g,f>=1000?f/1000+'k':f,x+2*d,H-3*d)});}
 
-function drawSpec(c0,an0,cal0){return _drawSpec(c0||$('spec'), an0||an, cal0===undefined?cal:cal0, !c0)}
+function drawSpec(c0,an0,cal0){return _drawSpec(c0||ZC('spec'), an0||an, cal0===undefined?cal:cal0, !c0)}
 function _drawSpec(c,an,cal,live){const g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio;
  let fd=live?(window._fd&&_fd.length===an.frequencyBinCount?_fd:(window._fd=new Float32Array(an.frequencyBinCount))):(window._pfd&&_pfd.length===an.frequencyBinCount?_pfd:(window._pfd=new Float32Array(an.frequencyBinCount)));
  an.getFloatFrequencyData(fd);
@@ -362,7 +392,7 @@ function analyze(){const fs=irFs, pre=Math.round(0.005*fs);
  $('rt').textContent=rt?rt.toFixed(2)+' s':'--'; $('edt').textContent=rtRes.edt?rtRes.edt.toFixed(2)+' s':'--'; $('snr').textContent=rtRes.snr.toFixed(0)+' dB';}
 
 function redrawSweep(){if(!IR) return; drawEtc(); drawFr();}
-function drawEtc(){const c=$('etc'),g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio,fs=irFs,pre=Math.round(0.005*fs);
+function drawEtc(){const c=ZC('etc'),g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio,fs=irFs,pre=Math.round(0.005*fs);
  const win=+$('win').value, span=Math.max(0.1,win), n=Math.min(IR.length,pre+Math.round(span*fs));
  g.clearRect(0,0,W,H); g.font=10*d+'px sans-serif'; g.fillStyle='#667';
  for(let v=0;v>=-80;v-=20){const y=-v/80*H; gL(g,0,y,W,1); gT(g,v+' dB',2*d,y+11*d);}
@@ -375,7 +405,7 @@ function drawEtc(){const c=$('etc'),g=c.getContext('2d'),W=c.width,H=c.height,d=
   for(let i=pre;i<Math.min(n,rtRes.end);i+=8){const db=10*Math.log10(rtRes.edc[i]/rtRes.t0+1e-20); if(db<-80) break; const x=i/n*W,y=-db/80*H; f?g.moveTo(x,y):g.lineTo(x,y); f=false} g.stroke();}
  g.fillStyle='#f5a623'; g.fillText('— decadimento',W-80*d,12*d);}
 
-function drawFr(){const c=$('fr'),g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio,fs=irFs,pre=Math.round(0.005*fs);
+function drawFr(){const c=ZC('fr'),g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio,fs=irFs,pre=Math.round(0.005*fs);
  const win=+$('win').value, len=Math.min(IR.length,pre+Math.round(win*fs)); let M=1; while(M<Math.max(len,16384)) M<<=1;
  const re=new Float64Array(M), im=new Float64Array(M); const fo=Math.max(1,Math.round(len*0.2));
  for(let i=0;i<len;i++){let w=1; if(i>len-fo) w=0.5+0.5*Math.cos(Math.PI*(i-(len-fo))/fo); re[i]=IR[i]*w;}
@@ -430,13 +460,13 @@ function playFrom(t){stopPb(); if(!pbBuf) return; ctx.resume(); pbSrc=ctx.create
 function stopPb(){if(pbSrc){pbPos=pos(); pbPlaying=false; try{pbSrc.onended=null; pbSrc.stop()}catch(e){} pbSrc=null;} $('pplay').textContent='▶ Ascolta';}
 $('pplay').onclick=()=>{if(!cur) return; pbPlaying?stopPb():playFrom(pbPos>=cur.dur?0:pbPos)};
 $('pseek').oninput=()=>{if(!cur) return; const t=$('pseek').value/1000*cur.dur; if(pbPlaying) playFrom(t); else pbPos=t;};
-$('ptl').onclick=e=>{if(!cur) return; const r=$('ptl').getBoundingClientRect(), t=(e.clientX-r.left)/r.width*cur.dur; pbPlaying?playFrom(t):(pbPos=t)};
+$('ptl').onclick=e=>{if(!cur) return; const r=$('ptl').getBoundingClientRect(), v=zv('ptl'), t=(v.off+(e.clientX-r.left)/r.width/v.z)*cur.dur; pbPlaying?playFrom(t):(pbPos=t)};
 // spettro registrato durante la misura (non ricalcolato dall'audio)
-function drawSaved(k){const c=$('pspec'),g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio; g.clearRect(0,0,W,H); gridF(g,W,H,d);
+function drawSaved(k){const c=ZC('pspec'),g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio; g.clearRect(0,0,W,H); gridF(g,W,H,d);
  const lo=-130,hi=-10; for(let v=-120;v<=-20;v+=20){const y=H-(v-lo)/(hi-lo)*H; gL(g,0,y,W,1); gT(g,Math.round(v+cur.cal)+' dB',2*d,y-2*d);}
  if(cur.spec.length<(k+1)*NB) return; g.strokeStyle='#4fa3ff'; g.lineWidth=1.5*d; g.beginPath();
  for(let j=0;j<NB;j++){const x=(j+0.5)/NB*W, y=H-(cur.spec[k*NB+j]-lo)/(hi-lo)*H; j?g.lineTo(x,y):g.moveTo(x,y)} g.stroke();}
-function drawPlayback(){const c=$('ptl'),g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio; g.clearRect(0,0,W,H);
+function drawPlayback(){const c=ZC('ptl'),g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio; g.clearRect(0,0,W,H);
  if(!cur){$('pdb').textContent='--';['pleq','ppk','pmn'].forEach(i=>$(i).textContent='--'); $('ptime').textContent='0:00 / 0:00'; const s=$('pspec'); s.getContext('2d').clearRect(0,0,s.width,s.height); return}
  const t=pos(), n=cur.db.length, lo=20,hi=120; if(!n||!cur.ts.length) return;
  let k=0; while(k<n-1&&cur.ts[k+1]<=t) k++;
