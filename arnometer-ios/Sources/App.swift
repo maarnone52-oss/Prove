@@ -152,6 +152,10 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
         guard let id = m.body as? String else { return }
         if id == "nstart" { nativeStart(); return }
         if id == "nstop" { nativeStop(); return }
+        if id.hasPrefix("ch:") { // quali ingressi della scheda vanno a sinistra e a destra
+            let v = id.dropFirst(3).split(separator: ",").compactMap { Int($0) }
+            if v.count == 2 { chA = max(0, v[0]); chB = max(0, v[1]) }
+            return }
         let ss = AVAudioSession.sharedInstance()
         if id == "play" { // riascolto: audio a volume pieno dall'altoparlante, tasti del volume attivi
             nativeStop(); try? ss.setCategory(.playback, mode: .default, options: []); try? ss.setActive(true); return }
@@ -222,7 +226,7 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
                     }
                 }
             }
-        } else { try? s.setPreferredInputNumberOfChannels(min(2, max(1, s.maximumInputNumberOfChannels))) }
+        } else { try? s.setPreferredInputNumberOfChannels(max(1, s.maximumInputNumberOfChannels)) } // scheda audio: tutti i suoi ingressi
         DispatchQueue.main.asyncAfter(deadline: .now() + (isSt ? 1.0 : 0.3)) {
             // con 2 canali la ripresa la fa l'app (la pagina riceverebbe un solo canale)
             let st = AVAudioSession.sharedInstance().inputNumberOfChannels >= 2
@@ -234,6 +238,7 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
     // --- ripresa nativa a 2 canali, inviata alla pagina a blocchi ---
     var engine: AVAudioEngine?
     var stereoMode = false
+    var chA = 0, chB = 1
     func nativeStop() { if let e = engine { e.inputNode.removeTap(onBus: 0); e.stop() }; engine = nil }
     var engObs: NSObjectProtocol?
     func nativeStart() {
@@ -252,11 +257,12 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
         inp.installTap(onBus: 0, bufferSize: 4096, format: fmt) { [weak self] buf, _ in
             guard let fd = buf.floatChannelData else { return }
             let n = Int(buf.frameLength)
+            let a = min(self?.chA ?? 0, ch - 1), b = ch > 1 ? min(self?.chB ?? 1, ch - 1) : a
             var d = Data(count: n * 4)
             d.withUnsafeMutableBytes { raw in
                 let q = raw.bindMemory(to: Int16.self)
                 for i in 0..<n {
-                    let l = fd[0][i], r = ch > 1 ? fd[1][i] : l
+                    let l = fd[a][i], r = fd[b][i]
                     q[2*i] = Int16(max(-1, min(1, l)) * 32767); q[2*i+1] = Int16(max(-1, min(1, r)) * 32767)
                 }
             }
@@ -265,7 +271,7 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
             let b = d.base64EncodedString()
             DispatchQueue.main.async { self?.web.evaluateJavaScript("arnoPush('\(b)',\(pk))", completionHandler: nil) }
         }
-        do { try e.start(); engine = e; web.evaluateJavaScript("arnoNativeStarted(\(rate),\(ch))", completionHandler: nil) }
+        do { try e.start(); engine = e; web.evaluateJavaScript("arnoNativeStarted(\(rate),\(min(ch, 2)),\(ch))", completionHandler: nil) }
         catch { inp.removeTap(onBus: 0); web.evaluateJavaScript("arnoNativeStarted(0,0)", completionHandler: nil) }
     }
 
