@@ -110,6 +110,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;heigh
 <canvas id="spec"></canvas>
 <div class="row gridrow"></div>
 <div class="row"><span style="font-size:13px;color:#aab;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" id="mcName">Taratura microfono: nessuna</span><button id="mcLoad">Carica file</button><button id="mcDel">✕</button><input type="file" id="mcFile" accept=".txt,.cal,.frd,.csv,text/plain" style="display:none"></div>
+<div class="row"><button id="sgbtn" style="flex:1">▦ Spettrogramma</button><button id="ststyle" style="flex:1">🎨 Linea</button></div>
 <div class="row"><button id="hold">Blocca picchi: no</button><button id="clrHold">Azzera picchi</button></div>
 
 </div>
@@ -487,6 +488,42 @@ function pvSync(){const v=$('pvid'); if(!v) return; if(!v._t){v._t=1; v.addEvent
  const t=pos()-(cur.voff||0); if(t<0||(v.duration&&t>v.duration)){if(!v.paused) v.pause(); return}
  if(pbPlaying){if(v.paused) v.play().catch(()=>{}); if(Math.abs(v.currentTime-t)>0.3) v.currentTime=t} else {if(!v.paused) v.pause(); if(Math.abs(v.currentTime-t)>0.08) v.currentTime=t}}
 
+
+// ===== spettrogramma e stili grafici dello spettro =====
+let specView='spec', specStyle='linea'; try{specView=localStorage.getItem('arnometer_sv')||'spec'; specStyle=localStorage.getItem('arnometer_ss')||'linea'}catch(e){}
+const STYLES=[['linea','Linea'],['barre','Barre LED'],['area','Area'],['onde','Onde'],['punti','Punti'],['specchio','Specchio'],['cerchio','Cerchio'],['neon','Neon']];
+function showSpecBtns(){$('sgbtn').textContent=specView==='sgram'?'∿ Spettro':'▦ Spettrogramma'; $('ststyle').textContent='🎨 '+(STYLES.find(x=>x[0]===specStyle)||STYLES[0])[1]; $('ststyle').disabled=specView==='sgram'}
+$('sgbtn').onclick=()=>{specView=specView==='sgram'?'spec':'sgram'; try{localStorage.setItem('arnometer_sv',specView)}catch(e){} sgImg=null; showSpecBtns()};
+$('ststyle').onclick=()=>{const i=STYLES.findIndex(x=>x[0]===specStyle); specStyle=STYLES[(i+1)%STYLES.length][0]; try{localStorage.setItem('arnometer_ss',specStyle)}catch(e){} showSpecBtns()};
+showSpecBtns();
+function monoAn(){return an}
+const _fdM=new Float32Array(4096);
+const hueOf=t=>Math.round(240-240*t);
+function drawStyled(g,W,H,d,cols,fd,fdR){const st=specStyle, base=H-14*d;
+ if(st==='barre'){const v=cols(fd,10*d), bw=10*d, seg=5*d; v.forEach((a,k)=>{const x=k*bw, top=base-a*(base-6*d); for(let y=base;y>top;y-=seg){const t=(base-y)/(base-6*d); g.fillStyle=t>0.8?'#ff4d4d':t>0.6?'#f5c828':'hsl('+hueOf(k/v.length)+',85%,55%)'; g.fillRect(x+d,y-seg+d,bw-2*d,seg-1.5*d)}}); return}
+ if(st==='area'||st==='neon'||st==='onde'){const draw=(arr,col,fill)=>{const v=cols(arr,3*d); g.beginPath(); g.moveTo(0,base); v.forEach((a,k)=>{const x=k*3*d, y=base-a*(base-6*d); if(st==='onde'&&k){const px=(k-1)*3*d, py=base-v[k-1]*(base-6*d); g.quadraticCurveTo(px,py,(px+x)/2,(py+y)/2)} else g.lineTo(x,y)}); 
+   if(fill){g.lineTo(W,base); g.closePath(); const gr=g.createLinearGradient(0,6*d,0,base); gr.addColorStop(0,col); gr.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=gr; g.fill()} else {g.strokeStyle=col; g.lineWidth=2*d; g.shadowColor=col; g.shadowBlur=st==='neon'?14*d:4*d; g.stroke(); g.shadowBlur=0}};
+  if(st==='area'){const gr=g.createLinearGradient(0,0,W,0); gr.addColorStop(0,'#3b5bff'); gr.addColorStop(0.5,'#e94dd8'); gr.addColorStop(1,'#ff6b3b'); draw(fd,'rgba(107,155,255,.85)',true); g.globalCompositeOperation='source-atop'; g.fillStyle=gr; g.globalAlpha=0.55; g.fillRect(0,0,W,base); g.globalAlpha=1; g.globalCompositeOperation='source-over'; if(fdR) draw(fdR,'rgba(245,166,35,.5)',true); return}
+  draw(fd,st==='neon'?'#3cf0ff':'#7cf29a',false); if(fdR) draw(fdR,st==='neon'?'#ff4fd8':'#f5a623',false); return}
+ if(st==='punti'){const v=cols(fd,8*d); v.forEach((a,k)=>{const n=Math.round(a*16); for(let i=0;i<n;i++){g.fillStyle='hsla('+hueOf(k/v.length)+',90%,60%,'+(0.3+0.7*i/16)+')'; g.beginPath(); g.arc(k*8*d+4*d,base-i*((base-8*d)/16)-3*d,2.4*d,0,7); g.fill()}}); return}
+ if(st==='specchio'){const v=cols(fd,6*d), mid=(H-14*d)/2; v.forEach((a,k)=>{const h=a*mid*0.95; const gr=g.createLinearGradient(0,mid-h,0,mid+h); gr.addColorStop(0,'hsl('+hueOf(k/v.length)+',90%,60%)'); gr.addColorStop(0.5,'#fff'); gr.addColorStop(1,'hsl('+hueOf(k/v.length)+',90%,40%)'); g.fillStyle=gr; g.fillRect(k*6*d+d,mid-h,4*d,2*h)}); return}
+ if(st==='cerchio'){const v=cols(fd,4*d), cx=W/2, cy=(H-14*d)/2, r0=Math.min(W,H)*0.18, rm=Math.min(W,H-14*d)*0.48-r0; g.lineWidth=2*d;
+  v.forEach((a,k)=>{const an2=k/v.length*Math.PI*2-Math.PI/2, r1=r0+a*rm; g.strokeStyle='hsl('+hueOf(k/v.length)+',90%,58%)'; g.beginPath(); g.moveTo(cx+Math.cos(an2)*r0,cy+Math.sin(an2)*r0); g.lineTo(cx+Math.cos(an2)*r1,cy+Math.sin(an2)*r1); g.stroke()});
+  g.strokeStyle='rgba(255,255,255,.35)'; g.beginPath(); g.arc(cx,cy,r0,0,7); g.stroke(); return}}
+// spettrogramma: il tempo scorre verso sinistra, frequenze in verticale (bassi in basso), colore = intensità
+let sgImg=null, sgLast=0;
+function sgColor(t){t=Math.max(0,Math.min(1,t)); const st=[[0,[5,5,20]],[0.25,[40,20,120]],[0.5,[200,30,120]],[0.75,[255,140,20]],[1,[255,255,210]]]; for(let i=1;i<st.length;i++) if(t<=st[i][0]){const [a,ca]=st[i-1],[b,cb]=st[i],f=(t-a)/(b-a); return ca.map((v,j)=>Math.round(v+(cb[j]-v)*f))} return st[st.length-1][1]}
+function drawSgram(c,g,W,H,d,fd,bw,lo,hi,cal){const B=14*d, L=40*d, PW=Math.max(10,W-L), PH=Math.max(10,H-B);
+ if(!sgImg||sgImg.width!==PW||sgImg.height!==PH){sgImg=document.createElement('canvas'); sgImg.width=PW; sgImg.height=PH; const q=sgImg.getContext('2d'); q.fillStyle='#05050f'; q.fillRect(0,0,PW,PH)}
+ const q=sgImg.getContext('2d'), now=performance.now(), step=Math.max(1,Math.round(d)); if(now-sgLast>=30){sgLast=now;
+  q.drawImage(sgImg,-step,0); const col=q.createImageData(step,PH);
+  for(let y=0;y<PH;y++){const f1=20*Math.pow(1000,(PH-y-1)/PH), f2=20*Math.pow(1000,(PH-y)/PH); let i1=Math.max(1,Math.floor(f1/bw)), i2=Math.max(i1,Math.min(fd.length-1,Math.floor(f2/bw))), m=-200; for(let i=i1;i<=i2;i++) m=Math.max(m,fd[i]);
+   const cc=sgColor((m-calAt(Math.sqrt(f1*f2))-(lo+20))/(hi-lo-30)); for(let x=0;x<step;x++){const o=(y*step+x)*4; col.data[o]=cc[0]; col.data[o+1]=cc[1]; col.data[o+2]=cc[2]; col.data[o+3]=255}}
+  q.putImageData(col,PW-step,0)}
+ g.clearRect(0,0,W,H); g.drawImage(sgImg,L,0);
+ [20,50,100,200,500,1000,2000,5000,10000,20000].forEach(f=>{const y=PH-Math.log10(f/20)/3*PH; gL(g,L,y,PW,1); gT(g,f>=1000?f/1000+'k':String(f),2*d,y+4*d)});
+ const secs=PW/step*0.03; for(let t=0;t<=secs;t+=Math.max(1,Math.round(secs/6))){const x=W-t/secs*PW; gL(g,x,0,1,PH); gT(g,'-'+t+' s',x+2*d,H-3*d)}}
+
 // ================= MAPPA SINISTRA/DESTRA =================
 function recIndex(t){const n=cur.ts.length; let k=0; while(k<n-1&&cur.ts[k+1]<=t) k++; return k}
 const MB=[]; for(let f=50;f<=16000;f*=Math.pow(2,1/3)) MB.push(f); const NBM=MB.length;
@@ -697,6 +734,12 @@ function _drawSpec(c,an,cal,live){const g=c.getContext('2d'),W=c.width,H=c.heigh
   for(let px=0;px<W;px+=2){const f1=20*Math.pow(1000,px/W), f2=20*Math.pow(1000,(px+2)/W);
    let i1=Math.max(1,Math.floor(f1/bw)), i2=Math.max(i1,Math.min(arr.length-1,Math.floor(f2/bw))); let m=-200; for(let i=i1;i<=i2;i++) m=Math.max(m,arr[i]); m-=calAt(Math.sqrt(f1*f2));
    const y=H-(m-lo)/(hi-lo)*H; first?g.moveTo(px,y):g.lineTo(px,y); first=false;} g.stroke();};
+ // colonne (in dB) usate dagli altri stili grafici
+ const cols=(arr,step)=>{const out=[]; for(let px=0;px<W;px+=step){const f1=20*Math.pow(1000,px/W), f2=20*Math.pow(1000,(px+step)/W);
+   let i1=Math.max(1,Math.floor(f1/bw)), i2=Math.max(i1,Math.min(arr.length-1,Math.floor(f2/bw))), m=-200; for(let i=i1;i<=i2;i++) m=Math.max(m,arr[i]); out.push(Math.max(0,Math.min(1,(m-calAt(Math.sqrt(f1*f2))-lo)/(hi-lo))))} return out};
+ const mono=()=>{const m=monoAn(); if(stereo&&m&&m!==an){m.getFloatFrequencyData(_fdM); return _fdM} return fd};
+ if(live&&specView==='sgram'){drawSgram(c,g,W,H,d,mono(),bw,lo,hi,cal); return}
+ if(live&&specStyle!=='linea'){drawStyled(g,W,H,d,cols,mono(),null); if(holdArr) plot(holdArr,'rgba(255,255,255,.5)'); return}
  if(live&&holdArr) plot(holdArr,stereo?'#8a93a0':'#f5a623'); plot(fd,'#4fa3ff');
  if(live&&stereo&&anR){anR.getFloatFrequencyData(_fdR); plot(_fdR,'#f5a623'); g.font='bold '+11*d+'px sans-serif'; g.fillStyle='#4fa3ff'; g.fillText('L',W-30*d,14*d); g.fillStyle='#f5a623'; g.fillText('R',W-16*d,14*d)}}
 
