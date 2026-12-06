@@ -146,8 +146,16 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
                 do { try port.setPreferredDataSource(ds) } catch { err = "sorgente: \(error.localizedDescription)" }
                 if #available(iOS 14.0, *) {
                     do { try ds.setPreferredPolarPattern(.stereo) } catch { err = "stereo: \(error.localizedDescription)" }
-                    try? s.setPreferredInputNumberOfChannels(min(2, max(1, s.maximumInputNumberOfChannels)))
+                    // il «canali = 1» rimasto dalla scelta mono va tolto: si chiedono 2 canali (anche se iOS
+                    // ne dichiara ancora 1 finché lo stereo non è attivo) e si riprova appena è attivo
+                    try? s.setPreferredInputNumberOfChannels(2)
+                    try? s.setPreferredInput(port)
                     updateStereoOrientation()
+                    for dly in [0.25, 0.7] {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + dly) {
+                            if s.inputNumberOfChannels < 2 { try? s.setPreferredInputNumberOfChannels(max(2, s.maximumInputNumberOfChannels)); self.updateStereoOrientation() }
+                        }
+                    }
                 }
             } else {
                 try? s.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker, .allowBluetoothA2DP])
@@ -166,7 +174,7 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
                 }
             }
         } else { try? s.setPreferredInputNumberOfChannels(min(2, max(1, s.maximumInputNumberOfChannels))) }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + (isSt ? 1.0 : 0.3)) {
             // con 2 canali la ripresa la fa l'app (la pagina riceverebbe un solo canale)
             let st = AVAudioSession.sharedInstance().inputNumberOfChannels >= 2
             self.sendMics()
