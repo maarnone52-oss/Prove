@@ -55,6 +55,18 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
             if self.engine != nil { self.nativeStart() }
             self.web.evaluateJavaScript("window.arnoResume&&arnoResume()", completionHandler: nil)
         }
+        nc.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
+            guard let self = self else { return }
+            self.web.evaluateJavaScript("window.arnoBackground&&arnoBackground()", completionHandler: nil)
+            self.nativeStop()
+        }
+        nc.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            guard let self = self else { return }
+            let ss = AVAudioSession.sharedInstance()
+            try? ss.setCategory(.playAndRecord, mode: self.stereoMode ? .default : .measurement, options: [.defaultToSpeaker, .allowBluetoothA2DP])
+            try? ss.setActive(true)
+            self.web.evaluateJavaScript("window.arnoForeground&&arnoForeground()", completionHandler: nil)
+        }
         nc.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main) { [weak self] _ in
             guard let self = self else { return }
             try? AVAudioSession.sharedInstance().setCategory(.playAndRecord, mode: self.stereoMode ? .default : .measurement, options: [.defaultToSpeaker, .allowBluetoothA2DP])

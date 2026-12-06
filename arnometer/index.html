@@ -296,6 +296,14 @@ function nativeFill(e){nLastFill=performance.now();const oL=e.outputBuffer.getCh
 // --- guardiano: se l'acquisizione si blocca (iOS ferma il microfono o l'audio della pagina) la fa ripartire da sola ---
 let wdLast=0, wdRestarts=0;
 window.arnoResume=()=>{if(ctx) ctx.resume().catch(()=>{}); wdLast=0};
+// l'app va in secondo piano: si salva una registrazione in corso e si ferma tutto
+let bgWasOn=false;
+window.arnoBackground=()=>{bgWasOn=bgWasOn||!!an; if(recOn) $('rec').click(); if(tOn) $('tplay').click(); if(pbPlaying) stopPb()};
+// l'app torna in primo piano: motore audio della pagina nuovo (quello vecchio iOS lo lascia «interrotto») e misura ripartita se era attiva
+window.arnoForeground=async()=>{const was=bgWasOn||!!an; bgWasOn=false;
+ if(an){teardownAudio(); an=null; anL=anR=null; const nat=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.mic; if(nat) nat.postMessage('nstop')}
+ try{if(ctx) await ctx.close()}catch(e){} ctx=null; if(pbCtx){try{pbCtx.close()}catch(e){} pbCtx=null}
+ if(was){try{await startMic()}catch(e){$('start').textContent='▶ Avvia'}} else $('start').textContent='▶ Avvia'};
 setInterval(async()=>{if(!an||!nativeMode||!ctx||recBuf) return; const now=performance.now(); if(now-wdLast<2500) return;
  const nat=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.mic; if(!nat) return;
  if(ctx.state!=='running'){wdLast=now; ctx.resume().catch(()=>{}); return}
@@ -303,6 +311,7 @@ setInterval(async()=>{if(!an||!nativeMode||!ctx||recBuf) return; const now=perfo
  if(now-nLastFill>1500){wdLast=now; wdRestarts++; try{await startMic()}catch(e){} }            // l'audio della pagina è fermo: riavvia la catena
 },700);
 async function startMic(){
+ if(ctx&&(ctx.state==='closed'||ctx.state==='interrupted')){try{ctx.close()}catch(e){} ctx=null}
  if(!ctx) ctx=new (window.AudioContext||window.webkitAudioContext)();
  if(!ctx._sc){ctx._sc=1; ctx.addEventListener('statechange',()=>{if(an&&ctx.state!=='running'&&Date.now()-(window._noRes||0)>1500) setTimeout(()=>ctx.resume().catch(()=>{}),200)})}
  await ctx.resume();
