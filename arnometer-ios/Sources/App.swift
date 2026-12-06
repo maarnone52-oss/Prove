@@ -257,12 +257,12 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
         inp.installTap(onBus: 0, bufferSize: 4096, format: fmt) { [weak self] buf, _ in
             guard let fd = buf.floatChannelData else { return }
             let n = Int(buf.frameLength)
-            let a = min(self?.chA ?? 0, ch - 1), b = ch > 1 ? min(self?.chB ?? 1, ch - 1) : a
+            let ia = min(self?.chA ?? 0, ch - 1), ib = ch > 1 ? min(self?.chB ?? 1, ch - 1) : ia
             var d = Data(count: n * 4)
             d.withUnsafeMutableBytes { raw in
                 let q = raw.bindMemory(to: Int16.self)
                 for i in 0..<n {
-                    let l = fd[a][i], r = fd[b][i]
+                    let l = fd[ia][i], r = fd[ib][i]
                     q[2*i] = Int16(max(-1, min(1, l)) * 32767); q[2*i+1] = Int16(max(-1, min(1, r)) * 32767)
                 }
             }
