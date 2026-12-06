@@ -92,13 +92,12 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;heigh
 
 <!-- DECIBEL -->
 <div class="panel show" id="p1">
-<div style="display:flex;gap:8px;flex:1;min-height:0">
-<canvas id="vu" style="flex:0 0 58px;width:58px;min-height:0"></canvas>
-<div style="display:flex;flex-direction:column;flex:1;min-width:0;min-height:0">
 <div class="big-db" id="db">--</div>
 <div class="sub"><span>Medio (Leq)<br><b id="leq">--</b></span><span>Max<br><b id="pk">--</b></span><span>Min<br><b id="mn">--</b></span><span id="lrbox" style="display:none">L − R<br><b id="lr">--</b><br><button class="swapb" style="padding:3px 6px;font-size:11px;margin-top:2px">⇄ L/R</button></span></div>
-<canvas id="hist" style="margin-top:8px"></canvas>
-</div></div>
+<div style="display:flex;gap:6px;flex:1;min-height:0;margin-top:8px">
+<canvas id="hist" style="flex:1;min-width:0;height:auto"></canvas>
+<canvas id="vu" style="flex:0 0 58px;width:58px;min-height:0"></canvas>
+</div>
 <div class="row"><button id="reset">Azzera</button>
 <label>Taratura dB <input id="cal" data-title="Taratura (dB)" type="number" step="0.5" style="width:80px"></label></div>
 <div class="row gridrow"></div>
@@ -227,15 +226,16 @@ let vuLev=-200, vuPk=-200, vuPkT=0, vuLastT=0;
 const VU=[{l:-200,p:-200,pt:0},{l:-200,p:-200,pt:0}];
 function drawVU(dbs){const c=$('vu'); if(!c.width) return; const g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio, now=performance.now();
  const dt=Math.min(0.1,(now-(vuLastT||now))/1000); vuLastT=now;
- const lo=20,hi=120, top=(dbs.length>1?16:8)*d, bot=H-8*d, Y=v=>bot-(Math.max(lo,Math.min(hi,v))-lo)/(hi-lo)*(bot-top);
+ const lo=0,hi=130, top=0, bot=H-14*d, Y=v=>bot-(Math.max(lo,Math.min(hi,v))-lo)/(hi-lo)*(bot-top); // stessa scala del grafico accanto
  g.clearRect(0,0,W,H); const x0=W*0.42, tw=W*0.55, nb=dbs.length, bw=(tw-(nb-1)*3*d)/nb, seg=Math.max(3*d,(bot-top)/50);
  dbs.forEach((db,k)=>{const s=VU[k]; s.l+=(db-s.l)*Math.min(1,dt/0.3); if(!isFinite(s.l)||s.l<-100) s.l=db; if(db>s.p||now-s.pt>1500){s.p=db; s.pt=now}
   const bx=x0+k*(bw+3*d);
   for(let y=bot;y>top;y-=seg){const v=lo+(bot-y)/(bot-top)*(hi-lo), on=v<=s.l; const col=v>=100?[255,77,77]:v>=85?[245,200,40]:[79,209,165];
    g.fillStyle='rgba('+col+','+(on?1:0.13)+')'; g.fillRect(bx,y-seg+d,bw,seg-1.5*d);}
   g.fillStyle='#fff'; g.fillRect(bx,Y(s.p)-d,bw,2*d);
-  if(nb>1){g.font='bold '+10*d+'px sans-serif'; g.fillStyle=k?'#f5a623':'#4fa3ff'; g.fillText(k?'R':'L',bx+bw/2-3*d,11*d)}});
- for(let v=lo;v<=hi;v+=10){const y=Y(v); gL(g,x0-6*d,y,5*d,1); gT(g,String(v),1*d,y+4*d);}}
+  if(nb>1){g.font='bold '+10*d+'px sans-serif'; g.fillStyle=k?'#f5a623':'#4fa3ff'; g.fillText(k?'R':'L',bx+bw/2-3*d,bot+11*d)}});
+ for(let v=20;v<=120;v+=20){const y=Y(v); gL(g,0,y,W,1); gT(g,String(v),1*d,y-2*d);}
+ g.fillStyle='rgba(255,255,255,.85)'; g.fillRect(0,Y(0)-d,W,2*d);}
 const _tdL=new Float32Array(8192), _tdR=new Float32Array(8192);
 function chDb(a,buf){a.getFloatTimeDomainData(buf); let s=0; for(let i=0;i<buf.length;i++) s+=buf[i]*buf[i]; return 20*Math.log10(Math.sqrt(s/buf.length)+1e-12)+cal}
 let ctx, src, an, stream, raf, recNode, recBuf=null, stereo=false, anL=null, anR=null, splitter=null, recChunksR=[];
