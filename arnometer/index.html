@@ -73,6 +73,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;heigh
 .okBox .abr .del{background:#5a1f22;border-color:#a33;color:#ffb4b4}.okBox .pkb.sel{background:var(--acc);border-color:#9bbcff}
 .okBox .nv{font-size:34px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;padding:6px;background:#111;border:1px solid #555;border-radius:10px}
 .okBox .kp{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.okBox .kp button{font-size:20px;padding:12px 0}
+.dbu{font-size:.38em;font-weight:600;color:var(--mut,#b8b8b2);margin-left:6px;vertical-align:.9em}
 </style>
 </head>
 <body>
@@ -111,7 +112,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;heigh
 
 <!-- DECIBEL -->
 <div class="panel show" id="p1">
-<div class="big-db" id="db">--</div>
+<div class="big-db"><span id="db">--</span><span class="dbu">dB</span></div>
 <div class="sub"><span>Medio (Leq)<br><b id="leq">--</b></span><span>Max<br><b id="pk">--</b></span><span>Min<br><b id="mn">--</b></span><span id="lrbox" style="display:none">L − R<br><b id="lr">--</b><br><button class="swapb" style="padding:3px 6px;font-size:11px;margin-top:2px">⇄ L/R</button></span></div>
 <div style="display:flex;gap:6px;flex:1;min-height:0;margin-top:8px">
 <canvas id="hist" style="flex:1;min-width:0;height:auto"></canvas>
@@ -137,7 +138,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;heigh
 <div class="panel" id="p4">
 <div class="row" style="margin-top:0"><select id="rlist" data-title="Registrazione" style="flex:1;min-width:0"><option value="">Nessuna registrazione</option></select><button id="rdel">Elimina</button></div>
 <div class="row"><button id="rimp">Importa file</button><input type="file" id="rfile" accept="audio/*,.wav,.m4a,.mp3,.aif,.aiff,.caf" style="display:none"><select id="rcmp" data-title="Confronta con" style="flex:1;min-width:0"><option value="">Confronta con: nessuna</option></select></div>
-<div class="big-db" id="pdb" style="font-size:44px;margin:0">--</div>
+<div class="big-db" style="font-size:44px;margin:0"><span id="pdb">--</span><span class="dbu">dB</span></div>
 <div class="sub"><span class="landonly" style="display:none">Ora<br><b id="pnow">--</b></span><span>Medio (Leq)<br><b id="pleq">--</b></span><span>Max<br><b id="ppk">--</b></span><span>Min<br><b id="pmn">--</b></span></div>
 <canvas id="ptl" style="margin-top:6px"></canvas>
 <div class="row"><span id="ptime" style="font-variant-numeric:tabular-nums;font-size:13px;min-width:92px">0:00 / 0:00</span><input type="range" id="pseek" min="0" max="1000" value="0"></div>
