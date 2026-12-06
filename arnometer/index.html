@@ -70,7 +70,7 @@ select{width:100%}
 <canvas id="vu" style="flex:0 0 58px;width:58px;min-height:0"></canvas>
 <div style="display:flex;flex-direction:column;flex:1;min-width:0;min-height:0">
 <div class="big-db" id="db">--</div>
-<div class="sub"><span>Medio (Leq)<br><b id="leq">--</b></span><span>Max<br><b id="pk">--</b></span><span>Min<br><b id="mn">--</b></span><span id="lrbox" style="display:none">L − R<br><b id="lr">--</b></span></div>
+<div class="sub"><span>Medio (Leq)<br><b id="leq">--</b></span><span>Max<br><b id="pk">--</b></span><span>Min<br><b id="mn">--</b></span><span id="lrbox" style="display:none">L − R<br><b id="lr">--</b><br><button class="swapb" style="padding:3px 6px;font-size:11px;margin-top:2px">⇄ L/R</button></span></div>
 <canvas id="hist" style="margin-top:8px"></canvas>
 </div></div>
 <div class="row"><button id="reset">Azzera</button>
@@ -107,7 +107,7 @@ select{width:100%}
 <video id="mapv" playsinline muted autoplay style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none"></video>
 <canvas id="mapc" style="position:absolute;inset:0;width:100%;height:100%;background:transparent;flex:none"></canvas>
 </div>
-<div class="row"><button id="mcam2">📷 Posteriore</button><button id="mcam1">📷 Frontale</button><button id="mcam0">Senza</button><span style="font-size:13px;color:#aab">Scala</span><input type="range" id="mscale" min="3" max="24" value="12"></div>
+<div class="row"><button id="mcam2">📷 Posteriore</button><button id="mcam1">📷 Frontale</button><button id="mcam0">Senza</button><button class="swapb">⇄ L/R</button><span style="font-size:13px;color:#aab">Scala</span><input type="range" id="mscale" min="3" max="24" value="12"></div>
 <p class="note" id="mmsg">Ogni punto è una banda di frequenza: a sinistra/destra secondo da dove arriva più forte, in alto gli acuti, in basso i bassi.</p>
 </div>
 
@@ -238,6 +238,9 @@ addEventListener('resize',sizeCanvases);
 
 async function listDevs(){if(nativeMics) return; try{const d=await navigator.mediaDevices.enumerateDevices(); const s=$('dev'); const v=s.value; s.innerHTML='<option value="">Microfono predefinito</option>'; d.filter(x=>x.kind==='audioinput').forEach(x=>{const o=document.createElement('option'); o.value=x.deviceId; o.textContent=x.label||'Microfono'; s.appendChild(o)}); s.value=v;}catch(e){}}
 
+let swapLR=false, swSp=null, swMg=null; try{swapLR=localStorage.getItem('arnometer_swap')==='1'}catch(e){}
+function applySwap(){if(!swSp) return; try{swSp.disconnect()}catch(e){} swSp.connect(swMg,0,swapLR?1:0); swSp.connect(swMg,1,swapLR?0:1)}
+function showSwap(){document.querySelectorAll('.swapb').forEach(b=>{b.textContent='⇄ L/R'+(swapLR?' invertiti':''); b.classList.toggle('on',swapLR)})}
 // --- ripresa a 2 canali fatta dall'app iPhone/iPad (la pagina da sola riceve un canale) ---
 let nativeMode=false, nq=[], nqLen=0, nRate=0, nCh=0, nWait=null, nPos=0, nPrev=[0,0];
 window.arnoNativeMode=on=>{nativeMode=!!on};
@@ -274,14 +277,16 @@ async function startMic(){
  // stereo: se il microfono scelto dà due canali (iPhone/iPad in modalità stereo, scheda audio a 2 ingressi)
  let nch=nativeMode?nCh:1; if(!nativeMode) try{nch=stream.getAudioTracks()[0].getSettings().channelCount||1}catch(e){}
  stereo=nch>=2; anL=anR=null;
- if(stereo){splitter=ctx.createChannelSplitter(2); src.connect(splitter); anL=ctx.createAnalyser(); anR=ctx.createAnalyser();
+ // inversione sinistra/destra (tasto ⇄ L/R)
+ let inp=src; if(stereo){swSp=ctx.createChannelSplitter(2); swMg=ctx.createChannelMerger(2); src.connect(swSp); applySwap(); inp=swMg}
+ if(stereo){splitter=ctx.createChannelSplitter(2); inp.connect(splitter); anL=ctx.createAnalyser(); anR=ctx.createAnalyser();
   [anL,anR].forEach(a=>{a.fftSize=8192; a.smoothingTimeConstant=0.6}); splitter.connect(anL,0); splitter.connect(anR,1);}
  $('lrbox').style.display=stereo?'':'none';
  recNode=ctx.createScriptProcessor(4096,stereo?2:1,1);
  recNode.onaudioprocess=e=>{const ib=e.inputBuffer, d=ib.getChannelData(0); if(recBuf) recBuf.push(new Float32Array(d));
   if(recOn){recChunks.push(new Float32Array(d)); if(stereo&&ib.numberOfChannels>1) recChunksR.push(new Float32Array(ib.getChannelData(1)));}
   clapFeed(d); if(stereo&&ib.numberOfChannels>1) ringFeed(d,ib.getChannelData(1));};
- src.connect(recNode); const g=ctx.createGain(); g.gain.value=0; recNode.connect(g); g.connect(ctx.destination);
+ inp.connect(recNode); const g=ctx.createGain(); g.gain.value=0; recNode.connect(g); g.connect(ctx.destination);
  $('start').textContent='■ '+Math.round(ctx.sampleRate/100)/10+' kHz'+(stereo?' ST':'');
  listDevs(); resetStats(); sizeCanvases();
  if(!raf) loop();
@@ -379,6 +384,7 @@ function drawMap(){const c=$('mapc'); if(!c.width) return; const g=c.getContext(
   if(rel<=0) continue; const x=W/2-Math.max(-1,Math.min(1,mapSm[j]/sc))*(W/2-14*d), y=Yf(j), r=(4+12*rel)*d;
   g.fillStyle='hsla('+Math.round(240-240*j/(NBM-1))+',90%,55%,'+(0.25+0.7*rel)+')'; g.beginPath(); g.arc(x,y,r,0,7); g.fill();}}
 function mapCam(){const v=$('mapv'); if(camStream&&$('p6').classList.contains('show')){if(v.srcObject!==camStream){v.srcObject=camStream; v.play().catch(()=>{})} v.style.display='block'; v.style.transform=camMode===1?'scaleX(-1)':'none'} else v.style.display='none'}
+document.querySelectorAll('.swapb').forEach(b=>b.onclick=()=>{swapLR=!swapLR; try{localStorage.setItem('arnometer_swap',swapLR?'1':'0')}catch(e){} applySwap(); mapSm=null; showSwap()}); showSwap();
 $('mcam2').onclick=()=>camOpen(2); $('mcam1').onclick=()=>camOpen(1); $('mcam0').onclick=()=>camOpen(0);
 
 // ================= RIVERBERO DAL BATTITO DI MANI =================
