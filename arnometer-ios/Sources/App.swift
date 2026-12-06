@@ -68,7 +68,11 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
     }
 
     // --- scelta del microfono (microfoni dell'iPhone, orientamento, schede USB) ---
-    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { sendMics() }
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        // nell'app il microfono lo apre sempre l'app (mono o stereo): la pagina non tocca più l'audio di iOS
+        web.evaluateJavaScript("window.arnoNativeMode&&arnoNativeMode(true)", completionHandler: nil)
+        sendMics()
+    }
 
     static func dsName(_ n: String) -> String {
         switch n.lowercased() { case "bottom": return "in basso"; case "front": return "frontale"; case "back": return "posteriore"; case "top": return "in alto"; default: return n }
@@ -117,6 +121,7 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
         guard let id = m.body as? String else { return }
         if id == "nstart" { nativeStart(); return }
         if id == "nstop" { nativeStop(); return }
+        nativeStop()
         applyMic(id, released: false)
     }
 
@@ -162,7 +167,6 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
                 try? s.setActive(true)
                 if !p[2].isEmpty { try? ds.setPreferredPolarPattern(AVAudioSession.PolarPattern(rawValue: p[2])) }
                 try? port.setPreferredDataSource(ds)
-                try? s.setPreferredInputNumberOfChannels(1)
             }
             if wantStereo {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
@@ -178,7 +182,7 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
             // con 2 canali la ripresa la fa l'app (la pagina riceverebbe un solo canale)
             let st = AVAudioSession.sharedInstance().inputNumberOfChannels >= 2
             self.sendMics()
-            self.web.evaluateJavaScript("window.arnoNativeMode&&arnoNativeMode(\(st)); window.arnoMicChanged&&arnoMicChanged()", completionHandler: nil)
+            self.web.evaluateJavaScript("window.arnoNativeMode&&arnoNativeMode(true); window.arnoMicChanged&&arnoMicChanged()", completionHandler: nil)
         }
     }
 
