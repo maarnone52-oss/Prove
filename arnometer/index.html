@@ -33,12 +33,19 @@ canvas{width:100%;background:#0a0c0f;border-radius:8px;display:block;flex:1 1 0;
 .res b{font-size:20px}
 select{width:100%}
 @media (orientation:landscape) and (max-height:620px){
- body{display:grid;grid-template-columns:200px 1fr;grid-template-rows:auto auto 1fr;column-gap:10px;padding-left:max(env(safe-area-inset-left),10px);padding-right:max(env(safe-area-inset-right),10px)}
+ body{display:grid;grid-template-columns:200px 1fr;grid-template-rows:auto auto minmax(0,1fr);height:100%;column-gap:10px;padding-left:max(env(safe-area-inset-left),10px);padding-right:max(env(safe-area-inset-right),10px)}
  h1{grid-column:1;grid-row:1;margin:0 0 4px}
  .toprow{grid-column:1;grid-row:2;flex-wrap:wrap}.toprow select{flex:1 1 100%!important}
- .tabs{grid-column:1;grid-row:3;flex-direction:column;align-self:start;margin-top:4px!important}
+ .tabs{grid-column:1;grid-row:3;display:grid!important;grid-template-columns:1fr 1fr;align-self:start;margin-top:4px!important;gap:4px!important}
+ .toprow button{flex:1 1 0!important;padding:6px 2px!important;white-space:nowrap}.toprow #start{flex:2.2 1 0!important;font-size:13px}
  .panel.show{grid-column:2;grid-row:1/4}
  .note{display:none}.big-db{font-size:40px!important}.row{margin:3px 0}
+ html,body{touch-action:manipulation}
+ body{padding-bottom:max(env(safe-area-inset-bottom),6px)}
+ .panel.show{overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:max(env(safe-area-inset-bottom),8px);overscroll-behavior:contain}
+ canvas{min-height:110px}
+ button,select,input{padding:6px 8px}button.big{padding:8px}
+ .res b,.sub b{font-size:16px}
 }
 </style>
 </head>
