@@ -18,7 +18,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 }
 
-final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrollViewDelegate {
+final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrollViewDelegate, WKScriptMessageHandler {
     // indirizzo sicuro fittizio: serve solo perché la pagina possa usare il microfono e ricordare la taratura
     static let base = URL(string: "https://maarnone52-oss.github.io/arnometer/")!
     var web: WKWebView!
@@ -27,9 +27,11 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
         let c = WKWebViewConfiguration()
         c.allowsInlineMediaPlayback = true
         c.mediaTypesRequiringUserActionForPlayback = []
+        c.userContentController.add(self, name: "mic")
         web = WKWebView(frame: .zero, configuration: c)
         web.uiDelegate = self
         web.navigationDelegate = self
+        NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] _ in self?.sendMics() }
         web.isOpaque = false
         web.backgroundColor = UIColor(red: 0.067, green: 0.078, blue: 0.094, alpha: 1)
         web.scrollView.backgroundColor = web.backgroundColor
@@ -63,6 +65,62 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
         let a = UIAlertController(title: nil, message: message, preferredStyle: .alert)
         a.addAction(UIAlertAction(title: "OK", style: .default) { _ in completionHandler() })
         present(a, animated: true)
+    }
+
+    // --- scelta del microfono (microfoni dell'iPhone, orientamento, schede USB) ---
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { sendMics() }
+
+    static func dsName(_ n: String) -> String {
+        switch n.lowercased() { case "bottom": return "in basso"; case "front": return "frontale"; case "back": return "posteriore"; case "top": return "in alto"; default: return n }
+    }
+    static func ppName(_ p: AVAudioSession.PolarPattern) -> String {
+        switch p { case .omnidirectional: return "omnidirezionale"; case .cardioid: return "cardioide"; case .subcardioid: return "subcardioide"
+        default: if #available(iOS 14.0, *), p == .stereo { return "stereo" }; return p.rawValue }
+    }
+
+    func micList() -> ([[String: String]], String) {
+        let s = AVAudioSession.sharedInstance()
+        var out: [[String: String]] = []
+        let curPort = s.currentRoute.inputs.first
+        var cur = ""
+        for port in s.availableInputs ?? [] {
+            if port.portType == .builtInMic, let dss = port.dataSources, !dss.isEmpty {
+                for ds in dss {
+                    let pps = ds.supportedPolarPatterns ?? []
+                    for pp in (pps.isEmpty ? [AVAudioSession.PolarPattern.omnidirectional] : pps) {
+                        let id = "\(port.uid)|\(ds.dataSourceID)|\(pp.rawValue)"
+                        out.append(["id": id, "label": "iPhone \(WebVC.dsName(ds.dataSourceName)) · \(WebVC.ppName(pp))"])
+                        if curPort?.uid == port.uid, port.selectedDataSource?.dataSourceID == ds.dataSourceID,
+                           (ds.selectedPolarPattern ?? .omnidirectional) == pp { cur = id }
+                    }
+                }
+            } else {
+                let id = "\(port.uid)||"
+                out.append(["id": id, "label": port.portType == .builtInMic ? "iPhone" : port.portName])
+                if curPort?.uid == port.uid { cur = id }
+            }
+        }
+        return (out, cur)
+    }
+
+    func sendMics() {
+        let (l, cur) = micList()
+        guard let d = try? JSONSerialization.data(withJSONObject: ["list": l, "cur": cur]), let j = String(data: d, encoding: .utf8) else { return }
+        web.evaluateJavaScript("window.arnoSetMics&&arnoSetMics(\(j))", completionHandler: nil)
+    }
+
+    func userContentController(_ uc: WKUserContentController, didReceive m: WKScriptMessage) {
+        guard let id = m.body as? String else { return }
+        let p = id.components(separatedBy: "|")
+        let s = AVAudioSession.sharedInstance()
+        guard p.count == 3, let port = s.availableInputs?.first(where: { $0.uid == p[0] }) else { return }
+        try? s.setPreferredInput(port)
+        let n = NSNumber(value: Int(p[1]) ?? -1)
+        if let ds = port.dataSources?.first(where: { $0.dataSourceID == n }) {
+            if !p[2].isEmpty { try? ds.setPreferredPolarPattern(AVAudioSession.PolarPattern(rawValue: p[2])) }
+            try? port.setPreferredDataSource(ds)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.sendMics(); self.web.evaluateJavaScript("window.arnoMicChanged&&arnoMicChanged()", completionHandler: nil) }
     }
 
     func viewForZooming(in scrollView: UIScrollView) -> UIView? { nil }

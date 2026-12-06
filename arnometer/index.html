@@ -107,13 +107,13 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
 function sizeCanvases(){document.querySelectorAll('canvas').forEach(c=>{const r=c.getBoundingClientRect(); if(r.width&&r.height){c.width=r.width*devicePixelRatio; c.height=r.height*devicePixelRatio;}}); redrawSweep();}
 addEventListener('resize',sizeCanvases);
 
-async function listDevs(){try{const d=await navigator.mediaDevices.enumerateDevices(); const s=$('dev'); const v=s.value; s.innerHTML='<option value="">Microfono predefinito</option>'; d.filter(x=>x.kind==='audioinput').forEach(x=>{const o=document.createElement('option'); o.value=x.deviceId; o.textContent=x.label||'Microfono'; s.appendChild(o)}); s.value=v;}catch(e){}}
+async function listDevs(){if(nativeMics) return; try{const d=await navigator.mediaDevices.enumerateDevices(); const s=$('dev'); const v=s.value; s.innerHTML='<option value="">Microfono predefinito</option>'; d.filter(x=>x.kind==='audioinput').forEach(x=>{const o=document.createElement('option'); o.value=x.deviceId; o.textContent=x.label||'Microfono'; s.appendChild(o)}); s.value=v;}catch(e){}}
 
 async function startMic(){
  if(!ctx) ctx=new (window.AudioContext||window.webkitAudioContext)();
  await ctx.resume();
  if(stream) stream.getTracks().forEach(t=>t.stop());
- const id=$('dev').value;
+ const id=nativeMics?'':$('dev').value;
  stream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:id?{exact:id}:undefined,echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}});
  if(src) src.disconnect();
  src=ctx.createMediaStreamSource(stream);
@@ -127,7 +127,12 @@ async function startMic(){
  if(!raf) loop();
 }
 $('start').onclick=()=>startMic().catch(e=>alert('Microfono non disponibile: '+e.message));
-$('dev').onchange=()=>{if(ctx) startMic().catch(e=>alert(e.message))};
+$('dev').onchange=()=>{ if(nativeMics){window.webkit.messageHandlers.mic.postMessage($('dev').value); return}
+ if(ctx) startMic().catch(e=>alert(e.message))};
+// nell'app iPhone: elenco dei microfoni dato dall'app (basso/frontale/posteriore, orientamento, schede USB)
+let nativeMics=false;
+window.arnoSetMics=o=>{nativeMics=true; const s=$('dev'); s.innerHTML=''; o.list.forEach(m=>{const e=document.createElement('option'); e.value=m.id; e.textContent=m.label; s.appendChild(e)}); if(o.cur) s.value=o.cur;};
+window.arnoMicChanged=()=>{if(ctx&&stream) startMic().catch(e=>alert(e.message))};
 
 // --- Decibel ---
 let hist=[], eSum=0, eN=0, mx=-1e9, mnv=1e9, lastT=0;
