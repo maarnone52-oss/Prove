@@ -44,6 +44,7 @@ select{width:100%}
  body{padding-bottom:max(env(safe-area-inset-bottom),6px)}
  .panel.show{overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:max(env(safe-area-inset-bottom),8px);overscroll-behavior:contain}
  canvas{min-height:110px}
+ #p4 canvas{min-height:56px}#p4 .big-db{font-size:24px!important;margin:0!important}#p4 .sub{font-size:11px}#p4 .sub b{font-size:13px}#p4 .row{margin:2px 0}#p4 button.big{padding:6px}
  button,select,input{padding:6px 8px}button.big{padding:8px}
  .res b,.sub b{font-size:16px}
 }
@@ -685,11 +686,12 @@ function drawSaved(k){const c=ZC('pspec'),g=c.getContext('2d'),W=c.width,H=c.hei
  for(let j=0;j<NB;j++){const x=(j+0.5)/NB*W, y=H-(cur.spec[k*NB+j]-lo)/(hi-lo)*H; j?g.lineTo(x,y):g.moveTo(x,y)} g.stroke();}
 function drawPlayback(){const c=ZC('ptl'),g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio; g.clearRect(0,0,W,H);
  if(!cur){$('pdb').textContent='--';['pleq','ppk','pmn'].forEach(i=>$(i).textContent='--'); $('ptime').textContent='0:00 / 0:00'; const s=$('pspec'); s.getContext('2d').clearRect(0,0,s.width,s.height); return}
- const t=pos(), n=cur.db.length, lo=20,hi=120; if(!n||!cur.ts.length) return;
+ const t=pos(), n=cur.db.length, lo=0,hi=130, B=10*d; if(!n||!cur.ts.length) return;
  let k=0; while(k<n-1&&cur.ts[k+1]<=t) k++;
- g.font=10*d+'px sans-serif'; g.fillStyle='#667'; for(let v=lo;v<=hi;v+=20){const y=H-(v-lo)/(hi-lo)*H; gL(g,0,y,W,1); gT(g,v,2*d,y-2*d)}
+ const Yp=v=>H-B-(Math.max(lo,v)-lo)/(hi-lo)*(H-B); for(let v=20;v<=120;v+=20){const y=Yp(v); gL(g,0,y,W,1); gT(g,v,2*d,y-2*d)}
+ g.fillStyle='rgba(255,255,255,.85)'; g.fillRect(0,Yp(0)-d,W,2*d); g.font='bold '+11*d+'px sans-serif'; g.fillText('0 dB',2*d,Yp(0)-4*d);
  g.lineWidth=1.5*d;
- const line=(a,b,col)=>{g.strokeStyle=col; g.beginPath(); for(let i=a;i<=b;i++){const x=cur.ts[i]/cur.dur*W, y=H-(cur.db[i]-lo)/(hi-lo)*H; i===a?g.moveTo(x,y):g.lineTo(x,y)} g.stroke()};
+ const line=(a,b,col)=>{g.strokeStyle=col; g.beginPath(); for(let i=a;i<=b;i++){const x=cur.ts[i]/cur.dur*W, y=Yp(cur.db[i]); i===a?g.moveTo(x,y):g.lineTo(x,y)} g.stroke()};
  line(0,n-1,'#3a4048'); line(0,k,'#4fd1a5');
  g.fillStyle='#fff'; g.fillRect(t/cur.dur*W-d,0,2*d,H);
  $('pdb').textContent=cur.db[k].toFixed(1);
