@@ -163,9 +163,18 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
     // --- ripresa nativa a 2 canali, inviata alla pagina a blocchi ---
     var engine: AVAudioEngine?
     func nativeStop() { if let e = engine { e.inputNode.removeTap(onBus: 0); e.stop() }; engine = nil }
+    var engObs: NSObjectProtocol?
     func nativeStart() {
         nativeStop()
+        // la pagina, chiudendo il suo microfono, può far togliere a iOS la registrazione: la si riattiva qui
+        let ss = AVAudioSession.sharedInstance()
+        if ss.category != .playAndRecord { try? ss.setCategory(.playAndRecord, mode: ss.mode, options: [.defaultToSpeaker, .allowBluetoothA2DP]) }
+        try? ss.setActive(true)
         let e = AVAudioEngine(), inp = e.inputNode, fmt = inp.outputFormat(forBus: 0)
+        if let o = engObs { NotificationCenter.default.removeObserver(o) }
+        engObs = NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: e, queue: .main) { [weak self] _ in
+            guard let self = self, self.engine != nil else { return }
+            self.nativeStart() }
         let ch = Int(fmt.channelCount), rate = fmt.sampleRate
         guard ch >= 1, rate > 0 else { web.evaluateJavaScript("arnoNativeStarted(0,0)", completionHandler: nil); return }
         inp.installTap(onBus: 0, bufferSize: 4096, format: fmt) { [weak self] buf, _ in
@@ -179,8 +188,10 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
                     q[2*i] = Int16(max(-1, min(1, l)) * 32767); q[2*i+1] = Int16(max(-1, min(1, r)) * 32767)
                 }
             }
+            var pk: Float = 0
+            for i in 0..<n { pk = max(pk, abs(fd[0][i])); if ch > 1 { pk = max(pk, abs(fd[1][i])) } }
             let b = d.base64EncodedString()
-            DispatchQueue.main.async { self?.web.evaluateJavaScript("arnoPush('\(b)')", completionHandler: nil) }
+            DispatchQueue.main.async { self?.web.evaluateJavaScript("arnoPush('\(b)',\(pk))", completionHandler: nil) }
         }
         do { try e.start(); engine = e; web.evaluateJavaScript("arnoNativeStarted(\(rate),\(ch))", completionHandler: nil) }
         catch { inp.removeTap(onBus: 0); web.evaluateJavaScript("arnoNativeStarted(0,0)", completionHandler: nil) }

@@ -245,7 +245,8 @@ function showSwap(){document.querySelectorAll('.swapb').forEach(b=>{b.textConten
 let nativeMode=false, nq=[], nqLen=0, nRate=0, nCh=0, nWait=null, nPos=0, nPrev=[0,0];
 window.arnoNativeMode=on=>{nativeMode=!!on};
 window.arnoNativeStarted=(rate,ch)=>{if(nWait){nWait({rate,ch}); nWait=null}};
-window.arnoPush=b64=>{if(!nRate||!ctx) return; const bin=atob(b64), n=bin.length>>2, L=new Float32Array(n), R=new Float32Array(n);
+let nPushes=0, nPeak=0, nLastPush=0;
+window.arnoPush=(b64,pk)=>{nPushes++; nLastPush=performance.now(); if(pk!==undefined) nPeak=Math.max(nPeak*0.9,pk); if(!nRate||!ctx) return; const bin=atob(b64), n=bin.length>>2, L=new Float32Array(n), R=new Float32Array(n);
  for(let i=0;i<n;i++){let a=bin.charCodeAt(4*i)|(bin.charCodeAt(4*i+1)<<8), b=bin.charCodeAt(4*i+2)|(bin.charCodeAt(4*i+3)<<8); if(a>32767)a-=65536; if(b>32767)b-=65536; L[i]=a/32767; R[i]=b/32767}
  let oL=L, oR=R; const ratio=nRate/ctx.sampleRate;
  if(Math.abs(ratio-1)>1e-6){const m=Math.floor((n-nPos)/ratio); oL=new Float32Array(m); oR=new Float32Array(m);
@@ -377,7 +378,8 @@ function drawMap(){const c=$('mapc'); if(!c.width) return; const g=c.getContext(
  gL(g,W/2,0,1,H); gT(g,'SINISTRA',6*d,H-6*d); gT(g,'DESTRA',W-52*d,H-6*d);
  [100,1000,10000].forEach(f=>{const j=Math.log(f/50)/Math.log(16000/50)*(NBM-1); gT(g,f>=1000?f/1000+'k':String(f),W/2+4*d,Yf(j)+4*d)});
  if(!src){$('mmsg').textContent=pbPlaying?'Questa registrazione non è stereo.':'Serve l\'ingresso stereo: scegli un microfono «· stereo» o una scheda a 2 ingressi.'; return}
- $('mmsg').textContent=fromRec?'Mappa dalla registrazione in ascolto.':'Mappa dal vivo. Scala: quanti dB di differenza portano un punto al bordo.';
+ let diag=''; if(nativeMode&&!fromRec){const age=performance.now()-nLastPush; diag=age>1500?' ⚠️ L\'app non sta inviando audio.':' Ingresso app: picco '+(20*Math.log10(nPeak+1e-9)).toFixed(0)+' dBFS'+(nPeak<1e-5?' ⚠️ (silenzio: microfono non attivo)':'')}
+ $('mmsg').textContent=(fromRec?'Mappa dalla registrazione in ascolto.':'Mappa dal vivo.')+diag;
  const [L,R]=src; if(!mapSm||mapSm.length!==NBM) mapSm=new Float32Array(NBM);
  let mx=-200; for(let j=0;j<NBM;j++) mx=Math.max(mx,Math.max(L[j],R[j]));
  for(let j=0;j<NBM;j++){const diff=L[j]-R[j]; mapSm[j]=mapSm[j]*0.75+diff*0.25; const lev=Math.max(L[j],R[j]), rel=Math.max(0,1-(mx-lev)/40);
