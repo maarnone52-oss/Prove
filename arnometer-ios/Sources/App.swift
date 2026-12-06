@@ -47,6 +47,8 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        // niente lente d'ingrandimento, selezione o menu di sistema con la pressione lunga
+        disableSystemGestures(in: web)
         AVAudioSession.sharedInstance().requestRecordPermission { _ in
             DispatchQueue.main.async {
                 if let u = Bundle.main.url(forResource: "index", withExtension: "html"), let h = try? String(contentsOf: u, encoding: .utf8) {
@@ -72,6 +74,7 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
         // nell'app il microfono lo apre sempre l'app (mono o stereo): la pagina non tocca più l'audio di iOS
         web.evaluateJavaScript("window.arnoNativeMode&&arnoNativeMode(true)", completionHandler: nil)
         sendMics()
+        disableSystemGestures(in: web)
     }
 
     static func dsName(_ n: String) -> String {
@@ -187,7 +190,7 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
                     if ch < 2 && (self.engine?.inputNode.outputFormat(forBus: 0).channelCount ?? 0) < 2 {
                         let msg = "Questo iPhone/iPad non ha dato la ripresa stereo (canali: \(ch), massimo: \(s.maximumInputNumberOfChannels))." + (err.isEmpty ? "" : " Dettaglio: " + err)
                             + " [modo \(s.mode.rawValue), ingresso \(s.currentRoute.inputs.first?.portName ?? "-"), sorgente \(s.inputDataSource?.dataSourceName ?? "-"), schema \(s.inputDataSource?.selectedPolarPattern?.rawValue ?? "-")]"
-                        self.web.evaluateJavaScript("alert(\(String(reflecting: msg)))", completionHandler: nil)
+                        self.web.evaluateJavaScript("(window.appAlert||alert)(\(String(reflecting: msg)))", completionHandler: nil)
                     }
                 }
             }
@@ -249,6 +252,16 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
         super.viewWillTransition(to: size, with: c)
         c.animate(alongsideTransition: nil) { _ in self.updateStereoOrientation() }
     }
+
+    func disableSystemGestures(in v: UIView) {
+        for g in v.gestureRecognizers ?? [] {
+            let n = String(describing: type(of: g))
+            if g is UILongPressGestureRecognizer || n.contains("TextSelection") || n.contains("Loupe") || n.contains("Highlight") { g.isEnabled = false }
+        }
+        if #available(iOS 13.0, *) { for i in v.interactions where String(describing: type(of: i)).contains("Loupe") || String(describing: type(of: i)).contains("TextInteraction") || i is UIContextMenuInteraction { v.removeInteraction(i) } }
+        for s in v.subviews { disableSystemGestures(in: s) }
+    }
+    override func viewDidAppear(_ animated: Bool) { super.viewDidAppear(animated); disableSystemGestures(in: web) }
 
     func viewForZooming(in scrollView: UIScrollView) -> UIView? { nil }
     override var prefersHomeIndicatorAutoHidden: Bool { true }
