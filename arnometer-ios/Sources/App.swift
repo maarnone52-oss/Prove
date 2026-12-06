@@ -74,7 +74,7 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
         switch n.lowercased() { case "bottom": return "in basso"; case "front": return "frontale"; case "back": return "posteriore"; case "top": return "in alto"; default: return n }
     }
     static func ppName(_ p: AVAudioSession.PolarPattern) -> String {
-        switch p { case .omnidirectional: return "omnidirezionale"; case .cardioid: return "cardioide"; case .subcardioid: return "subcardioide"
+        switch p { case .omnidirectional: return "omnidirezionale"; case .cardioid: return "cardioide"; case .subcardioid: return "subcardioide"; case AVAudioSession.PolarPattern(rawValue: "Hypercardioid"): return "ipercardioide"
         default: if #available(iOS 14.0, *), p == .stereo { return "stereo" }; return p.rawValue }
     }
 
@@ -90,7 +90,8 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
                     if pps.isEmpty { pps = [.omnidirectional] }
                     // lo stereo iOS lo elenca solo in certe modalità: lo offriamo comunque per frontale/posteriore
                     if #available(iOS 14.0, *), !pps.contains(.stereo), let o = ds.orientation, o == .front || o == .back { pps.append(.stereo) }
-                    for pp in pps {
+                    var seen = Set<String>()
+                    for pp in pps where seen.insert(WebVC.ppName(pp)).inserted {
                         let id = "\(port.uid)|\(ds.dataSourceID)|\(pp.rawValue)"
                         out.append(["id": id, "label": "iPhone \(WebVC.dsName(ds.dataSourceName)) · \(WebVC.ppName(pp))"])
                         if curPort?.uid == port.uid, port.selectedDataSource?.dataSourceID == ds.dataSourceID,
@@ -116,7 +117,20 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
         guard let id = m.body as? String else { return }
         if id == "nstart" { nativeStart(); return }
         if id == "nstop" { nativeStop(); return }
+        applyMic(id, released: false)
+    }
+
+    func applyMic(_ id: String, released: Bool) {
         let p = id.components(separatedBy: "|")
+        // per lo stereo la pagina deve prima chiudere il suo microfono, altrimenti iOS resta a un canale
+        var isSt = false
+        if #available(iOS 14.0, *), p.count == 3, p[2] == AVAudioSession.PolarPattern.stereo.rawValue { isSt = true }
+        if isSt && !released {
+            nativeStop()
+            web.evaluateJavaScript("window.arnoReleaseMic&&arnoReleaseMic()") { _, _ in
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.applyMic(id, released: true) } }
+            return
+        }
         let s = AVAudioSession.sharedInstance()
         guard p.count == 3, let port = s.availableInputs?.first(where: { $0.uid == p[0] }) else { return }
         try? s.setPreferredInput(port)

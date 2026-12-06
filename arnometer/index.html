@@ -244,6 +244,7 @@ function showSwap(){document.querySelectorAll('.swapb').forEach(b=>{b.textConten
 // --- ripresa a 2 canali fatta dall'app iPhone/iPad (la pagina da sola riceve un canale) ---
 let nativeMode=false, nq=[], nqLen=0, nRate=0, nCh=0, nWait=null, nPos=0, nPrev=[0,0];
 window.arnoNativeMode=on=>{nativeMode=!!on};
+window.arnoReleaseMic=()=>{if(stream){stream.getTracks().forEach(t=>t.stop()); stream=null} if(src){try{src.disconnect()}catch(e){}} };
 window.arnoNativeStarted=(rate,ch)=>{if(nWait){nWait({rate,ch}); nWait=null}};
 let nPushes=0, nPeak=0, nLastPush=0;
 window.arnoPush=(b64,pk)=>{nPushes++; nLastPush=performance.now(); if(pk!==undefined) nPeak=Math.max(nPeak*0.9,pk); if(!nRate||!ctx) return;
