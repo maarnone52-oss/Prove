@@ -117,7 +117,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;heigh
 <!-- REGISTRAZIONI -->
 <div class="panel" id="p4">
 <div class="row" style="margin-top:0"><select id="rlist" data-title="Registrazione" style="flex:1;min-width:0"><option value="">Nessuna registrazione</option></select><button id="rdel">Elimina</button></div>
-<div class="row"><button id="rimp">Importa file</button><input type="file" id="rfile" accept="audio/*,.wav,.m4a,.mp3,.aif,.aiff,.caf" style="display:none"><select id="rcmp" data-title="Confronta con" style="flex:1;min-width:0"><option value="">Confronta con: nessuna</option></select></div>
+<div class="row"><button id="rvid">🎥 Video: no</button><button id="rimp">Importa file</button><input type="file" id="rfile" accept="audio/*,.wav,.m4a,.mp3,.aif,.aiff,.caf" style="display:none"><select id="rcmp" data-title="Confronta con" style="flex:1;min-width:0"><option value="">Confronta con: nessuna</option></select></div>
 <div class="big-db" id="pdb" style="font-size:44px;margin:0">--</div>
 <div class="sub"><span class="landonly" style="display:none">Ora<br><b id="pnow">--</b></span><span>Medio (Leq)<br><b id="pleq">--</b></span><span>Max<br><b id="ppk">--</b></span><span>Min<br><b id="pmn">--</b></span></div>
 <canvas id="ptl" style="margin-top:6px"></canvas>
@@ -384,7 +384,7 @@ $('tburst').onclick=async()=>{if(tBusy) return; try{await tEnsure()}catch(e){ale
 tUpd();
 // --- telecamera frontale (finestra in alto a destra del grafico) ---
 let camStream=null;
-function placeCam(){const v=$('cam'); if(!camStream) return; if($('p6').classList.contains('show')){v.style.display='none'; return} const p=document.querySelector('.panel.show'), c=p&&p.querySelector('canvas'); if(!c){v.style.display='none';return}
+function placeCam(){const v=$('cam'); if(!camStream) return; if($('p6').classList.contains('show')||($('p4').classList.contains('show')&&cur&&cur.video&&!recOn)){v.style.display='none'; return} const p=document.querySelector('.panel.show'), c=p&&p.querySelector('canvas'); if(!c){v.style.display='none';return}
  const r=c.getBoundingClientRect(), w=Math.min(r.width*0.32,150), h=w*4/3; v.style.display='block'; v.style.width=w+'px'; v.style.height=Math.min(h,r.height-8)+'px'; v.style.left=(r.right-w-6)+'px'; v.style.top=(r.top+6)+'px'}
 // 📷: spenta → frontale → posteriore → spenta
 let camMode=0;
@@ -445,6 +445,25 @@ function askNum(title,val,step){return new Promise(res=>{const o=document.create
  o.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{o.remove(); res(b.dataset.v==='1'?parseFloat(t):null)})})}
 document.querySelectorAll('input[type=number]').forEach(inp=>{inp.readOnly=true; inp.classList.add('numf');
  inp.addEventListener('pointerdown',async e=>{e.preventDefault(); const v=await askNum(inp.dataset.title||'Valore',inp.value,inp.step||1); if(v!==null&&!isNaN(v)){inp.value=v; inp.dispatchEvent(new Event('input',{bubbles:true}))}})});
+
+
+// ===== video insieme all'audio (qualità ridotta, solo per vedere dove si misura) =====
+let recVid=false; try{recVid=localStorage.getItem('arnometer_recvid')==='1'}catch(e){}
+let vidRec=null, vidChunks=[], vidT0=0;
+function showRecVid(){$('rvid').textContent='🎥 Video: '+(recVid?'sì':'no'); $('rvid').classList.toggle('on',recVid)}
+$('rvid').onclick=()=>{recVid=!recVid; try{localStorage.setItem('arnometer_recvid',recVid?'1':'0')}catch(e){} showRecVid(); if(recVid&&!window.MediaRecorder) appAlert('Questo dispositivo non permette di registrare il video.')}; showRecVid();
+async function vidStart(){vidRec=null; if(!recVid||!window.MediaRecorder) return; if(!camStream) await camOpen(2); if(!camStream) return;
+ const mt=['video/mp4','video/webm;codecs=vp8','video/webm'].find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch(e){return false}})||'';
+ try{vidChunks=[]; vidRec=new MediaRecorder(camStream,mt?{mimeType:mt,videoBitsPerSecond:350000}:{videoBitsPerSecond:350000}); vidRec.ondataavailable=e=>{if(e.data&&e.data.size) vidChunks.push(e.data)}; vidRec.start(1000); vidT0=performance.now()}catch(e){vidRec=null}}
+async function vidStop(){if(!vidRec) return null; const r=vidRec; vidRec=null; await new Promise(res=>{r.onstop=res; try{r.stop()}catch(e){res()}; setTimeout(res,3000)});
+ if(!vidChunks.length) return null; const b=new Blob(vidChunks,{type:r.mimeType||'video/mp4'}); vidChunks=[]; return {buf:await b.arrayBuffer(), type:b.type, off:(vidT0-recT0)/1000}}
+let pvUrl=null;
+function pvLoad(){const v=$('pvid'); if(pvUrl){URL.revokeObjectURL(pvUrl); pvUrl=null} v.removeAttribute('src'); v.style.display='none';
+ if(cur&&cur.video){pvUrl=URL.createObjectURL(new Blob([cur.video],{type:cur.vtype||'video/mp4'})); v.src=pvUrl; v.load()}}
+function pvSync(){const v=$('pvid'); if(!v) return; if(!cur||!cur.video||!$('p4').classList.contains('show')){v.style.display='none'; if(!v.paused) v.pause(); return}
+ const c=$('ptl'), r=c.getBoundingClientRect(), h=Math.max(60,r.height-8), w=Math.min(r.width*0.4,h*4/3); v.style.display='block'; v.style.width=w+'px'; v.style.height=h+'px'; v.style.left=(r.right-w-4)+'px'; v.style.top=(r.top+4)+'px';
+ const t=pos()-(cur.voff||0); if(t<0||(v.duration&&t>v.duration)){if(!v.paused) v.pause(); return}
+ if(pbPlaying){if(v.paused) v.play().catch(()=>{}); if(Math.abs(v.currentTime-t)>0.3) v.currentTime=t} else {if(!v.paused) v.pause(); if(Math.abs(v.currentTime-t)>0.08) v.currentTime=t}}
 
 // ================= MAPPA SINISTRA/DESTRA =================
 function recIndex(t){const n=cur.ts.length; let k=0; while(k<n-1&&cur.ts[k+1]<=t) k++; return k}
@@ -572,6 +591,7 @@ $('clrHold').onclick=()=>holdArr=null;
 function loop(){
  raf=requestAnimationFrame(loop);
  if($('p4').classList.contains('show')) drawPlayback();
+ pvSync();
  if($('p5').classList.contains('show')) toneTick();
  if(camStream) placeCam(); mapCam();
  if($('p6').classList.contains('show')) drawMap();
@@ -725,14 +745,16 @@ function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('arnometer_
 async function dbDo(mode,fn){const db=await idb(); return new Promise((res,rej)=>{const t=db.transaction('reg',mode), st=t.objectStore('reg'); const r=fn(st); t.oncomplete=()=>res(r&&r.result); t.onerror=()=>rej(t.error)})}
 $('rec').onclick=async()=>{
  if(!recOn){ if(!an){try{await startMic()}catch(e){alert('Microfono non disponibile: '+e.message);return}}
-  recChunks=[]; recChunksR=[]; recMap=[]; recDb=[]; recTs=[]; recSpec=[]; recOn=true; recT0=performance.now(); $('rec').classList.add('recon'); return; }
+  recChunks=[]; recChunksR=[]; recMap=[]; recDb=[]; recTs=[]; recSpec=[]; recOn=true; recT0=performance.now(); $('rec').classList.add('recon'); vidStart(); return; }
  recOn=false; $('rec').classList.remove('recon'); $('rec').textContent='● Reg';
+ const vid=await vidStop();
  let n=0; recChunks.forEach(c=>n+=c.length); if(n<ctx.sampleRate*0.5){recChunks=[];return}
  const fs=ctx.sampleRate, pcm=new Int16Array(n); let o=0; recChunks.forEach(c=>{for(let i=0;i<c.length;i++) pcm[o++]=Math.max(-32767,Math.min(32767,Math.round(c[i]*32767)))}); recChunks=[];
  let pcmR=null; if(recChunksR.length){let nR=0; recChunksR.forEach(c=>nR+=c.length); if(nR===n){pcmR=new Int16Array(n); o=0; recChunksR.forEach(c=>{for(let i=0;i<c.length;i++) pcmR[o++]=Math.max(-32767,Math.min(32767,Math.round(c[i]*32767)))})}} recChunksR=[];
  const spec=new Int8Array(recSpec.length*NB); recSpec.forEach((f,i)=>spec.set(f,i*NB)); const d=new Date();
  const rec={id:Date.now(), name:d.toLocaleDateString('it-IT')+' '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})+' ('+fmt(n/fs)+')'+(pcmR?' ST':''), fs, cal, map:(recMap.length===recDb.length&&recMap.length)?(()=>{const m=new Int8Array(recMap.length*2*NBM); recMap.forEach((f,i)=>m.set(f,i*2*NBM)); return m.buffer})():null, pcm:pcm.buffer, pcmR:pcmR?pcmR.buffer:null, db:new Float32Array(recDb).buffer, ts:new Float32Array(recTs).buffer, spec:spec.buffer};
  recDb=[]; recTs=[]; recSpec=[];
+ if(vid){rec.video=vid.buf; rec.vtype=vid.type; rec.voff=vid.off; rec.name+=' 🎥'}
  try{await dbDo('readwrite',st=>st.put(rec))}catch(e){alert('Non riesco a salvare: '+e.message);return}
  await loadList(rec.id); document.querySelector('[data-p=p4]').click();
 };
@@ -744,12 +766,12 @@ async function loadList(sel){let all=[]; try{all=await dbDo('readonly',st=>st.ge
  if(sel) l.value=sel; await select();}
 async function select(){stopPb(); pbPos=0; cur=null; pbBuf=null; const id=+$('rlist').value; if(!id){drawPlayback();return}
  const r=await dbDo('readonly',st=>st.get(id)); if(!r) return;
- cur={...r, map:r.map?new Int8Array(r.map):null, pcm:new Int16Array(r.pcm), pcmR:r.pcmR?new Int16Array(r.pcmR):null, db:new Float32Array(r.db), ts:new Float32Array(r.ts||[]), spec:new Int8Array(r.spec||[])}; cur.dur=cur.pcm.length/cur.fs;
+ cur={...r, video:r.video||null, map:r.map?new Int8Array(r.map):null, pcm:new Int16Array(r.pcm), pcmR:r.pcmR?new Int16Array(r.pcmR):null, db:new Float32Array(r.db), ts:new Float32Array(r.ts||[]), spec:new Int8Array(r.spec||[])}; cur.dur=cur.pcm.length/cur.fs;
  const L=new Float32Array(cur.pcm.length); for(let i=0;i<L.length;i++) L[i]=cur.pcm[i]/32767;
  let R=null; if(cur.pcmR){R=new Float32Array(cur.pcmR.length); for(let i=0;i<R.length;i++) R[i]=cur.pcmR[i]/32767}
  let pk=1e-6; for(let i=0;i<L.length;i++) pk=Math.max(pk,Math.abs(L[i])); if(R) for(let i=0;i<R.length;i++) pk=Math.max(pk,Math.abs(R[i]));
  cur.norm=Math.min(300,0.9/pk); // la registrazione di misura è fedele e quindi bassa: in ascolto si porta al massimo senza distorcere
- pbData=[L,R]; pbBuf=true; pvolUpd();}
+ pbData=[L,R]; pbBuf=true; pvolUpd(); pvLoad();}
 function pvolUpd(){const v=$('pvol').value/100, g=(cur&&cur.norm||1)*v*v; $('pvolv').textContent=(cur&&cur.norm?(20*Math.log10(g)>=0?'+':'')+(20*Math.log10(g)).toFixed(0)+' dB':'--'); if(pbCtx&&pbCtx._g) pbCtx._g.gain.setTargetAtTime(g,pbCtx.currentTime,0.03)}
 // riascolto con un motore audio suo, nuovo a ogni avvio: segue sempre la frequenza reale dell'iPhone (niente rallentamenti)
 function pbPrepare(){if(!pbCtx||pbCtx.state==='closed'){pbCtx=new (window.AudioContext||window.webkitAudioContext)(); pbCtx._buf=null}
@@ -794,5 +816,6 @@ loadList(); if(!raf) loop();
 sizeCanvases();
 </script>
 <video id="cam" playsinline muted autoplay></video>
+<video id="pvid" playsinline muted preload="auto" style="position:fixed;z-index:19;display:none;border-radius:8px;border:1px solid #3a4048;object-fit:cover;background:#000;pointer-events:none"></video>
 </body>
 </html>
