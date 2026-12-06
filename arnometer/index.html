@@ -43,7 +43,7 @@ select{width:100%}
  html,body{touch-action:manipulation}
  body{padding-bottom:max(env(safe-area-inset-bottom),6px)}
  .panel.show{overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:max(env(safe-area-inset-bottom),8px);overscroll-behavior:contain}
- canvas{min-height:110px}
+ canvas{min-height:56px}
  #p4 canvas{min-height:50px}#p4 .big-db{display:none}#p4 .landonly{display:inline!important}#p4 .sub{font-size:11px}#p4 .sub b{font-size:13px}#p4 .row{margin:2px 0}#p4 button.big{padding:6px}
  button,select,input{padding:6px 8px}button.big{padding:8px}
  .res b,.sub b{font-size:16px}
@@ -56,6 +56,7 @@ button:active{background:#4a4a52}
 button.on,.tabs button.on{background:var(--acc)!important;border-color:#9bbcff!important;color:#fff}
 button.big{background:var(--acc);border-color:#9bbcff}
 canvas{background:#0b0b0d!important;border:1px solid #232327}
+#mapc{background:transparent!important;border:0!important}
 select{-webkit-appearance:none;appearance:none;padding-right:22px;background-image:linear-gradient(45deg,transparent 50%,#aaa 50%),linear-gradient(135deg,#aaa 50%,transparent 50%);background-position:calc(100% - 12px) 55%,calc(100% - 7px) 55%;background-size:5px 5px;background-repeat:no-repeat}
 input[type=number],.numf{text-align:center;font-variant-numeric:tabular-nums}
 input[type=range]{-webkit-appearance:none;appearance:none;height:28px;background:transparent;border:0;box-shadow:none}
@@ -129,7 +130,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;heigh
 <video id="mapv" playsinline muted autoplay style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none"></video>
 <canvas id="mapc" style="position:absolute;inset:0;width:100%;height:100%;background:transparent;flex:none"></canvas>
 </div>
-<div class="row"><button id="mcam2">📷 Posteriore</button><button id="mcam1">📷 Frontale</button><button id="mcam0">Senza</button><button class="swapb">⇄ L/R</button><span style="font-size:13px;color:#aab">Scala</span><input type="range" id="mscale" min="3" max="24" value="12"></div>
+<div class="row"><button id="mcam2" style="flex:1">📷 Posteriore</button><button id="mcam1" style="flex:1">📷 Frontale</button><button id="mcam0" style="flex:1">Senza</button></div>
+<div class="row"><button class="swapb">⇄ L/R</button><span style="font-size:13px;color:#aab">Scala</span><input type="range" id="mscale" min="3" max="24" value="12"></div>
 <p class="note" id="mmsg">Ogni punto è una banda di frequenza: a sinistra/destra secondo da dove arriva più forte, in alto gli acuti, in basso i bassi.</p>
 </div>
 
