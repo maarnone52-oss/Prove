@@ -13,7 +13,7 @@ html,body{height:100%;overflow:hidden}
 body{margin:0;background:#111418;color:#e8eaed;font:15px -apple-system,Helvetica,Arial,sans-serif;padding:calc(env(safe-area-inset-top) + 4px) 10px calc(env(safe-area-inset-bottom) + 6px);display:flex;flex-direction:column}
 h1{font-size:16px;margin:2px 0 6px;text-align:center;letter-spacing:1px}
 .tabs{display:flex;gap:6px;margin-bottom:10px}
-.tabs button{flex:1 1 auto;padding:9px 1px;font-size:12px;min-width:0}
+.tabs button{flex:1 1 auto;padding:9px 1px;font-size:11.5px;min-width:0}
 #cam{position:fixed;z-index:20;display:none;border-radius:8px;border:1px solid #3a4048;transform:scaleX(-1);object-fit:cover;background:#000;pointer-events:none}
 button.recon{background:#e0262b!important;color:#fff!important;border-color:#e0262b!important}
 input[type=range]{flex:1;min-width:0;accent-color:#2f7cf6}
@@ -48,11 +48,13 @@ select{width:100%}
 <div class="row toprow" style="margin-top:0"><select id="dev" style="flex:1;min-width:0"><option value="">Microfono predefinito</option></select><button id="start" style="flex:0 0 auto;background:#e0262b;border-color:#e0262b;color:#fff;font-weight:600">▶ Avvia</button><button id="camb" style="flex:0 0 auto">📷</button><button id="rec" style="flex:0 0 auto;color:#ff5a5a;font-weight:600">● Reg</button></div>
 
 <div class="tabs" style="margin-top:4px">
-<button class="on" data-p="p1">Decibel</button>
+<button class="on" data-p="p1">dB</button>
 <button data-p="p2">Spettro</button>
 <button data-p="p3">Sweep</button>
 <button data-p="p5">Tono</button>
-<button data-p="p4">Registraz.</button>
+<button data-p="p6">Mappa</button>
+<button data-p="p7">Impianto</button>
+<button data-p="p4">Reg.</button>
 </div>
 
 <!-- DECIBEL -->
@@ -82,6 +84,7 @@ select{width:100%}
 <!-- REGISTRAZIONI -->
 <div class="panel" id="p4">
 <div class="row" style="margin-top:0"><select id="rlist" style="flex:1;min-width:0"><option value="">Nessuna registrazione</option></select><button id="rdel">Elimina</button></div>
+<div class="row"><button id="rimp">Importa file</button><input type="file" id="rfile" accept="audio/*,.wav,.m4a,.mp3,.aif,.aiff,.caf" style="display:none"><select id="rcmp" style="flex:1;min-width:0"><option value="">Confronta con: nessuna</option></select></div>
 <div class="big-db" id="pdb" style="font-size:44px;margin:0">--</div>
 <div class="sub"><span>Medio (Leq)<br><b id="pleq">--</b></span><span>Max<br><b id="ppk">--</b></span><span>Min<br><b id="pmn">--</b></span></div>
 <canvas id="ptl" style="margin-top:6px"></canvas>
@@ -89,6 +92,25 @@ select{width:100%}
 <canvas id="pspec"></canvas>
 <div class="row gridrow"></div>
 <div class="row"><button id="pplay" class="big" style="margin:0">▶ Ascolta</button></div>
+</div>
+
+<!-- MAPPA -->
+<div class="panel" id="p6">
+<div style="position:relative;flex:1;min-height:0;border-radius:8px;overflow:hidden;background:#0a0c0f">
+<video id="mapv" playsinline muted autoplay style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none"></video>
+<canvas id="mapc" style="position:absolute;inset:0;width:100%;height:100%;background:transparent;flex:none"></canvas>
+</div>
+<div class="row"><button id="mcam2">📷 Posteriore</button><button id="mcam1">📷 Frontale</button><button id="mcam0">Senza</button><span style="font-size:13px;color:#aab">Scala</span><input type="range" id="mscale" min="3" max="24" value="12"></div>
+<p class="note" id="mmsg">Ogni punto è una banda di frequenza: a sinistra/destra secondo da dove arriva più forte, in alto gli acuti, in basso i bassi.</p>
+</div>
+
+<!-- IMPIANTO -->
+<div class="panel" id="p7">
+<div class="res" style="margin-top:0"><span>Ritardo<br><b id="tfd">--</b></span><span>Distanza<br><b id="tfm">--</b></span><span>Coerenza<br><b id="tfc">--</b></span></div>
+<canvas id="tfc1"></canvas>
+<div class="row gridrow"></div>
+<div class="row"><button id="tfrst">Azzera media</button><button id="tfdel">Trova ritardo</button><span style="font-size:13px;color:#aab">Media</span><input type="range" id="tfavg" min="0" max="95" value="80"></div>
+<p class="note" id="tfmsg">Serve una scheda audio a 2 ingressi: ingresso 1 = uscita del mixer, ingresso 2 = microfono in sala. Suona musica e guarda cosa cambia la sala.</p>
 </div>
 
 <!-- TONO -->
@@ -115,7 +137,7 @@ select{width:100%}
 <label>Finestra<br><select id="win"><option value="0.02">20 ms (solo diretto)</option><option value="0.08">80 ms</option><option value="0.3" selected>300 ms</option><option value="1">1 s (tutto)</option></select></label>
 <label>Volume<br><select id="vol"><option>0.3</option><option selected>0.6</option><option>1</option></select></label>
 </div>
-<button class="big" id="sweep">Misura (sweep 4 s)</button>
+<div class="row" style="margin:0"><button class="big" id="sweep" style="margin:0;flex:2">Misura (sweep 4 s)</button><button class="big" id="clap" style="margin:0;flex:1;background:#232830;border-color:#3a4048">👏 Battito</button></div>
 <p class="note" id="sw-msg">Fai silenzio e premi Misura.</p>
 </div>
 
@@ -145,9 +167,9 @@ function panZoom(id,off){const v=zv(id); v.off=Math.max(0,Math.min(1-1/v.z,off))
 const zSel={};
 function zRedraw(id){try{redrawSweep(); drawDec(); drawHist(); drawTone()}catch(e){}
  const p=$(id).closest('.panel'); if(p&&zSel[p.id]===id){const sl=p.querySelector('.zoomsl'); if(sl) sl.value=Math.round(Math.log(zv(id).z)/Math.log(ZMAX)*1000)}}
-function selCanvas(p,id){zSel[p.id]=id; const cs=p.querySelectorAll('canvas:not(#vu)'); cs.forEach(c=>c.style.outline=(cs.length>1&&c.id===id)?'1px solid #2f7cf6':'none');
+function selCanvas(p,id){zSel[p.id]=id; const cs=p.querySelectorAll('canvas:not(#vu):not(#mapc)'); cs.forEach(c=>c.style.outline=(cs.length>1&&c.id===id)?'1px solid #2f7cf6':'none');
  const sl=p.querySelector('.zoomsl'); if(sl) sl.value=Math.round(Math.log(zv(id).z)/Math.log(ZMAX)*1000)}
-document.querySelectorAll('.panel').forEach(p=>{const cs=[...p.querySelectorAll('canvas:not(#vu)')]; if(!cs.length) return; zSel[p.id]=cs[0].id;
+document.querySelectorAll('.panel').forEach(p=>{const cs=[...p.querySelectorAll('canvas:not(#vu):not(#mapc)')]; if(!cs.length) return; zSel[p.id]=cs[0].id;
  const sl=p.querySelector('.zoomsl'); if(sl) sl.oninput=()=>setZoom(zSel[p.id],Math.pow(ZMAX,sl.value/1000));
  cs.forEach(c=>{let st=null, lastTap=0;
   c.addEventListener('touchstart',e=>{selCanvas(p,c.id); const r=c.getBoundingClientRect(), v=zv(c.id), T=e.touches;
@@ -227,7 +249,8 @@ async function startMic(){
  $('lrbox').style.display=stereo?'':'none';
  recNode=ctx.createScriptProcessor(4096,stereo?2:1,1);
  recNode.onaudioprocess=e=>{const ib=e.inputBuffer, d=ib.getChannelData(0); if(recBuf) recBuf.push(new Float32Array(d));
-  if(recOn){recChunks.push(new Float32Array(d)); if(stereo&&ib.numberOfChannels>1) recChunksR.push(new Float32Array(ib.getChannelData(1)));}};
+  if(recOn){recChunks.push(new Float32Array(d)); if(stereo&&ib.numberOfChannels>1) recChunksR.push(new Float32Array(ib.getChannelData(1)));}
+  clapFeed(d); if(stereo&&ib.numberOfChannels>1) ringFeed(d,ib.getChannelData(1));};
  src.connect(recNode); const g=ctx.createGain(); g.gain.value=0; recNode.connect(g); g.connect(ctx.destination);
  $('start').textContent='■ '+Math.round(ctx.sampleRate/100)/10+' kHz'+(stereo?' ST':'');
  listDevs(); resetStats(); sizeCanvases();
@@ -289,7 +312,7 @@ $('tburst').onclick=async()=>{if(tBusy) return; try{await tEnsure()}catch(e){ale
 tUpd();
 // --- telecamera frontale (finestra in alto a destra del grafico) ---
 let camStream=null;
-function placeCam(){const v=$('cam'); if(!camStream) return; const p=document.querySelector('.panel.show'), c=p&&p.querySelector('canvas'); if(!c){v.style.display='none';return}
+function placeCam(){const v=$('cam'); if(!camStream) return; if($('p6').classList.contains('show')){v.style.display='none'; return} const p=document.querySelector('.panel.show'), c=p&&p.querySelector('canvas'); if(!c){v.style.display='none';return}
  const r=c.getBoundingClientRect(), w=Math.min(r.width*0.32,150), h=w*4/3; v.style.display='block'; v.style.width=w+'px'; v.style.height=Math.min(h,r.height-8)+'px'; v.style.left=(r.right-w-6)+'px'; v.style.top=(r.top+6)+'px'}
 // 📷: spenta → frontale → posteriore → spenta
 let camMode=0;
@@ -301,6 +324,120 @@ async function camOpen(mode){if(camStream){camStream.getTracks().forEach(t=>t.st
  v.srcObject=camStream; v.style.transform=mode===1?'scaleX(-1)':'none'; v.play().catch(()=>{}); btn.classList.add('on'); btn.textContent=mode===1?'📷 F':'📷 P'; placeCam()}
 $('camb').onclick=()=>camOpen((camMode+1)%3);
 addEventListener('resize',()=>setTimeout(placeCam,50));
+
+// ================= MAPPA SINISTRA/DESTRA =================
+function recIndex(t){const n=cur.ts.length; let k=0; while(k<n-1&&cur.ts[k+1]<=t) k++; return k}
+const MB=[]; for(let f=50;f<=16000;f*=Math.pow(2,1/3)) MB.push(f); const NBM=MB.length;
+const _mL=new Float32Array(4096), _mR=new Float32Array(4096);
+function bandsOf(arr,bw){const out=new Float32Array(NBM); for(let j=0;j<NBM;j++){const f1=MB[j]/Math.pow(2,1/6), f2=MB[j]*Math.pow(2,1/6);
+ let s=0,n=0; for(let i=Math.max(1,Math.floor(f1/bw));i<=Math.min(arr.length-1,Math.ceil(f2/bw));i++){s+=Math.pow(10,arr[i]/10); n++}
+ out[j]=10*Math.log10(s/Math.max(1,n)+1e-20)-calAt(MB[j])} return out}
+function liveMap(){if(!(stereo&&anL&&anR)) return null; anL.getFloatFrequencyData(_mL); anR.getFloatFrequencyData(_mR); const bw=ctx.sampleRate/anL.fftSize; return [bandsOf(_mL,bw),bandsOf(_mR,bw)]}
+let mapSm=null;
+function drawMap(){const c=$('mapc'); if(!c.width) return; const g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio; g.clearRect(0,0,W,H);
+ let src=null, fromRec=false;
+ if(pbPlaying&&cur&&cur.map&&cur.map.length){const k=recIndex(pos()); src=[cur.map.subarray(k*2*NBM,k*2*NBM+NBM),cur.map.subarray(k*2*NBM+NBM,(k+1)*2*NBM)]; fromRec=true}
+ else src=liveMap();
+ const top=10*d, bot=H-22*d, Yf=j=>bot-(j/(NBM-1))*(bot-top), sc=+$('mscale').value;
+ gL(g,W/2,0,1,H); gT(g,'SINISTRA',6*d,H-6*d); gT(g,'DESTRA',W-52*d,H-6*d);
+ [100,1000,10000].forEach(f=>{const j=Math.log(f/50)/Math.log(16000/50)*(NBM-1); gT(g,f>=1000?f/1000+'k':String(f),W/2+4*d,Yf(j)+4*d)});
+ if(!src){$('mmsg').textContent=pbPlaying?'Questa registrazione non è stereo.':'Serve l\'ingresso stereo: scegli un microfono «· stereo» o una scheda a 2 ingressi.'; return}
+ $('mmsg').textContent=fromRec?'Mappa dalla registrazione in ascolto.':'Mappa dal vivo. Scala: quanti dB di differenza portano un punto al bordo.';
+ const [L,R]=src; if(!mapSm||mapSm.length!==NBM) mapSm=new Float32Array(NBM);
+ let mx=-200; for(let j=0;j<NBM;j++) mx=Math.max(mx,Math.max(L[j],R[j]));
+ for(let j=0;j<NBM;j++){const diff=L[j]-R[j]; mapSm[j]=mapSm[j]*0.75+diff*0.25; const lev=Math.max(L[j],R[j]), rel=Math.max(0,1-(mx-lev)/40);
+  if(rel<=0) continue; const x=W/2-Math.max(-1,Math.min(1,mapSm[j]/sc))*(W/2-14*d), y=Yf(j), r=(4+12*rel)*d;
+  g.fillStyle='hsla('+Math.round(240-240*j/(NBM-1))+',90%,55%,'+(0.25+0.7*rel)+')'; g.beginPath(); g.arc(x,y,r,0,7); g.fill();}}
+function mapCam(){const v=$('mapv'); if(camStream&&$('p6').classList.contains('show')){if(v.srcObject!==camStream){v.srcObject=camStream; v.play().catch(()=>{})} v.style.display='block'; v.style.transform=camMode===1?'scaleX(-1)':'none'} else v.style.display='none'}
+$('mcam2').onclick=()=>camOpen(2); $('mcam1').onclick=()=>camOpen(1); $('mcam0').onclick=()=>camOpen(0);
+
+// ================= RIVERBERO DAL BATTITO DI MANI =================
+let clapArm=false, clapPre=[], clapPost=null, clapBg=1e-4;
+function clapFeed(d){ // chiamata dall'ingresso audio, blocco per blocco
+ if(!clapArm) return; let pk=0,s=0; for(let i=0;i<d.length;i++){const a=Math.abs(d[i]); if(a>pk) pk=a; s+=d[i]*d[i]} const rms=Math.sqrt(s/d.length);
+ if(clapPost){clapPost.push(new Float32Array(d)); if(clapPost.length*d.length>=ctx.sampleRate*1.6){clapArm=false; setTimeout(clapAnalyze,0)} return}
+ if(pk>0.02&&pk>clapBg*30){clapPost=[...clapPre, new Float32Array(d)]; return}
+ clapBg=clapBg*0.9+rms*0.1; clapPre.push(new Float32Array(d)); while(clapPre.length*d.length>ctx.sampleRate*0.3) clapPre.shift()}
+$('clap').onclick=async()=>{if(!an){try{await startMic()}catch(e){alert('Microfono non disponibile: '+e.message);return}}
+ if(clapArm){clapArm=false; $('clap').textContent='👏 Battito'; $('sw-msg').textContent='Battito annullato.'; return}
+ clapPre=[]; clapPost=null; clapBg=1e-4; clapArm=true; $('clap').textContent='Annulla'; $('sw-msg').textContent='Pronto: batti le mani una volta, forte, poi silenzio.'};
+function bandRT(ir,fs,fc){let M=1; while(M<ir.length) M<<=1; const re=new Float64Array(M), im=new Float64Array(M); ir.forEach((v,i)=>re[i]=v); fft(re,im,false);
+ const lo=fc/Math.SQRT2, hi=fc*Math.SQRT2; for(let k=0;k<M;k++){const f=(k<=M/2?k:M-k)*fs/M; if(f<lo||f>hi){re[k]=0;im[k]=0}} fft(re,im,true);
+ const e=new Float64Array(ir.length); for(let i=0;i<ir.length;i++) e[i]=re[i]*re[i];
+ const tail=e.subarray(Math.round(e.length*0.85)); let nz=0; tail.forEach(v=>nz+=v); nz/=tail.length;
+ let pk=0,pi=0; e.forEach((v,i)=>{if(v>pk){pk=v;pi=i}}); const edc=new Float64Array(e.length); let acc=0; for(let i=e.length-1;i>=pi;i--){acc+=Math.max(0,e[i]-nz); edc[i]=acc}
+ const t0=edc[pi]; let a=null,b=null; for(let i=pi;i<e.length;i++){const db=10*Math.log10(edc[i]/t0+1e-20); if(a==null&&db<=-5) a=i; if(db<=-25){b=i;break}} return a!=null&&b!=null?3*(b-a)/fs:null}
+function clapAnalyze(){const parts=clapPost; clapPost=null; $('clap').textContent='👏 Battito'; let n=0; parts.forEach(p=>n+=p.length); const x=new Float32Array(n); let o=0; parts.forEach(p=>{x.set(p,o);o+=p.length});
+ const fs=ctx.sampleRate; let pk=0,pi=0; x.forEach((v,i)=>{if(Math.abs(v)>pk){pk=Math.abs(v);pi=i}}); const st=Math.max(0,pi-Math.round(0.005*fs));
+ IR=new Float32Array(Math.min(x.length-st,Math.round(1.5*fs))); for(let i=0;i<IR.length;i++) IR[i]=x[st+i]/pk; irFs=fs;
+ analyze(); redrawSweep();
+ const res=[125,250,500,1000,2000,4000].map(fc=>{const r=bandRT(IR,fs,fc); return (fc>=1000?fc/1000+'k':fc)+': '+(r?r.toFixed(2)+'s':'--')});
+ $('sw-msg').textContent='Battito — RT per bande: '+res.join(' · ')+'. (La risposta in frequenza del battito non è significativa.)'}
+
+// ================= IMPIANTO: risposta con musica (ingresso 1 = mixer, ingresso 2 = microfono) =================
+const RS=1<<17; let refRing=new Float32Array(RS), micRing=new Float32Array(RS), ringPos=0;
+function ringFeed(a,b){for(let i=0;i<a.length;i++){refRing[ringPos]=a[i]; micRing[ringPos]=b[i]; ringPos=(ringPos+1)&(RS-1)}}
+function ringLast(ring,n,back){const out=new Float64Array(n); let s=(ringPos-back-n+RS*4)&(RS-1); for(let i=0;i<n;i++) out[i]=ring[(s+i)&(RS-1)]; return out}
+const TFN=8192; let Gxx=null,Gyy=null,Gxr=null,Gxi=null, tfDelay=null, tfLastDel=0, tfLastT=0;
+function tfReset(){Gxx=Gyy=Gxr=Gxi=null}
+$('tfrst').onclick=tfReset; $('tfdel').onclick=()=>{tfDelay=null; tfReset()};
+function findDelay(){const N=32768, M=65536, a=ringLast(refRing,N,0), b=ringLast(micRing,N,0);
+ const ar=new Float64Array(M), ai=new Float64Array(M), br=new Float64Array(M), bi=new Float64Array(M); ar.set(a); br.set(b); fft(ar,ai,false); fft(br,bi,false);
+ for(let k=0;k<M;k++){const r=ar[k]*br[k]+ai[k]*bi[k], i=ar[k]*bi[k]-ai[k]*br[k]; ar[k]=r; ai[k]=i} fft(ar,ai,true);
+ const maxLag=Math.min(Math.round(ctx.sampleRate*0.4),N/2); let pk=0,lag=0; for(let l=0;l<maxLag;l++){if(ar[l]>pk){pk=ar[l];lag=l}} return lag}
+function tfTick(now){if(!(stereo&&an)){drawTF(); return} if(now-tfLastT<200) return; tfLastT=now;
+ if(tfDelay==null||now-tfLastDel>3000){const l=findDelay(); if(tfDelay==null||Math.abs(l-tfDelay)>ctx.sampleRate*0.0005){tfDelay=l; tfReset()} tfLastDel=now}
+ const y=ringLast(micRing,TFN,0), x=ringLast(refRing,TFN,-0+tfDelay), xr=new Float64Array(TFN), xi=new Float64Array(TFN), yr=new Float64Array(TFN), yi=new Float64Array(TFN);
+ let ex=0; for(let i=0;i<TFN;i++){const w=0.5-0.5*Math.cos(2*Math.PI*i/(TFN-1)); xr[i]=x[i]*w; yr[i]=y[i]*w; ex+=x[i]*x[i]} if(ex/TFN<1e-8) {drawTF(); return}
+ fft(xr,xi,false); fft(yr,yi,false); const a=$('tfavg').value/100, H=TFN/2;
+ if(!Gxx){Gxx=new Float64Array(H);Gyy=new Float64Array(H);Gxr=new Float64Array(H);Gxi=new Float64Array(H)}
+ for(let k=0;k<H;k++){const pxx=xr[k]*xr[k]+xi[k]*xi[k], pyy=yr[k]*yr[k]+yi[k]*yi[k], cr=xr[k]*yr[k]+xi[k]*yi[k], ci=xr[k]*yi[k]-xi[k]*yr[k];
+  Gxx[k]=a*Gxx[k]+(1-a)*pxx; Gyy[k]=a*Gyy[k]+(1-a)*pyy; Gxr[k]=a*Gxr[k]+(1-a)*cr; Gxi[k]=a*Gxi[k]+(1-a)*ci}
+ const ms=tfDelay/ctx.sampleRate*1000; $('tfd').textContent=ms.toFixed(1)+' ms'; $('tfm').textContent=(ms*0.343).toFixed(2)+' m'; drawTF()}
+function drawTF(){const c=ZC('tfc1'); if(!c.width) return; const g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio; g.clearRect(0,0,W,H); gridF(g,W,H,d);
+ const rng=24, Y=v=>H/2-v/rng*(H/2-8*d); for(let v=-18;v<=18;v+=6){const y=Y(v); gL(g,0,y,W,1); gT(g,(v>0?'+':'')+v+' dB',2*d,y-2*d)}
+ g.fillStyle='rgba(255,255,255,.7)'; g.fillRect(0,Y(0)-d*0.5,W,d);
+ if(!stereo){$('tfmsg').style.color='#f5a623'} else $('tfmsg').style.color='';
+ if(!Gxx) return; const bw=ctx.sampleRate/TFN; let cohSum=0,cohN=0, prev=null;
+ for(let px=0;px<=W;px+=2*d){const f=20*Math.pow(1000,px/W); const k1=Math.max(1,Math.floor(f*Math.pow(2,-1/12)/bw)), k2=Math.min(Gxx.length-1,Math.max(k1,Math.ceil(f*Math.pow(2,1/12)/bw)));
+  let sx=0,sy=0,sr=0,si=0; for(let k=k1;k<=k2;k++){sx+=Gxx[k]; sy+=Gyy[k]; sr+=Gxr[k]; si+=Gxi[k]}
+  const mag=10*Math.log10((sr*sr+si*si)/(sx*sx)+1e-30)-calAt(f), coh=(sr*sr+si*si)/(sx*sy+1e-30); if(f>100&&f<10000){cohSum+=coh;cohN++}
+  const y=Y(mag); if(prev){g.strokeStyle='rgba(79,209,165,'+(0.15+0.85*Math.min(1,coh))+')'; g.lineWidth=2*d; g.beginPath(); g.moveTo(prev[0],prev[1]); g.lineTo(px,y); g.stroke()} prev=[px,y]}
+ $('tfc').textContent=cohN?Math.round(cohSum/cohN*100)+' %':'--'}
+
+// ================= REGISTRAZIONI: importa file e confronto A/B =================
+$('rimp').onclick=()=>$('rfile').click();
+$('rfile').onchange=async()=>{const f=$('rfile').files[0]; $('rfile').value=''; if(!f) return; if(!ctx) ctx=new (window.AudioContext||window.webkitAudioContext)();
+ $('ptime').textContent='Analisi…'; await new Promise(r=>setTimeout(r,30));
+ let ab; try{ab=await ctx.decodeAudioData(await f.arrayBuffer())}catch(e){alert('Non riesco a leggere il file: '+(e&&e.message||e)); return}
+ const fs=ab.sampleRate, n=ab.length, c0=ab.getChannelData(0), c1=ab.numberOfChannels>1?ab.getChannelData(1):null;
+ const step=Math.round(fs/10), F=8192, nf=Math.floor(n/step), db=new Float32Array(nf), ts=new Float32Array(nf), spec=new Int8Array(nf*NB), map=c1?new Int8Array(nf*2*NBM):null;
+ const win=new Float64Array(F); let ws=0; for(let i=0;i<F;i++){win[i]=0.5-0.5*Math.cos(2*Math.PI*i/(F-1)); ws+=win[i]}
+ const re=new Float64Array(F), im=new Float64Array(F), re2=new Float64Array(F), im2=new Float64Array(F), pw=new Float32Array(F/2), pw2=new Float32Array(F/2), bw=fs/F;
+ const toDb=(r,i)=>20*Math.log10(Math.sqrt(r*r+i*i)*2/ws+1e-12);
+ for(let k=0;k<nf;k++){let s=0; for(let i=k*step;i<(k+1)*step;i++){const v=c1?(c0[i]+c1[i])/2:c0[i]; s+=v*v} db[k]=10*Math.log10(s/step+1e-12)+cal; ts[k]=k/10;
+  const st=k*step+step/2-F/2; for(let i=0;i<F;i++){const j=st+i, ok=j>=0&&j<n; re[i]=ok?(c1?(c0[j]+c1[j])/2:c0[j])*win[i]:0; im[i]=0; if(c1){re2[i]=ok?c1[j]*win[i]:0; im2[i]=0}}
+  if(c1){for(let i=0;i<F;i++){const j=st+i; re[i]=(j>=0&&j<n)?c0[j]*win[i]:0}}
+  fft(re,im,false); for(let i=0;i<F/2;i++) pw[i]=toDb(re[i],im[i]);
+  if(c1){fft(re2,im2,false); for(let i=0;i<F/2;i++) pw2[i]=toDb(re2[i],im2[i]); const bL=bandsOf(pw,bw), bR=bandsOf(pw2,bw); for(let j=0;j<NBM;j++){map[k*2*NBM+j]=Math.max(-128,Math.min(0,Math.round(bL[j]))); map[k*2*NBM+NBM+j]=Math.max(-128,Math.min(0,Math.round(bR[j])))}
+   for(let i=0;i<F/2;i++) pw[i]=10*Math.log10((Math.pow(10,pw[i]/10)+Math.pow(10,pw2[i]/10))/2)}
+  for(let j=0;j<NB;j++){const f1=20*Math.pow(1000,j/NB), f2=20*Math.pow(1000,(j+1)/NB); let m=-200; for(let i=Math.max(1,Math.floor(f1/bw));i<=Math.min(F/2-1,Math.floor(f2/bw));i++) m=Math.max(m,pw[i]); m-=calAt(Math.sqrt(f1*f2)); spec[k*NB+j]=Math.max(-128,Math.min(0,Math.round(m)))}
+  if(k%200===0){$('ptime').textContent='Analisi '+Math.round(k/nf*100)+'%'; await new Promise(r=>setTimeout(r,0))}}
+ const q=a=>{const o=new Int16Array(n); for(let i=0;i<n;i++) o[i]=Math.max(-32767,Math.min(32767,Math.round(a[i]*32767))); return o};
+ const rec={id:Date.now(), name:f.name.replace(/\.[^.]+$/,'')+' (importata'+(c1?', ST':'')+')', fs, cal, imported:1, pcm:q(c0).buffer, pcmR:c1?q(c1).buffer:null, db:db.buffer, ts:ts.buffer, spec:spec.buffer, map:map?map.buffer:null};
+ try{await dbDo('readwrite',st=>st.put(rec))}catch(e){alert('Non riesco a salvare: '+e.message);return} await loadList(rec.id)};
+let cmp=null, avgCache={};
+function avgSpec(r){if(avgCache[r.id]) return avgCache[r.id]; const nf=Math.floor(r.spec.length/NB), a=new Float32Array(NB); if(!nf) return null;
+ for(let j=0;j<NB;j++){let s=0; for(let k=0;k<nf;k++) s+=Math.pow(10,r.spec[k*NB+j]/10); a[j]=10*Math.log10(s/nf)} let e=0; r.db.forEach(v=>e+=Math.pow(10,v/10));
+ return avgCache[r.id]={a,leq:10*Math.log10(e/Math.max(1,r.db.length))}}
+$('rcmp').onchange=async()=>{const id=+$('rcmp').value; cmp=null; if(!id) return; const r=await dbDo('readonly',st=>st.get(id)); if(r) cmp={...r, spec:new Int8Array(r.spec||[]), db:new Float32Array(r.db)}};
+function drawCompare(){const c=ZC('pspec'),g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio; g.clearRect(0,0,W,H); gridF(g,W,H,d);
+ const A=avgSpec(cur), B=avgSpec(cmp); if(!A||!B) return; const lo=-130,hi=-10, Y=v=>H-(v-lo)/(hi-lo)*H, Yd=v=>H/2-v/20*(H/2);
+ for(let v=-120;v<=-20;v+=20){gL(g,0,Y(v),W,1); gT(g,Math.round(v+cur.cal)+' dB',2*d,Y(v)-2*d)}
+ const line=(arr,col,Yf)=>{g.strokeStyle=col; g.lineWidth=1.8*d; g.beginPath(); for(let j=0;j<NB;j++){const x=(j+0.5)/NB*W,y=Yf(arr[j]); j?g.lineTo(x,y):g.moveTo(x,y)} g.stroke()};
+ line(A.a,'#4fa3ff',Y); line(B.a,'#f5a623',Y); const D=A.a.map((v,j)=>v-B.a[j]); g.setLineDash([4*d,3*d]); line(D,'#fff',Yd); g.setLineDash([]);
+ g.font='bold '+11*d+'px sans-serif'; g.fillStyle='#4fa3ff'; g.fillText('A Leq '+A.leq.toFixed(1),W-120*d,14*d); g.fillStyle='#f5a623'; g.fillText('B Leq '+B.leq.toFixed(1),W-120*d,28*d); g.fillStyle='#fff'; g.fillText('- - A−B (±20 dB)',W-120*d,42*d)}
+
 // --- Decibel ---
 let hist=[], histT=[], measT0=performance.now(), eSum=0, eN=0, mx=-1e9, mnv=1e9, lastT=0;
 function resetStats(){hist=[];histT=[];measT0=performance.now();eSum=0;eN=0;mx=-1e9;mnv=1e9;}
@@ -313,7 +450,9 @@ function loop(){
  raf=requestAnimationFrame(loop);
  if($('p4').classList.contains('show')) drawPlayback();
  if($('p5').classList.contains('show')) toneTick();
- if(camStream) placeCam();
+ if(camStream) placeCam(); mapCam();
+ if($('p6').classList.contains('show')) drawMap();
+ if($('p7').classList.contains('show')) tfTick(performance.now());
  if(recOn) $('rec').textContent='■ '+fmt((performance.now()-recT0)/1000);
  if(!an) return;
  an.getFloatTimeDomainData(td);
@@ -322,7 +461,7 @@ function loop(){
  const now=performance.now();
  if(now-lastT>100){lastT=now; eSum+=Math.pow(10,db/10); eN++; mx=Math.max(mx,db); mnv=Math.min(mnv,db);
   hist.push(db); histT.push(now); if(hist.length>600){hist.shift(); histT.shift()}
-  if(recOn){recDb.push(db); recTs.push((now-recT0)/1000); recSpec.push(specFrame())}
+  if(recOn){recDb.push(db); recTs.push((now-recT0)/1000); recSpec.push(specFrame()); const lm=liveMap(); if(lm){const fr=new Int8Array(2*NBM); for(let j=0;j<NBM;j++){fr[j]=Math.max(-128,Math.min(0,Math.round(lm[0][j]))); fr[NBM+j]=Math.max(-128,Math.min(0,Math.round(lm[1][j])))} recMap.push(fr)}}
   $('db').textContent=db.toFixed(1); $('leq').textContent=(10*Math.log10(eSum/eN)).toFixed(1); $('pk').textContent=mx.toFixed(1); $('mn').textContent=mnv.toFixed(1);
   $('db').style.color=dbfs>-3?'#ff4d4d':'#fff';
   if($('p1').classList.contains('show')) drawHist();
@@ -451,7 +590,7 @@ function drawFr(){const c=ZC('fr'),g=c.getContext('2d'),W=c.width,H=c.height,d=d
  g.strokeStyle='#4fd1a5'; g.lineWidth=2*d; g.beginPath(); pts.forEach(([x,db],i)=>{const y=(top-db)/rng*H; i?g.lineTo(x,y):g.moveTo(x,y)}); g.stroke();}
 
 // --- Registrazione ---
-let recOn=false, recChunks=[], recT0=0, recDb=[], recTs=[], recSpec=[];
+let recMap=[]; let recOn=false, recChunks=[], recT0=0, recDb=[], recTs=[], recSpec=[];
 const NB=240; // bande dello spettro salvate (20 Hz - 20 kHz)
 const _sf=new Float32Array(4096);
 function specFrame(){an.getFloatFrequencyData(_sf); const bw=ctx.sampleRate/an.fftSize, out=new Int8Array(NB);
@@ -463,13 +602,13 @@ function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('arnometer_
 async function dbDo(mode,fn){const db=await idb(); return new Promise((res,rej)=>{const t=db.transaction('reg',mode), st=t.objectStore('reg'); const r=fn(st); t.oncomplete=()=>res(r&&r.result); t.onerror=()=>rej(t.error)})}
 $('rec').onclick=async()=>{
  if(!recOn){ if(!an){try{await startMic()}catch(e){alert('Microfono non disponibile: '+e.message);return}}
-  recChunks=[]; recChunksR=[]; recDb=[]; recTs=[]; recSpec=[]; recOn=true; recT0=performance.now(); $('rec').classList.add('recon'); return; }
+  recChunks=[]; recChunksR=[]; recMap=[]; recDb=[]; recTs=[]; recSpec=[]; recOn=true; recT0=performance.now(); $('rec').classList.add('recon'); return; }
  recOn=false; $('rec').classList.remove('recon'); $('rec').textContent='● Reg';
  let n=0; recChunks.forEach(c=>n+=c.length); if(n<ctx.sampleRate*0.5){recChunks=[];return}
  const fs=ctx.sampleRate, pcm=new Int16Array(n); let o=0; recChunks.forEach(c=>{for(let i=0;i<c.length;i++) pcm[o++]=Math.max(-32767,Math.min(32767,Math.round(c[i]*32767)))}); recChunks=[];
  let pcmR=null; if(recChunksR.length){let nR=0; recChunksR.forEach(c=>nR+=c.length); if(nR===n){pcmR=new Int16Array(n); o=0; recChunksR.forEach(c=>{for(let i=0;i<c.length;i++) pcmR[o++]=Math.max(-32767,Math.min(32767,Math.round(c[i]*32767)))})}} recChunksR=[];
  const spec=new Int8Array(recSpec.length*NB); recSpec.forEach((f,i)=>spec.set(f,i*NB)); const d=new Date();
- const rec={id:Date.now(), name:d.toLocaleDateString('it-IT')+' '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})+' ('+fmt(n/fs)+')'+(pcmR?' ST':''), fs, cal, pcm:pcm.buffer, pcmR:pcmR?pcmR.buffer:null, db:new Float32Array(recDb).buffer, ts:new Float32Array(recTs).buffer, spec:spec.buffer};
+ const rec={id:Date.now(), name:d.toLocaleDateString('it-IT')+' '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})+' ('+fmt(n/fs)+')'+(pcmR?' ST':''), fs, cal, map:(recMap.length===recDb.length&&recMap.length)?(()=>{const m=new Int8Array(recMap.length*2*NBM); recMap.forEach((f,i)=>m.set(f,i*2*NBM)); return m.buffer})():null, pcm:pcm.buffer, pcmR:pcmR?pcmR.buffer:null, db:new Float32Array(recDb).buffer, ts:new Float32Array(recTs).buffer, spec:spec.buffer};
  recDb=[]; recTs=[]; recSpec=[];
  try{await dbDo('readwrite',st=>st.put(rec))}catch(e){alert('Non riesco a salvare: '+e.message);return}
  await loadList(rec.id); document.querySelector('[data-p=p4]').click();
@@ -478,10 +617,11 @@ let cur=null, pbBuf=null, pbSrc=null, pbAn=null, pbStart=0, pbPos=0, pbPlaying=f
 async function loadList(sel){let all=[]; try{all=await dbDo('readonly',st=>st.getAll())}catch(e){}
  const l=$('rlist'); l.innerHTML=all.length?'':'<option value="">Nessuna registrazione</option>';
  all.sort((a,b)=>b.id-a.id).forEach(r=>{const o=document.createElement('option'); o.value=r.id; o.textContent=r.name; l.appendChild(o)});
+ const cl=$('rcmp'), cv=cl.value; cl.innerHTML='<option value="">Confronta con: nessuna</option>'; all.forEach(r=>{const o=document.createElement('option'); o.value=r.id; o.textContent='B: '+r.name; cl.appendChild(o)}); cl.value=cv; if(!cl.value) cmp=null;
  if(sel) l.value=sel; await select();}
 async function select(){stopPb(); pbPos=0; cur=null; pbBuf=null; const id=+$('rlist').value; if(!id){drawPlayback();return}
  const r=await dbDo('readonly',st=>st.get(id)); if(!r) return;
- cur={...r, pcm:new Int16Array(r.pcm), pcmR:r.pcmR?new Int16Array(r.pcmR):null, db:new Float32Array(r.db), ts:new Float32Array(r.ts||[]), spec:new Int8Array(r.spec||[])}; cur.dur=cur.pcm.length/cur.fs;
+ cur={...r, map:r.map?new Int8Array(r.map):null, pcm:new Int16Array(r.pcm), pcmR:r.pcmR?new Int16Array(r.pcmR):null, db:new Float32Array(r.db), ts:new Float32Array(r.ts||[]), spec:new Int8Array(r.spec||[])}; cur.dur=cur.pcm.length/cur.fs;
  if(!ctx) ctx=new (window.AudioContext||window.webkitAudioContext)();
  pbBuf=ctx.createBuffer(cur.pcmR?2:1,cur.pcm.length,cur.fs); const ch=pbBuf.getChannelData(0); for(let i=0;i<cur.pcm.length;i++) ch[i]=cur.pcm[i]/32767;
  if(cur.pcmR){const c2=pbBuf.getChannelData(1); for(let i=0;i<cur.pcmR.length;i++) c2[i]=cur.pcmR[i]/32767}
@@ -514,7 +654,7 @@ function drawPlayback(){const c=ZC('ptl'),g=c.getContext('2d'),W=c.width,H=c.hei
  let e=0,mx=-1e9,mn=1e9; for(let i=0;i<=k;i++){e+=Math.pow(10,cur.db[i]/10); mx=Math.max(mx,cur.db[i]); mn=Math.min(mn,cur.db[i])}
  $('pleq').textContent=(10*Math.log10(e/(k+1))).toFixed(1); $('ppk').textContent=mx.toFixed(1); $('pmn').textContent=mn.toFixed(1);
  $('ptime').textContent=fmt(t)+' / '+fmt(cur.dur); if(document.activeElement!==$('pseek')) $('pseek').value=Math.round(t/cur.dur*1000);
- drawSaved(k);}
+ if(cmp) drawCompare(); else drawSaved(k);}
 loadList(); if(!raf) loop();
 
 sizeCanvases();
