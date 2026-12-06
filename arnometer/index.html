@@ -134,6 +134,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;heigh
 <canvas id="mapc" style="position:absolute;inset:0;width:100%;height:100%;background:transparent;flex:none"></canvas>
 </div>
 <div class="row"><button id="mcam2" style="flex:1">📷 Posteriore</button><button id="mcam1" style="flex:1">📷 Frontale</button><button id="mcam0" style="flex:1">Senza</button><button id="mstyle" style="flex:1">◉ Punti</button></div>
+<div class="row"><span style="font-size:13px;color:#aab">Da</span><input type="range" id="mflo" min="0" max="1000" value="0"><span style="font-size:13px;color:#aab">a</span><input type="range" id="mfhi" min="0" max="1000" value="1000"><span id="mfv" style="font-size:12px;color:#aab;min-width:78px;text-align:right">50–16k Hz</span></div>
 <div class="row"><button class="swapb">⇄ L/R</button><span style="font-size:13px;color:#aab">Scala</span><input type="range" id="mscale" min="3" max="24" value="12"></div>
 <p class="note" id="mmsg">Ogni punto è una banda di frequenza: a sinistra/destra secondo da dove arriva più forte, in alto gli acuti, in basso i bassi.</p>
 </div>
@@ -486,11 +487,26 @@ function bandsOf(arr,bw){const out=new Float32Array(NBM); for(let j=0;j<NBM;j++)
  out[j]=10*Math.log10(s/Math.max(1,n)+1e-20)-calAt(MB[j])} return out}
 function liveMap(){if(!(stereo&&anL&&anR)) return null; anL.getFloatFrequencyData(_mL); anR.getFloatFrequencyData(_mR); const bw=ctx.sampleRate/anL.fftSize; return [bandsOf(_mL,bw),bandsOf(_mR,bw)]}
 let mapSm=null;
+// correlazione tra i due canali: 100% = stesso segnale (lo stereo non separa), più bassa = canali diversi
+function lrCorr(){const n=4096; let s=(ringPos-n+RS)&(RS-1), sl=0,sr=0,slr=0; for(let i=0;i<n;i++){const a=refRing[(s+i)&(RS-1)], b=micRing[(s+i)&(RS-1)]; sl+=a*a; sr+=b*b; slr+=a*b} return sl&&sr?slr/Math.sqrt(sl*sr):null}
+let lrSmL=null, lrSmR=null;
+function drawLRSum(g,W,d,L,R,inB,sc){let pl=0,pr=0,n=0; for(let j=0;j<NBM;j++) if(inB(j)){pl+=Math.pow(10,L[j]/10); pr+=Math.pow(10,R[j]/10); n++} if(!n) return;
+ const dl=10*Math.log10(pl/n+1e-20), dr=10*Math.log10(pr/n+1e-20); lrSmL=lrSmL==null?dl:lrSmL*0.8+dl*0.2; lrSmR=lrSmR==null?dr:lrSmR*0.8+dr*0.2;
+ const mx=Math.max(lrSmL,lrSmR), half=W/2-14*d, y=10*d, h=22*d, len=v=>Math.max(0,Math.min(1,1-(mx-v)/sc))*half;
+ g.fillStyle='rgba(255,255,255,.07)'; g.fillRect(14*d,y,W-28*d,h);
+ const seg=6*d, bar=(l,dir,col)=>{for(let o=0;o<l;o+=seg){const w=Math.min(seg-1.5*d,l-o); g.fillStyle=col; g.fillRect(dir>0?W/2+o:W/2-o-w,y,w,h)}};
+ bar(len(lrSmL),-1,'#4fa3ff'); bar(len(lrSmR),1,'#f5a623'); g.fillStyle='#fff'; g.fillRect(W/2-d,y-3*d,2*d,h+6*d);
+ const c=lrCorr(); g.font='bold '+11*d+'px sans-serif'; g.fillStyle='#cfd6e4';
+ g.fillText('L '+lrSmL.toFixed(0),16*d,y+h+13*d); const tr='R '+lrSmR.toFixed(0); g.fillText(tr,W-16*d-g.measureText(tr).width,y+h+13*d);
+ const tm='L−R '+(lrSmL-lrSmR>=0?'+':'')+(lrSmL-lrSmR).toFixed(1)+' dB'+(c!=null?' · corr. '+Math.round(c*100)+'%':''); g.fillText(tm,W/2-g.measureText(tm).width/2,y+h+13*d)}
+function mfUpd(){const a=50*Math.pow(320,$('mflo').value/1000), b=50*Math.pow(320,$('mfhi').value/1000), f=x=>x>=1000?(x/1000).toFixed(x>=10000?0:1)+'k':Math.round(x); $('mfv').textContent=f(Math.min(a,b))+'–'+f(Math.max(a,b))+' Hz'}
 function drawMap(){const c=$('mapc'); if(!c.width) return; const g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio; g.clearRect(0,0,W,H);
  let src=null, fromRec=false;
  if(pbPlaying&&cur&&cur.map&&cur.map.length){const k=recIndex(pos()); src=[cur.map.subarray(k*2*NBM,k*2*NBM+NBM),cur.map.subarray(k*2*NBM+NBM,(k+1)*2*NBM)]; fromRec=true}
  else src=liveMap();
- const top=10*d, bot=H-22*d, Yf=j=>bot-(j/(NBM-1))*(bot-top), sc=+$('mscale').value;
+ const top=64*d, bot=H-22*d, Yf=j=>bot-(j/(NBM-1))*(bot-top), sc=+$('mscale').value;
+ const fLo=50*Math.pow(320,$('mflo').value/1000), fHi=50*Math.pow(320,$('mfhi').value/1000), inB=j=>MB[j]>=Math.min(fLo,fHi)*0.89&&MB[j]<=Math.max(fLo,fHi)*1.12;
+ g.fillStyle='rgba(107,155,255,.07)'; {let a=null,b=null; for(let j=0;j<NBM;j++) if(inB(j)){if(a===null)a=j; b=j} if(a!==null) g.fillRect(0,Yf(b)-6*d,W,Yf(a)-Yf(b)+12*d)}
  gL(g,W/2,0,1,H); gT(g,'SINISTRA',6*d,H-6*d); gT(g,'DESTRA',W-52*d,H-6*d);
  [100,1000,10000].forEach(f=>{const j=Math.log(f/50)/Math.log(16000/50)*(NBM-1); gT(g,f>=1000?f/1000+'k':String(f),W/2+4*d,Yf(j)+4*d)});
  if(!src){$('mmsg').textContent=pbPlaying?'Questa registrazione non è stereo.':'Serve l\'ingresso stereo: scegli un microfono «· stereo» o una scheda a 2 ingressi.'; return}
@@ -498,7 +514,9 @@ function drawMap(){const c=$('mapc'); if(!c.width) return; const g=c.getContext(
  $('mmsg').textContent=(fromRec?'Mappa dalla registrazione in ascolto.':'Mappa dal vivo.')+diag;
  const [L,R]=src; if(!mapSm||mapSm.length!==NBM) mapSm=new Float32Array(NBM);
  let mx=-200; for(let j=0;j<NBM;j++) mx=Math.max(mx,Math.max(L[j],R[j]));
- for(let j=0;j<NBM;j++){const diff=L[j]-R[j]; mapSm[j]=mapSm[j]*0.75+diff*0.25; const lev=Math.max(L[j],R[j]), rel=Math.max(0,1-(mx-lev)/40);
+ // riepilogo in alto: livello medio di sinistra e destra nelle frequenze scelte
+ drawLRSum(g,W,d,L,R,inB,sc);
+ for(let j=0;j<NBM;j++){if(!inB(j)) continue; const diff=L[j]-R[j]; mapSm[j]=mapSm[j]*0.75+diff*0.25; const lev=Math.max(L[j],R[j]), rel=Math.max(0,1-(mx-lev)/40);
   if(rel<=0) continue; const x=W/2-Math.max(-1,Math.min(1,mapSm[j]/sc))*(W/2-14*d), y=Yf(j), r=(4+12*rel)*d;
   const hue=Math.round(240-240*j/(NBM-1));
   if(mapStyle==='bar'){ // barra tipo VU dal centro verso sinistra o destra, a segmenti
@@ -513,6 +531,7 @@ document.querySelectorAll('.swapb').forEach(b=>b.onclick=()=>{swapLR=!swapLR; tr
 let mapStyle='dot'; try{mapStyle=localStorage.getItem('arnometer_mapstyle')||'dot'}catch(e){}
 function showMapStyle(){$('mstyle').textContent=mapStyle==='bar'?'▬ Barre':'◉ Punti'}
 $('mstyle').onclick=()=>{mapStyle=mapStyle==='bar'?'dot':'bar'; try{localStorage.setItem('arnometer_mapstyle',mapStyle)}catch(e){} showMapStyle()}; showMapStyle();
+$('mflo').oninput=$('mfhi').oninput=()=>{mfUpd(); lrSmL=lrSmR=null}; mfUpd();
 $('mcam2').onclick=()=>camOpen(2); $('mcam1').onclick=()=>camOpen(1); $('mcam0').onclick=()=>camOpen(0);
 
 // ================= RIVERBERO DAL BATTITO DI MANI =================
