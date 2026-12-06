@@ -656,7 +656,7 @@ $('rec').onclick=async()=>{
  try{await dbDo('readwrite',st=>st.put(rec))}catch(e){alert('Non riesco a salvare: '+e.message);return}
  await loadList(rec.id); document.querySelector('[data-p=p4]').click();
 };
-let cur=null, pbBuf=null, pbSrc=null, pbAn=null, pbStart=0, pbPos=0, pbPlaying=false;
+let pbCtx=null, pbData=null; let cur=null, pbBuf=null, pbSrc=null, pbAn=null, pbStart=0, pbPos=0, pbPlaying=false;
 async function loadList(sel){let all=[]; try{all=await dbDo('readonly',st=>st.getAll())}catch(e){}
  const l=$('rlist'); l.innerHTML=all.length?'':'<option value="">Nessuna registrazione</option>';
  all.sort((a,b)=>b.id-a.id).forEach(r=>{const o=document.createElement('option'); o.value=r.id; o.textContent=r.name; l.appendChild(o)});
@@ -665,20 +665,26 @@ async function loadList(sel){let all=[]; try{all=await dbDo('readonly',st=>st.ge
 async function select(){stopPb(); pbPos=0; cur=null; pbBuf=null; const id=+$('rlist').value; if(!id){drawPlayback();return}
  const r=await dbDo('readonly',st=>st.get(id)); if(!r) return;
  cur={...r, map:r.map?new Int8Array(r.map):null, pcm:new Int16Array(r.pcm), pcmR:r.pcmR?new Int16Array(r.pcmR):null, db:new Float32Array(r.db), ts:new Float32Array(r.ts||[]), spec:new Int8Array(r.spec||[])}; cur.dur=cur.pcm.length/cur.fs;
- if(!ctx) ctx=new (window.AudioContext||window.webkitAudioContext)();
- pbBuf=ctx.createBuffer(cur.pcmR?2:1,cur.pcm.length,cur.fs); const ch=pbBuf.getChannelData(0); for(let i=0;i<cur.pcm.length;i++) ch[i]=cur.pcm[i]/32767;
- if(cur.pcmR){const c2=pbBuf.getChannelData(1); for(let i=0;i<cur.pcmR.length;i++) c2[i]=cur.pcmR[i]/32767}
- pbAn=ctx.destination;}
+ const L=new Float32Array(cur.pcm.length); for(let i=0;i<L.length;i++) L[i]=cur.pcm[i]/32767;
+ let R=null; if(cur.pcmR){R=new Float32Array(cur.pcmR.length); for(let i=0;i<R.length;i++) R[i]=cur.pcmR[i]/32767}
+ pbData=[L,R]; pbBuf=true;}
+// riascolto con un motore audio suo, nuovo a ogni avvio: segue sempre la frequenza reale dell'iPhone (niente rallentamenti)
+function pbPrepare(){if(!pbCtx||pbCtx.state==='closed'){pbCtx=new (window.AudioContext||window.webkitAudioContext)(); pbCtx._buf=null}
+ if(!pbCtx._buf||pbCtx._for!==cur.id){const [L,R]=pbData, b=pbCtx.createBuffer(R?2:1,L.length,cur.fs); b.getChannelData(0).set(L); if(R) b.getChannelData(1).set(R); pbCtx._buf=b; pbCtx._for=cur.id}
+ return pbCtx._buf}
 $('rlist').onchange=select;
 $('rdel').onclick=async()=>{if(!cur||!confirm('Eliminare questa registrazione?')) return; stopPb(); await dbDo('readwrite',st=>st.delete(cur.id)); loadList();};
-function pos(){return pbPlaying?Math.min(cur.dur,ctx.currentTime-pbStart):pbPos}
-function playFrom(t){stopPb(); if(!pbBuf) return; ctx.resume(); pbSrc=ctx.createBufferSource(); pbSrc.buffer=pbBuf; pbSrc.connect(pbAn);
+function pos(){return pbPlaying&&pbCtx?Math.min(cur.dur,pbCtx.currentTime-pbStart):pbPos}
+function playFrom(t){stopPb(); if(!pbBuf) return;
+ if(an) stopMic(); // durante il riascolto la misura dal vivo si ferma
+ if(!pbSrc&&pbCtx&&pbCtx.state!=='closed'&&!window._pbSeek){try{pbCtx.close()}catch(e){} pbCtx=null}
+ const buf=pbPrepare(); pbCtx.resume(); pbSrc=pbCtx.createBufferSource(); pbSrc.buffer=buf; pbSrc.connect(pbCtx.destination);
  pbSrc.onended=()=>{if(pbSrc&&pbPlaying&&pos()>=cur.dur-0.05){pbPlaying=false; pbPos=0; $('pplay').textContent='▶ Ascolta'}};
- pbSrc.start(0,t); pbStart=ctx.currentTime-t; pbPlaying=true; $('pplay').textContent='❚❚ Pausa';}
+ pbSrc.start(0,t); pbStart=pbCtx.currentTime-t; pbPlaying=true; $('pplay').textContent='❚❚ Pausa';}
 function stopPb(){if(pbSrc){pbPos=pos(); pbPlaying=false; try{pbSrc.onended=null; pbSrc.stop()}catch(e){} pbSrc=null;} $('pplay').textContent='▶ Ascolta';}
 $('pplay').onclick=()=>{if(!cur) return; pbPlaying?stopPb():playFrom(pbPos>=cur.dur?0:pbPos)};
-$('pseek').oninput=()=>{if(!cur) return; const t=$('pseek').value/1000*cur.dur; if(pbPlaying) playFrom(t); else pbPos=t;};
-$('ptl').onclick=e=>{if(!cur) return; const r=$('ptl').getBoundingClientRect(), v=zv('ptl'), t=(v.off+(e.clientX-r.left)/r.width/v.z)*cur.dur; pbPlaying?playFrom(t):(pbPos=t)};
+$('pseek').oninput=()=>{if(!cur) return; const t=$('pseek').value/1000*cur.dur; if(pbPlaying){window._pbSeek=1; playFrom(t); window._pbSeek=0} else pbPos=t;};
+$('ptl').onclick=e=>{if(!cur) return; const r=$('ptl').getBoundingClientRect(), v=zv('ptl'), t=(v.off+(e.clientX-r.left)/r.width/v.z)*cur.dur; pbPlaying?(window._pbSeek=1,playFrom(t),window._pbSeek=0):(pbPos=t)};
 // spettro registrato durante la misura (non ricalcolato dall'audio)
 function drawSaved(k){const c=ZC('pspec'),g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio; g.clearRect(0,0,W,H); gridF(g,W,H,d);
  const lo=-130,hi=-10; for(let v=-120;v<=-20;v+=20){const y=H-(v-lo)/(hi-lo)*H; gL(g,0,y,W,1); gT(g,Math.round(v+cur.cal)+' dB',2*d,y-2*d);}

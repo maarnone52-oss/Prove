@@ -246,5 +246,12 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
     override var prefersHomeIndicatorAutoHidden: Bool { true }
     override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .all }
 
+    func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
+        let a = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+        a.addAction(UIAlertAction(title: "Annulla", style: .cancel) { _ in completionHandler(false) })
+        a.addAction(UIAlertAction(title: "OK", style: .destructive) { _ in completionHandler(true) })
+        present(a, animated: true)
+    }
+
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
 }
