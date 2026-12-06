@@ -37,7 +37,7 @@ select{width:100%}
 <body>
 <h1>ARNOMETER <span style="color:#f5a623;font-size:12px">PROVA</span></h1>
 
-<div class="row" style="margin-top:0"><select id="dev" style="flex:1;min-width:0"><option value="">Microfono predefinito</option></select><button id="start" style="flex:0 0 auto;background:#2f7cf6;border-color:#2f7cf6;font-weight:600">Avvia</button><button id="camb" style="flex:0 0 auto">📷</button><button id="rec" style="flex:0 0 auto;color:#ff5a5a;font-weight:600">● Reg</button></div>
+<div class="row" style="margin-top:0"><select id="dev" style="flex:1;min-width:0"><option value="">Microfono predefinito</option></select><button id="start" style="flex:0 0 auto;background:#e0262b;border-color:#e0262b;color:#fff;font-weight:600">▶ Avvia</button><button id="camb" style="flex:0 0 auto">📷</button><button id="rec" style="flex:0 0 auto;color:#ff5a5a;font-weight:600">● Reg</button></div>
 
 <div class="tabs" style="margin-top:4px">
 <button class="on" data-p="p1">Decibel</button>
@@ -210,11 +210,14 @@ async function startMic(){
  recNode=ctx.createScriptProcessor(4096,1,1);
  recNode.onaudioprocess=e=>{const d=e.inputBuffer.getChannelData(0); if(recBuf) recBuf.push(new Float32Array(d)); if(recOn) recChunks.push(new Float32Array(d));};
  src.connect(recNode); const g=ctx.createGain(); g.gain.value=0; recNode.connect(g); g.connect(ctx.destination);
- $('start').textContent='● '+Math.round(ctx.sampleRate/100)/10+' kHz';
+ $('start').textContent='■ '+Math.round(ctx.sampleRate/100)/10+' kHz';
  listDevs(); resetStats(); sizeCanvases();
  if(!raf) loop();
 }
-$('start').onclick=()=>startMic().catch(e=>alert('Microfono non disponibile: '+e.message));
+// lo stesso tasto ferma la misura e, alla pressione successiva, la riavvia da capo
+function stopMic(){if(recOn) $('rec').click(); if(tOn) $('tplay').click();
+ if(stream) stream.getTracks().forEach(t=>t.stop()); stream=null; if(src) src.disconnect(); src=null; an=null; $('start').textContent='▶ Avvia'}
+$('start').onclick=()=>{if(an){stopMic();return} startMic().catch(e=>alert('Microfono non disponibile: '+e.message))};
 $('dev').onchange=()=>{ if(nativeMics){window.webkit.messageHandlers.mic.postMessage($('dev').value); return}
  if(ctx) startMic().catch(e=>alert(e.message))};
 // nell'app iPhone: elenco dei microfoni dato dall'app (basso/frontale/posteriore, orientamento, schede USB)
@@ -280,8 +283,8 @@ async function camOpen(mode){if(camStream){camStream.getTracks().forEach(t=>t.st
 $('camb').onclick=()=>camOpen((camMode+1)%3);
 addEventListener('resize',()=>setTimeout(placeCam,50));
 // --- Decibel ---
-let hist=[], eSum=0, eN=0, mx=-1e9, mnv=1e9, lastT=0;
-function resetStats(){hist=[];eSum=0;eN=0;mx=-1e9;mnv=1e9;}
+let hist=[], histT=[], measT0=performance.now(), eSum=0, eN=0, mx=-1e9, mnv=1e9, lastT=0;
+function resetStats(){hist=[];histT=[];measT0=performance.now();eSum=0;eN=0;mx=-1e9;mnv=1e9;}
 $('reset').onclick=resetStats;
 const td=new Float32Array(8192); let fd, holdOn=false, holdArr=null;
 $('hold').onclick=()=>{holdOn=!holdOn; $('hold').textContent='Blocca picchi: '+(holdOn?'sì':'no'); if(!holdOn) holdArr=null;};
@@ -299,7 +302,7 @@ function loop(){
  const rms=Math.sqrt(s/td.length), dbfs=20*Math.log10(rms+1e-12), db=dbfs+cal;
  const now=performance.now();
  if(now-lastT>100){lastT=now; eSum+=Math.pow(10,db/10); eN++; mx=Math.max(mx,db); mnv=Math.min(mnv,db);
-  hist.push(db); if(hist.length>600) hist.shift();
+  hist.push(db); histT.push(now); if(hist.length>600){hist.shift(); histT.shift()}
   if(recOn){recDb.push(db); recTs.push((now-recT0)/1000); recSpec.push(specFrame())}
   $('db').textContent=db.toFixed(1); $('leq').textContent=(10*Math.log10(eSum/eN)).toFixed(1); $('pk').textContent=mx.toFixed(1); $('mn').textContent=mnv.toFixed(1);
   $('db').style.color=dbfs>-3?'#ff4d4d':'#fff';
@@ -311,11 +314,20 @@ function loop(){
 }
 
 function drawHist(){const c=ZC('hist'),g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio;
- g.clearRect(0,0,W,H); const lo=20,hi=120; g.font=10*d+'px sans-serif'; g.fillStyle='#667';
- for(let v=lo;v<=hi;v+=20){const y=H-(v-lo)/(hi-lo)*H; gL(g,0,y,W,1); gT(g,v,2*d,y-2*d);}
+ g.clearRect(0,0,W,H); const lo=0,hi=130, B=14*d, Y=v=>H-B-(v-lo)/(hi-lo)*(H-B);
+ for(let v=20;v<=120;v+=20){const y=Y(v); gL(g,0,y,W,1); gT(g,v,2*d,y-2*d);}
+ // linea dello zero ben visibile
+ g.fillStyle='rgba(255,255,255,.85)'; g.fillRect(0,Y(0)-d,W,2*d); g.font='bold '+11*d+'px sans-serif'; g.fillText('0 dB',2*d,Y(0)-4*d);
+ // griglia del tempo che scorre: secondi dall'inizio della misura
+ const now=histT.length?histT[histT.length-1]:performance.now(), span=60, el=(now-measT0)/1000, X=t=>W-(el-t)/span*W;
+ const fmt2=t=>{const m=Math.floor(t/60), s=Math.floor(t%60); return m+':'+(s<10?'0':'')+s};
+ for(let t=Math.ceil((el-span)/10)*10;t<=el;t+=10){if(t<0) continue; const x=X(t); gL(g,x,0,1,H-B); gT(g,fmt2(t),x+2*d,H-3*d);}
  g.strokeStyle='#4fd1a5'; g.lineWidth=2*d; g.beginPath();
- hist.forEach((v,i)=>{const x=W-(hist.length-1-i)/600*W, y=H-(v-lo)/(hi-lo)*H; i?g.lineTo(x,y):g.moveTo(x,y)}); g.stroke();
- gT(g,'ultimi 60 s',W-60*d,12*d);}
+ hist.forEach((v,i)=>{const x=X((histT[i]-measT0)/1000), y=Y(Math.max(lo,v)); i?g.lineTo(x,y):g.moveTo(x,y)}); g.stroke();
+ // fronte della misura: tempo trascorso evidenziato
+ if(hist.length){const x=W-1.5*d, txt=fmt2(el)+'.'+Math.floor((el%1)*10); g.fillStyle='#f5a623'; g.fillRect(x-d,0,2*d,H-B);
+  g.font='bold '+13*d+'px sans-serif'; const tw=g.measureText(txt).width+8*d; g.fillStyle='rgba(245,166,35,.95)'; g.fillRect(W-tw,H-B-1*d,tw,B+1*d);
+  g.fillStyle='#111'; g.fillText(txt,W-tw+4*d,H-3*d);}}
 
 const fx=(f,W)=>Math.log10(f/20)/3*W;
 function gridF(g,W,H,d){g.fillStyle='#667'; g.font=10*d+'px sans-serif';

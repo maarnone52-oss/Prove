@@ -32,6 +32,6 @@
  {
   "cartella": "arnometer",
   "nome": "ARNOMETER",
-  "stato": "Prova 1.8: zoom orizzontale dei grafici (cursore e dita), telecamera frontale/posteriore (definitiva iPhone 1.5.0)"
+  "stato": "Prova 1.9: grafico dB con linea dello zero e tempo che scorre, tasto rosso avvia/ferma"
  }
 ]
