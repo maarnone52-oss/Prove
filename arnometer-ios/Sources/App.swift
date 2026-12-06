@@ -119,8 +119,25 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
         if let ds = port.dataSources?.first(where: { $0.dataSourceID == n }) {
             if !p[2].isEmpty { try? ds.setPreferredPolarPattern(AVAudioSession.PolarPattern(rawValue: p[2])) }
             try? port.setPreferredDataSource(ds)
-        }
+            // stereo: due canali e orientamento del dispositivo (altrimenti sinistra/destra sbagliate)
+            if #available(iOS 14.0, *), p[2] == AVAudioSession.PolarPattern.stereo.rawValue {
+                try? s.setPreferredInputNumberOfChannels(min(2, s.maximumInputNumberOfChannels))
+                updateStereoOrientation()
+            } else { try? s.setPreferredInputNumberOfChannels(1) }
+        } else { try? s.setPreferredInputNumberOfChannels(min(2, max(1, s.maximumInputNumberOfChannels))) }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.sendMics(); self.web.evaluateJavaScript("window.arnoMicChanged&&arnoMicChanged()", completionHandler: nil) }
+    }
+
+    func updateStereoOrientation() {
+        guard #available(iOS 14.0, *) else { return }
+        let o = view.window?.windowScene?.interfaceOrientation ?? .portrait
+        let so: AVAudioSession.StereoOrientation
+        switch o { case .landscapeLeft: so = .landscapeLeft; case .landscapeRight: so = .landscapeRight; case .portraitUpsideDown: so = .portraitUpsideDown; default: so = .portrait }
+        try? AVAudioSession.sharedInstance().setPreferredInputOrientation(so)
+    }
+    override func viewWillTransition(to size: CGSize, with c: UIViewControllerTransitionCoordinator) {
+        super.viewWillTransition(to: size, with: c)
+        c.animate(alongsideTransition: nil) { _ in self.updateStereoOrientation() }
     }
 
     func viewForZooming(in scrollView: UIScrollView) -> UIView? { nil }
