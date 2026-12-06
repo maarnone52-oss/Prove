@@ -47,6 +47,20 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        // dopo un'interruzione di iOS (chiamata, Siri, altra app audio, reset) il microfono riparte da solo
+        let nc = NotificationCenter.default
+        nc.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] n in
+            guard let self = self, let t = n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt, t == AVAudioSession.InterruptionType.ended.rawValue else { return }
+            try? AVAudioSession.sharedInstance().setActive(true)
+            if self.engine != nil { self.nativeStart() }
+            self.web.evaluateJavaScript("window.arnoResume&&arnoResume()", completionHandler: nil)
+        }
+        nc.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main) { [weak self] _ in
+            guard let self = self else { return }
+            try? AVAudioSession.sharedInstance().setCategory(.playAndRecord, mode: self.stereoMode ? .default : .measurement, options: [.defaultToSpeaker, .allowBluetoothA2DP])
+            try? AVAudioSession.sharedInstance().setActive(true)
+            if self.engine != nil { self.nativeStart() }
+        }
         // niente lente d'ingrandimento, selezione o menu di sistema con la pressione lunga
         disableSystemGestures(in: web)
         AVAudioSession.sharedInstance().requestRecordPermission { _ in

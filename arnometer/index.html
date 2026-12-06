@@ -288,9 +288,19 @@ window.arnoPush=(b64,pk)=>{nPushes++; nLastPush=performance.now(); if(pk!==undef
   nPos=nPos+m*ratio-n; nPrev=[L[n-1],R[n-1]]}
  nq.push([oL,oR]); nqLen+=oL.length; while(nqLen>ctx.sampleRate*0.5&&nq.length>1){nqLen-=nq[0][0].length; nq.shift()}};
 let nOff=0;
-function nativeFill(e){const oL=e.outputBuffer.getChannelData(0), oR=e.outputBuffer.getChannelData(1); let w=0;
+let nLastFill=0;
+function nativeFill(e){nLastFill=performance.now();const oL=e.outputBuffer.getChannelData(0), oR=e.outputBuffer.getChannelData(1); let w=0;
  while(w<oL.length&&nq.length){const [L,R]=nq[0], k=Math.min(L.length-nOff,oL.length-w); oL.set(L.subarray(nOff,nOff+k),w); oR.set(R.subarray(nOff,nOff+k),w); w+=k; nOff+=k; if(nOff>=L.length){nq.shift(); nqLen-=L.length; nOff=0}}
  for(;w<oL.length;w++){oL[w]=0;oR[w]=0}}
+// --- guardiano: se l'acquisizione si blocca (iOS ferma il microfono o l'audio della pagina) la fa ripartire da sola ---
+let wdLast=0, wdRestarts=0;
+window.arnoResume=()=>{if(ctx) ctx.resume().catch(()=>{}); wdLast=0};
+setInterval(async()=>{if(!an||!nativeMode||!ctx||recBuf) return; const now=performance.now(); if(now-wdLast<2500) return;
+ const nat=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.mic; if(!nat) return;
+ if(ctx.state!=='running'){wdLast=now; ctx.resume().catch(()=>{}); return}
+ if(now-nLastPush>1500){wdLast=now; wdRestarts++; nat.postMessage('nstart'); return}           // l'app non manda più audio: riavvia il microfono
+ if(now-nLastFill>1500){wdLast=now; wdRestarts++; try{await startMic()}catch(e){} }            // l'audio della pagina è fermo: riavvia la catena
+},700);
 async function startMic(){
  if(!ctx) ctx=new (window.AudioContext||window.webkitAudioContext)();
  if(!ctx._sc){ctx._sc=1; ctx.addEventListener('statechange',()=>{if(an&&ctx.state!=='running'&&Date.now()-(window._noRes||0)>1500) setTimeout(()=>ctx.resume().catch(()=>{}),200)})}
