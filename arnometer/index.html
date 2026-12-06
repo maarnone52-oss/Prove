@@ -148,6 +148,7 @@ function loop(){
  const now=performance.now();
  if(now-lastT>100){lastT=now; eSum+=Math.pow(10,db/10); eN++; mx=Math.max(mx,db); mnv=Math.min(mnv,db);
   hist.push(db); if(hist.length>600) hist.shift();
+  if(recOn){recDb.push(db); recTs.push((now-recT0)/1000); recSpec.push(specFrame())}
   $('db').textContent=db.toFixed(1); $('leq').textContent=(10*Math.log10(eSum/eN)).toFixed(1); $('pk').textContent=mx.toFixed(1); $('mn').textContent=mnv.toFixed(1);
   $('db').style.color=dbfs>-3?'#ff4d4d':'#fff';
   if($('p1').classList.contains('show')) drawHist();
@@ -263,23 +264,28 @@ function drawFr(){const c=$('fr'),g=c.getContext('2d'),W=c.width,H=c.height,d=de
  g.strokeStyle='#4fd1a5'; g.lineWidth=2*d; g.beginPath(); pts.forEach(([x,db],i)=>{const y=(top-db)/rng*H; i?g.lineTo(x,y):g.moveTo(x,y)}); g.stroke();}
 
 // --- Registrazione ---
-let recOn=false, recChunks=[], recT0=0;
+let recOn=false, recChunks=[], recT0=0, recDb=[], recTs=[], recSpec=[];
+const NB=240; // bande dello spettro salvate (20 Hz - 20 kHz)
+const _sf=new Float32Array(4096);
+function specFrame(){an.getFloatFrequencyData(_sf); const bw=ctx.sampleRate/an.fftSize, out=new Int8Array(NB);
+ for(let j=0;j<NB;j++){const f1=20*Math.pow(1000,j/NB), f2=20*Math.pow(1000,(j+1)/NB);
+  let i1=Math.max(1,Math.floor(f1/bw)), i2=Math.max(i1,Math.min(_sf.length-1,Math.floor(f2/bw))), m=-200; for(let i=i1;i<=i2;i++) m=Math.max(m,_sf[i]);
+  out[j]=Math.max(-128,Math.min(0,Math.round(m)));} return out}
 const fmt=t=>{t=Math.max(0,t); const m=Math.floor(t/60), s=Math.floor(t%60); return m+':'+(s<10?'0':'')+s};
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('arnometer_reg',1); r.onupgradeneeded=()=>r.result.createObjectStore('reg',{keyPath:'id'}); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error)})}
 async function dbDo(mode,fn){const db=await idb(); return new Promise((res,rej)=>{const t=db.transaction('reg',mode), st=t.objectStore('reg'); const r=fn(st); t.oncomplete=()=>res(r&&r.result); t.onerror=()=>rej(t.error)})}
 $('rec').onclick=async()=>{
  if(!recOn){ if(!an){try{await startMic()}catch(e){alert('Microfono non disponibile: '+e.message);return}}
-  recChunks=[]; recOn=true; recT0=performance.now(); $('rec').classList.add('recon'); return; }
+  recChunks=[]; recDb=[]; recTs=[]; recSpec=[]; recOn=true; recT0=performance.now(); $('rec').classList.add('recon'); return; }
  recOn=false; $('rec').classList.remove('recon'); $('rec').textContent='● Reg';
  let n=0; recChunks.forEach(c=>n+=c.length); if(n<ctx.sampleRate*0.5){recChunks=[];return}
  const fs=ctx.sampleRate, pcm=new Int16Array(n); let o=0; recChunks.forEach(c=>{for(let i=0;i<c.length;i++) pcm[o++]=Math.max(-32767,Math.min(32767,Math.round(c[i]*32767)))}); recChunks=[];
- const db=dbSeries(pcm,fs,cal), d=new Date();
- const rec={id:Date.now(), name:d.toLocaleDateString('it-IT')+' '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})+' ('+fmt(n/fs)+')', fs, cal, pcm:pcm.buffer, db:db.buffer};
+ const spec=new Int8Array(recSpec.length*NB); recSpec.forEach((f,i)=>spec.set(f,i*NB)); const d=new Date();
+ const rec={id:Date.now(), name:d.toLocaleDateString('it-IT')+' '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})+' ('+fmt(n/fs)+')', fs, cal, pcm:pcm.buffer, db:new Float32Array(recDb).buffer, ts:new Float32Array(recTs).buffer, spec:spec.buffer};
+ recDb=[]; recTs=[]; recSpec=[];
  try{await dbDo('readwrite',st=>st.put(rec))}catch(e){alert('Non riesco a salvare: '+e.message);return}
  await loadList(rec.id); document.querySelector('[data-p=p4]').click();
 };
-function dbSeries(pcm,fs,c){const step=Math.round(fs/10), out=new Float32Array(Math.ceil(pcm.length/step));
- for(let k=0;k<out.length;k++){let s=0,m=0; for(let i=k*step;i<Math.min(pcm.length,(k+1)*step);i++){const v=pcm[i]/32767; s+=v*v; m++} out[k]=10*Math.log10(s/Math.max(1,m)+1e-12)+c;} return out}
 let cur=null, pbBuf=null, pbSrc=null, pbAn=null, pbStart=0, pbPos=0, pbPlaying=false;
 async function loadList(sel){let all=[]; try{all=await dbDo('readonly',st=>st.getAll())}catch(e){}
  const l=$('rlist'); l.innerHTML=all.length?'':'<option value="">Nessuna registrazione</option>';
@@ -287,10 +293,10 @@ async function loadList(sel){let all=[]; try{all=await dbDo('readonly',st=>st.ge
  if(sel) l.value=sel; await select();}
 async function select(){stopPb(); pbPos=0; cur=null; pbBuf=null; const id=+$('rlist').value; if(!id){drawPlayback();return}
  const r=await dbDo('readonly',st=>st.get(id)); if(!r) return;
- cur={...r, pcm:new Int16Array(r.pcm), db:new Float32Array(r.db)}; cur.dur=cur.pcm.length/cur.fs;
+ cur={...r, pcm:new Int16Array(r.pcm), db:new Float32Array(r.db), ts:new Float32Array(r.ts||[]), spec:new Int8Array(r.spec||[])}; cur.dur=cur.pcm.length/cur.fs;
  if(!ctx) ctx=new (window.AudioContext||window.webkitAudioContext)();
  pbBuf=ctx.createBuffer(1,cur.pcm.length,cur.fs); const ch=pbBuf.getChannelData(0); for(let i=0;i<cur.pcm.length;i++) ch[i]=cur.pcm[i]/32767;
- pbAn=ctx.createAnalyser(); pbAn.fftSize=8192; pbAn.smoothingTimeConstant=0.6; pbAn.connect(ctx.destination);}
+ pbAn=ctx.destination;}
 $('rlist').onchange=select;
 $('rdel').onclick=async()=>{if(!cur||!confirm('Eliminare questa registrazione?')) return; stopPb(); await dbDo('readwrite',st=>st.delete(cur.id)); loadList();};
 function pos(){return pbPlaying?Math.min(cur.dur,ctx.currentTime-pbStart):pbPos}
@@ -301,19 +307,25 @@ function stopPb(){if(pbSrc){pbPos=pos(); pbPlaying=false; try{pbSrc.onended=null
 $('pplay').onclick=()=>{if(!cur) return; pbPlaying?stopPb():playFrom(pbPos>=cur.dur?0:pbPos)};
 $('pseek').oninput=()=>{if(!cur) return; const t=$('pseek').value/1000*cur.dur; if(pbPlaying) playFrom(t); else pbPos=t;};
 $('ptl').onclick=e=>{if(!cur) return; const r=$('ptl').getBoundingClientRect(), t=(e.clientX-r.left)/r.width*cur.dur; pbPlaying?playFrom(t):(pbPos=t)};
+// spettro registrato durante la misura (non ricalcolato dall'audio)
+function drawSaved(k){const c=$('pspec'),g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio; g.clearRect(0,0,W,H); gridF(g,W,H,d);
+ const lo=-130,hi=-10; for(let v=-120;v<=-20;v+=20){const y=H-(v-lo)/(hi-lo)*H; g.fillRect(0,y,W,1); g.fillText(Math.round(v+cur.cal)+' dB',2*d,y-2*d);}
+ if(cur.spec.length<(k+1)*NB) return; g.strokeStyle='#4fa3ff'; g.lineWidth=1.5*d; g.beginPath();
+ for(let j=0;j<NB;j++){const x=(j+0.5)/NB*W, y=H-(cur.spec[k*NB+j]-lo)/(hi-lo)*H; j?g.lineTo(x,y):g.moveTo(x,y)} g.stroke();}
 function drawPlayback(){const c=$('ptl'),g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio; g.clearRect(0,0,W,H);
  if(!cur){$('pdb').textContent='--';['pleq','ppk','pmn'].forEach(i=>$(i).textContent='--'); $('ptime').textContent='0:00 / 0:00'; const s=$('pspec'); s.getContext('2d').clearRect(0,0,s.width,s.height); return}
- const t=pos(), k=Math.min(cur.db.length-1,Math.floor(t*10)), lo=20,hi=120;
+ const t=pos(), n=cur.db.length, lo=20,hi=120; if(!n||!cur.ts.length) return;
+ let k=0; while(k<n-1&&cur.ts[k+1]<=t) k++;
  g.font=10*d+'px sans-serif'; g.fillStyle='#667'; for(let v=lo;v<=hi;v+=20){const y=H-(v-lo)/(hi-lo)*H; g.fillRect(0,y,W,1); g.fillText(v,2*d,y-2*d)}
- g.lineWidth=1.5*d; const n=cur.db.length;
- const line=(a,b,col)=>{g.strokeStyle=col; g.beginPath(); for(let i=a;i<=b;i++){const x=i/(n-1||1)*W, y=H-(cur.db[i]-lo)/(hi-lo)*H; i===a?g.moveTo(x,y):g.lineTo(x,y)} g.stroke()};
+ g.lineWidth=1.5*d;
+ const line=(a,b,col)=>{g.strokeStyle=col; g.beginPath(); for(let i=a;i<=b;i++){const x=cur.ts[i]/cur.dur*W, y=H-(cur.db[i]-lo)/(hi-lo)*H; i===a?g.moveTo(x,y):g.lineTo(x,y)} g.stroke()};
  line(0,n-1,'#3a4048'); line(0,k,'#4fd1a5');
  g.fillStyle='#fff'; g.fillRect(t/cur.dur*W-d,0,2*d,H);
  $('pdb').textContent=cur.db[k].toFixed(1);
  let e=0,mx=-1e9,mn=1e9; for(let i=0;i<=k;i++){e+=Math.pow(10,cur.db[i]/10); mx=Math.max(mx,cur.db[i]); mn=Math.min(mn,cur.db[i])}
  $('pleq').textContent=(10*Math.log10(e/(k+1))).toFixed(1); $('ppk').textContent=mx.toFixed(1); $('pmn').textContent=mn.toFixed(1);
  $('ptime').textContent=fmt(t)+' / '+fmt(cur.dur); if(document.activeElement!==$('pseek')) $('pseek').value=Math.round(t/cur.dur*1000);
- drawSpec($('pspec'),pbAn,cur.cal);}
+ drawSaved(k);}
 loadList(); if(!raf) loop();
 
 sizeCanvases();
