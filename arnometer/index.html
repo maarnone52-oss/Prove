@@ -198,8 +198,10 @@ function ZC(id){const c=$(id), v=zv(id); if(v.z<=1.001||!c.width) return c;
  if(oc.width!==W||oc.height!==c.height){oc.width=W; oc.height=c.height} oc._v=v;
  if(!oc._p){oc._p=1; Promise.resolve().then(()=>{oc._p=0; const g=c.getContext('2d'); g.clearRect(0,0,c.width,c.height); g.drawImage(oc,Math.round(v.off*oc.width),0,c.width,c.height,0,0,c.width,c.height);})}
  return oc}
-function setZoom(id,z,cx){const v=zv(id); z=Math.max(1,Math.min(ZMAX,z)); const center=cx===undefined?v.off+0.5/v.z:cx; v.z=z; v.off=Math.max(0,Math.min(1-1/z,center-0.5/z)); zRedraw(id)}
-function panZoom(id,off){const v=zv(id); v.off=Math.max(0,Math.min(1-1/v.z,off)); zRedraw(id)}
+function setZoom(id,z,cx){const v=zv(id); z=Math.max(1,Math.min(ZMAX,z)); const center=cx===undefined?v.off+0.5/v.z:cx; v.z=z; v.off=Math.max(0,Math.min(1-1/z,center-0.5/z)); if(id==='hist') v.off=1-1/z; zRedraw(id)}
+// il grafico dei dB dal vivo si ingrandisce sempre dal bordo destro (il momento attuale) verso sinistra
+function histAnchor(){const v=zv('hist'); v.off=1-1/v.z}
+function panZoom(id,off){const v=zv(id); v.off=Math.max(0,Math.min(1-1/v.z,off)); if(id==='hist') histAnchor(); zRedraw(id)}
 const zSel={};
 function zRedraw(id){try{redrawSweep(); drawDec(); drawHist(); drawTone()}catch(e){}
  const p=$(id).closest('.panel'); if(p&&zSel[p.id]===id){const sl=p.querySelector('.zoomsl'); if(sl) sl.value=Math.round(Math.log(zv(id).z)/Math.log(ZMAX)*1000)}}
@@ -214,7 +216,7 @@ document.querySelectorAll('.panel').forEach(p=>{const cs=[...p.querySelectorAll(
    e.preventDefault()},{passive:false});
   c.addEventListener('touchmove',e=>{if(!st) return; const r=c.getBoundingClientRect(), T=e.touches;
    if(st.two&&T.length===2){const d=Math.abs(T[0].clientX-T[1].clientX)||1, mx=(T[0].clientX+T[1].clientX)/2-r.left, z=Math.max(1,Math.min(ZMAX,st.z0*d/st.d0));
-    const v=zv(c.id); v.z=z; v.off=Math.max(0,Math.min(1-1/z,st.cx-mx/r.width/z)); zRedraw(c.id)}
+    const v=zv(c.id); v.z=z; v.off=Math.max(0,Math.min(1-1/z,st.cx-mx/r.width/z)); if(c.id==='hist') histAnchor(); zRedraw(c.id)}
    else if(!st.two&&T.length===1){const dx=T[0].clientX-st.x0; if(Math.abs(dx)>4) st.moved=1; panZoom(c.id,st.off0-dx/r.width/zv(c.id).z)}
    e.preventDefault()},{passive:false});
   c.addEventListener('touchend',e=>{if(st&&!st.two&&!st.moved&&e.touches.length===0&&c.onclick){const t=e.changedTouches[0]; c.onclick({clientX:t.clientX})} if(!e.touches.length) st=null},{passive:false});
