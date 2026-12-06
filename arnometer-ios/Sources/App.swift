@@ -121,6 +121,12 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
         guard let id = m.body as? String else { return }
         if id == "nstart" { nativeStart(); return }
         if id == "nstop" { nativeStop(); return }
+        let ss = AVAudioSession.sharedInstance()
+        if id == "play" { // riascolto: audio a volume pieno dall'altoparlante, tasti del volume attivi
+            nativeStop(); try? ss.setCategory(.playback, mode: .default, options: []); try? ss.setActive(true); return }
+        if id == "rec" { // misura: si torna al microfono
+            if ss.category != .playAndRecord { try? ss.setCategory(.playAndRecord, mode: stereoMode ? .default : .measurement, options: [.defaultToSpeaker, .allowBluetoothA2DP]); try? ss.setActive(true) }
+            return }
         nativeStop()
         applyMic(id, released: false)
     }
@@ -144,6 +150,7 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
             var wantStereo = false
             if #available(iOS 14.0, *), p[2] == AVAudioSession.PolarPattern.stereo.rawValue { wantStereo = true }
             var err = ""
+            stereoMode = wantStereo
             if wantStereo {
                 // lo stereo dei microfoni interni non è permesso in modalità «misura»: si passa alla modalità normale (le elaborazioni restano spente il più possibile)
                 // ripartenza pulita della sessione audio (la pagina ha già sospeso il suo audio)
@@ -195,6 +202,7 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
 
     // --- ripresa nativa a 2 canali, inviata alla pagina a blocchi ---
     var engine: AVAudioEngine?
+    var stereoMode = false
     func nativeStop() { if let e = engine { e.inputNode.removeTap(onBus: 0); e.stop() }; engine = nil }
     var engObs: NSObjectProtocol?
     func nativeStart() {

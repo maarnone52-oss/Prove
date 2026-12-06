@@ -267,6 +267,7 @@ async function startMic(){
  await ctx.resume();
  if(stream) stream.getTracks().forEach(t=>t.stop()); stream=null;
  if(src) src.disconnect();
+ if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.mic){ if(pbPlaying) stopPb(); if(pbCtx){try{pbCtx.close()}catch(e){} pbCtx=null} window.webkit.messageHandlers.mic.postMessage('rec'); await new Promise(r=>setTimeout(r,250)); await ctx.resume().catch(()=>{}) }
  if(nativeMode){ // ingresso a 2 canali dall'app
   nq=[]; nqLen=0; nOff=0; nPos=0;
   const ns=ctx.createScriptProcessor(2048,1,2); ns.onaudioprocess=nativeFill; const z=ctx.createGain(); z.gain.value=0; ns.connect(z); z.connect(ctx.destination);
@@ -678,6 +679,7 @@ function pos(){return pbPlaying&&pbCtx?Math.min(cur.dur,pbCtx.currentTime-pbStar
 function playFrom(t){stopPb(); if(!pbBuf) return;
  if(an) stopMic(); // durante il riascolto la misura dal vivo si ferma
  if(!pbSrc&&pbCtx&&pbCtx.state!=='closed'&&!window._pbSeek){try{pbCtx.close()}catch(e){} pbCtx=null}
+ const nat=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.mic; if(nat) nat.postMessage('play');
  const buf=pbPrepare(); pbCtx.resume(); pbSrc=pbCtx.createBufferSource(); pbSrc.buffer=buf; pbSrc.connect(pbCtx.destination);
  pbSrc.onended=()=>{if(pbSrc&&pbPlaying&&pos()>=cur.dur-0.05){pbPlaying=false; pbPos=0; $('pplay').textContent='▶ Ascolta'}};
  pbSrc.start(0,t); pbStart=pbCtx.currentTime-t; pbPlaying=true; $('pplay').textContent='❚❚ Pausa';}
