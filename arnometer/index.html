@@ -100,6 +100,7 @@ select{width:100%}
 <canvas id="pspec"></canvas>
 <div class="row gridrow"></div>
 <div class="row"><button id="pplay" class="big" style="margin:0">▶ Ascolta</button></div>
+<div class="row"><span style="font-size:13px;color:#aab">Volume ascolto</span><input type="range" id="pvol" min="0" max="100" value="70"><span id="pvolv" style="font-size:12px;color:#aab;min-width:52px">+0 dB</span></div>
 </div>
 
 <!-- MAPPA -->
@@ -239,6 +240,9 @@ addEventListener('resize',sizeCanvases);
 
 async function listDevs(){if(nativeMics) return; try{const d=await navigator.mediaDevices.enumerateDevices(); const s=$('dev'); const v=s.value; s.innerHTML='<option value="">Microfono predefinito</option>'; d.filter(x=>x.kind==='audioinput').forEach(x=>{const o=document.createElement('option'); o.value=x.deviceId; o.textContent=x.label||'Microfono'; s.appendChild(o)}); s.value=v;}catch(e){}}
 
+let recG=null, nsNode=null, nsG=null;
+// stacca tutti i nodi audio della misura precedente (prima restavano attivi e si accumulavano: scatti sempre peggiori)
+function teardownAudio(){[recNode,nsNode,splitter,swSp,swMg,an,anL,anR,recG,nsG,src].forEach(n=>{try{n&&n.disconnect()}catch(e){}}); if(recNode) recNode.onaudioprocess=null; if(nsNode) nsNode.onaudioprocess=null; recNode=nsNode=splitter=swSp=swMg=recG=nsG=null}
 let swapLR=false, swSp=null, swMg=null; try{swapLR=localStorage.getItem('arnometer_swap')==='1'}catch(e){}
 function applySwap(){if(!swSp) return; try{swSp.disconnect()}catch(e){} swSp.connect(swMg,0,swapLR?1:0); swSp.connect(swMg,1,swapLR?0:1)}
 function showSwap(){document.querySelectorAll('.swapb').forEach(b=>{b.textContent='⇄ L/R'+(swapLR?' invertiti':''); b.classList.toggle('on',swapLR)})}
@@ -266,11 +270,11 @@ async function startMic(){
  if(!ctx._sc){ctx._sc=1; ctx.addEventListener('statechange',()=>{if(an&&ctx.state!=='running'&&Date.now()-(window._noRes||0)>1500) setTimeout(()=>ctx.resume().catch(()=>{}),200)})}
  await ctx.resume();
  if(stream) stream.getTracks().forEach(t=>t.stop()); stream=null;
- if(src) src.disconnect();
+ teardownAudio();
  if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.mic){ if(pbPlaying) stopPb(); if(pbCtx){try{pbCtx.close()}catch(e){} pbCtx=null} window.webkit.messageHandlers.mic.postMessage('rec'); await new Promise(r=>setTimeout(r,250)); await ctx.resume().catch(()=>{}) }
  if(nativeMode){ // ingresso a 2 canali dall'app
   nq=[]; nqLen=0; nOff=0; nPos=0;
-  const ns=ctx.createScriptProcessor(2048,1,2); ns.onaudioprocess=nativeFill; const z=ctx.createGain(); z.gain.value=0; ns.connect(z); z.connect(ctx.destination);
+  const ns=nsNode=ctx.createScriptProcessor(2048,1,2); ns.onaudioprocess=nativeFill; const z=nsG=ctx.createGain(); z.gain.value=0; ns.connect(z); z.connect(ctx.destination);
   const info=await new Promise(res=>{nWait=res; window.webkit.messageHandlers.mic.postMessage('nstart'); setTimeout(()=>res({rate:0,ch:0}),4000)});
   if(!info.rate) throw new Error('l\'ingresso a 2 canali non è partito');
   nRate=info.rate; nCh=info.ch; src=ns;
@@ -293,14 +297,14 @@ async function startMic(){
  recNode.onaudioprocess=e=>{const ib=e.inputBuffer, d=ib.getChannelData(0); if(recBuf) recBuf.push(new Float32Array(d));
   if(recOn){recChunks.push(new Float32Array(d)); if(stereo&&ib.numberOfChannels>1) recChunksR.push(new Float32Array(ib.getChannelData(1)));}
   clapFeed(d); if(stereo&&ib.numberOfChannels>1) ringFeed(d,ib.getChannelData(1));};
- inp.connect(recNode); const g=ctx.createGain(); g.gain.value=0; recNode.connect(g); g.connect(ctx.destination);
+ inp.connect(recNode); const g=recG=ctx.createGain(); g.gain.value=0; recNode.connect(g); g.connect(ctx.destination);
  $('start').textContent='■ '+Math.round(ctx.sampleRate/100)/10+' kHz'+(stereo?' ST':'');
  listDevs(); resetStats(); sizeCanvases();
  if(!raf) loop();
 }
 // lo stesso tasto ferma la misura e, alla pressione successiva, la riavvia da capo
 function stopMic(){if(recOn) $('rec').click(); if(tOn) $('tplay').click();
- if(stream) stream.getTracks().forEach(t=>t.stop()); stream=null; if(nativeMode&&window.webkit) window.webkit.messageHandlers.mic.postMessage('nstop'); nRate=0; if(src) src.disconnect(); src=null; an=null; anL=anR=null; stereo=false; $('start').textContent='▶ Avvia'}
+ if(stream) stream.getTracks().forEach(t=>t.stop()); stream=null; if(nativeMode&&window.webkit) window.webkit.messageHandlers.mic.postMessage('nstop'); nRate=0; teardownAudio(); src=null; an=null; anL=anR=null; stereo=false; $('start').textContent='▶ Avvia'}
 $('start').onclick=()=>{if(an){stopMic();return} startMic().catch(e=>alert('Microfono non disponibile: '+e.message))};
 $('dev').onchange=()=>{ if(nativeMics){window.webkit.messageHandlers.mic.postMessage($('dev').value); return}
  if(ctx) startMic().catch(e=>alert(e.message))};
@@ -668,19 +672,22 @@ async function select(){stopPb(); pbPos=0; cur=null; pbBuf=null; const id=+$('rl
  cur={...r, map:r.map?new Int8Array(r.map):null, pcm:new Int16Array(r.pcm), pcmR:r.pcmR?new Int16Array(r.pcmR):null, db:new Float32Array(r.db), ts:new Float32Array(r.ts||[]), spec:new Int8Array(r.spec||[])}; cur.dur=cur.pcm.length/cur.fs;
  const L=new Float32Array(cur.pcm.length); for(let i=0;i<L.length;i++) L[i]=cur.pcm[i]/32767;
  let R=null; if(cur.pcmR){R=new Float32Array(cur.pcmR.length); for(let i=0;i<R.length;i++) R[i]=cur.pcmR[i]/32767}
- pbData=[L,R]; pbBuf=true;}
+ let pk=1e-6; for(let i=0;i<L.length;i++) pk=Math.max(pk,Math.abs(L[i])); if(R) for(let i=0;i<R.length;i++) pk=Math.max(pk,Math.abs(R[i]));
+ cur.norm=Math.min(300,0.9/pk); // la registrazione di misura è fedele e quindi bassa: in ascolto si porta al massimo senza distorcere
+ pbData=[L,R]; pbBuf=true; pvolUpd();}
+function pvolUpd(){const v=$('pvol').value/100, g=(cur&&cur.norm||1)*v*v; $('pvolv').textContent=(cur&&cur.norm?(20*Math.log10(g)>=0?'+':'')+(20*Math.log10(g)).toFixed(0)+' dB':'--'); if(pbCtx&&pbCtx._g) pbCtx._g.gain.setTargetAtTime(g,pbCtx.currentTime,0.03)}
 // riascolto con un motore audio suo, nuovo a ogni avvio: segue sempre la frequenza reale dell'iPhone (niente rallentamenti)
 function pbPrepare(){if(!pbCtx||pbCtx.state==='closed'){pbCtx=new (window.AudioContext||window.webkitAudioContext)(); pbCtx._buf=null}
  if(!pbCtx._buf||pbCtx._for!==cur.id){const [L,R]=pbData, b=pbCtx.createBuffer(R?2:1,L.length,cur.fs); b.getChannelData(0).set(L); if(R) b.getChannelData(1).set(R); pbCtx._buf=b; pbCtx._for=cur.id}
  return pbCtx._buf}
-$('rlist').onchange=select;
+$('rlist').onchange=select; $('pvol').oninput=pvolUpd;
 $('rdel').onclick=async()=>{if(!cur||!confirm('Eliminare questa registrazione?')) return; stopPb(); await dbDo('readwrite',st=>st.delete(cur.id)); loadList();};
 function pos(){return pbPlaying&&pbCtx?Math.min(cur.dur,pbCtx.currentTime-pbStart):pbPos}
 function playFrom(t){stopPb(); if(!pbBuf) return;
  if(an) stopMic(); // durante il riascolto la misura dal vivo si ferma
  if(!pbSrc&&pbCtx&&pbCtx.state!=='closed'&&!window._pbSeek){try{pbCtx.close()}catch(e){} pbCtx=null}
  const nat=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.mic; if(nat) nat.postMessage('play');
- const buf=pbPrepare(); pbCtx.resume(); pbSrc=pbCtx.createBufferSource(); pbSrc.buffer=buf; pbSrc.connect(pbCtx.destination);
+ const buf=pbPrepare(); pbCtx.resume(); pbSrc=pbCtx.createBufferSource(); pbSrc.buffer=buf; if(!pbCtx._g){pbCtx._g=pbCtx.createGain(); pbCtx._g.connect(pbCtx.destination)} pbSrc.connect(pbCtx._g); pvolUpd(); pbCtx._g.gain.value=(cur.norm||1)*Math.pow($('pvol').value/100,2);
  pbSrc.onended=()=>{if(pbSrc&&pbPlaying&&pos()>=cur.dur-0.05){pbPlaying=false; pbPos=0; $('pplay').textContent='▶ Ascolta'}};
  pbSrc.start(0,t); pbStart=pbCtx.currentTime-t; pbPlaying=true; $('pplay').textContent='❚❚ Pausa';}
 function stopPb(){if(pbSrc){pbPos=pos(); pbPlaying=false; try{pbSrc.onended=null; pbSrc.stop()}catch(e){} pbSrc=null;} $('pplay').textContent='▶ Ascolta';}
