@@ -146,8 +146,14 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
             var err = ""
             if wantStereo {
                 // lo stereo dei microfoni interni non è permesso in modalità «misura»: si passa alla modalità normale (le elaborazioni restano spente il più possibile)
+                // ripartenza pulita della sessione audio (la pagina ha già sospeso il suo audio)
+                do { try s.setActive(false) } catch { err = "pausa: \(error.localizedDescription)" }
+                try? s.setPreferredInputNumberOfChannels(2)
                 try? s.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP])
-                try? s.setActive(true)
+                try? s.setPreferredInput(port)
+                if #available(iOS 14.0, *) { try? ds.setPreferredPolarPattern(.stereo) }
+                try? port.setPreferredDataSource(ds)
+                do { try s.setActive(true) } catch { err += " attiva: \(error.localizedDescription)" }
                 do { try port.setPreferredDataSource(ds) } catch { err = "sorgente: \(error.localizedDescription)" }
                 if #available(iOS 14.0, *) {
                     do { try ds.setPreferredPolarPattern(.stereo) } catch { err = "stereo: \(error.localizedDescription)" }
@@ -173,6 +179,7 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
                     let ch = s.inputNumberOfChannels
                     if ch < 2 && (self.engine?.inputNode.outputFormat(forBus: 0).channelCount ?? 0) < 2 {
                         let msg = "Questo iPhone/iPad non ha dato la ripresa stereo (canali: \(ch), massimo: \(s.maximumInputNumberOfChannels))." + (err.isEmpty ? "" : " Dettaglio: " + err)
+                            + " [modo \(s.mode.rawValue), ingresso \(s.currentRoute.inputs.first?.portName ?? "-"), sorgente \(s.inputDataSource?.dataSourceName ?? "-"), schema \(s.inputDataSource?.selectedPolarPattern?.rawValue ?? "-")]"
                         self.web.evaluateJavaScript("alert(\(String(reflecting: msg)))", completionHandler: nil)
                     }
                 }

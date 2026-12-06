@@ -244,12 +244,12 @@ function showSwap(){document.querySelectorAll('.swapb').forEach(b=>{b.textConten
 // --- ripresa a 2 canali fatta dall'app iPhone/iPad (la pagina da sola riceve un canale) ---
 let nativeMode=false, nq=[], nqLen=0, nRate=0, nCh=0, nWait=null, nPos=0, nPrev=[0,0];
 window.arnoNativeMode=on=>{nativeMode=!!on};
-window.arnoReleaseMic=()=>{if(stream){stream.getTracks().forEach(t=>t.stop()); stream=null} if(src){try{src.disconnect()}catch(e){}} };
+window.arnoReleaseMic=()=>{if(stream){stream.getTracks().forEach(t=>t.stop()); stream=null} if(src){try{src.disconnect()}catch(e){}} if(ctx&&ctx.state==='running'){window._noRes=Date.now(); ctx.suspend().catch(()=>{})} };
 window.arnoNativeStarted=(rate,ch)=>{if(nWait){nWait({rate,ch}); nWait=null}};
 let nPushes=0, nPeak=0, nLastPush=0;
 window.arnoPush=(b64,pk)=>{nPushes++; nLastPush=performance.now(); if(pk!==undefined) nPeak=Math.max(nPeak*0.9,pk); if(!nRate||!ctx) return;
  // iOS sospende il motore audio della pagina quando l'app riconfigura il microfono: lo si riattiva
- if(ctx.state!=='running'&&performance.now()-(window._lastRes||0)>300){window._lastRes=performance.now(); ctx.resume().catch(()=>{})} const bin=atob(b64), n=bin.length>>2, L=new Float32Array(n), R=new Float32Array(n);
+ if(ctx.state!=='running'&&Date.now()-(window._noRes||0)>1500&&performance.now()-(window._lastRes||0)>300){window._lastRes=performance.now(); ctx.resume().catch(()=>{})} const bin=atob(b64), n=bin.length>>2, L=new Float32Array(n), R=new Float32Array(n);
  for(let i=0;i<n;i++){let a=bin.charCodeAt(4*i)|(bin.charCodeAt(4*i+1)<<8), b=bin.charCodeAt(4*i+2)|(bin.charCodeAt(4*i+3)<<8); if(a>32767)a-=65536; if(b>32767)b-=65536; L[i]=a/32767; R[i]=b/32767}
  let oL=L, oR=R; const ratio=nRate/ctx.sampleRate;
  if(Math.abs(ratio-1)>1e-6){const m=Math.floor((n-nPos)/ratio); oL=new Float32Array(m); oR=new Float32Array(m);
@@ -262,7 +262,7 @@ function nativeFill(e){const oL=e.outputBuffer.getChannelData(0), oR=e.outputBuf
  for(;w<oL.length;w++){oL[w]=0;oR[w]=0}}
 async function startMic(){
  if(!ctx) ctx=new (window.AudioContext||window.webkitAudioContext)();
- if(!ctx._sc){ctx._sc=1; ctx.addEventListener('statechange',()=>{if(an&&ctx.state!=='running') setTimeout(()=>ctx.resume().catch(()=>{}),200)})}
+ if(!ctx._sc){ctx._sc=1; ctx.addEventListener('statechange',()=>{if(an&&ctx.state!=='running'&&Date.now()-(window._noRes||0)>1500) setTimeout(()=>ctx.resume().catch(()=>{}),200)})}
  await ctx.resume();
  if(stream) stream.getTracks().forEach(t=>t.stop()); stream=null;
  if(src) src.disconnect();
