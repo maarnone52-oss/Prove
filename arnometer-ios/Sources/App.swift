@@ -111,6 +111,8 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
 
     func userContentController(_ uc: WKUserContentController, didReceive m: WKScriptMessage) {
         guard let id = m.body as? String else { return }
+        if id == "nstart" { nativeStart(); return }
+        if id == "nstop" { nativeStop(); return }
         let p = id.components(separatedBy: "|")
         let s = AVAudioSession.sharedInstance()
         guard p.count == 3, let port = s.availableInputs?.first(where: { $0.uid == p[0] }) else { return }
@@ -125,7 +127,38 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
                 updateStereoOrientation()
             } else { try? s.setPreferredInputNumberOfChannels(1) }
         } else { try? s.setPreferredInputNumberOfChannels(min(2, max(1, s.maximumInputNumberOfChannels))) }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.sendMics(); self.web.evaluateJavaScript("window.arnoMicChanged&&arnoMicChanged()", completionHandler: nil) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            // con 2 canali la ripresa la fa l'app (la pagina riceverebbe un solo canale)
+            let st = AVAudioSession.sharedInstance().inputNumberOfChannels >= 2
+            self.sendMics()
+            self.web.evaluateJavaScript("window.arnoNativeMode&&arnoNativeMode(\(st)); window.arnoMicChanged&&arnoMicChanged()", completionHandler: nil)
+        }
+    }
+
+    // --- ripresa nativa a 2 canali, inviata alla pagina a blocchi ---
+    var engine: AVAudioEngine?
+    func nativeStop() { if let e = engine { e.inputNode.removeTap(onBus: 0); e.stop() }; engine = nil }
+    func nativeStart() {
+        nativeStop()
+        let e = AVAudioEngine(), inp = e.inputNode, fmt = inp.outputFormat(forBus: 0)
+        let ch = Int(fmt.channelCount), rate = fmt.sampleRate
+        guard ch >= 1, rate > 0 else { web.evaluateJavaScript("arnoNativeStarted(0,0)", completionHandler: nil); return }
+        inp.installTap(onBus: 0, bufferSize: 4096, format: fmt) { [weak self] buf, _ in
+            guard let fd = buf.floatChannelData else { return }
+            let n = Int(buf.frameLength)
+            var d = Data(count: n * 4)
+            d.withUnsafeMutableBytes { raw in
+                let q = raw.bindMemory(to: Int16.self)
+                for i in 0..<n {
+                    let l = fd[0][i], r = ch > 1 ? fd[1][i] : l
+                    q[2*i] = Int16(max(-1, min(1, l)) * 32767); q[2*i+1] = Int16(max(-1, min(1, r)) * 32767)
+                }
+            }
+            let b = d.base64EncodedString()
+            DispatchQueue.main.async { self?.web.evaluateJavaScript("arnoPush('\(b)')", completionHandler: nil) }
+        }
+        do { try e.start(); engine = e; web.evaluateJavaScript("arnoNativeStarted(\(rate),\(ch))", completionHandler: nil) }
+        catch { inp.removeTap(onBus: 0); web.evaluateJavaScript("arnoNativeStarted(0,0)", completionHandler: nil) }
     }
 
     func updateStereoOrientation() {

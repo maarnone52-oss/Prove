@@ -231,18 +231,41 @@ addEventListener('resize',sizeCanvases);
 
 async function listDevs(){if(nativeMics) return; try{const d=await navigator.mediaDevices.enumerateDevices(); const s=$('dev'); const v=s.value; s.innerHTML='<option value="">Microfono predefinito</option>'; d.filter(x=>x.kind==='audioinput').forEach(x=>{const o=document.createElement('option'); o.value=x.deviceId; o.textContent=x.label||'Microfono'; s.appendChild(o)}); s.value=v;}catch(e){}}
 
+// --- ripresa a 2 canali fatta dall'app iPhone/iPad (la pagina da sola riceve un canale) ---
+let nativeMode=false, nq=[], nqLen=0, nRate=0, nCh=0, nWait=null, nPos=0, nPrev=[0,0];
+window.arnoNativeMode=on=>{nativeMode=!!on};
+window.arnoNativeStarted=(rate,ch)=>{if(nWait){nWait({rate,ch}); nWait=null}};
+window.arnoPush=b64=>{if(!nRate||!ctx) return; const bin=atob(b64), n=bin.length>>2, L=new Float32Array(n), R=new Float32Array(n);
+ for(let i=0;i<n;i++){let a=bin.charCodeAt(4*i)|(bin.charCodeAt(4*i+1)<<8), b=bin.charCodeAt(4*i+2)|(bin.charCodeAt(4*i+3)<<8); if(a>32767)a-=65536; if(b>32767)b-=65536; L[i]=a/32767; R[i]=b/32767}
+ let oL=L, oR=R; const ratio=nRate/ctx.sampleRate;
+ if(Math.abs(ratio-1)>1e-6){const m=Math.floor((n-nPos)/ratio); oL=new Float32Array(m); oR=new Float32Array(m);
+  for(let k=0;k<m;k++){const x=nPos+k*ratio, i=Math.floor(x), f=x-i, l0=i<0?nPrev[0]:L[i], r0=i<0?nPrev[1]:R[i], l1=i+1<0?nPrev[0]:L[Math.min(n-1,i+1)], r1=i+1<0?nPrev[1]:R[Math.min(n-1,i+1)]; oL[k]=l0+(l1-l0)*f; oR[k]=r0+(r1-r0)*f}
+  nPos=nPos+m*ratio-n; nPrev=[L[n-1],R[n-1]]}
+ nq.push([oL,oR]); nqLen+=oL.length; while(nqLen>ctx.sampleRate*0.5&&nq.length>1){nqLen-=nq[0][0].length; nq.shift()}};
+let nOff=0;
+function nativeFill(e){const oL=e.outputBuffer.getChannelData(0), oR=e.outputBuffer.getChannelData(1); let w=0;
+ while(w<oL.length&&nq.length){const [L,R]=nq[0], k=Math.min(L.length-nOff,oL.length-w); oL.set(L.subarray(nOff,nOff+k),w); oR.set(R.subarray(nOff,nOff+k),w); w+=k; nOff+=k; if(nOff>=L.length){nq.shift(); nqLen-=L.length; nOff=0}}
+ for(;w<oL.length;w++){oL[w]=0;oR[w]=0}}
 async function startMic(){
  if(!ctx) ctx=new (window.AudioContext||window.webkitAudioContext)();
  await ctx.resume();
- if(stream) stream.getTracks().forEach(t=>t.stop());
+ if(stream) stream.getTracks().forEach(t=>t.stop()); stream=null;
+ if(src) src.disconnect();
+ if(nativeMode){ // ingresso a 2 canali dall'app
+  nq=[]; nqLen=0; nOff=0; nPos=0;
+  const ns=ctx.createScriptProcessor(2048,1,2); ns.onaudioprocess=nativeFill; const z=ctx.createGain(); z.gain.value=0; ns.connect(z); z.connect(ctx.destination);
+  const info=await new Promise(res=>{nWait=res; window.webkit.messageHandlers.mic.postMessage('nstart'); setTimeout(()=>res({rate:0,ch:0}),4000)});
+  if(!info.rate) throw new Error('l\'ingresso a 2 canali non è partito');
+  nRate=info.rate; nCh=info.ch; src=ns;
+ } else {
  const id=nativeMics?'':$('dev').value;
  stream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:id?{exact:id}:undefined,echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:{ideal:2}}});
- if(src) src.disconnect();
  src=ctx.createMediaStreamSource(stream);
+ }
  an=ctx.createAnalyser(); an.fftSize=8192; an.smoothingTimeConstant=0.6;
  src.connect(an);
  // stereo: se il microfono scelto dà due canali (iPhone/iPad in modalità stereo, scheda audio a 2 ingressi)
- let nch=1; try{nch=stream.getAudioTracks()[0].getSettings().channelCount||1}catch(e){}
+ let nch=nativeMode?nCh:1; if(!nativeMode) try{nch=stream.getAudioTracks()[0].getSettings().channelCount||1}catch(e){}
  stereo=nch>=2; anL=anR=null;
  if(stereo){splitter=ctx.createChannelSplitter(2); src.connect(splitter); anL=ctx.createAnalyser(); anR=ctx.createAnalyser();
   [anL,anR].forEach(a=>{a.fftSize=8192; a.smoothingTimeConstant=0.6}); splitter.connect(anL,0); splitter.connect(anR,1);}
@@ -258,14 +281,14 @@ async function startMic(){
 }
 // lo stesso tasto ferma la misura e, alla pressione successiva, la riavvia da capo
 function stopMic(){if(recOn) $('rec').click(); if(tOn) $('tplay').click();
- if(stream) stream.getTracks().forEach(t=>t.stop()); stream=null; if(src) src.disconnect(); src=null; an=null; anL=anR=null; stereo=false; $('start').textContent='▶ Avvia'}
+ if(stream) stream.getTracks().forEach(t=>t.stop()); stream=null; if(nativeMode&&window.webkit) window.webkit.messageHandlers.mic.postMessage('nstop'); nRate=0; if(src) src.disconnect(); src=null; an=null; anL=anR=null; stereo=false; $('start').textContent='▶ Avvia'}
 $('start').onclick=()=>{if(an){stopMic();return} startMic().catch(e=>alert('Microfono non disponibile: '+e.message))};
 $('dev').onchange=()=>{ if(nativeMics){window.webkit.messageHandlers.mic.postMessage($('dev').value); return}
  if(ctx) startMic().catch(e=>alert(e.message))};
 // nell'app iPhone: elenco dei microfoni dato dall'app (basso/frontale/posteriore, orientamento, schede USB)
 let nativeMics=false;
 window.arnoSetMics=o=>{nativeMics=true; const s=$('dev'); s.innerHTML=''; o.list.forEach(m=>{const e=document.createElement('option'); e.value=m.id; e.textContent=m.label; s.appendChild(e)}); if(o.cur) s.value=o.cur;};
-window.arnoMicChanged=()=>{if(ctx&&stream) startMic().catch(e=>alert(e.message))};
+window.arnoMicChanged=()=>{if(ctx&&an){ if(!nativeMode&&window.webkit&&window.webkit.messageHandlers.mic) window.webkit.messageHandlers.mic.postMessage('nstop'); startMic().catch(e=>alert(e.message))}};
 
 // --- Tono a frequenza scelta ---
 let tOsc=null, tGain=null, tOn=false, tMap={}, tDec=null, tBusy=false;
