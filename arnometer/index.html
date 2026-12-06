@@ -67,7 +67,10 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;heigh
 .okBox p{margin:0;line-height:1.35}.okBox .abr{display:flex;gap:8px;justify-content:flex-end}.okBox .abr button{min-width:84px;font-size:16px;padding:8px 14px}
 .okBox .acc{background:var(--acc);border-color:#9bbcff}
 .okBox .pkl{overflow-y:auto;display:flex;flex-direction:column;gap:6px;-webkit-overflow-scrolling:touch;touch-action:pan-y}
-.okBox .pkb{font-size:17px;padding:12px;text-align:left}.okBox .pkb.sel{background:var(--acc);border-color:#9bbcff}
+.okBox .pkb{font-size:17px;padding:12px;text-align:left}
+.okBox .rrow{display:flex;gap:6px;align-items:stretch}.okBox .rrow .pkb{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.okBox .rdel{flex:0 0 46px;font-size:18px;color:#ff6b6b}.okBox .rchk{flex:0 0 46px;font-size:20px}.okBox .rchk.on{background:var(--acc);border-color:#9bbcff}
+.okBox .abr .del{background:#5a1f22;border-color:#a33;color:#ffb4b4}.okBox .pkb.sel{background:var(--acc);border-color:#9bbcff}
 .okBox .nv{font-size:34px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;padding:6px;background:#111;border:1px solid #555;border-radius:10px}
 .okBox .kp{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.okBox .kp button{font-size:20px;padding:12px 0}
 </style>
@@ -403,7 +406,7 @@ function askOk(msg,only){return new Promise(res=>{const o=document.createElement
 window.appAlert=m=>askOk(m,true);
 window.alert=m=>{askOk(m,true)};
 // elenco di scelta al posto del menu di sistema dei <select>
-function pickFor(sel){if(sel.disabled||!sel.options.length) return; const o=document.createElement('div'); o.className='okBox';
+function pickFor(sel){if(sel.id==='rlist'){manageRecs(); return} if(sel.disabled||!sel.options.length) return; const o=document.createElement('div'); o.className='okBox';
  const lab=sel.dataset.title||'';
  o.innerHTML='<div class="ab">'+(lab?'<b>'+escH(lab)+'</b>':'')+'<div class="pkl">'+[...sel.options].map((op,i)=>'<button class="pkb'+(i===sel.selectedIndex?' sel':'')+'" data-i="'+i+'">'+(i===sel.selectedIndex?'✓ ':'')+escH(op.textContent)+'</button>').join('')+'</div><div class="abr"><button data-x>Annulla</button></div></div>';
  document.body.appendChild(o); o.onclick=e=>{if(e.target===o) o.remove()};
@@ -413,6 +416,25 @@ function pickFor(sel){if(sel.disabled||!sel.options.length) return; const o=docu
 document.addEventListener('pointerdown',e=>{const s=e.target.closest&&e.target.closest('select'); if(s){e.preventDefault(); pickFor(s)}},true);
 document.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest('select')) e.preventDefault()},true);
 document.addEventListener('focusin',e=>{if(e.target.tagName==='SELECT') e.target.blur()});
+
+// elenco delle registrazioni: scegli, elimina una, oppure seleziona un gruppo ed elimina insieme
+async function manageRecs(){let all=[]; try{all=await dbDo('readonly',st=>st.getAll())}catch(e){} all.sort((a,b)=>b.id-a.id);
+ const o=document.createElement('div'); o.className='okBox'; let selMode=false; const chosen=new Set();
+ const draw=()=>{o.innerHTML='<div class="ab"><div style="display:flex;align-items:center;gap:8px"><b style="flex:1">Registrazioni ('+all.length+')</b>'+(all.length?'<button data-m>'+(selMode?'Fine':'☑ Seleziona')+'</button>':'')+'</div>'
+  +'<div class="pkl">'+(all.length?all.map(r=>'<div class="rrow">'+(selMode?'<button class="rchk'+(chosen.has(r.id)?' on':'')+'" data-c="'+r.id+'">'+(chosen.has(r.id)?'✓':'')+'</button>':'')
+   +'<button class="pkb'+(+$('rlist').value===r.id?' sel':'')+'" data-s="'+r.id+'">'+escH(r.name)+'</button>'+(selMode?'':'<button class="rdel" data-d="'+r.id+'" title="Elimina">🗑</button>')+'</div>').join(''):'<p style="color:#aaa">Nessuna registrazione.</p>')+'</div>'
+  +'<div class="abr">'+(selMode?'<button data-all>'+(chosen.size===all.length?'Nessuna':'Tutte')+'</button><button class="del" data-dd'+(chosen.size?'':' disabled')+'>🗑 Elimina ('+chosen.size+')</button>':'')+'<button data-x>Chiudi</button></div></div>';
+  const q=x=>o.querySelector(x), qa=x=>o.querySelectorAll(x);
+  q('[data-x]').onclick=()=>o.remove(); if(q('[data-m]')) q('[data-m]').onclick=()=>{selMode=!selMode; chosen.clear(); draw()};
+  qa('[data-s]').forEach(b=>b.onclick=()=>{const id=+b.dataset.s; if(selMode){chosen.has(id)?chosen.delete(id):chosen.add(id); draw(); return} o.remove(); $('rlist').value=id; select()});
+  qa('[data-c]').forEach(b=>b.onclick=()=>{const id=+b.dataset.c; chosen.has(id)?chosen.delete(id):chosen.add(id); draw()});
+  if(q('[data-all]')) q('[data-all]').onclick=()=>{if(chosen.size===all.length) chosen.clear(); else all.forEach(r=>chosen.add(r.id)); draw()};
+  const del=async ids=>{o.style.display='none'; const ok=await askOk(ids.length>1?'Eliminare '+ids.length+' registrazioni?':'Eliminare «'+(all.find(r=>r.id===ids[0])||{}).name+'»?'); o.style.display='';
+   if(!ok) return; if(cur&&ids.includes(cur.id)) stopPb(); for(const id of ids){try{await dbDo('readwrite',st=>st.delete(id))}catch(e){}}
+   all=all.filter(r=>!ids.includes(r.id)); chosen.clear(); if(!all.length) selMode=false; draw(); await loadList(cur&&!ids.includes(cur.id)?cur.id:undefined)};
+  qa('[data-d]').forEach(b=>b.onclick=()=>del([+b.dataset.d])); if(q('[data-dd]')) q('[data-dd]').onclick=()=>del([...chosen]);
+  const s0=q('.pkb.sel'); if(s0) s0.scrollIntoView({block:'center'})};
+ draw(); document.body.appendChild(o)}
 // tastierino numerico dell'app al posto della tastiera di sistema
 function askNum(title,val,step){return new Promise(res=>{const o=document.createElement('div'); o.className='okBox'; let t=String(val);
  o.innerHTML='<div class="ab"><b>'+escH(title)+'</b><div class="nv"></div><div class="kp">'+['7','8','9','⌫','4','5','6','−'+step,'1','2','3','+'+step,'±','0',',','C'].map(k=>'<button data-k="'+k+'">'+k+'</button>').join('')+'</div><div class="abr"><button data-v="0">Annulla</button><button class="acc" data-v="1">OK</button></div></div>';
