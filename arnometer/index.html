@@ -133,7 +133,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;heigh
 <video id="mapv" playsinline muted autoplay style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none"></video>
 <canvas id="mapc" style="position:absolute;inset:0;width:100%;height:100%;background:transparent;flex:none"></canvas>
 </div>
-<div class="row"><button id="mcam2" style="flex:1">📷 Posteriore</button><button id="mcam1" style="flex:1">📷 Frontale</button><button id="mcam0" style="flex:1">Senza</button></div>
+<div class="row"><button id="mcam2" style="flex:1">📷 Posteriore</button><button id="mcam1" style="flex:1">📷 Frontale</button><button id="mcam0" style="flex:1">Senza</button><button id="mstyle" style="flex:1">◉ Punti</button></div>
 <div class="row"><button class="swapb">⇄ L/R</button><span style="font-size:13px;color:#aab">Scala</span><input type="range" id="mscale" min="3" max="24" value="12"></div>
 <p class="note" id="mmsg">Ogni punto è una banda di frequenza: a sinistra/destra secondo da dove arriva più forte, in alto gli acuti, in basso i bassi.</p>
 </div>
@@ -500,9 +500,19 @@ function drawMap(){const c=$('mapc'); if(!c.width) return; const g=c.getContext(
  let mx=-200; for(let j=0;j<NBM;j++) mx=Math.max(mx,Math.max(L[j],R[j]));
  for(let j=0;j<NBM;j++){const diff=L[j]-R[j]; mapSm[j]=mapSm[j]*0.75+diff*0.25; const lev=Math.max(L[j],R[j]), rel=Math.max(0,1-(mx-lev)/40);
   if(rel<=0) continue; const x=W/2-Math.max(-1,Math.min(1,mapSm[j]/sc))*(W/2-14*d), y=Yf(j), r=(4+12*rel)*d;
-  g.fillStyle='hsla('+Math.round(240-240*j/(NBM-1))+',90%,55%,'+(0.25+0.7*rel)+')'; g.beginPath(); g.arc(x,y,r,0,7); g.fill();}}
+  const hue=Math.round(240-240*j/(NBM-1));
+  if(mapStyle==='bar'){ // barra tipo VU dal centro verso sinistra o destra, a segmenti
+   const rh=Math.max(3*d,(bot-top)/(NBM-1)*0.72), seg=6*d, x0=W/2, dir=x<x0?-1:1, len=Math.abs(x-x0);
+   g.fillStyle='rgba(255,255,255,.08)'; g.fillRect(14*d,y-rh/2,W-28*d,rh);
+   for(let o=0;o<len;o+=seg){const f=o/(W/2-14*d); g.fillStyle='hsla('+hue+','+(f>0.8?'95%':'85%')+','+(f>0.8?'60%':'52%')+','+(0.35+0.65*rel)+')'; const w=Math.min(seg-1.5*d,len-o); g.fillRect(dir>0?x0+o:x0-o-w,y-rh/2,w,rh)}
+   g.fillStyle='rgba(255,255,255,'+(0.3+0.6*rel)+')'; g.fillRect(x0-d,y-rh/2,2*d,rh);
+  } else {
+  g.fillStyle='hsla('+hue+',90%,55%,'+(0.25+0.7*rel)+')'; g.beginPath(); g.arc(x,y,r,0,7); g.fill();}}}
 function mapCam(){const v=$('mapv'); if(camStream&&$('p6').classList.contains('show')){if(v.srcObject!==camStream){v.srcObject=camStream; v.play().catch(()=>{})} v.style.display='block'; v.style.transform=camMode===1?'scaleX(-1)':'none'} else v.style.display='none'}
 document.querySelectorAll('.swapb').forEach(b=>b.onclick=()=>{swapLR=!swapLR; try{localStorage.setItem('arnometer_swap',swapLR?'1':'0')}catch(e){} applySwap(); mapSm=null; showSwap()}); showSwap();
+let mapStyle='dot'; try{mapStyle=localStorage.getItem('arnometer_mapstyle')||'dot'}catch(e){}
+function showMapStyle(){$('mstyle').textContent=mapStyle==='bar'?'▬ Barre':'◉ Punti'}
+$('mstyle').onclick=()=>{mapStyle=mapStyle==='bar'?'dot':'bar'; try{localStorage.setItem('arnometer_mapstyle',mapStyle)}catch(e){} showMapStyle()}; showMapStyle();
 $('mcam2').onclick=()=>camOpen(2); $('mcam1').onclick=()=>camOpen(1); $('mcam0').onclick=()=>camOpen(0);
 
 // ================= RIVERBERO DAL BATTITO DI MANI =================
