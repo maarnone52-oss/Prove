@@ -86,8 +86,11 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
         for port in s.availableInputs ?? [] {
             if port.portType == .builtInMic, let dss = port.dataSources, !dss.isEmpty {
                 for ds in dss {
-                    let pps = ds.supportedPolarPatterns ?? []
-                    for pp in (pps.isEmpty ? [AVAudioSession.PolarPattern.omnidirectional] : pps) {
+                    var pps = ds.supportedPolarPatterns ?? []
+                    if pps.isEmpty { pps = [.omnidirectional] }
+                    // lo stereo iOS lo elenca solo in certe modalità: lo offriamo comunque per frontale/posteriore
+                    if #available(iOS 14.0, *), !pps.contains(.stereo), let o = ds.orientation, o == .front || o == .back { pps.append(.stereo) }
+                    for pp in pps {
                         let id = "\(port.uid)|\(ds.dataSourceID)|\(pp.rawValue)"
                         out.append(["id": id, "label": "iPhone \(WebVC.dsName(ds.dataSourceName)) · \(WebVC.ppName(pp))"])
                         if curPort?.uid == port.uid, port.selectedDataSource?.dataSourceID == ds.dataSourceID,
@@ -119,13 +122,35 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
         try? s.setPreferredInput(port)
         let n = NSNumber(value: Int(p[1]) ?? -1)
         if let ds = port.dataSources?.first(where: { $0.dataSourceID == n }) {
-            if !p[2].isEmpty { try? ds.setPreferredPolarPattern(AVAudioSession.PolarPattern(rawValue: p[2])) }
-            try? port.setPreferredDataSource(ds)
-            // stereo: due canali e orientamento del dispositivo (altrimenti sinistra/destra sbagliate)
-            if #available(iOS 14.0, *), p[2] == AVAudioSession.PolarPattern.stereo.rawValue {
-                try? s.setPreferredInputNumberOfChannels(min(2, s.maximumInputNumberOfChannels))
-                updateStereoOrientation()
-            } else { try? s.setPreferredInputNumberOfChannels(1) }
+            var wantStereo = false
+            if #available(iOS 14.0, *), p[2] == AVAudioSession.PolarPattern.stereo.rawValue { wantStereo = true }
+            var err = ""
+            if wantStereo {
+                // lo stereo dei microfoni interni non è permesso in modalità «misura»: si passa alla modalità normale (le elaborazioni restano spente il più possibile)
+                try? s.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP])
+                try? s.setActive(true)
+                do { try port.setPreferredDataSource(ds) } catch { err = "sorgente: \(error.localizedDescription)" }
+                if #available(iOS 14.0, *) {
+                    do { try ds.setPreferredPolarPattern(.stereo) } catch { err = "stereo: \(error.localizedDescription)" }
+                    try? s.setPreferredInputNumberOfChannels(min(2, max(1, s.maximumInputNumberOfChannels)))
+                    updateStereoOrientation()
+                }
+            } else {
+                try? s.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker, .allowBluetoothA2DP])
+                try? s.setActive(true)
+                if !p[2].isEmpty { try? ds.setPreferredPolarPattern(AVAudioSession.PolarPattern(rawValue: p[2])) }
+                try? port.setPreferredDataSource(ds)
+                try? s.setPreferredInputNumberOfChannels(1)
+            }
+            if wantStereo {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                    let ch = s.inputNumberOfChannels
+                    if ch < 2 {
+                        let msg = "Questo iPhone/iPad non ha dato la ripresa stereo (canali: \(ch), massimo: \(s.maximumInputNumberOfChannels))." + (err.isEmpty ? "" : " Dettaglio: " + err)
+                        self.web.evaluateJavaScript("alert(\(String(reflecting: msg)))", completionHandler: nil)
+                    }
+                }
+            }
         } else { try? s.setPreferredInputNumberOfChannels(min(2, max(1, s.maximumInputNumberOfChannels))) }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
             // con 2 canali la ripresa la fa l'app (la pagina riceverebbe un solo canale)
