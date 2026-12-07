@@ -281,8 +281,13 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
     }
     func sendOutInfo() {
         let ss = AVAudioSession.sharedInstance()
-        try? ss.setPreferredOutputNumberOfChannels(ss.maximumOutputNumberOfChannels)
-        web.evaluateJavaScript("window.arnoOutInfo&&arnoOutInfo(\(ss.maximumOutputNumberOfChannels))", completionHandler: nil)
+        if ss.maximumOutputNumberOfChannels > 2 && ss.outputNumberOfChannels < ss.maximumOutputNumberOfChannels { try? ss.setPreferredOutputNumberOfChannels(ss.maximumOutputNumberOfChannels) }
+        // come in ArnoStage: i canali veri li dice il motore audio (iOS li aggiorna con un attimo di ritardo)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            let hw = Int(AVAudioEngine().outputNode.outputFormat(forBus: 0).channelCount)
+            let n = max(ss.outputNumberOfChannels, ss.maximumOutputNumberOfChannels, hw)
+            self.web.evaluateJavaScript("window.arnoOutInfo&&arnoOutInfo(\(n))", completionHandler: nil)
+        }
     }
     func nativeStop() { if let e = engine { e.inputNode.removeTap(onBus: 0); e.stop() }; engine = nil }
     var engObs: NSObjectProtocol?
