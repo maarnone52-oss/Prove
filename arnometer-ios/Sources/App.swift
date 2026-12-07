@@ -271,6 +271,16 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
             }
         } else { try? s.setPreferredInputNumberOfChannels(max(1, s.maximumInputNumberOfChannels)) } // scheda audio: tutti i suoi ingressi
         DispatchQueue.main.asyncAfter(deadline: .now() + (isSt ? 1.0 : 0.3)) {
+            // con la scheda USB collegata iOS a volte resta sulla scheda: si riprova spegnendo e riaccendendo l'audio
+            let ss = AVAudioSession.sharedInstance()
+            if ss.currentRoute.inputs.first?.uid != port.uid {
+                self.nativeStop(); self.outStop()
+                try? ss.setActive(false); try? ss.setPreferredInput(port); try? ss.setActive(true)
+                if ss.currentRoute.inputs.first?.uid != port.uid {
+                    let now = ss.currentRoute.inputs.first?.portName ?? "-"
+                    self.web.evaluateJavaScript("(window.appAlert||alert)(\(String(reflecting: "iOS non ha permesso di passare a «\(port.portName)»: l'ingresso resta «\(now)». Scollega la scheda o scegli di nuovo il microfono."))", completionHandler: nil)
+                }
+            }
             // con 2 canali la ripresa la fa l'app (la pagina riceverebbe un solo canale)
             let st = AVAudioSession.sharedInstance().inputNumberOfChannels >= 2
             self.sendMics()

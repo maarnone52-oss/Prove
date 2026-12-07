@@ -63,7 +63,7 @@ input[type=number],.numf{text-align:center;font-variant-numeric:tabular-nums}
 input[type=range]{-webkit-appearance:none;appearance:none;height:28px;background:transparent;border:0;box-shadow:none}
 input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--acc),#3a3a40)}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border-radius:50%;background:#e8e8ec;border:1px solid #9a9aa2;box-shadow:0 1px 4px #000a}
-.okBox{position:fixed;inset:0;z-index:220;background:#000a;display:flex;align-items:center;justify-content:center}
+.okBox{position:fixed;inset:0;z-index:400;background:#000a;display:flex;align-items:center;justify-content:center}
 .okBox .ab{background:#1f2024;border:1px solid #444;border-radius:14px;padding:16px;width:min(440px,90vw);max-height:84vh;display:flex;flex-direction:column;gap:12px;font:500 17px -apple-system,system-ui,sans-serif;color:#eee;box-shadow:0 8px 30px #000b}
 .okBox p{margin:0;line-height:1.35}.okBox .abr{display:flex;gap:8px;justify-content:flex-end}.okBox .abr button{min-width:84px;font-size:16px;padding:8px 14px}
 .okBox .acc{background:var(--acc);border-color:#9bbcff}
@@ -338,7 +338,7 @@ const TXP=[[/^Analisi (\d+)%$/,'Analyzing $1%'],[/^Blocca picchi: (sì|no)$/,(m,
  [/^(Microfono|Telecamera) non disponibile: (.*)$/,(m,a,b)=>(a==='Microfono'?'Microphone':'Camera')+' not available: '+b],[/^File di taratura non valido: (.*)$/,'Invalid calibration file: $1'],
  [/^Non riesco a (leggere il file|salvare): (.*)$/,(m,a,b)=>(a==='salvare'?'Cannot save: ':'Cannot read the file: ')+b],
  [/^Questo iPhone\/iPad non ha dato la ripresa stereo \(canali: (\d+), massimo: (\d+)\)\.(.*)$/,'This iPhone/iPad did not provide stereo capture (channels: $1, max: $2).$3'],
- [/^- - A−B \(±20 dB\)$/,'- - A−B (±20 dB)'],[/^Taratura per «(.*)»\.$/,'Calibration for «$1».'],[/^Taratura salvata per «(.*)»: (.*) dB\. Verrà usata ogni volta che scegli questo microfono\.$/,'Calibration saved for «$1»: $2 dB. It will be used every time you choose this microphone.'],[/^(.*) \(importata(, ST)?\)(.*)$/,'$1 (imported$2)$3']];
+ [/^- - A−B \(±20 dB\)$/,'- - A−B (±20 dB)'],[/^iOS non ha permesso di passare a «(.*)»: l'ingresso resta «(.*)»\. Scollega la scheda o scegli di nuovo il microfono\.$/,'iOS did not allow switching to «$1»: the input stays «$2». Disconnect the interface or choose the microphone again.'],[/^Taratura per «(.*)»\.$/,'Calibration for «$1».'],[/^Taratura salvata per «(.*)»: (.*) dB\. Verrà usata ogni volta che scegli questo microfono\.$/,'Calibration saved for «$1»: $2 dB. It will be used every time you choose this microphone.'],[/^(.*) \(importata(, ST)?\)(.*)$/,'$1 (imported$2)$3']];
 const TXW=[['In basso','Bottom'],['in basso','bottom'],['Dietro','Back'],['Davanti','Front'],['posteriore','back'],['frontale','front'],['in alto','top'],['ipercardioide','hypercardioid'],['subcardioide','subcardioid'],['cardioide','cardioid'],['omnidirezionale','omnidirectional']];
 function tr(t){if(LANG!=='en'||!t) return t; const k=t.trim(); if(!k) return t; if(TX[k]!==undefined) return t.replace(k,TX[k]);
  for(const [re,rp] of TXP){if(re.test(k)) return t.replace(k,k.replace(re,rp))}
