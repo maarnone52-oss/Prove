@@ -109,9 +109,7 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
         disableSystemGestures(in: web)
         AVAudioSession.sharedInstance().requestRecordPermission { _ in
             DispatchQueue.main.async {
-                if let u = Bundle.main.url(forResource: "index", withExtension: "html"), let h = try? String(contentsOf: u, encoding: .utf8) {
-                    self.web.loadHTMLString(h.replacingOccurrences(of: "<span style=\"color:#f5a623;font-size:12px\">PROVA</span>", with: ""), baseURL: WebVC.base)
-                }
+                self.loadPage()
             }
         }
     }
@@ -186,6 +184,7 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
         guard let id = m.body as? String else { return }
         if id == "nstart" { nativeStart(); return }
         if id == "nstop" { nativeStop(); return }
+        if id == "reload" { nativeStop(); outStop(); loadPage(); return }
         if id.hasPrefix("tv:") { // un fotogramma per lo schermo HDMI
             if let d = Data(base64Encoded: String(id.dropFirst(3))), let im = UIImage(data: d) { TVVC.shared?.img.image = im }
             return }
@@ -400,6 +399,12 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
         for s in v.subviews { disableSystemGestures(in: s) }
     }
     override func viewDidAppear(_ animated: Bool) { super.viewDidAppear(animated); disableSystemGestures(in: web) }
+
+    func loadPage() {
+        if let u = Bundle.main.url(forResource: "index", withExtension: "html"), let h = try? String(contentsOf: u, encoding: .utf8) {
+            web.loadHTMLString(h.replacingOccurrences(of: "<span style=\"color:#f5a623;font-size:12px\">PROVA</span>", with: ""), baseURL: WebVC.base)
+        }
+    }
 
     func viewForZooming(in scrollView: UIScrollView) -> UIView? { nil }
     override var prefersHomeIndicatorAutoHidden: Bool { true }

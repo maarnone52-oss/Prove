@@ -87,6 +87,14 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;heigh
 @media (orientation:landscape) and (max-height:620px){.fz{min-height:80px}.mixnote{display:none}}
 #mixb{white-space:nowrap}
 @media (orientation:landscape) and (max-height:620px){#mixb{padding:4px 6px!important;font-size:12px!important}}
+/* finestre dell'app sempre dentro lo schermo, anche girato */
+.okBox{padding:max(env(safe-area-inset-top),6px) max(env(safe-area-inset-right),6px) max(env(safe-area-inset-bottom),6px) max(env(safe-area-inset-left),6px)}
+.okBox .ab{max-height:calc(100% - 4px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+@media (orientation:landscape) and (max-height:620px){
+ .okBox .ab{padding:10px 12px;gap:7px;width:min(560px,92vw)}
+ .okBox .nv{font-size:22px;padding:2px}.okBox .kp{gap:4px}.okBox .kp button{font-size:16px;padding:5px 0}.okBox .abr button{padding:6px 12px;font-size:15px}
+ .okBox .pkb{padding:8px 12px;font-size:15px}
+}
 </style>
 </head>
 <body>
@@ -110,7 +118,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;heigh
 </style>
 <script>(()=>{const sp=document.getElementById('splash'),end=()=>{if(!sp.parentNode) return; sp.style.opacity='0'; setTimeout(()=>sp.remove(),460)}; sp.onclick=end; setTimeout(end,2900)})();</script>
 <div class="mixpg" id="mixpg">
-<div class="mixhd"><b>🎚 Mixer</b><button id="mixdone" class="big" style="width:auto;padding:8px 20px">Fatto</button></div>
+<div class="mixhd"><b>🎚 Mixer</b><button id="langb" style="font-size:13px;padding:7px 10px"></button><button id="mixdone" class="big" style="width:auto;padding:8px 20px">Fatto</button></div>
 <div class="strips">
 <div class="strip"><div class="nm">Ingresso L</div><div id="mxSelA" style="display:none;width:100%"></div><div class="fz"><div class="ftr" id="fA"></div><div class="mtr"><i id="mA"></i></div></div><div class="fv" id="vA">0 dB</div><div class="clip" id="cA" title="Saturazione"></div></div>
 <div class="strip"><div class="nm">Ingresso R</div><div id="mxSelB" style="display:none;width:100%"></div><div class="fz"><div class="ftr" id="fB"></div><div class="mtr"><i id="mB"></i></div></div><div class="fv" id="vB">0 dB</div><div class="clip" id="cB"></div></div>
@@ -285,6 +293,57 @@ const _tdL=new Float32Array(8192), _tdR=new Float32Array(8192);
 function chDb(a,buf){a.getFloatTimeDomainData(buf); let s=0; for(let i=0;i<buf.length;i++) s+=buf[i]*buf[i]; return 20*Math.log10(Math.sqrt(s/buf.length)+1e-12)+cal}
 let ctx, src, an, stream, raf, recNode, recBuf=null, stereo=false, anL=null, anR=null, splitter=null, recChunksR=[];
 const $=id=>document.getElementById(id);
+// ===== lingua: italiano o inglese (automatica dalla lingua del dispositivo, cambiabile nel Mixer) =====
+let LANG='it'; try{LANG=localStorage.getItem('arnometer_lang')||((navigator.language||'it').toLowerCase().startsWith('it')?'it':'en')}catch(e){}
+const TX={
+'dB':'dB','Spettro':'Spectrum','Sweep':'Sweep','Tono':'Tone','Mappa':'Map','Impianto':'System','Reg.':'Rec.',
+'Medio (Leq)':'Average (Leq)','Max':'Max','Min':'Min','Ora':'Now','Azzera':'Reset','Taratura dB':'Calibration dB','Taratura (dB)':'Calibration (dB)',
+'Griglia':'Grid','Zoom':'Zoom','Microfono predefinito':'Default microphone','Microfono':'Microphone','▶ Avvia':'▶ Start','● Reg':'● Rec',
+'Blocca picchi: no':'Peak hold: off','Blocca picchi: sì':'Peak hold: on','Azzera picchi':'Clear peaks','▦ Spettrogramma':'▦ Spectrogram','∿ Spettro':'∿ Spectrum',
+'🎨 Linea':'🎨 Line','🎨 Barre LED':'🎨 LED bars','🎨 Area':'🎨 Area','🎨 Onde':'🎨 Waves','🎨 Punti':'🎨 Dots','🎨 Specchio':'🎨 Mirror','🎨 Cerchio':'🎨 Circle','🎨 Neon':'🎨 Neon',
+'Taratura microfono: nessuna':'Mic calibration: none','Carica file':'Load file','Rapporto S/R':'S/N ratio','Riflessioni nel tempo (eco)':'Reflections over time (echo)',
+"Risposta in frequenza dell'ambiente":'Room frequency response','Finestra':'Window','Volume':'Volume','20 ms (solo diretto)':'20 ms (direct only)','1 s (tutto)':'1 s (all)',
+'Misura (sweep 4 s)':'Measure (4 s sweep)','👏 Battito':'👏 Clap','Annulla':'Cancel','Fai silenzio e premi Misura.':'Be quiet and press Measure.',
+'Misura in corso… silenzio!':'Measuring… quiet please!','Calcolo…':'Computing…','Misura completata. Puoi ripeterla quando vuoi.':'Measurement complete. You can repeat it anytime.',
+'Segnale molto debole: alza il volume o avvicina la cassa.':'Signal very weak: turn up the volume or move the speaker closer.','Microfono saturato: abbassa il volume.':'Microphone clipping: turn the volume down.',
+'Pronto: batti le mani una volta, forte, poi silenzio.':'Ready: clap your hands once, loudly, then stay quiet.','Battito annullato.':'Clap cancelled.',
+'Frequenza':'Frequency','Livello misurato':'Measured level','Decadimento':'Decay','Risposta alle frequenze provate (punti) e attuale (linea)':'Response at tested frequencies (dots) and current (line)',
+'−1/3 ott':'−1/3 oct','+1/3 ott':'+1/3 oct','Riflessioni a questa frequenza (impulso di tono)':'Reflections at this frequency (tone burst)','▶ Tono continuo':'▶ Continuous tone','■ Ferma tono':'■ Stop tone','Impulso':'Burst',
+'📷 Posteriore':'📷 Rear','📷 Frontale':'📷 Front','Senza':'None','◉ Punti':'◉ Dots','▬ Barre':'▬ Bars','Scala':'Scale','Da':'From','a':'to',
+'Ogni punto è una banda di frequenza: a sinistra/destra secondo da dove arriva più forte, in alto gli acuti, in basso i bassi.':'Each dot is a frequency band: left/right by where it is louder, highs at the top, lows at the bottom.',
+'Mappa dal vivo.':'Live map.','Mappa dalla registrazione in ascolto.':'Map from the recording being played.','Questa registrazione non è stereo.':'This recording is not stereo.',
+"Serve l'ingresso stereo: scegli un microfono «· stereo» o una scheda a 2 ingressi.":'Stereo input needed: choose a «· stereo» microphone or a 2-input audio interface.',
+'Ritardo':'Delay','Distanza':'Distance','Coerenza':'Coherence','Azzera media':'Reset average','Trova ritardo':'Find delay','Media':'Average',
+'Serve una scheda audio a 2 ingressi: ingresso 1 = uscita del mixer, ingresso 2 = microfono in sala. Suona musica e guarda cosa cambia la sala.':'Needs a 2-input audio interface: input 1 = mixer output, input 2 = microphone in the room. Play music and see what the room changes.',
+'Nessuna registrazione':'No recordings','Elimina':'Delete','Importa file':'Import file','Confronta con: nessuna':'Compare with: none','Confronta con':'Compare with','Registrazione':'Recording',
+'▶ Ascolta':'▶ Play','❚❚ Pausa':'❚❚ Pause','Vol':'Vol','Analisi…':'Analyzing…','☑ Seleziona':'☑ Select','Fine':'Done','Tutte':'All','Nessuna':'None','Chiudi':'Close','Nessuna registrazione.':'No recordings.',
+'Eliminare questa registrazione?':'Delete this recording?','Togliere la taratura del microfono?':'Remove the microphone calibration?','OK':'OK','Valore':'Value',
+'🎚 Mixer':'🎚 Mixer','Fatto':'Done','Ingresso L':'Input L','Ingresso R':'Input R','Ascolto':'Monitor','Suoni app':'App sounds','🎧 Spento':'🎧 Off','🎧 Acceso':'🎧 On','🎧 Ascolto':'🎧 Monitor','🎧 Ascolto ON':'🎧 Monitor ON',
+'🔗 L+R uniti':'🔗 L+R linked','🔗 L e R separati':'🔗 L and R separate','Saturazione':'Clipping',
+"La sensibilità abbassa il segnale nell'app. Se il pallino rosso si accende, il segnale è già saturo all'ingresso della scheda: abbassa l'uscita del mixer.":"Sensitivity lowers the signal inside the app. If the red dot lights up, the signal is already clipping at the interface input: lower the mixer output.",
+'Ingresso a sinistra (L)':'Left input (L)','Ingresso a destra (R)':'Right input (R)','Uscita della scheda':'Interface output','Uscita':'Output','Registra anche il video':'Also record video',
+'🎥 Sì':'🎥 Yes','🎥 No':'🎥 No','Questo dispositivo non permette di registrare il video.':'This device cannot record video.',
+'SINISTRA':'LEFT','DESTRA':'RIGHT','— decadimento':'— decay','ultimi 60 s':'last 60 s','PROVA':'TEST','🌐 English':'🌐 English','🌐 Italiano':'🌐 Italiano'};
+const TXP=[[/^Analisi (\d+)%$/,'Analyzing $1%'],[/^Blocca picchi: (sì|no)$/,(m,a)=>'Peak hold: '+(a==='sì'?'on':'off')],[/^Taratura microfono: (.*)$/,(m,a)=>'Mic calibration: '+(a==='nessuna'?'none':a)],
+ [/^Registrazioni \((\d+)\)$/,'Recordings ($1)'],[/^🗑 Elimina \((\d+)\)$/,'🗑 Delete ($1)'],[/^Eliminare (\d+) registrazioni\?$/,'Delete $1 recordings?'],[/^Eliminare «(.*)»\?$/,'Delete «$1»?'],
+ [/^Ingr\. (\d+)$/,'In $1'],[/^(\d+)\/(\d+) stereo$/,'$1/$2 stereo'],[/^(\d+) mono$/,'$1 mono'],[/^⇄ L\/R invertiti$/,'⇄ L/R swapped'],
+ [/^Battito — RT per bande: (.*)\. \(La risposta in frequenza del battito non è significativa\.\)$/,'Clap — RT per band: $1. (The clap frequency response is not meaningful.)'],
+ [/^Mappa (dal vivo|dalla registrazione in ascolto)\.(.*)$/,(m,a,b)=>(a==='dal vivo'?'Live map.':'Map from the recording being played.')+b.replace('Ingresso app: picco','App input: peak').replace('(silenzio: microfono non attivo)','(silence: microphone not active)').replace("L'app non sta inviando audio.",'The app is not sending audio.').replace('audio pagina:','page audio:')],
+ [/^(Microfono|Telecamera) non disponibile: (.*)$/,(m,a,b)=>(a==='Microfono'?'Microphone':'Camera')+' not available: '+b],[/^File di taratura non valido: (.*)$/,'Invalid calibration file: $1'],
+ [/^Non riesco a (leggere il file|salvare): (.*)$/,(m,a,b)=>(a==='salvare'?'Cannot save: ':'Cannot read the file: ')+b],
+ [/^Questo iPhone\/iPad non ha dato la ripresa stereo \(canali: (\d+), massimo: (\d+)\)\.(.*)$/,'This iPhone/iPad did not provide stereo capture (channels: $1, max: $2).$3'],
+ [/^- - A−B \(±20 dB\)$/,'- - A−B (±20 dB)'],[/^(.*) \(importata(, ST)?\)(.*)$/,'$1 (imported$2)$3']];
+const TXW=[['In basso','Bottom'],['in basso','bottom'],['Dietro','Back'],['Davanti','Front'],['posteriore','back'],['frontale','front'],['in alto','top'],['ipercardioide','hypercardioid'],['subcardioide','subcardioid'],['cardioide','cardioid'],['omnidirezionale','omnidirectional']];
+function tr(t){if(LANG!=='en'||!t) return t; const k=t.trim(); if(!k) return t; if(TX[k]!==undefined) return t.replace(k,TX[k]);
+ for(const [re,rp] of TXP){if(re.test(k)) return t.replace(k,k.replace(re,rp))}
+ if(/^iPhone|^iPad|·/.test(k)){let o=k; TXW.forEach(([a,b])=>o=o.split(a).join(b)); if(o!==k) return t.replace(k,o)} return t}
+function trNode(n){if(n.nodeType===3){const v=tr(n.data); if(v!==n.data) n.data=v} else if(n.nodeType===1){if(n.tagName==='SCRIPT'||n.tagName==='STYLE') return; ['title','data-title'].forEach(a=>{const v=n.getAttribute&&n.getAttribute(a); if(v){const w=tr(v); if(w!==v) n.setAttribute(a,w)}}); n.childNodes.forEach(trNode)}}
+if(LANG==='en'){document.documentElement.lang='en'; trNode(document.body);
+ new MutationObserver(ms=>ms.forEach(m=>{if(m.type==='characterData') trNode(m.target); else if(m.type==='attributes') trNode(m.target); else m.addedNodes.forEach(trNode)})).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['title','data-title']});
+ const fT=CanvasRenderingContext2D.prototype.fillText, mT=CanvasRenderingContext2D.prototype.measureText;
+ CanvasRenderingContext2D.prototype.fillText=function(t,...a){return fT.call(this,tr(String(t)),...a)}; CanvasRenderingContext2D.prototype.measureText=function(t){return mT.call(this,tr(String(t)))}}
+function setLang(l){try{localStorage.setItem('arnometer_lang',l)}catch(e){} const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.mic; if(h) h.postMessage('reload'); else location.reload()}
+
 // --- file di taratura del microfono (es. Dayton Audio iMM-6 / iMM-6C, UMIK-1) ---
 let micCal=null; try{micCal=JSON.parse(localStorage.getItem('arnometer_miccal')||'null')}catch(e){}
 function calAt(f){if(!micCal) return 0; const F=micCal.f,D=micCal.d,n=F.length; if(f<=F[0]) return D[0]; if(f>=F[n-1]) return D[n-1];
@@ -655,6 +714,7 @@ $('mxLink').onclick=()=>{MIX.link=!MIX.link; if(MIX.link){MIX.b=MIX.a; shB()} mi
 const monB=$('monb'); $('mxMon').onclick=()=>{if(!monB.onclick) arnoOutInfo(outN); monB.onclick&&monB.onclick(); $('mxMon').textContent=monOn?'🎧 Acceso':'🎧 Spento'; $('mxMon').classList.toggle('on',monOn)};
 $('mixb').onclick=()=>{$('mixpg').classList.add('show'); mixUpd(); $('mxMon').textContent=monOn?'🎧 Acceso':'🎧 Spento'; $('mxMon').classList.toggle('on',monOn)};
 $('mixdone').onclick=()=>$('mixpg').classList.remove('show');
+$('langb').textContent=LANG==='en'?'🌐 Italiano':'🌐 English'; $('langb').onclick=()=>setLang(LANG==='en'?'it':'en');
 let clipT=[0,0];
 function mixMeters(){if(!$('mixpg').classList.contains('show')) return; const now=performance.now();
  const lv=(a,buf)=>{if(!a) return -100; a.getFloatTimeDomainData(buf); let pk=0; for(let i=0;i<buf.length;i++) pk=Math.max(pk,Math.abs(buf[i])); return 20*Math.log10(pk+1e-9)};
@@ -662,6 +722,7 @@ function mixMeters(){if(!$('mixpg').classList.contains('show')) return; const no
  [[L,'mA'],[R,'mB']].forEach(([v,id])=>{$(id).style.height=Math.max(0,Math.min(100,(v+60)/60*100))+'%'});
  if(nPeak>0.98) clipT=[now,now]; $('cA').classList.toggle('on',now-clipT[0]<1500); $('cB').classList.toggle('on',now-clipT[1]<1500)}
 mixUpd();
+
 
 // ================= MAPPA SINISTRA/DESTRA =================
 function recIndex(t){const n=cur.ts.length; let k=0; while(k<n-1&&cur.ts[k+1]<=t) k++; return k}
