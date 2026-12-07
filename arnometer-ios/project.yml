@@ -6,7 +6,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.9.35"
+    MARKETING_VERSION: "1.9.36"
     CURRENT_PROJECT_VERSION: "1"
 targets:
   ArnoMeter:
@@ -33,6 +33,15 @@ targets:
         NSMicrophoneUsageDescription: ARNOMETER usa il microfono per misurare i decibel, lo spettro e le riflessioni dell'ambiente. / ARNOMETER uses the microphone to measure sound level, spectrum and room reflections.
         NSCameraUsageDescription: ARNOMETER mostra l'immagine della telecamera frontale in una piccola finestra accanto ai grafici. / ARNOMETER shows the front camera in a small window next to the graphs.
         UIRequiresFullScreen: true
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Main
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).MainSceneDelegate
+            UIWindowSceneSessionRoleExternalDisplayNonInteractive:
+              - UISceneConfigurationName: Monitor
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).MonitorSceneDelegate
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft

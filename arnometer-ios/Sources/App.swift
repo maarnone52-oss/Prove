@@ -11,14 +11,46 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         // modo «misura»: niente filtri, niente regolazione automatica del volume; suono dall'altoparlante grande
         try? s.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker, .allowBluetoothA2DP])
         try? s.setActive(true)
-        window = UIWindow(frame: UIScreen.main.bounds)
-        window?.rootViewController = WebVC()
-        window?.makeKeyAndVisible()
         return true
     }
 }
 
+/// Schermo dell'iPhone/iPad: l'app.
+final class MainSceneDelegate: UIResponder, UIWindowSceneDelegate {
+    var window: UIWindow?
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
+        guard let ws = scene as? UIWindowScene else { return }
+        let w = UIWindow(windowScene: ws); let vc = WebVC(); WebVC.shared = vc
+        w.rootViewController = vc; w.makeKeyAndVisible(); window = w
+    }
+}
+
+/// Schermo esterno (HDMI): grafici, valori, griglia e video, composti dalla pagina.
+final class TVVC: UIViewController {
+    static weak var shared: TVVC?
+    let img = UIImageView()
+    override func viewDidLoad() {
+        super.viewDidLoad(); view.backgroundColor = .black
+        img.contentMode = .scaleAspectFit; img.frame = view.bounds; img.autoresizingMask = [.flexibleWidth, .flexibleHeight]; view.addSubview(img)
+    }
+}
+final class MonitorSceneDelegate: UIResponder, UIWindowSceneDelegate {
+    var window: UIWindow?
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
+        guard let ws = scene as? UIWindowScene else { return }
+        let w = UIWindow(windowScene: ws); let vc = TVVC(); TVVC.shared = vc
+        w.rootViewController = vc; w.isHidden = false; window = w
+        let sz = ws.screen.bounds.size
+        WebVC.shared?.web.evaluateJavaScript("window.arnoTV&&arnoTV(true,\(Int(sz.width)),\(Int(sz.height)))", completionHandler: nil)
+    }
+    func sceneDidDisconnect(_ scene: UIScene) {
+        window = nil; TVVC.shared = nil
+        WebVC.shared?.web.evaluateJavaScript("window.arnoTV&&arnoTV(false)", completionHandler: nil)
+    }
+}
+
 final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrollViewDelegate, WKScriptMessageHandler {
+    static weak var shared: WebVC?
     // indirizzo sicuro fittizio: serve solo perché la pagina possa usare il microfono e ricordare la taratura
     static let base = URL(string: "https://maarnone52-oss.github.io/arnometer/")!
     var web: WKWebView!
@@ -103,6 +135,7 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
         web.evaluateJavaScript("window.arnoVer&&arnoVer('\(v)')", completionHandler: nil)
         sendMics()
         disableSystemGestures(in: web)
+        if TVVC.shared != nil, let sc = TVVC.shared?.view.window?.windowScene { let sz = sc.screen.bounds.size; web.evaluateJavaScript("window.arnoTV&&arnoTV(true,\(Int(sz.width)),\(Int(sz.height)))", completionHandler: nil) }
     }
 
     static func dsName(_ n: String) -> String {
@@ -153,6 +186,9 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
         guard let id = m.body as? String else { return }
         if id == "nstart" { nativeStart(); return }
         if id == "nstop" { nativeStop(); return }
+        if id.hasPrefix("tv:") { // un fotogramma per lo schermo HDMI
+            if let d = Data(base64Encoded: String(id.dropFirst(3))), let im = UIImage(data: d) { TVVC.shared?.img.image = im }
+            return }
         if id.hasPrefix("out:") { outFeed(id); return }
         if id.hasPrefix("outmap:") { let v = id.dropFirst(7).split(separator: ",").compactMap { Int($0) }; if v.count == 2 { outA = v[0]; outB = v[1]; if outEngine != nil { outStart(outRate) } }; return }
         if id == "outoff" { if !monOn { outStop() }; return }
