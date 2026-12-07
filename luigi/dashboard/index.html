@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <meta name="description" content="Luigi Pizzeria - Live Shop Dashboard">
+    <meta property="og:title" content="Luigi Pizzeria - Dashboard">
+    <meta property="og:description" content="Live Shop Dashboard for Luigi Pizzeria orders management">
+    <meta property="og:image" content="https://i.postimg.cc/xCBHgxXh/61CFE465-817F-4EA9-9B7F-17221C39DC3C.jpg">
+    <meta property="og:type" content="website">
+
+    <link rel="icon" href="https://i.postimg.cc/N0mKHNW3/IMG-1519.jpg" type="image/jpeg">
+    <title>Luigi Pizzeria - Shop Dashboard</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Cinzel:wght@700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+
+    <style>
+        :root { 
+            --primary: #FFD700; 
+            --primary-dark: #e6c200;
+            --secondary: #0A192F; 
+            --accent: #E63946;
+            --bg: #F8F9FA; 
+            --surface: #FFFFFF;
+            --text-main: #1D3557;
+            --text-muted: #6C757D;
+            --border-color: #E2E8F0;
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 18px;
+            --shadow-subtle: 0 4px 20px rgba(0, 0, 0, 0.04);
+            --shadow-elevated: 0 10px 30px rgba(0, 0, 0, 0.08);
+            --transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            font-size: 17px;
+            max-width: 600px; 
+            margin: 0 auto; 
+            background-color: var(--bg); 
+            color: var(--text-main);
+            padding: 16px 14px calc(40px + env(safe-area-inset-bottom, 0px)) 14px;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        h1, h2, h3, h4, .serif-font {
+            font-family: 'Playfair Display', serif;
+        }
+
+        .page { display: none; padding: 0; animation: fadeIn 0.3s ease; }
+        .page.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Modali & Dialog */
+        dialog { 
+            border: none; 
+            border-radius: var(--radius-lg) var(--radius-lg) 0 0; 
+            width: 100%; 
+            max-width: 560px; 
+            padding: 20px 16px; 
+            position: fixed; 
+            bottom: 0; 
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--surface);
+            box-shadow: 0 -10px 40px rgba(0,0,0,0.15);
+            animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+        dialog::backdrop {
+            background: rgba(10, 25, 47, 0.6);
+            backdrop-filter: blur(4px);
+        }
+        @keyframes slideUp {
+            from { transform: translateX(-50%) translateY(100%); }
+            to { transform: translateX(-50%) translateY(0); }
+        }
+
+        .back-btn { 
+            background: #E2E8F0; 
+            color: var(--text-main);
+            border: none; 
+            padding: 12px; 
+            border-radius: var(--radius-sm); 
+            width: 100%; 
+            cursor: pointer; 
+            margin-top: 10px; 
+            font-weight: 700;
+            font-size: 1rem;
+            transition: var(--transition);
+        }
+        .back-btn:hover { background: #CBD5E1; }
+
+        textarea, input[type="text"], input[type="tel"], input[type="number"], select { 
+            width: 100%; 
+            padding: 12px 14px; 
+            margin: 4px 0 12px 0; 
+            border: 1px solid var(--border-color); 
+            border-radius: var(--radius-sm); 
+            box-sizing: border-box; 
+            font-family: inherit;
+            font-size: 1rem;
+            background: #F8F9FA;
+            color: var(--text-main);
+            transition: var(--transition);
+        }
+        textarea:focus, input:focus, select:focus {
+            outline: none;
+            border-color: var(--secondary);
+            background: white;
+            box-shadow: 0 0 0 3px rgba(10, 25, 47, 0.1);
+        }
+
+        /* Dashboard & Admin Cards */
+        .order-card { 
+            background: var(--surface); 
+            border-left: 4px solid var(--secondary); 
+            border-radius: 8px; 
+            padding: 12px 14px; 
+            margin-bottom: 10px; 
+            box-shadow: var(--shadow-subtle); 
+            text-align: left; 
+            border-top: 1px solid var(--border-color);
+            border-right: 1px solid var(--border-color);
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.95rem;
+        }
+        .order-card.takeaway { border-left-color: #2A9D8F; }
+        
+        /* Notifica senza contorno e senza ombra rossa lampeggiante */
+        .order-card.new-alert { 
+            animation: extremeFlash 0.6s infinite alternate; 
+        }
+        
+        @keyframes extremeFlash {
+            0% { 
+                background-color: #ffe6e6; 
+                transform: scale(1);
+            }
+            100% { 
+                background-color: #fff9db; 
+                transform: scale(1.015);
+            }
+        }
+
+        .badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 800; color: white; background: var(--secondary); margin-bottom: 4px; letter-spacing: 0.5px; }
+        .badge.takeaway { background: #2A9D8F; }
+
+        .admin-menu-item { 
+            background: var(--surface); 
+            border: 1px solid var(--border-color); 
+            border-radius: var(--radius-md); 
+            padding: 12px; 
+            margin-bottom: 10px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            gap: 10px; 
+            text-align: left; 
+            box-shadow: var(--shadow-subtle);
+        }
+        .admin-menu-item img { width: 50px; height: 50px; object-fit: cover; border-radius: var(--radius-sm); flex-shrink: 0; }
+    </style>
+</head>
+<body>
+
+    <div id="shop-dashboard-page" class="page active" style="text-align:center; position:relative; min-height:85vh;">
+        <h2 style="color: var(--secondary); font-size: 1.8rem; margin-bottom: 4px;">
+            Live Shop Dashboard 
+            <span id="status-dot" style="display: inline-block; width: 14px; height: 14px; border-radius: 50%; background-color: #2A9D8F; vertical-align: middle; margin-left: 6px; box-shadow: 0 0 6px rgba(0,0,0,0.15);"></span>
+        </h2>
+        <p style="font-size: 0.95rem; color: var(--text-muted); margin-bottom: 14px;">Real-time incoming orders via Firebase</p>
+        
+        <div style="margin: 12px 0; display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap;">
+            <button onclick="showPage('admin-menu-page')" style="background:#2A9D8F; color:white; border:none; padding:10px 14px; border-radius:var(--radius-sm); cursor:pointer; font-weight:bold; font-size:0.9rem; box-shadow: var(--shadow-subtle);"><i class="fa-solid fa-pen-to-square"></i> Customize Menu</button>
+            <button id="sound-toggle-btn" onclick="toggleAudioAlerts()" style="background:var(--accent); color:white; border:none; padding:10px 14px; border-radius:var(--radius-sm); cursor:pointer; font-weight:bold; font-size:0.9rem; box-shadow: var(--shadow-subtle);">🔔 SOUND: OFF</button>
+            <button onclick="stopContinuousAlarm()" style="background:#334155; color:white; border:none; padding:10px 14px; border-radius:var(--radius-sm); cursor:pointer; font-weight:bold; font-size:0.9rem;">🔕 Mute</button>
+        </div>
+
+        <div id="incoming-orders-container" style="margin-top: 15px;">
+            <p style="color: var(--text-muted); font-style: italic; font-size: 1rem;">No active orders yet...</p>
+        </div>
+
+        <div style="margin-top: 20px; text-align: center;">
+            <span onclick="showPage('orders-history-page')" style="color: var(--text-muted); font-size: 0.95rem; text-decoration: underline; cursor: pointer; font-weight: 600;">View Order History</span>
+        </div>
+    </div>
+
+    <div id="admin-menu-page" class="page" style="text-align:center;">
+        <h2 style="color: var(--secondary); font-size: 1.8rem;">Edit Menu</h2>
+        <p style="font-size: 0.95rem; color: var(--text-muted);">Modify items, pricing, availability or add new entries.</p>
+        
+        <div style="margin: 14px 0; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;">
+            <button onclick="openAdminItemModal()" style="background:var(--secondary); color:white; border:none; padding:12px 18px; border-radius:var(--radius-sm); cursor:pointer; font-weight:bold; font-size:0.95rem; box-shadow: var(--shadow-subtle);"><i class="fa-solid fa-plus"></i> Add New Product</button>
+            <button id="oggi-non-lavoro-btn" onclick="toggleOggiNonLavoro()" style="background:var(--accent); color:white; border:none; padding:12px 18px; border-radius:var(--radius-sm); cursor:pointer; font-weight:bold; font-size:0.95rem; box-shadow: var(--shadow-subtle);">🏖️ Oggi non lavoro: OFF</button>
+        </div>
+
+        <div id="admin-menu-list" style="margin-top: 15px;"></div>
+
+        <button class="back-btn" onclick="showPage('shop-dashboard-page')" style="margin-top: 15px;">Back to Dashboard</button>
+    </div>
+
+    <dialog id="admin-item-modal">
+        <h3 id="admin-modal-title" style="margin-top:0; color:var(--secondary); font-size: 1.4rem;">Edit Product</h3>
+        <input type="hidden" id="admin-item-orig-name">
+        
+        <label style="font-size:0.9rem; font-weight:bold; display:block; text-align:left; color:var(--text-muted);">Category:</label>
+        <select id="admin-item-cat">
+            <option value="Pizza">Pizza</option>
+            <option value="Drinks">Drinks</option>
+            <option value="Sides">Sides</option>
+        </select>
+
+        <label style="font-size:0.9rem; font-weight:bold; display:block; text-align:left; color:var(--text-muted);">Product Name:</label>
+        <input type="text" id="admin-item-name" placeholder="Item name">
+
+        <label style="font-size:0.9rem; font-weight:bold; display:block; text-align:left; color:var(--text-muted);">Price (RM):</label>
+        <input type="number" id="admin-item-price" placeholder="Price">
+
+        <label style="font-size:0.9rem; font-weight:bold; display:block; text-align:left; color:var(--text-muted);">Description / Ingredients:</label>
+        <textarea id="admin-item-desc" placeholder="Description..."></textarea>
+
+        <label style="font-size:0.9rem; font-weight:bold; display:block; text-align:left; color:var(--text-muted);">Image URL:</label>
+        <input type="text" id="admin-item-img" placeholder="https://...">
+
+        <div style="display:flex; align-items:center; gap:8px; margin: 12px 0; text-align:left;">
+            <input type="checkbox" id="admin-item-available" style="width:20px; height:20px; cursor:pointer; accent-color: var(--secondary);" checked>
+            <label for="admin-item-available" style="font-size:0.95rem; font-weight:bold; cursor:pointer;">Available for ordering</label>
+        </div>
+
+        <div style="display:flex; gap:8px; margin-top:15px;">
+            <button onclick="saveAdminItem()" style="flex:1; padding:12px; background:#2A9D8F; color:white; border:none; font-weight:bold; border-radius:var(--radius-sm); cursor:pointer; font-size:1rem;">Save</button>
+            <button onclick="deleteAdminItem()" id="admin-delete-btn" style="padding:12px; background:var(--accent); color:white; border:none; font-weight:bold; border-radius:var(--radius-sm); cursor:pointer; display:none; font-size:1rem;">Delete</button>
+        </div>
+        <button class="back-btn" onclick="document.getElementById('admin-item-modal').close()">Cancel</button>
+    </dialog>
+
+    <div id="orders-history-page" class="page" style="text-align:center;">
+        <h2 style="color: var(--secondary); font-size: 1.8rem;">Order History</h2>
+        <p style="font-size: 0.95rem; color: var(--text-muted);">Archived record of all past customer orders.</p>
+        <div style="margin: 14px 0;">
+            <button onclick="clearAllHistory()" style="background:var(--accent); color:white; border:none; padding:10px 14px; border-radius:var(--radius-sm); cursor:pointer; font-weight:bold; font-size:0.9rem;"><i class="fa-solid fa-trash"></i> Delete All History</button>
+        </div>
+        <div id="history-orders-container" style="margin-top: 15px;">
+            <p style="color: var(--text-muted); font-style: italic; font-size: 1rem;">No history records found...</p>
+        </div>
+        <button class="back-btn" onclick="showPage('shop-dashboard-page')">Back to Dashboard</button>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            databaseURL: "https://luigi-pizzeria-orders-default-rtdb.europe-west1.firebasedatabase.app/"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        let menuData = { Pizza: [], Drinks: [], Sides: [] };
+        let soundEnabled = false;
+        let oggiNonLavoro = false;
+        let previousOrdersCount = null;
+        
+        let notificationAudio = new Audio('luigisound.mp3');
+        notificationAudio.loop = true;
+
+        function toggleOggiNonLavoro() {
+            oggiNonLavoro = !oggiNonLavoro;
+            database.ref('settings/oggiNonLavoro').set(oggiNonLavoro).then(() => {
+                updateOggiNonLavoroUI();
+            });
+        }
+
+        function updateOggiNonLavoroUI() {
+            let btn = document.getElementById('oggi-non-lavoro-btn');
+            let dot = document.getElementById('status-dot');
+            if (btn) {
+                if (oggiNonLavoro) {
+                    btn.style.background = '#2A9D8F';
+                    btn.innerHTML = '🏖️ Oggi non lavoro: ON';
+                } else {
+                    btn.style.background = 'var(--accent)';
+                    btn.innerHTML = '🏖️ Oggi non lavoro: OFF';
+                }
+            }
+            if (dot) {
+                if (oggiNonLavoro) {
+                    dot.style.backgroundColor = 'var(--accent)';
+                } else {
+                    dot.style.backgroundColor = '#2A9D8F';
+                }
+            }
+        }
+
+        database.ref('settings/oggiNonLavoro').on('value', (snapshot) => {
+            oggiNonLavoro = snapshot.val() === true;
+            updateOggiNonLavoroUI();
+        });
+
+        function toggleAudioAlerts() {
+            soundEnabled = !soundEnabled;
+            let btn = document.getElementById('sound-toggle-btn');
+            if (btn) {
+                if (soundEnabled) {
+                    btn.style.background = '#2A9D8F';
+                    btn.innerHTML = '🔊 SOUND: ON';
+                    notificationAudio.play().then(() => {
+                        notificationAudio.pause();
+                        notificationAudio.currentTime = 0;
+                    }).catch(e => console.log("Audio unlock blocked:", e));
+                } else {
+                    btn.style.background = 'var(--accent)';
+                    btn.innerHTML = '🔔 SOUND: OFF';
+                    stopContinuousAlarm();
+                }
+            }
+        }
+
+        function startContinuousAlarm() {
+            if (!soundEnabled) return;
+            notificationAudio.play().catch(e => console.log("Audio play blocked:", e));
+        }
+
+        function stopContinuousAlarm() {
+            notificationAudio.pause();
+            notificationAudio.currentTime = 0;
+        }
+
+        function initMenuSync() {
+            database.ref('menu/').on('value', (snapshot) => {
+                let data = snapshot.val();
+                if (data) {
+                    let orderedData = {};
+                    if (data.Pizza) orderedData.Pizza = data.Pizza;
+                    for (let key in data) { if (key !== 'Pizza') orderedData[key] = data[key]; }
+                    menuData = orderedData;
+                }
+            });
+        }
+        initMenuSync();
+
+        function showPage(id) { 
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active')); 
+            document.getElementById(id).classList.add('active'); 
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            if(id === 'shop-dashboard-page') { listenDashboardOrders(); } 
+            else if(id === 'orders-history-page') { listenHistoryOrders(); } 
+            else if(id === 'admin-menu-page') { renderAdminMenu(); }
+        }
+
+        function renderAdminMenu() {
+            const container = document.getElementById('admin-menu-list');
+            let html = '';
+            let keys = Object.keys(menuData);
+            if (keys.includes('Pizza')) { keys = ['Pizza', ...keys.filter(k => k !== 'Pizza')]; }
+
+            keys.forEach(cat => {
+                html += `<h4 style="text-align:left; color:var(--secondary); margin: 15px 0 8px 0; font-size: 1.25rem;">${cat}</h4>`;
+                if (menuData[cat]) {
+                    menuData[cat].forEach((item, index) => {
+                        let isAvailable = item.available !== false;
+                        let statusColor = isAvailable ? '#2A9D8F' : 'var(--accent)';
+                        let statusText = isAvailable ? 'Available' : 'Unavailable';
+                        html += `
+                            <div class="admin-menu-item">
+                                <img src="${item.img || 'https://via.placeholder.com/50'}" alt="">
+                                <div style="flex:1; min-width:0;">
+                                    <strong>${item.name}</strong> (${item.price} RM)<br>
+                                    <small style="color:${statusColor}; font-weight:700; font-size:0.85rem;">● ${statusText}</small>
+                                </div>
+                                <button onclick="openAdminItemModal('${cat}', ${index})" style="background:#E2E8F0; color:var(--text-main); border:none; padding:8px 12px; border-radius:6px; cursor:pointer; font-weight:bold; font-size:0.85rem;"><i class="fa-solid fa-pen"></i></button>
+                            </div>
+                        `;
+                    });
+                }
+            });
+            container.innerHTML = html;
+        }
+
+        function openAdminItemModal(category = '', index = -1) {
+            let modal = document.getElementById('admin-item-modal');
+            let deleteBtn = document.getElementById('admin-delete-btn');
+            if (index !== -1 && category) {
+                let item = menuData[category][index];
+                document.getElementById('admin-modal-title').innerText = "Edit Product";
+                document.getElementById('admin-item-cat').value = category;
+                document.getElementById('admin-item-name').value = item.name;
+                document.getElementById('admin-item-orig-name').value = item.name;
+                document.getElementById('admin-item-price').value = item.price;
+                document.getElementById('admin-item-desc').value = item.desc || '';
+                document.getElementById('admin-item-img').value = item.img || '';
+                document.getElementById('admin-item-available').checked = item.available !== false;
+                deleteBtn.style.display = 'block';
+            } else {
+                document.getElementById('admin-modal-title').innerText = "Add New Product";
+                document.getElementById('admin-item-cat').value = 'Pizza';
+                document.getElementById('admin-item-name').value = '';
+                document.getElementById('admin-item-orig-name').value = '';
+                document.getElementById('admin-item-price').value = '';
+                document.getElementById('admin-item-desc').value = '';
+                document.getElementById('admin-item-img').value = '';
+                document.getElementById('admin-item-available').checked = true;
+                deleteBtn.style.display = 'none';
+            }
+            modal.showModal();
+        }
+
+        function saveAdminItem() {
+            let cat = document.getElementById('admin-item-cat').value;
+            let name = document.getElementById('admin-item-name').value.trim();
+            let origName = document.getElementById('admin-item-orig-name').value;
+            let price = parseFloat(document.getElementById('admin-item-price').value);
+            let desc = document.getElementById('admin-item-desc').value.trim();
+            let img = document.getElementById('admin-item-img').value.trim();
+            let available = document.getElementById('admin-item-available').checked;
+
+            if (!name || isNaN(price)) { alert("Please enter a valid product name and price!"); return; }
+            if (!menuData[cat]) menuData[cat] = [];
+
+            if (origName) {
+                for (let c in menuData) {
+                    let idx = menuData[c].findIndex(i => i.name === origName);
+                    if (idx !== -1) { menuData[c].splice(idx, 1); break; }
+                }
+            }
+            menuData[cat].push({ name, price, desc, img, available });
+            database.ref('menu/').set(menuData).then(() => {
+                alert("Menu updated successfully!");
+                document.getElementById('admin-item-modal').close();
+                renderAdminMenu();
+            }).catch(err => alert("Error: " + err.message));
+        }
+
+        function deleteAdminItem() {
+            let origName = document.getElementById('admin-item-orig-name').value;
+            if (!origName) return;
+            if (confirm("Are you sure you want to delete this product?")) {
+                for (let c in menuData) {
+                    let idx = menuData[c].findIndex(i => i.name === origName);
+                    if (idx !== -1) { menuData[c].splice(idx, 1); break; }
+                }
+                database.ref('menu/').set(menuData).then(() => {
+                    alert("Product deleted!");
+                    document.getElementById('admin-item-modal').close();
+                    renderAdminMenu();
+                }).catch(err => alert("Error: " + err.message));
+            }
+        }
+
+        function listenDashboardOrders() {
+            let container = document.getElementById('incoming-orders-container');
+            database.ref('orders/').on('value', (snapshot) => {
+                let data = snapshot.val();
+                if (data) {
+                    let currentKeysCount = Object.keys(data).length;
+                    
+                    let hasUnopenedOrders = false;
+                    for (let orderKey in data) {
+                        if (data[orderKey].opened === false || data[orderKey].opened === undefined) {
+                            hasUnopenedOrders = true;
+                            break;
+                        }
+                    }
+
+                    if (previousOrdersCount !== null && currentKeysCount > previousOrdersCount) { 
+                        startContinuousAlarm(); 
+                    } else if (!hasUnopenedOrders) {
+                        stopContinuousAlarm();
+                    }
+                    previousOrdersCount = currentKeysCount;
+                } else {
+                    previousOrdersCount = 0;
+                    stopContinuousAlarm();
+                    container.innerHTML = '<p style="color: var(--text-muted); font-style: italic; font-size: 1rem;">No active orders yet...</p>';
+                    return;
+                }
+
+                let ordersHtml = '';
+                for (let orderKey in data) {
+                    let order = data[orderKey];
+                    let isTakeAwayOrder = order.type && order.type.includes('Take-Out');
+                    let isDeliveryOrder = order.type && order.type.includes('delivery');
+                    let badgeClass = isTakeAwayOrder || isDeliveryOrder ? 'badge takeaway' : 'badge';
+                    
+                    let isOpened = order.opened === true;
+                    let alertClass = isOpened ? '' : 'new-alert';
+                    
+                    let totalItemsCount = order.items ? order.items.reduce((sum, i) => sum + i.qty, 0) : 0;
+                    let typeLabel = order.type || 'Order';
+                    let slotHtml = order.pickupSlot ? `<div style="font-size: 0.9rem; color: var(--accent); margin-bottom: 2px;"><i class="fa-regular fa-clock"></i> <b>Slot:</b> ${order.pickupSlot}</div>` : '';
+
+                    let itemsHtml = order.items ? order.items.map(i => `<li><b>${i.name}</b> x${i.qty} ${i.extras && i.extras.length ? '('+i.extras.join(', ')+')' : ''} ${i.note ? '[Note: '+i.note+']' : ''}</li>`).join('') : '';
+                    let phoneLabel = (order.type && order.type.includes('Take-Out')) ? 'Number Phone' : 'Phone';
+                    let phoneIcon = (order.type && order.type.includes('Take-Out')) ? 'fa-user' : 'fa-phone';
+                    let phoneHtml = order.phone ? `<div style="font-size: 0.9rem; color: var(--text-main); margin-bottom: 2px;"><i class="fa-solid ${phoneIcon}"></i> <b>${phoneLabel}:</b> ${order.phone}</div>` : '';
+                    let addressHtml = order.address ? `<div style="font-size: 0.9rem; color: var(--text-main); margin-bottom: 2px;"><i class="fa-solid fa-location-dot"></i> <b>Address:</b> ${order.address}</div>` : '';
+                    let deliveryFeeText = (order.deliveryFee !== undefined && order.deliveryFee > 0) ? `+ ${order.deliveryFee} RM delivery` : 'Delivery: FREE';
+
+                    ordersHtml += `
+                        <div class="order-card ${(isTakeAwayOrder || isDeliveryOrder) ? 'takeaway' : ''} ${alertClass}" id="card-${orderKey}">
+                            <div id="preview-${orderKey}" onclick="toggleOpenOrder('${orderKey}')" style="display: flex; justify-content: space-between; align-items: center; gap: 8px; cursor: pointer;">
+                                <div style="flex: 1; min-width: 0;">
+                                    <span class="${badgeClass}">${typeLabel}</span>
+                                    <div style="font-size: 1rem; font-weight: 700; color: var(--secondary); margin-top: 2px;">
+                                        Items: ${totalItemsCount} (${order.total || 0} RM) ${order.pickupSlot ? '• Slot: ' + order.pickupSlot : ''}
+                                    </div>
+                                    <small style="color: var(--text-muted); font-size: 0.85rem;"><i class="fa-regular fa-clock"></i> ${order.time || ''}</small>
+                                </div>
+                                <div style="display: flex; gap: 4px; flex-shrink: 0;" onclick="event.stopPropagation()">
+                                    <button onclick="removeOrder('${orderKey}')" style="background: #2A9D8F; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.85rem;">Ready</button>
+                                </div>
+                            </div>
+
+                            <div id="details-${orderKey}" style="display: none; margin-top: 8px; border-top: 1px solid var(--border-color); padding-top: 8px;">
+                                <span style="float: right; font-size: 0.85rem; color: var(--text-muted); font-weight:600;"><i class="fa-regular fa-clock"></i> ${order.time || ''}</span>
+                                ${slotHtml}
+                                ${phoneHtml}
+                                ${addressHtml}
+                                <ul style="margin: 6px 0; padding-left: 16px; font-size: 0.9rem; line-height: 1.4;">
+                                    ${itemsHtml}
+                                </ul>
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px; border-top: 1px solid var(--border-color); padding-top: 6px;">
+                                    <small style="color:var(--text-muted);"></small>
+                                    <strong style="color:var(--secondary); font-size: 1.05rem;">Total: ${order.total || 0} RM</strong>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+                container.innerHTML = ordersHtml;
+            });
+        }
+
+        function toggleOpenOrder(orderKey) {
+            let detailsEl = document.getElementById('details-' + orderKey);
+            let cardEl = document.getElementById('card-' + orderKey);
+            
+            if (detailsEl) {
+                if (detailsEl.style.display === 'none') {
+                    detailsEl.style.display = 'block';
+                    
+                    database.ref('orders/' + orderKey).update({ opened: true }).then(() => {
+                        if (cardEl) {
+                            cardEl.classList.remove('new-alert');
+                        }
+                        
+                        database.ref('orders/').once('value', (snap) => {
+                            let data = snap.val();
+                            if (data) {
+                                let anyUnopened = false;
+                                for (let k in data) {
+                                    if (data[k].opened === false || data[k].opened === undefined) {
+                                        anyUnopened = true;
+                                        break;
+                                    }
+                                }
+                                if (!anyUnopened) {
+                                    stopContinuousAlarm();
+                                }
+                            }
+                        });
+                    });
+                } else {
+                    detailsEl.style.display = 'none';
+                }
+            }
+        }
+
+        function removeOrder(orderKey) {
+            database.ref('orders/' + orderKey).remove().then(() => {
+                database.ref('orders/').once('value', (snap) => {
+                    if (!snap.exists() || Object.keys(snap.val()).length === 0) { stopContinuousAlarm(); }
+                });
+            });
+        }
+
+        function listenHistoryOrders() {
+            let container = document.getElementById('history-orders-container');
+            database.ref('history/').on('value', (snapshot) => {
+                let data = snapshot.val();
+                if (!data) { container.innerHTML = '<p style="color: var(--text-muted); font-style: italic; font-size: 1rem;">No history records found...</p>'; return; }
+
+                let historyHtml = '';
+                let keys = Object.keys(data).reverse();
+
+                keys.forEach(orderKey => {
+                    let order = data[orderKey];
+                    let isTakeAwayOrder = order.type && order.type.includes('Take-Out');
+                    let isDeliveryOrder = order.type && order.type.includes('delivery');
+                    let badgeClass = isTakeAwayOrder || isDeliveryOrder ? 'badge takeaway' : 'badge';
+                    let slotHtml = order.pickupSlot ? `<div style="font-size: 0.9rem; color: var(--accent); margin-bottom: 2px;"><i class="fa-regular fa-clock"></i> <b>Slot:</b> ${order.pickupSlot}</div>` : '';
+                    let phoneLabel = (order.type && order.type.includes('Take-Out')) ? 'Number Phone' : 'Phone';
+                    let phoneIcon = (order.type && order.type.includes('Take-Out')) ? 'fa-user' : 'fa-phone';
+                    let phoneHtml = order.phone ? `<div style="font-size: 0.9rem; color: var(--text-main); margin-bottom: 2px;"><i class="fa-solid ${phoneIcon}"></i> <b>${phoneLabel}:</b> ${order.phone}</div>` : '';
+                    let addressHtml = order.address ? `<div style="font-size: 0.9rem; color: var(--text-main); margin-bottom: 2px;"><i class="fa-solid fa-location-dot"></i> <b>Address:</b> ${order.address}</div>` : '';
+                    let dateHtml = order.date ? `<span style="font-size: 0.85rem; color: var(--text-muted); font-weight:600; margin-right: 6px;"><i class="fa-regular fa-calendar"></i> ${order.date}</span>` : '';
+                    let itemsHtml = order.items ? order.items.map(i => `<li><b>${i.name}</b> x${i.qty} ${i.extras && i.extras.length ? '('+i.extras.join(', ')+')' : ''} ${i.note ? '[Note: '+i.note+']' : ''}</li>`).join('') : '';
+
+                    historyHtml += `
+                        <div class="order-card ${(isTakeAwayOrder || isDeliveryOrder) ? 'takeaway' : ''}">
+                            <span class="${badgeClass}">${order.type || 'Order'}</span>
+                            <span style="float: right; font-size: 0.85rem; color: var(--text-muted); font-weight:600;">⏰ ${order.time || ''}</span>
+                            <div style="margin-bottom: 2px;">${dateHtml}</div>
+                            ${slotHtml}
+                            ${phoneHtml}
+                            ${addressHtml}
+                            <ul style="margin: 6px 0; padding-left: 16px; font-size: 0.9rem; line-height: 1.4;">
+                                ${itemsHtml}
+                            </ul>
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px; border-top: 1px solid var(--border-color); padding-top: 6px;">
+                                <strong style="color:var(--secondary); font-size: 1.05rem;">Total: ${order.total || 0} RM</strong>
+                            </div>
+                        </div>
+                    `;
+                });
+                container.innerHTML = historyHtml;
+            });
+        }
+
+        function clearAllHistory() {
+            if (confirm("Are you sure you want to delete the entire orders history?")) {
+                database.ref('history/').remove().then(() => alert("History successfully cleared!")).catch((error) => alert("Error: " + error.message));
+            }
+        }
+
+        listenDashboardOrders();
+    </script>
+</body>
+</html>
