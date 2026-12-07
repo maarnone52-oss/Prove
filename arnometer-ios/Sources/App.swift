@@ -284,8 +284,9 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
         if ss.maximumOutputNumberOfChannels > 2 && ss.outputNumberOfChannels < ss.maximumOutputNumberOfChannels { try? ss.setPreferredOutputNumberOfChannels(ss.maximumOutputNumberOfChannels) }
         // come in ArnoStage: i canali veri li dice il motore audio (iOS li aggiorna con un attimo di ritardo)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-            let hw = Int(AVAudioEngine().outputNode.outputFormat(forBus: 0).channelCount)
-            let n = max(ss.outputNumberOfChannels, ss.maximumOutputNumberOfChannels, hw)
+            // (niente motore audio di prova qui: all'avvio faceva chiudere l'app)
+            if ss.maximumOutputNumberOfChannels > 2 && ss.outputNumberOfChannels < ss.maximumOutputNumberOfChannels { try? ss.setPreferredOutputNumberOfChannels(ss.maximumOutputNumberOfChannels) }
+            let n = max(ss.outputNumberOfChannels, ss.maximumOutputNumberOfChannels)
             self.web.evaluateJavaScript("window.arnoOutInfo&&arnoOutInfo(\(n))", completionHandler: nil)
         }
     }
