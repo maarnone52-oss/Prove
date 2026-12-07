@@ -155,7 +155,9 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
         if id == "nstop" { nativeStop(); return }
         if id.hasPrefix("out:") { outFeed(id); return }
         if id.hasPrefix("outmap:") { let v = id.dropFirst(7).split(separator: ",").compactMap { Int($0) }; if v.count == 2 { outA = v[0]; outB = v[1]; if outEngine != nil { outStart(outRate) } }; return }
-        if id == "outoff" { outStop(); return }
+        if id == "outoff" { if !monOn { outStop() }; return }
+        if id == "mon:1" { monOn = true; if outEngine == nil, let r = engine?.inputNode.outputFormat(forBus: 0).sampleRate, r > 0 { outStart(r) }; return }
+        if id == "mon:0" { monOn = false; oLock.lock(); mR = 0; mW = 0; oLock.unlock(); return }
         if id.hasPrefix("ch:") { // quali ingressi della scheda vanno a sinistra e a destra
             let v = id.dropFirst(3).split(separator: ",").compactMap { Int($0) }
             if v.count == 2 { chA = max(0, v[0]); chB = max(0, v[1]) }
@@ -246,6 +248,8 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
     // --- uscite della scheda: l'audio della pagina arriva qui e va sulle uscite scelte ---
     var outEngine: AVAudioEngine?, outA = 0, outB = 1, outRate: Double = 48000
     var oBuf = [Float](repeating: 0, count: 48000 * 4), oR = 0, oW = 0
+    // ascolto dell'ingresso (come l'ARM di ArnoStage): il microfono/ingresso esce sulle uscite scelte
+    var monOn = false, mBuf = [Float](repeating: 0, count: 48000 * 2), mR = 0, mW = 0
     let oLock = NSLock()
     func outStop() { outEngine?.stop(); outEngine = nil }
     func outStart(_ rate: Double) {
@@ -258,16 +262,19 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
             guard let self = self else { return noErr }
             let L = UnsafeMutableAudioBufferListPointer(abl)
             guard L.count >= 2, let p0 = L[0].mData?.assumingMemoryBound(to: Float.self), let p1 = L[1].mData?.assumingMemoryBound(to: Float.self) else { return noErr }
-            self.oLock.lock(); let cap = self.oBuf.count
+            self.oLock.lock(); let cap = self.oBuf.count, mcap = self.mBuf.count, mono = self.outA == self.outB
             for i in 0..<Int(frames) {
-                if (self.oW - self.oR + cap) % cap >= 2 { p0[i] = self.oBuf[self.oR]; p1[i] = self.oBuf[self.oR + 1]; self.oR = (self.oR + 2) % cap } else { p0[i] = 0; p1[i] = 0 }
+                var a: Float = 0, b: Float = 0
+                if (self.oW - self.oR + cap) % cap >= 2 { a = self.oBuf[self.oR]; b = self.oBuf[self.oR + 1]; self.oR = (self.oR + 2) % cap }
+                if self.monOn && (self.mW - self.mR + mcap) % mcap >= 2 { a += self.mBuf[self.mR]; b += self.mBuf[self.mR + 1]; self.mR = (self.mR + 2) % mcap }
+                if mono { p0[i] = (a + b) * 0.5; p1[i] = 0 } else { p0[i] = a; p1[i] = b }
             }
             self.oLock.unlock(); return noErr
         }
         e.attach(src); e.connect(src, to: e.outputNode, format: fmt)
         let n = Int(e.outputNode.outputFormat(forBus: 0).channelCount)
         var map = [NSNumber](repeating: -1, count: max(n, 2))
-        if outA < map.count { map[outA] = 0 }; if outB < map.count { map[outB] = 1 }
+        if outA < map.count { map[outA] = 0 }; if outB != outA && outB < map.count { map[outB] = 1 }
         e.outputNode.auAudioUnit.channelMap = map
         do { try e.start(); outEngine = e } catch { outEngine = nil }
     }
@@ -315,6 +322,12 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
                 for i in 0..<n {
                     let l = fd[ia][i], r = fd[ib][i]
                     q[2*i] = Int16(max(-1, min(1, l)) * 32767); q[2*i+1] = Int16(max(-1, min(1, r)) * 32767)
+                }
+                if let me = self, me.monOn { // ascolto: l'ingresso va subito alle uscite
+                    me.oLock.lock(); let mcap = me.mBuf.count
+                    for i in 0..<n { me.mBuf[me.mW] = fd[ia][i]; me.mBuf[me.mW + 1] = fd[ib][i]; me.mW = (me.mW + 2) % mcap; if me.mW == me.mR { me.mR = (me.mR + 2) % mcap } }
+                    me.oLock.unlock()
+                    if me.outEngine == nil || me.outRate != rate { DispatchQueue.main.async { if me.monOn && (me.outEngine == nil || me.outRate != rate) { me.outStart(rate) } } }
                 }
             }
             var pk: Float = 0

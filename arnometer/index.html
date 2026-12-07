@@ -102,7 +102,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;heigh
 <div class="row toprow" style="margin-top:0"><select id="dev" data-title="Microfono" style="flex:1;min-width:0"><option value="">Microfono predefinito</option></select><button id="start" style="flex:0 0 auto;background:#e0262b;border-color:#e0262b;color:#fff;font-weight:600">▶ Avvia</button><button id="camb" style="flex:0 0 auto">📷</button><button id="rvid" style="flex:0 0 auto">🎥</button><button id="rec" style="flex:0 0 auto;color:#ff5a5a;font-weight:600">● Reg</button></div>
 
 <div class="row" id="chrow" style="display:none;margin-top:4px"><span style="font-size:13px;color:#aab">Scheda: sinistra</span><select id="chA" data-title="Ingresso a sinistra (L)" style="flex:1;min-width:0"></select><span style="font-size:13px;color:#aab">destra</span><select id="chB" data-title="Ingresso a destra (R)" style="flex:1;min-width:0"></select></div>
-<div class="row" id="outrow" style="display:none;margin-top:4px"><span style="font-size:13px;color:#aab">Uscita della scheda</span><select id="oP" data-title="Uscita della scheda" style="flex:1;min-width:0"></select></div>
+<div class="row" id="outrow" style="display:none;margin-top:4px"><span style="font-size:13px;color:#aab">Uscita</span><select id="oP" data-title="Uscita della scheda" style="flex:1;min-width:0"></select><button id="monb" style="flex:0 0 auto">🎧 Ascolto</button></div>
 <div class="tabs" style="margin-top:4px">
 <button class="on" data-p="p1">dB</button>
 <button data-p="p2">Spettro</button>
@@ -317,10 +317,13 @@ function outBus(cx){if(!cx._bus){cx._bus=cx.createGain(); cx._snd=cx.createScrip
   const z=cx.createGain(); z.gain.value=0; cx._snd.connect(z); z.connect(cx.destination); outCtxs.add(cx); outWire(cx)} return cx._bus}
 function outWire(cx){try{cx._bus.disconnect()}catch(e){} cx._bus.connect(outRouted()?cx._snd:cx.destination)}
 function outApply(){natMsg('outmap:'+outSel[0]+','+outSel[1]); if(!outRouted()) natMsg('outoff'); outCtxs.forEach(cx=>{if(cx.state!=='closed') outWire(cx)})}
-window.arnoOutInfo=n=>{outN=n||2; const r=$('outrow'); if(!(outN>2)){r.style.display='none'; outApply(); return} r.style.display='';
- const sl=$('oP'); sl.innerHTML=''; for(let i=0;i<outN;i+=2){const o=document.createElement('option'); o.value=i; o.textContent=i+1<outN?(i+1)+'/'+(i+2):String(i+1); sl.appendChild(o)}
- if(outSel[0]>=outN) outSel=[0,1]; sl.value=outSel[0]-(outSel[0]%2);
- sl.onchange=()=>{const i=+sl.value; outSel=[i,Math.min(i+1,outN-1)]; try{localStorage.setItem('arnometer_out',JSON.stringify(outSel))}catch(e){} outApply()}; outApply()};
+let monOn=false;
+function showMon(){const b=$('monb'); if(!b) return; b.textContent=monOn?'🎧 Ascolto ON':'🎧 Ascolto'; b.classList.toggle('on',monOn)}
+window.arnoOutInfo=n=>{if(!$('monb')._s){$('monb')._s=1; $('monb').onclick=()=>{monOn=!monOn; natMsg('outmap:'+outSel[0]+','+outSel[1]); natMsg('mon:'+(monOn?1:0)); showMon()}}outN=n||2; const r=$('outrow'); if(!(outN>2)){r.style.display='none'; outApply(); return} r.style.display='';
+ const sl=$('oP'); sl.innerHTML=''; const add=(v,t)=>{const o=document.createElement('option'); o.value=v; o.textContent=t; sl.appendChild(o)};
+ for(let i=0;i+1<outN;i+=2) add('p'+i,(i+1)+'/'+(i+2)+' stereo'); for(let i=0;i<outN;i++) add('m'+i,(i+1)+' mono');
+ if(outSel[0]>=outN||outSel[1]>=outN) outSel=[0,1]; sl.value=(outSel[0]===outSel[1]?'m':'p')+outSel[0];
+ sl.onchange=()=>{const v=sl.value, i=+v.slice(1); outSel=v[0]==='m'?[i,i]:[i,i+1]; try{localStorage.setItem('arnometer_out',JSON.stringify(outSel))}catch(e){} outApply()}; outApply()};
 let nativeMode=false, nq=[], nqLen=0, nRate=0, nCh=0, nWait=null, nPos=0, nPrev=[0,0];
 window.arnoNativeMode=on=>{nativeMode=!!on};
 window.arnoVer=v=>{$('ver').textContent='v'+v};
