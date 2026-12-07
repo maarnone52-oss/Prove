@@ -194,6 +194,8 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
         if id == "outoff" { if !monOn { outStop() }; return }
         if id == "mon:1" { monOn = true; if outEngine == nil, let r = engine?.inputNode.outputFormat(forBus: 0).sampleRate, r > 0 { outStart(r) }; return }
         if id == "mon:0" { monOn = false; oLock.lock(); mR = 0; mW = 0; oLock.unlock(); return }
+        if id.hasPrefix("gain:") { let v = id.dropFirst(5).split(separator: ",").compactMap { Float($0) }; if v.count == 2 { gA = v[0]; gB = v[1] }; return }
+        if id.hasPrefix("mong:") { if let v = Float(id.dropFirst(5)) { monG = v }; return }
         if id.hasPrefix("ch:") { // quali ingressi della scheda vanno a sinistra e a destra
             let v = id.dropFirst(3).split(separator: ",").compactMap { Int($0) }
             if v.count == 2 { chA = max(0, v[0]); chB = max(0, v[1]) }
@@ -281,6 +283,7 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
     var engine: AVAudioEngine?
     var stereoMode = false
     var chA = 0, chB = 1
+    var gA: Float = 1, gB: Float = 1, monG: Float = 1   // sensibilità degli ingressi e volume dell'ascolto (dal mixer)
     // --- uscite della scheda: l'audio della pagina arriva qui e va sulle uscite scelte ---
     var outEngine: AVAudioEngine?, outA = 0, outB = 1, outRate: Double = 48000
     var oBuf = [Float](repeating: 0, count: 48000 * 4), oR = 0, oW = 0
@@ -351,17 +354,18 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
         inp.installTap(onBus: 0, bufferSize: 4096, format: fmt) { [weak self] buf, _ in
             guard let fd = buf.floatChannelData else { return }
             let n = Int(buf.frameLength)
+            let ga = self?.gA ?? 1, gb = self?.gB ?? 1, mg = self?.monG ?? 1
             let ia = min(self?.chA ?? 0, ch - 1), ib = ch > 1 ? min(self?.chB ?? 1, ch - 1) : ia
             var d = Data(count: n * 4)
             d.withUnsafeMutableBytes { raw in
                 let q = raw.bindMemory(to: Int16.self)
                 for i in 0..<n {
-                    let l = fd[ia][i], r = fd[ib][i]
+                    let l = fd[ia][i] * ga, r = fd[ib][i] * gb
                     q[2*i] = Int16(max(-1, min(1, l)) * 32767); q[2*i+1] = Int16(max(-1, min(1, r)) * 32767)
                 }
                 if let me = self, me.monOn { // ascolto: l'ingresso va subito alle uscite
                     me.oLock.lock(); let mcap = me.mBuf.count
-                    for i in 0..<n { me.mBuf[me.mW] = fd[ia][i]; me.mBuf[me.mW + 1] = fd[ib][i]; me.mW = (me.mW + 2) % mcap; if me.mW == me.mR { me.mR = (me.mR + 2) % mcap } }
+                    for i in 0..<n { me.mBuf[me.mW] = fd[ia][i] * ga * mg; me.mBuf[me.mW + 1] = fd[ib][i] * gb * mg; me.mW = (me.mW + 2) % mcap; if me.mW == me.mR { me.mR = (me.mR + 2) % mcap } }
                     me.oLock.unlock()
                     if me.outEngine == nil || me.outRate != rate { DispatchQueue.main.async { if me.monOn && (me.outEngine == nil || me.outRate != rate) { me.outStart(rate) } } }
                 }
