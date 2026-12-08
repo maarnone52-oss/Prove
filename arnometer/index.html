@@ -258,7 +258,8 @@ function ZC(id){const c=$(id), v=zv(id); if(v.z<=1.001||!c.width) return c;
  return oc}
 function setZoom(id,z,cx){const v=zv(id); z=Math.max(1,Math.min(ZMAX,z)); const center=cx===undefined?v.off+0.5/v.z:cx; v.z=z; v.off=Math.max(0,Math.min(1-1/z,center-0.5/z)); if(RANCH.includes(id)) v.off=1-1/z; zRedraw(id)}
 // il grafico dei dB dal vivo si ingrandisce sempre dal bordo destro (il momento attuale) verso sinistra
-const RANCH=['hist','spec'];
+// zoom dal bordo destro: grafico dei dB e spettrogramma (lo spettro normale resta come prima)
+const RANCH={includes:id=>id==='hist'||(id==='spec'&&typeof specView!=='undefined'&&specView==='sgram')};
 function histAnchor(id){const v=zv(id||'hist'); v.off=1-1/v.z}
 function panZoom(id,off){const v=zv(id); v.off=Math.max(0,Math.min(1-1/v.z,off)); if(RANCH.includes(id)) histAnchor(id); zRedraw(id)}
 const zSel={};
@@ -656,7 +657,7 @@ function pvSync(){const v=$('pvid'); if(!v) return; if(!v._t){v._t=1; v.style.to
 let specView='spec', specStyle='linea'; try{specView=localStorage.getItem('arnometer_sv')||'spec'; specStyle=localStorage.getItem('arnometer_ss')||'linea'}catch(e){}
 const STYLES=[['linea','Linea'],['barre','Barre LED'],['area','Area'],['onde','Onde'],['punti','Punti'],['specchio','Specchio'],['cerchio','Cerchio'],['neon','Neon']];
 function showSpecBtns(){$('sgbtn').textContent=specView==='sgram'?'∿ Spettro':'▦ Spettrogramma'; $('ststyle').textContent='🎨 '+(STYLES.find(x=>x[0]===specStyle)||STYLES[0])[1]; $('ststyle').disabled=specView==='sgram'}
-$('sgbtn').onclick=()=>{specView=specView==='sgram'?'spec':'sgram'; try{localStorage.setItem('arnometer_sv',specView)}catch(e){} sgImg=null; showSpecBtns()};
+$('sgbtn').onclick=()=>{specView=specView==='sgram'?'spec':'sgram'; if(specView==='sgram') histAnchor('spec'); try{localStorage.setItem('arnometer_sv',specView)}catch(e){} sgImg=null; showSpecBtns()};
 $('ststyle').onclick=()=>{const i=STYLES.findIndex(x=>x[0]===specStyle); specStyle=STYLES[(i+1)%STYLES.length][0]; try{localStorage.setItem('arnometer_ss',specStyle)}catch(e){} showSpecBtns()};
 showSpecBtns();
 function monoAn(){return an}
