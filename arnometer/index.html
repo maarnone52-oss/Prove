@@ -678,15 +678,17 @@ function drawStyled(g,W,H,d,cols,fd,fdR){const st=specStyle, base=H-14*d;
 let sgImg=null, sgLast=0;
 function sgColor(t){t=Math.max(0,Math.min(1,t)); const st=[[0,[5,5,20]],[0.25,[40,20,120]],[0.5,[200,30,120]],[0.75,[255,140,20]],[1,[255,255,210]]]; for(let i=1;i<st.length;i++) if(t<=st[i][0]){const [a,ca]=st[i-1],[b,cb]=st[i],f=(t-a)/(b-a); return ca.map((v,j)=>Math.round(v+(cb[j]-v)*f))} return st[st.length-1][1]}
 function drawSgram(c,g,W,H,d,fd,bw,lo,hi,cal){const B=14*d, L=40*d, PW=Math.max(10,W-L), PH=Math.max(10,H-B);
- if(!sgImg||sgImg.width!==PW||sgImg.height!==PH){sgImg=document.createElement('canvas'); sgImg.width=PW; sgImg.height=PH; const q=sgImg.getContext('2d'); q.fillStyle='#05050f'; q.fillRect(0,0,PW,PH)}
+ // la «memoria» dello spettrogramma ha la larghezza del grafico vero: lo zoom la ingrandisce senza cancellarla
+ const IW=Math.max(10,($('spec').width||W)-L);
+ if(!sgImg||sgImg.width!==IW||sgImg.height!==PH){const old=sgImg; sgImg=document.createElement('canvas'); sgImg.width=IW; sgImg.height=PH; const q=sgImg.getContext('2d'); q.fillStyle='#05050f'; q.fillRect(0,0,IW,PH); if(old) q.drawImage(old,0,0,IW,PH)}
  const q=sgImg.getContext('2d'), now=performance.now(), step=Math.max(1,Math.round(d)); if(now-sgLast>=30){sgLast=now;
   q.drawImage(sgImg,-step,0); const col=q.createImageData(step,PH);
   for(let y=0;y<PH;y++){const f1=20*Math.pow(1000,(PH-y-1)/PH), f2=20*Math.pow(1000,(PH-y)/PH); let i1=Math.max(1,Math.floor(f1/bw)), i2=Math.max(i1,Math.min(fd.length-1,Math.floor(f2/bw))), m=-200; for(let i=i1;i<=i2;i++) m=Math.max(m,fd[i]);
    const cc=sgColor((m-calAt(Math.sqrt(f1*f2))-(lo+20))/(hi-lo-30)); for(let x=0;x<step;x++){const o=(y*step+x)*4; col.data[o]=cc[0]; col.data[o+1]=cc[1]; col.data[o+2]=cc[2]; col.data[o+3]=255}}
-  q.putImageData(col,PW-step,0)}
- g.clearRect(0,0,W,H); g.drawImage(sgImg,L,0);
+  q.putImageData(col,IW-step,0)}
+ g.clearRect(0,0,W,H); g.imageSmoothingEnabled=false; g.drawImage(sgImg,L,0,PW,PH); g.imageSmoothingEnabled=true;
  [20,50,100,200,500,1000,2000,5000,10000,20000].forEach(f=>{const y=PH-Math.log10(f/20)/3*PH; gL(g,L,y,PW,1); gT(g,f>=1000?f/1000+'k':String(f),2*d,y+4*d)});
- const secs=PW/step*0.03; for(let t=0;t<=secs;t+=Math.max(1,Math.round(secs/6))){const x=W-t/secs*PW; gL(g,x,0,1,PH); gT(g,'-'+t+' s',x+2*d,H-3*d)}}
+ const secs=IW/step*0.03, zf=PW/IW; for(let t=0;t<=secs;t+=Math.max(1,Math.round(secs/6/zf))){const x=W-t/secs*PW; gL(g,x,0,1,PH); gT(g,'-'+t+' s',x+2*d,H-3*d)}}
 
 
 // ===== uscita HDMI: la pagina compone grafici, valori, griglia e video e li manda allo schermo esterno =====
