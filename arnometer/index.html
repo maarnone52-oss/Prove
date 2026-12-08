@@ -412,7 +412,9 @@ function showChRow(tot){const r=$('chrow')||{style:{}}; $('mxSelA').style.displa
 // uscite della scheda: lo sweep, il tono, l'impulso e il riascolto vanno alle uscite scelte (passando dall'app)
 let outSel=[0,1], outN=2; try{const v=JSON.parse(localStorage.getItem('arnometer_out')||'null'); if(v) outSel=v}catch(e){}
 const natMsg=m=>{const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.mic; if(h) h.postMessage(m)};
-const outRouted=()=>outN>2&&!(outSel[0]===0&&outSel[1]===1)&&!!(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.mic);
+// nell'app tutti i suoni (sweep, tono, impulso, riascolto) escono dal motore audio nativo: l'uscita della pagina
+// può restare muta dopo i cambi di microfono che iOS fa sull'audio
+const outRouted=()=>!!(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.mic);
 const outCtxs=new Set();
 function outBus(cx){if(!cx._bus){cx._bus=cx.createGain(); cx._snd=cx.createScriptProcessor(4096,2,2);
   cx._snd.onaudioprocess=e=>{if(!outRouted()) return; const a=e.inputBuffer.getChannelData(0), b=e.inputBuffer.numberOfChannels>1?e.inputBuffer.getChannelData(1):a, n=a.length; let str='';
