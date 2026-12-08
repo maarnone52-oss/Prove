@@ -185,6 +185,14 @@ final class WebVC: UIViewController, WKUIDelegate, WKNavigationDelegate, UIScrol
         if id == "nstart" { nativeStart(); return }
         if id == "nstop" { nativeStop(); return }
         if id == "reload" { nativeStop(); outStop(); loadPage(); return }
+        if id.hasPrefix("share:") { // foto dei grafici: condividi, salva in Foto o in File
+            let body = id.dropFirst(6); guard let bar = body.firstIndex(of: "|") else { return }
+            let name = String(body[..<bar]); guard let d = Data(base64Encoded: String(body[body.index(after: bar)...])) else { return }
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent((name.isEmpty ? "ARNOMETER" : name) + ".jpg")
+            try? d.write(to: url)
+            let av = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+            if let pop = av.popoverPresentationController { pop.sourceView = view; pop.sourceRect = CGRect(x: view.bounds.midX, y: 60, width: 1, height: 1) }
+            present(av, animated: true); return }
         if id.hasPrefix("tv:") { // un fotogramma per lo schermo HDMI
             if let d = Data(base64Encoded: String(id.dropFirst(3))), let im = UIImage(data: d) { TVVC.shared?.img.image = im }
             return }
