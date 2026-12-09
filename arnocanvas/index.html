@@ -263,7 +263,7 @@ textarea.nt{width:100%;min-height:60px;background:#0a0b0d;color:var(--tx);border
 <script>
 (function(){
 'use strict';
-var VER='0.9.10';
+var VER='0.9.11';
 function $(s){return document.querySelector(s)}
 function $$(s){return Array.prototype.slice.call(document.querySelectorAll(s))}
 
@@ -278,6 +278,15 @@ var APPS=[
  {k:'arnostems',n:'ARNOSTEMS',u:'../arnostems/',d:'copia dell\'app iPhone',fixed:true,panels:['#titolo','#brano','#prog','#tracce','#play','#esporta','#modalita','#scegli','#versione'],
   names:{'#titolo':'Titolo','#brano':'Nome del brano','#prog':'Barra di avanzamento','#tracce':'Tracce (volume e muto)','#play':'Play / Stop','#esporta':'Esporta','#modalita':'Modalità (4/6 tracce)','#scegli':'Scegli un brano','#versione':'Versione'}}
 ];
+APPS.splice.apply(APPS,[APPS.length,0].concat((function(){return [
+ {k:'arnostage-home',n:'ArnoStage Mac · Home',pg:'tbHome',d:'pagina Home della versione Mac (dal tuo file, non pubblicato)',fixed:true,file:'arnostage',mac:true,panels:['body > header','#tabs','#status','#colL > .livetag','#stage','#lvTot','#lvPads','#nxtBox','#lvWrap','#songT','#seek','#colL > .trow','#colL > .transport','#sgPlT','#shut','#mixSec','#colR > .sec','#colP > .sec','#start .slogo','#start .sgrid','#start .stit','#stList','#start .airw'],names:{'body > header':'Barra dei menu','#tabs':'Linguette delle pagine','#status':'Riga di stato','#colL > .livetag':'Scritta LIVE e blocco','#stage':'Schermo video','#lvTot':'Titolo della scaletta','#lvPads':'Pulsantiera LIVE','#nxtBox':'Brano successivo','#lvWrap':'Elenco brani','#songT':'Titolo del brano','#seek':'Barra del tempo','#colL > .trow':'Tempi','#colL > .transport':'Comandi di riproduzione','#sgPlT':'Nome della scaletta','#shut':'Shuttle','#mixSec':'Mixer','#colR > .sec':'Scaletta','#colP > .sec':'Progetti','#start .slogo':'Logo','#start .sgrid':'Pulsanti di avvio','#start .stit':'Titolo progetti recenti','#stList':'Progetti recenti','#start .airw':'Avviso modalità aereo'}},
+ {k:'arnostage-live',n:'ArnoStage Mac · Live',pg:'tbLive',d:'pagina Live della versione Mac (dal tuo file, non pubblicato)',fixed:true,file:'arnostage',mac:true,panels:['body > header','#tabs','#status','#colL > .livetag','#stage','#lvTot','#lvPads','#nxtBox','#lvWrap','#songT','#seek','#colL > .trow','#colL > .transport','#sgPlT','#shut','#mixSec','#colR > .sec','#colP > .sec','#start .slogo','#start .sgrid','#start .stit','#stList','#start .airw'],names:{'body > header':'Barra dei menu','#tabs':'Linguette delle pagine','#status':'Riga di stato','#colL > .livetag':'Scritta LIVE e blocco','#stage':'Schermo video','#lvTot':'Titolo della scaletta','#lvPads':'Pulsantiera LIVE','#nxtBox':'Brano successivo','#lvWrap':'Elenco brani','#songT':'Titolo del brano','#seek':'Barra del tempo','#colL > .trow':'Tempi','#colL > .transport':'Comandi di riproduzione','#sgPlT':'Nome della scaletta','#shut':'Shuttle','#mixSec':'Mixer','#colR > .sec':'Scaletta','#colP > .sec':'Progetti','#start .slogo':'Logo','#start .sgrid':'Pulsanti di avvio','#start .stit':'Titolo progetti recenti','#stList':'Progetti recenti','#start .airw':'Avviso modalità aereo'}},
+ {k:'arnostage-brano',n:'ArnoStage Mac · Brano',pg:'tbSong',d:'pagina Brano della versione Mac (dal tuo file, non pubblicato)',fixed:true,file:'arnostage',mac:true,panels:['body > header','#tabs','#status','#colL > .livetag','#stage','#lvTot','#lvPads','#nxtBox','#lvWrap','#songT','#seek','#colL > .trow','#colL > .transport','#sgPlT','#shut','#mixSec','#colR > .sec','#colP > .sec','#start .slogo','#start .sgrid','#start .stit','#stList','#start .airw'],names:{'body > header':'Barra dei menu','#tabs':'Linguette delle pagine','#status':'Riga di stato','#colL > .livetag':'Scritta LIVE e blocco','#stage':'Schermo video','#lvTot':'Titolo della scaletta','#lvPads':'Pulsantiera LIVE','#nxtBox':'Brano successivo','#lvWrap':'Elenco brani','#songT':'Titolo del brano','#seek':'Barra del tempo','#colL > .trow':'Tempi','#colL > .transport':'Comandi di riproduzione','#sgPlT':'Nome della scaletta','#shut':'Shuttle','#mixSec':'Mixer','#colR > .sec':'Scaletta','#colP > .sec':'Progetti','#start .slogo':'Logo','#start .sgrid':'Pulsanti di avvio','#start .stit':'Titolo progetti recenti','#stList':'Progetti recenti','#start .airw':'Avviso modalità aereo'}},
+ {k:'arnostage-scaletta',n:'ArnoStage Mac · Scaletta',pg:'tbList',d:'pagina Scaletta della versione Mac (dal tuo file, non pubblicato)',fixed:true,file:'arnostage',mac:true,panels:['body > header','#tabs','#status','#colL > .livetag','#stage','#lvTot','#lvPads','#nxtBox','#lvWrap','#songT','#seek','#colL > .trow','#colL > .transport','#sgPlT','#shut','#mixSec','#colR > .sec','#colP > .sec','#start .slogo','#start .sgrid','#start .stit','#stList','#start .airw'],names:{'body > header':'Barra dei menu','#tabs':'Linguette delle pagine','#status':'Riga di stato','#colL > .livetag':'Scritta LIVE e blocco','#stage':'Schermo video','#lvTot':'Titolo della scaletta','#lvPads':'Pulsantiera LIVE','#nxtBox':'Brano successivo','#lvWrap':'Elenco brani','#songT':'Titolo del brano','#seek':'Barra del tempo','#colL > .trow':'Tempi','#colL > .transport':'Comandi di riproduzione','#sgPlT':'Nome della scaletta','#shut':'Shuttle','#mixSec':'Mixer','#colR > .sec':'Scaletta','#colP > .sec':'Progetti','#start .slogo':'Logo','#start .sgrid':'Pulsanti di avvio','#start .stit':'Titolo progetti recenti','#stList':'Progetti recenti','#start .airw':'Avviso modalità aereo'}},
+ {k:'arnostage-mixer',n:'ArnoStage Mac · Mixer',pg:'tbMix',d:'pagina Mixer della versione Mac (dal tuo file, non pubblicato)',fixed:true,file:'arnostage',mac:true,panels:['body > header','#tabs','#status','#colL > .livetag','#stage','#lvTot','#lvPads','#nxtBox','#lvWrap','#songT','#seek','#colL > .trow','#colL > .transport','#sgPlT','#shut','#mixSec','#colR > .sec','#colP > .sec','#start .slogo','#start .sgrid','#start .stit','#stList','#start .airw'],names:{'body > header':'Barra dei menu','#tabs':'Linguette delle pagine','#status':'Riga di stato','#colL > .livetag':'Scritta LIVE e blocco','#stage':'Schermo video','#lvTot':'Titolo della scaletta','#lvPads':'Pulsantiera LIVE','#nxtBox':'Brano successivo','#lvWrap':'Elenco brani','#songT':'Titolo del brano','#seek':'Barra del tempo','#colL > .trow':'Tempi','#colL > .transport':'Comandi di riproduzione','#sgPlT':'Nome della scaletta','#shut':'Shuttle','#mixSec':'Mixer','#colR > .sec':'Scaletta','#colP > .sec':'Progetti','#start .slogo':'Logo','#start .sgrid':'Pulsanti di avvio','#start .stit':'Titolo progetti recenti','#stList':'Progetti recenti','#start .airw':'Avviso modalità aereo'}},
+ {k:'arnostage-mtrk',n:'ArnoStage Mac · Multitraccia',pg:'tbMT',d:'pagina Multitraccia della versione Mac (dal tuo file, non pubblicato)',fixed:true,file:'arnostage',mac:true,panels:['body > header','#tabs','#status','#colL > .livetag','#stage','#lvTot','#lvPads','#nxtBox','#lvWrap','#songT','#seek','#colL > .trow','#colL > .transport','#sgPlT','#shut','#mixSec','#colR > .sec','#colP > .sec','#start .slogo','#start .sgrid','#start .stit','#stList','#start .airw'],names:{'body > header':'Barra dei menu','#tabs':'Linguette delle pagine','#status':'Riga di stato','#colL > .livetag':'Scritta LIVE e blocco','#stage':'Schermo video','#lvTot':'Titolo della scaletta','#lvPads':'Pulsantiera LIVE','#nxtBox':'Brano successivo','#lvWrap':'Elenco brani','#songT':'Titolo del brano','#seek':'Barra del tempo','#colL > .trow':'Tempi','#colL > .transport':'Comandi di riproduzione','#sgPlT':'Nome della scaletta','#shut':'Shuttle','#mixSec':'Mixer','#colR > .sec':'Scaletta','#colP > .sec':'Progetti','#start .slogo':'Logo','#start .sgrid':'Pulsanti di avvio','#start .stit':'Titolo progetti recenti','#stList':'Progetti recenti','#start .airw':'Avviso modalità aereo'}},
+ {k:'arnostage-progetti',n:'ArnoStage Mac · Progetti',pg:'tbProj',d:'pagina Progetti della versione Mac (dal tuo file, non pubblicato)',fixed:true,file:'arnostage',mac:true,panels:['body > header','#tabs','#status','#colL > .livetag','#stage','#lvTot','#lvPads','#nxtBox','#lvWrap','#songT','#seek','#colL > .trow','#colL > .transport','#sgPlT','#shut','#mixSec','#colR > .sec','#colP > .sec','#start .slogo','#start .sgrid','#start .stit','#stList','#start .airw'],names:{'body > header':'Barra dei menu','#tabs':'Linguette delle pagine','#status':'Riga di stato','#colL > .livetag':'Scritta LIVE e blocco','#stage':'Schermo video','#lvTot':'Titolo della scaletta','#lvPads':'Pulsantiera LIVE','#nxtBox':'Brano successivo','#lvWrap':'Elenco brani','#songT':'Titolo del brano','#seek':'Barra del tempo','#colL > .trow':'Tempi','#colL > .transport':'Comandi di riproduzione','#sgPlT':'Nome della scaletta','#shut':'Shuttle','#mixSec':'Mixer','#colR > .sec':'Scaletta','#colP > .sec':'Progetti','#start .slogo':'Logo','#start .sgrid':'Pulsanti di avvio','#start .stit':'Titolo progetti recenti','#stList':'Progetti recenti','#start .airw':'Avviso modalità aereo'}}
+]})()));
 var DEVS=[
  {k:'iphone16e',n:'iPhone 16e',w:390,h:844,ic:'📱',x:'anche iPhone 13 e 14'},
  {k:'iphone15',n:'iPhone 15',w:393,h:852,ic:'📱',x:'anche 15 Pro e iPhone 16'},
@@ -1674,6 +1683,7 @@ $('#target').onclick=function(){
   openSheet('App e schermo',h,function(c){c.addEventListener('click',function(e){
     var a=e.target.closest('[data-a]'),d=e.target.closest('[data-d]');
     if(a)S.app=a.getAttribute('data-a');else if(d)S.dev=d.getAttribute('data-d');else return;
+    if(A().mac&&!/^mac/.test(S.dev))S.dev='mac13';
     S.zoom=0;saveSet();closeSheet();loadApp();
   })});
 };
@@ -1688,7 +1698,8 @@ $('#menuB').onclick=function(){
   h+='<button class="opt" data-m="list"><span class="ic">▤</span><span>Elenco elementi<small>Accendi, spegni e ritrova riquadri e oggetti</small></span></button>';
   h+='<button class="opt" data-m="deleted"><span class="ic">🗑</span><span>Elementi eliminati ('+nd+')<small>Rimettili al loro posto</small></span></button>';
   h+='<button class="opt" data-m="import"><span class="ic">⤒</span><span>Importa modifiche<small>Incolla un riepilogo ARNOCANVAS</small></span></button>';
-  h+='<button class="opt" data-m="fromapp"><span class="ic">⬇</span><span>Riparti dalla versione dell\'app<small>Carica l\'impaginazione che '+esc(A().n)+' usa adesso (l\'ultima applicata da Claude), così vedi e modifichi esattamente quella</small></span></button>';
+  if(A().file)h+='<button class="opt" data-m="pickfile"><span class="ic">📂</span><span>Scegli un altro file di '+esc(A().n.split(' ·')[0])+'<small>Per una versione più nuova della pagina (index.html)</small></span></button>';
+  if(!A().file)h+='<button class="opt" data-m="fromapp"><span class="ic">⬇</span><span>Riparti dalla versione dell\'app<small>Carica l\'impaginazione che '+esc(A().n)+' usa adesso (l\'ultima applicata da Claude), così vedi e modifichi esattamente quella</small></span></button>';
   h+='<button class="opt" data-m="reset"><span class="ic">↺</span><span>Ripristina tutto<small>Torna all\'interfaccia originale di '+esc(A().n)+' · '+esc(DV().n)+'</small></span></button>';
   h+='<button class="opt" data-m="reload"><span class="ic">⟳</span><span>Ricarica l\'app<small>Riapre l\'app e riapplica le modifiche</small></span></button>';
   h+='<button class="opt" data-m="help"><span class="ic">?</span><span>Come si usa</span></button>';
@@ -1698,6 +1709,7 @@ $('#menuB').onclick=function(){
     if(m==='claude')showClaude();else if(m==='copydev')showCopyDev();else if(m==='list')showList();else if(m==='deleted')showDeleted();else if(m==='import')showImport();else if(m==='help')showHelp();
     else if(m==='reload'){closeSheet();loadApp()}
     else if(m==='fromapp'){closeSheet();fromApp()}
+    else if(m==='pickfile'){closeSheet();pickAppFile()}
     else if(m==='reset'){if(confirm('Ripristinare l\'interfaccia originale? (Si può annullare con ↶)')){closeSheet();sel=null;cont=null;change(function(){M=blank()});setLevel('P')}}
   })});
 };
@@ -1982,6 +1994,23 @@ document.addEventListener('keydown',function(e){
 /* ---------- caricamento dell'app ---------- */
 var poll=0,lastSig='';
 function sig(){if(!D||!D.body)return '';var s=D.body.scrollHeight+'|';PANELS.forEach(function(p){var r=p.el.getBoundingClientRect();s+=Math.round(r.top)+','+Math.round(r.height)+','+Math.round(r.width)+';'});return s}
+/* app che non stanno sul sito (codice privato): il file lo sceglie l'utente e resta solo su questo dispositivo */
+function fdb(){return new Promise(function(ok,ko){var r=indexedDB.open('arnocanvas-file',1);r.onupgradeneeded=function(){r.result.createObjectStore('f')};r.onsuccess=function(){ok(r.result)};r.onerror=function(){ko(r.error)}})}
+function fileGet(k){return fdb().then(function(db){return new Promise(function(ok){var q=db.transaction('f').objectStore('f').get(k);q.onsuccess=function(){ok(q.result||null)};q.onerror=function(){ok(null)}})}).catch(function(){return null})}
+function filePut(k,v){return fdb().then(function(db){return new Promise(function(ok){var t=db.transaction('f','readwrite');t.objectStore('f').put(v,k);t.oncomplete=function(){ok(true)};t.onerror=function(){ok(false)}})})}
+var BLOB=null;
+function pickAppFile(){var a=A(),i=document.createElement('input');i.type='file';i.accept='.html,.htm,text/html';
+  i.onchange=function(){var f=i.files&&i.files[0];if(!f)return;var r=new FileReader();r.onload=function(){var t=String(r.result||'');
+    if(!/<html/i.test(t)){toast('Questo non sembra il file della pagina (index.html)');return}
+    var vm=t.match(/(?:APPVER|VERSION|VER)\s*=\s*["']([0-9.]+)["']/);filePut(a.file,{html:t,name:f.name,ver:vm?vm[1]:'',at:Date.now()}).then(function(){toast('File di '+a.n.split(' ·')[0]+' salvato in ARNOCANVAS'+(vm?' (versione '+vm[1]+')':''));loadApp()})};r.readAsText(f)};
+  document.body.appendChild(i);i.click();setTimeout(function(){i.remove()},60000)}
+function fileSrc(a,o){
+  var pre='<script>try{document.documentElement.classList.add('+(a.mac?"'macapp'":"''")+')}catch(e){}</'+'script>';
+  var post='<script>(function(){var pg='+JSON.stringify(a.pg||'')+';function go(){try{var b=document.getElementById(pg);if(pg!=="tbHome"){var s=document.getElementById("start");if(s)s.classList.remove("on");document.body.classList.remove("startOn")}if(b)b.click()}catch(e){}}setTimeout(go,250);setTimeout(go,700)})()</'+'script>';
+  var h=o.html.replace(/<head[^>]*>/i,function(m){return m+pre});
+  h=/<\/body>/i.test(h)?h.replace(/<\/body>(?![\s\S]*<\/body>)/i,post+'</body>'):h+post;
+  if(BLOB)try{URL.revokeObjectURL(BLOB)}catch(e){}
+  BLOB=URL.createObjectURL(new Blob([h],{type:'text/html'}));return BLOB}
 function loadApp(){
   ready=false;D=null;W=null;ORIG={};CB={};PANELS=[];BOXES=[];sel=null;cont=null;hist=[];redo=[];
   M=lsGet(mkey(),blank());if(!M||!M.I)M=blank();if(!M.MV)M.MV=[];
@@ -1998,6 +2027,9 @@ function loadApp(){
       wrap.scrollTop=0;
     },900);
   };
+  if(A().file){var a=A();fileGet(a.file).then(function(o){
+      if(!o||!o.html){F.onload=null;$('#load').innerHTML='<div style="max-width:420px;line-height:1.5"><b style="color:#fff;font-size:17px">'+esc(a.n.split(' ·')[0])+'</b><br>Il codice di questa app è privato e non sta sul sito.<br>Scegli il file della sua pagina (<b>index.html</b> che ti ha mandato Claude): resta solo su questo dispositivo.<br><br><button class="hb" id="pickF" style="font-size:16px;padding:10px 16px">📂 Scegli il file…</button></div>';$('#pickF').onclick=pickAppFile;return}
+      $('#load').textContent='Carico '+a.n+(o.ver?' (versione '+o.ver+')':'')+'…';F.src=fileSrc(a,o)});return}
   F.src=A().u+'?arnocanvas='+Date.now()+'&dev='+encodeURIComponent(S.dev);   // l'app sa quale schermo sta imitando (es. iPhone girato)
 }
 clearInterval(poll);poll=setInterval(function(){if(!ready||drag||!D)return;var s=sig();if(s!==lastSig){lastSig=s;var n=PANELS.length;detectPanels();if(PANELS.length!==n||(M.frozen&&PANELS.some(function(p){return !M.P[p.ref]&&vis(p.el)}))){applyAll();return}sizeFrame();measure();render()}},800);

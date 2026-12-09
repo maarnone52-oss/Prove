@@ -17,7 +17,7 @@
  {
   "cartella": "arnocanvas",
   "nome": "ARNOCANVAS",
-  "stato": "Prototipo 0.9.10 — menu: «Riparti dalla versione dell'app» (carica l'impaginazione che l'app usa adesso)"
+  "stato": "Prototipo 0.9.11 — si può modificare anche l'interfaccia di ArnoStage per Mac (pagine Home, Live, Brano, Scaletta, Mixer, Multitraccia, Progetti) aprendo il suo file dal dispositivo: il codice resta privato"
  },
  {
   "cartella": "arnoshow",
