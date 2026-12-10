@@ -26,7 +26,7 @@ jobs:
           xcrun -sdk macosx swiftc -O -target arm64-apple-macos11 -module-name Arnometer arnometer-mac/main.swift -o A-arm
           APP="ARNOMETER.app"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
           lipo -create A-x86 A-arm -output "$APP/Contents/MacOS/Arnometer"
-          sed "s/__VER__/$VER/g" arnometer-mac/Info.plist > "$APP/Contents/Info.plist"
+          sed "s/__VER__/$VER.$GITHUB_RUN_NUMBER/g" arnometer-mac/Info.plist > "$APP/Contents/Info.plist"
           printf 'APPL????' > "$APP/Contents/PkgInfo"
           cp AppIcon.icns "$APP/Contents/Resources/"; cp arnometer/index.html "$APP/Contents/Resources/index.html"
           plutil -lint "$APP/Contents/Info.plist"

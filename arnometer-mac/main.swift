@@ -117,7 +117,7 @@ final class WebVC: NSViewController, WKUIDelegate, WKNavigationDelegate, WKScrip
     override func viewDidLoad() {
         super.viewDidLoad()
         inDev = CA.defaultDev(kAudioHardwarePropertyDefaultInputDevice)
-        AVCaptureDevice.requestAccess(for: .audio) { _ in DispatchQueue.main.async { self.loadPage() } }
+        AVCaptureDevice.requestAccess(for: .audio) { _ in DispatchQueue.main.async { self.loadPage(); self.status() } }
     }
     @objc func reloadPage() { nativeStop(); outStop(); loadPage() }
     func loadPage() {
@@ -240,14 +240,40 @@ final class WebVC: NSViewController, WKUIDelegate, WKNavigationDelegate, WKScrip
             for i in 0..<q.count { oBuf[oW] = Float(q[i]) / 32767; oW = (oW + 1) % cap; if oW == oR { oR = (oR + 2) % cap } }
             oLock.unlock() }
     }
-    func nativeStop() { if let e = engine { e.inputNode.removeTap(onBus: 0); e.stop() }; engine = nil }
+    func nativeStop() { if let e = engine { e.inputNode.removeTap(onBus: 0); e.stop() }; engine = nil; lastPk = 0 }
+    var lastPk: Float = 0, pushes = 0
+    func status(_ extra: String = "") {
+        let a = AVCaptureDevice.authorizationStatus(for: .audio)
+        let perm = a == .authorized ? "microfono consentito" : (a == .notDetermined ? "permesso non ancora chiesto" : "MICROFONO NEGATO")
+        let db = lastPk > 0 ? String(format: "%.0f dB", 20 * log10(lastPk)) : "silenzio"
+        view.window?.title = "ARNOMETER — \(CA.name(inDev)) · \(perm) · \(engine == nil ? "fermo" : "livello \(db)")" + extra
+    }
+    func askPermission() -> Bool {
+        let a = AVCaptureDevice.authorizationStatus(for: .audio)
+        if a == .authorized { return true }
+        if a == .notDetermined {
+            AVCaptureDevice.requestAccess(for: .audio) { ok in DispatchQueue.main.async { if ok { self.nativeStart() } else { self.denied() } } }
+            return false
+        }
+        denied(); return false
+    }
+    func denied() {
+        js("arnoNativeStarted(0,0)")
+        let al = NSAlert()
+        al.messageText = "ARNOMETER non ha il permesso di usare il microfono"
+        al.informativeText = "Apri Preferenze di Sistema > Sicurezza e Privacy > Privacy > Microfono e metti la spunta su ARNOMETER. Poi chiudi e riapri l'app."
+        al.addButton(withTitle: "Apri Preferenze"); al.addButton(withTitle: "Annulla")
+        if al.runModal() == .alertFirstButtonReturn, let u = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone") { NSWorkspace.shared.open(u) }
+        status()
+    }
     func nativeStart() {
         nativeStop()
+        guard askPermission() else { return }
         let e = AVAudioEngine(), inp = e.inputNode
         CA.setDevice(inp, inDev)
         let fmt = inp.outputFormat(forBus: 0)
         let ch = Int(fmt.channelCount), rate = fmt.sampleRate
-        guard ch >= 1, rate > 0 else { js("arnoNativeStarted(0,0)"); return }
+        guard ch >= 1, rate > 0 else { js("arnoNativeStarted(0,0)"); status(" · l'ingresso non ha canali"); return }
         inp.installTap(onBus: 0, bufferSize: 4096, format: fmt) { [weak self] buf, _ in
             guard let fd = buf.floatChannelData, let me = self else { return }
             let n = Int(buf.frameLength)
@@ -270,10 +296,10 @@ final class WebVC: NSViewController, WKUIDelegate, WKNavigationDelegate, WKScrip
             var pk: Float = 0
             for i in 0..<n { pk = max(pk, abs(fd[ia][i])); pk = max(pk, abs(fd[ib][i])) }
             let b = d.base64EncodedString()
-            DispatchQueue.main.async { me.js("arnoPush('\(b)',\(pk))") }
+            DispatchQueue.main.async { me.js("arnoPush('\(b)',\(pk))"); me.lastPk = pk; me.pushes += 1; if me.pushes % 5 == 0 { me.status() } }
         }
-        do { try e.start(); engine = e; js("arnoNativeStarted(\(rate),\(min(ch, 2)),\(ch))") }
-        catch { inp.removeTap(onBus: 0); js("arnoNativeStarted(0,0)") }
+        do { try e.start(); engine = e; js("arnoNativeStarted(\(rate),\(min(ch, 2)),\(ch))"); status(" · \(Int(rate)) Hz \(ch) can.") }
+        catch { inp.removeTap(onBus: 0); js("arnoNativeStarted(0,0)"); status(" · errore avvio: \(error.localizedDescription)") }
     }
 }
 
