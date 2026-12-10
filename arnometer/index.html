@@ -508,6 +508,7 @@ async function startMic(){
  src=ctx.createMediaStreamSource(stream);
  }
  an=ctx.createAnalyser(); an.fftSize=8192; an.smoothingTimeConstant=0.6;
+ spCal();
  src.connect(an);
  // stereo: se il microfono scelto dà due canali (iPhone/iPad in modalità stereo, scheda audio a 2 ingressi)
  let nch=nativeMode?nCh:1; if(!nativeMode) try{nch=stream.getAudioTracks()[0].getSettings().channelCount||1}catch(e){}
@@ -549,7 +550,17 @@ async function tEnsure(){if(!an) await startMic(); if(!tOsc){tOsc=ctx.createOsci
 $('tplay').onclick=async()=>{try{await tEnsure()}catch(e){alert('Microfono non disponibile: '+e.message);return} tOn=!tOn; $('tplay').textContent=tOn?'■ Ferma tono':'▶ Tono continuo'; tUpd()};
 $('tclr').onclick=()=>{tMap={}; tDec=null; $('trt').textContent='--'; drawTone(); drawDec()};
 const _tf=new Float32Array(4096);
-function toneLevel(f){an.getFloatFrequencyData(_tf); const bw=ctx.sampleRate/an.fftSize, k=Math.round(f/bw); let m=-200;
+// --- taratura della scala dello spettro: ogni motore audio (Chrome, iPhone, Mac) scala l'analizzatore a modo suo.
+// All'avvio si misura un tono interno a 1 kHz di livello noto, così un tono puro nello spettro vale quanto nella pagina dB.
+let spOff=(()=>{try{const v=parseFloat(localStorage.getItem('arnometer_spoff')); return isFinite(v)?v:0}catch(e){return 0}})();
+function gFD(a,arr){a.getFloatFrequencyData(arr); if(spOff) for(let i=0;i<arr.length;i++) arr[i]+=spOff}
+async function spCal(){if(!ctx||ctx._spCal) return; ctx._spCal=1;
+ try{const sr=ctx.sampleRate, N=8192, f=Math.round(1000/(sr/N))*sr/N, o=ctx.createOscillator(), g=ctx.createGain(), a=ctx.createAnalyser(), z=ctx.createGain();
+  o.frequency.value=f; g.gain.value=0.5; a.fftSize=N; a.smoothingTimeConstant=0; z.gain.value=0; o.connect(g); g.connect(a); a.connect(z); z.connect(ctx.destination); o.start();
+  await new Promise(r=>setTimeout(r,500)); const fd=new Float32Array(N/2); a.getFloatFrequencyData(fd); let m=-999; for(let i=1;i<fd.length;i++) m=Math.max(m,fd[i]);
+  try{o.stop(); o.disconnect(); g.disconnect(); a.disconnect(); z.disconnect()}catch(e){}
+  if(m>-80&&m<0){spOff=20*Math.log10(0.5/Math.SQRT2)-m; try{localStorage.setItem('arnometer_spoff',spOff.toFixed(2))}catch(e){}}}catch(e){}}
+function toneLevel(f){gFD(an,_tf); const bw=ctx.sampleRate/an.fftSize, k=Math.round(f/bw); let m=-200;
  for(let i=Math.max(1,k-2);i<=Math.min(_tf.length-1,k+2);i++) m=Math.max(m,_tf[i]); return m+cal-calAt(f)}
 function drawTone(){const c=ZC('tmap'); if(!c.width) return; const g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio; g.clearRect(0,0,W,H); gridF(g,W,H,d);
  const lo=20,hi=120; for(let v=lo+20;v<hi;v+=20){const y=H-(v-lo)/(hi-lo)*H; gL(g,0,y,W,1); gT(g,v+' dB',2*d,y-2*d)}
@@ -1017,7 +1028,7 @@ function drawSpec(c0,an0,cal0){return _drawSpec(c0||ZC('spec'), an0||(stereo&&an
 const _fdR=new Float32Array(4096);
 function _drawSpec(c,an,cal,live){const g=c.getContext('2d'),W=c.width,H=c.height,d=devicePixelRatio;
  let fd=live?(window._fd&&_fd.length===an.frequencyBinCount?_fd:(window._fd=new Float32Array(an.frequencyBinCount))):(window._pfd&&_pfd.length===an.frequencyBinCount?_pfd:(window._pfd=new Float32Array(an.frequencyBinCount)));
- an.getFloatFrequencyData(fd);
+ gFD(an,fd);
  if(live&&holdOn){if(!holdArr) holdArr=Float32Array.from(fd); else for(let i=0;i<fd.length;i++) holdArr[i]=Math.max(holdArr[i],fd[i]);}
  g.clearRect(0,0,W,H); gridF(g,W,H,d);
  const lo=-130,hi=-10; for(let v=-120;v<=-20;v+=20){const y=H-(v-lo)/(hi-lo)*H; gL(g,0,y,W,1); gT(g,Math.round(v+cal)+' dB',2*d,y-2*d);}
@@ -1029,11 +1040,11 @@ function _drawSpec(c,an,cal,live){const g=c.getContext('2d'),W=c.width,H=c.heigh
  // colonne (in dB) usate dagli altri stili grafici
  const cols=(arr,step)=>{const out=[]; for(let px=0;px<W;px+=step){const f1=20*Math.pow(1000,px/W), f2=20*Math.pow(1000,(px+step)/W);
    let i1=Math.max(1,Math.floor(f1/bw)), i2=Math.max(i1,Math.min(arr.length-1,Math.floor(f2/bw))), m=-200; for(let i=i1;i<=i2;i++) m=Math.max(m,arr[i]); out.push(Math.max(0,Math.min(1,(m-calAt(Math.sqrt(f1*f2))-lo)/(hi-lo))))} return out};
- const mono=()=>{const m=monoAn(); if(stereo&&m&&m!==an){m.getFloatFrequencyData(_fdM); return _fdM} return fd};
+ const mono=()=>{const m=monoAn(); if(stereo&&m&&m!==an){gFD(m,_fdM); return _fdM} return fd};
  if(live&&specView==='sgram'){drawSgram(c,g,W,H,d,mono(),bw,lo,hi,cal); return}
  if(live&&specStyle!=='linea'){drawStyled(g,W,H,d,cols,mono(),null); if(holdArr) plot(holdArr,'rgba(255,255,255,.5)'); return}
  if(live&&holdArr) plot(holdArr,stereo?'#8a93a0':'#f5a623'); plot(fd,'#4fa3ff');
- if(live&&stereo&&anR){anR.getFloatFrequencyData(_fdR); plot(_fdR,'#f5a623'); g.font='bold '+11*d+'px sans-serif'; g.fillStyle='#4fa3ff'; g.fillText('L',W-30*d,14*d); g.fillStyle='#f5a623'; g.fillText('R',W-16*d,14*d)}}
+ if(live&&stereo&&anR){gFD(anR,_fdR); plot(_fdR,'#f5a623'); g.font='bold '+11*d+'px sans-serif'; g.fillStyle='#4fa3ff'; g.fillText('L',W-30*d,14*d); g.fillStyle='#f5a623'; g.fillText('R',W-16*d,14*d)}}
 
 // --- FFT ---
 function fft(re,im,inv){const n=re.length;
@@ -1121,7 +1132,7 @@ function drawFr(){const c=ZC('fr'),g=c.getContext('2d'),W=c.width,H=c.height,d=d
 let recMap=[]; let recOn=false, recChunks=[], recT0=0, recDb=[], recTs=[], recSpec=[];
 const NB=240; // bande dello spettro salvate (20 Hz - 20 kHz)
 const _sf=new Float32Array(4096);
-function specFrame(){an.getFloatFrequencyData(_sf); const bw=ctx.sampleRate/an.fftSize, out=new Int8Array(NB);
+function specFrame(){gFD(an,_sf); const bw=ctx.sampleRate/an.fftSize, out=new Int8Array(NB);
  for(let j=0;j<NB;j++){const f1=20*Math.pow(1000,j/NB), f2=20*Math.pow(1000,(j+1)/NB);
   let i1=Math.max(1,Math.floor(f1/bw)), i2=Math.max(i1,Math.min(_sf.length-1,Math.floor(f2/bw))), m=-200; for(let i=i1;i<=i2;i++) m=Math.max(m,_sf[i]); m-=calAt(Math.sqrt(f1*f2));
   out[j]=Math.max(-128,Math.min(0,Math.round(m)));} return out}
