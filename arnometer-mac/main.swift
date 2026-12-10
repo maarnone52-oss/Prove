@@ -181,7 +181,7 @@ final class WebVC: NSViewController, WKUIDelegate, WKNavigationDelegate, WKScrip
         if id.hasPrefix("out:") { outFeed(id); return }
         if id.hasPrefix("outmap:") { let v = id.dropFirst(7).split(separator: ",").compactMap { Int($0) }; if v.count == 2 { outA = v[0]; outB = v[1]; if outEngine != nil { outStart(outRate) } }; return }
         if id == "outoff" { if !monOn { outStop() }; return }
-        if id == "mon:1" { monOn = true; if outEngine == nil, let r = engine?.inputNode.outputFormat(forBus: 0).sampleRate, r > 0 { outStart(r) }; return }
+        if id == "mon:1" { monOn = true; if outEngine == nil, hal != nil, halRate > 0 { outStart(halRate) }; return }
         if id == "mon:0" { monOn = false; oLock.lock(); mR = 0; mW = 0; oLock.unlock(); return }
         if id.hasPrefix("gain:") { let v = id.dropFirst(5).split(separator: ",").compactMap { Float($0) }; if v.count == 2 { gA = v[0]; gB = v[1] }; return }
         if id.hasPrefix("mong:") { if let v = Float(id.dropFirst(5)) { monG = v }; return }
@@ -196,7 +196,6 @@ final class WebVC: NSViewController, WKUIDelegate, WKNavigationDelegate, WKScrip
     }
 
     // --- ripresa nativa ---
-    var engine: AVAudioEngine?
     var chA = 0, chB = 1
     var gA: Float = 1, gB: Float = 1, monG: Float = 1
     var outEngine: AVAudioEngine?, outA = 0, outB = 1, outRate: Double = 48000
@@ -240,13 +239,13 @@ final class WebVC: NSViewController, WKUIDelegate, WKNavigationDelegate, WKScrip
             for i in 0..<q.count { oBuf[oW] = Float(q[i]) / 32767; oW = (oW + 1) % cap; if oW == oR { oR = (oR + 2) % cap } }
             oLock.unlock() }
     }
-    func nativeStop() { if let e = engine { e.inputNode.removeTap(onBus: 0); e.stop() }; engine = nil; lastPk = 0 }
+    func nativeStop() { if let u = hal { hal = nil; AudioOutputUnitStop(u); AudioUnitUninitialize(u); AudioComponentInstanceDispose(u); freeHal() }; lastPk = 0 }
     var lastPk: Float = 0, pushes = 0
     func status(_ extra: String = "") {
         let a = AVCaptureDevice.authorizationStatus(for: .audio)
         let perm = a == .authorized ? "microfono consentito" : (a == .notDetermined ? "permesso non ancora chiesto" : "MICROFONO NEGATO")
         let db = lastPk > 0 ? String(format: "%.0f dB", 20 * log10(lastPk)) : "silenzio"
-        view.window?.title = "ARNOMETER — \(CA.name(inDev)) · \(perm) · \(engine == nil ? "fermo" : "livello \(db)")" + extra
+        view.window?.title = "ARNOMETER — \(CA.name(inDev)) · \(perm) · \(hal == nil ? "fermo" : "livello \(db)")" + extra
     }
     func askPermission() -> Bool {
         let a = AVCaptureDevice.authorizationStatus(for: .audio)
@@ -266,40 +265,82 @@ final class WebVC: NSViewController, WKUIDelegate, WKNavigationDelegate, WKScrip
         if al.runModal() == .alertFirstButtonReturn, let u = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone") { NSWorkspace.shared.open(u) }
         status()
     }
+    // --- ripresa con l'unità HAL del Mac: legge direttamente la scheda scelta, indipendente dall'uscita ---
+    static let halInputProc: AURenderCallback = { ref, flags, ts, _, frames, _ in
+        Unmanaged<WebVC>.fromOpaque(ref).takeUnretainedValue().halRender(flags, ts, frames)
+    }
+    var hal: AudioUnit?
+    var halABL: UnsafeMutableAudioBufferListPointer?
+    var halPtrs: [UnsafeMutablePointer<Float>] = []
+    var halCh = 0, halRate: Double = 0
+    let halMax = 16384
+    var acc = Data(), accN = 0, accPk: Float = 0
     func nativeStart() {
         nativeStop()
         guard askPermission() else { return }
-        let e = AVAudioEngine(), inp = e.inputNode
-        CA.setDevice(inp, inDev)
-        let fmt = inp.outputFormat(forBus: 0)
-        let ch = Int(fmt.channelCount), rate = fmt.sampleRate
-        guard ch >= 1, rate > 0 else { js("arnoNativeStarted(0,0)"); status(" · l'ingresso non ha canali"); return }
-        inp.installTap(onBus: 0, bufferSize: 4096, format: fmt) { [weak self] buf, _ in
-            guard let fd = buf.floatChannelData, let me = self else { return }
-            let n = Int(buf.frameLength)
-            let ga = me.gA, gb = me.gB, mg = me.monG
-            let ia = min(me.chA, ch - 1), ib = ch > 1 ? min(me.chB, ch - 1) : ia
-            var d = Data(count: n * 4)
-            d.withUnsafeMutableBytes { raw in
-                let q = raw.bindMemory(to: Int16.self)
-                for i in 0..<n {
-                    let l = fd[ia][i] * ga, r = fd[ib][i] * gb
-                    q[2*i] = Int16(max(-1, min(1, l)) * 32767); q[2*i+1] = Int16(max(-1, min(1, r)) * 32767)
-                }
-            }
-            if me.monOn {
-                me.oLock.lock(); let mcap = me.mBuf.count
-                for i in 0..<n { me.mBuf[me.mW] = fd[ia][i] * ga * mg; me.mBuf[me.mW + 1] = fd[ib][i] * gb * mg; me.mW = (me.mW + 2) % mcap; if me.mW == me.mR { me.mR = (me.mR + 2) % mcap } }
-                me.oLock.unlock()
-                if me.outEngine == nil || me.outRate != rate { DispatchQueue.main.async { if me.monOn && (me.outEngine == nil || me.outRate != rate) { me.outStart(rate) } } }
-            }
-            var pk: Float = 0
-            for i in 0..<n { pk = max(pk, abs(fd[ia][i])); pk = max(pk, abs(fd[ib][i])) }
-            let b = d.base64EncodedString()
-            DispatchQueue.main.async { me.js("arnoPush('\(b)',\(pk))"); me.lastPk = pk; me.pushes += 1; if me.pushes % 5 == 0 { me.status() } }
+        var desc = AudioComponentDescription(componentType: kAudioUnitType_Output, componentSubType: kAudioUnitSubType_HALOutput,
+                                             componentManufacturer: kAudioUnitManufacturer_Apple, componentFlags: 0, componentFlagsMask: 0)
+        var au: AudioUnit?
+        guard let comp = AudioComponentFindNext(nil, &desc), AudioComponentInstanceNew(comp, &au) == noErr, let u = au else { fail("unità audio non disponibile"); return }
+        var one: UInt32 = 1, zero: UInt32 = 0
+        AudioUnitSetProperty(u, kAudioOutputUnitProperty_EnableIO, kAudioUnitScope_Input, 1, &one, 4)
+        AudioUnitSetProperty(u, kAudioOutputUnitProperty_EnableIO, kAudioUnitScope_Output, 0, &zero, 4)
+        var dev = inDev != 0 ? inDev : CA.defaultDev(kAudioHardwarePropertyDefaultInputDevice)
+        var st = AudioUnitSetProperty(u, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0, &dev, UInt32(MemoryLayout<AudioDeviceID>.size))
+        if st != noErr { AudioComponentInstanceDispose(u); fail("scheda non apribile (\(st))"); return }
+        var hw = AudioStreamBasicDescription(); var sz = UInt32(MemoryLayout<AudioStreamBasicDescription>.size)
+        AudioUnitGetProperty(u, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Input, 1, &hw, &sz)
+        let ch = Int(hw.mChannelsPerFrame), rate = hw.mSampleRate
+        guard ch >= 1, rate > 0 else { AudioComponentInstanceDispose(u); fail("l'ingresso non ha canali"); return }
+        var cf = AudioStreamBasicDescription(mSampleRate: rate, mFormatID: kAudioFormatLinearPCM,
+                                             mFormatFlags: kAudioFormatFlagIsFloat | kAudioFormatFlagIsPacked | kAudioFormatFlagIsNonInterleaved,
+                                             mBytesPerPacket: 4, mFramesPerPacket: 1, mBytesPerFrame: 4, mChannelsPerFrame: UInt32(ch), mBitsPerChannel: 32, mReserved: 0)
+        st = AudioUnitSetProperty(u, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Output, 1, &cf, sz)
+        if st != noErr { AudioComponentInstanceDispose(u); fail("formato non accettato (\(st))"); return }
+        var maxF = UInt32(halMax)
+        AudioUnitSetProperty(u, kAudioUnitProperty_MaximumFramesPerSlice, kAudioUnitScope_Global, 0, &maxF, 4)
+        let abl = AudioBufferList.allocate(maximumBuffers: ch)
+        halPtrs = (0..<ch).map { _ in UnsafeMutablePointer<Float>.allocate(capacity: halMax) }
+        for i in 0..<ch { abl[i] = AudioBuffer(mNumberChannels: 1, mDataByteSize: UInt32(halMax * 4), mData: UnsafeMutableRawPointer(halPtrs[i])) }
+        halABL = abl; halCh = ch; halRate = rate; acc = Data(); accN = 0; accPk = 0
+        var cb = AURenderCallbackStruct(inputProc: WebVC.halInputProc, inputProcRefCon: Unmanaged.passUnretained(self).toOpaque())
+        AudioUnitSetProperty(u, kAudioOutputUnitProperty_SetInputCallback, kAudioUnitScope_Global, 0, &cb, UInt32(MemoryLayout<AURenderCallbackStruct>.size))
+        st = AudioUnitInitialize(u)
+        if st == noErr { st = AudioOutputUnitStart(u) }
+        if st != noErr { AudioComponentInstanceDispose(u); freeHal(); fail("avvio non riuscito (\(st))"); return }
+        hal = u
+        js("arnoNativeStarted(\(rate),\(min(ch, 2)),\(ch))"); status(" · \(Int(rate)) Hz \(ch) can.")
+    }
+    func fail(_ why: String) { js("arnoNativeStarted(0,0)"); status(" · " + why) }
+    func freeHal() { halPtrs.forEach { $0.deallocate() }; halPtrs = []; halABL?.unsafeMutablePointer.deallocate(); halABL = nil }
+    func halRender(_ flags: UnsafeMutablePointer<AudioUnitRenderActionFlags>, _ ts: UnsafePointer<AudioTimeStamp>, _ frames: UInt32) -> OSStatus {
+        guard let u = hal, let abl = halABL, Int(frames) <= halMax else { return noErr }
+        for i in 0..<abl.count { abl[i].mDataByteSize = frames * 4 }
+        let r = AudioUnitRender(u, flags, ts, 1, frames, abl.unsafeMutablePointer)
+        if r != noErr { return r }
+        let n = Int(frames), ch = halCh, rate = halRate
+        let ia = min(chA, ch - 1), ib = ch > 1 ? min(chB, ch - 1) : ia
+        let fa = halPtrs[ia], fb = halPtrs[ib]
+        let ga = gA, gb = gB, mg = monG
+        var chunk = Data(count: n * 4)
+        chunk.withUnsafeMutableBytes { raw in
+            let q = raw.bindMemory(to: Int16.self)
+            for i in 0..<n { q[2*i] = Int16(max(-1, min(1, fa[i] * ga)) * 32767); q[2*i+1] = Int16(max(-1, min(1, fb[i] * gb)) * 32767) }
         }
-        do { try e.start(); engine = e; js("arnoNativeStarted(\(rate),\(min(ch, 2)),\(ch))"); status(" · \(Int(rate)) Hz \(ch) can.") }
-        catch { inp.removeTap(onBus: 0); js("arnoNativeStarted(0,0)"); status(" · errore avvio: \(error.localizedDescription)") }
+        for i in 0..<n { accPk = max(accPk, abs(fa[i]), abs(fb[i])) }
+        if monOn {
+            oLock.lock(); let mcap = mBuf.count
+            for i in 0..<n { mBuf[mW] = fa[i] * ga * mg; mBuf[mW + 1] = fb[i] * gb * mg; mW = (mW + 2) % mcap; if mW == mR { mR = (mR + 2) % mcap } }
+            oLock.unlock()
+            if outEngine == nil || outRate != rate { DispatchQueue.main.async { if self.monOn && (self.outEngine == nil || self.outRate != rate) { self.outStart(rate) } } }
+        }
+        acc.append(chunk); accN += n
+        if accN >= 4096 {
+            let b = acc.base64EncodedString(), pk = accPk
+            acc = Data(); accN = 0; accPk = 0
+            DispatchQueue.main.async { guard self.hal != nil else { return }; self.js("arnoPush('\(b)',\(pk))"); self.lastPk = pk; self.pushes += 1; if self.pushes % 5 == 0 { self.status() } }
+        }
+        return noErr
     }
 }
 
@@ -308,3 +349,4 @@ let delegate = AppDelegate()
 app.delegate = delegate
 app.setActivationPolicy(.regular)
 app.run()
+
