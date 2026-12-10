@@ -243,9 +243,13 @@ final class WebVC: NSViewController, WKUIDelegate, WKNavigationDelegate, WKScrip
     var lastPk: Float = 0, pushes = 0
     func status(_ extra: String = "") {
         let a = AVCaptureDevice.authorizationStatus(for: .audio)
-        let perm = a == .authorized ? "microfono consentito" : (a == .notDetermined ? "permesso non ancora chiesto" : "MICROFONO NEGATO")
+        let perm = a == .authorized ? "" : (a == .notDetermined ? " · permesso da chiedere" : " · MICROFONO NEGATO")
         let db = lastPk > 0 ? String(format: "%.0f dB", 20 * log10(lastPk)) : "silenzio"
-        view.window?.title = "ARNOMETER — \(CA.name(inDev)) · \(perm) · \(hal == nil ? "fermo" : "livello \(db)")" + extra
+        let head = hal == nil ? "FERMO" : "IN ASCOLTO \(db)"
+        web.evaluateJavaScript("(typeof ctx!=='undefined'&&ctx?ctx.state:'nessuno')+' '+(typeof nPushes!=='undefined'?nPushes:'-')+' '+(typeof nRate!=='undefined'?nRate:'-')") { r, _ in
+            let pg = (r as? String) ?? "?"
+            self.view.window?.title = "\(head) · pagina \(pg)\(perm)\(extra) · \(CA.name(self.inDev))"
+        }
     }
     func askPermission() -> Bool {
         let a = AVCaptureDevice.authorizationStatus(for: .audio)

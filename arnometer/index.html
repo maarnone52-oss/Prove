@@ -483,10 +483,10 @@ async function startMic(){
  if(ctx&&(ctx.state==='closed'||ctx.state==='interrupted')){try{ctx.close()}catch(e){} ctx=null}
  if(!ctx) ctx=new (window.AudioContext||window.webkitAudioContext)();
  if(!ctx._sc){ctx._sc=1; ctx.addEventListener('statechange',()=>{if(an&&ctx.state!=='running'&&Date.now()-(window._noRes||0)>1500) setTimeout(()=>ctx.resume().catch(()=>{}),200)})}
- await ctx.resume();
+ await Promise.race([ctx.resume(),new Promise(r=>setTimeout(r,800))]).catch(()=>{});
  if(stream) stream.getTracks().forEach(t=>t.stop()); stream=null;
  teardownAudio();
- if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.mic){ if(pbPlaying) stopPb(); if(pbCtx){try{pbCtx.close()}catch(e){} pbCtx=null} window.webkit.messageHandlers.mic.postMessage('rec'); await new Promise(r=>setTimeout(r,250)); await ctx.resume().catch(()=>{}) }
+ if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.mic){ if(pbPlaying) stopPb(); if(pbCtx){try{pbCtx.close()}catch(e){} pbCtx=null} window.webkit.messageHandlers.mic.postMessage('rec'); await new Promise(r=>setTimeout(r,250)); await Promise.race([ctx.resume(),new Promise(r=>setTimeout(r,800))]).catch(()=>{}) }
  if(nativeMode){ // ingresso a 2 canali dall'app
   nq=[]; nqLen=0; nOff=0; nPos=0;
   const ns=nsNode=ctx.createScriptProcessor(2048,1,2); ns.onaudioprocess=nativeFill; const z=nsG=ctx.createGain(); z.gain.value=0; ns.connect(z); z.connect(ctx.destination);
