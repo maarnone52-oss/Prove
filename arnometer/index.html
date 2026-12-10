@@ -247,6 +247,15 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;heigh
 <p class="note" id="sw-msg">Fai silenzio e premi Misura.</p>
 </div>
 
+<script>// Mac con Catalina: il motore web vecchio non ha getFloatTimeDomainData negli analizzatori. Lo si ricostruisce
+// con un ricevitore che conserva gli ultimi campioni (in float, quindi con la stessa precisione).
+(function(){if(!window.AnalyserNode||AnalyserNode.prototype.getFloatTimeDomainData) return;
+ [window.AudioContext,window.webkitAudioContext].forEach(function(C){if(!C||C.prototype._polyAn) return; C.prototype._polyAn=1; var orig=C.prototype.createAnalyser;
+  C.prototype.createAnalyser=function(){var a=orig.call(this), cx=this, N=32768, ring=new Float32Array(N), w=0, sp=cx.createScriptProcessor(1024,1,1), g=cx.createGain();
+   g.gain.value=0; sp.onaudioprocess=function(e){var d=e.inputBuffer.getChannelData(0); for(var i=0;i<d.length;i++){ring[w]=d[i]; w=(w+1)&(N-1)}};
+   a.connect(sp); sp.connect(g); g.connect(cx.destination); a._polySp=sp;
+   a.getFloatTimeDomainData=function(arr){var n=arr.length, st=(w-n+N*4)&(N-1); for(var i=0;i<n;i++) arr[i]=ring[(st+i)&(N-1)]};
+   return a}})})();</script>
 <script>
 // niente zoom, menu o selezione di sistema
 ['gesturestart','gesturechange','dblclick','contextmenu'].forEach(e=>document.addEventListener(e,ev=>ev.preventDefault(),{passive:false}));
