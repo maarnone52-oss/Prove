@@ -108,6 +108,8 @@ final class WebVC: NSViewController, WKUIDelegate, WKNavigationDelegate, WKScrip
         let c = WKWebViewConfiguration()
         c.mediaTypesRequiringUserActionForPlayback = []
         c.userContentController.add(self, name: "mic")
+        let errJS = "window.addEventListener('error',function(e){try{webkit.messageHandlers.mic.postMessage('err:'+e.message+' riga '+e.lineno)}catch(x){}});window.addEventListener('unhandledrejection',function(e){try{webkit.messageHandlers.mic.postMessage('err:'+(e.reason&&e.reason.message||e.reason))}catch(x){}});"
+        c.userContentController.addUserScript(WKUserScript(source: errJS, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         web = WKWebView(frame: NSRect(x: 0, y: 0, width: 430, height: 900), configuration: c)
         web.uiDelegate = self; web.navigationDelegate = self
         web.allowsBackForwardNavigationGestures = false
@@ -167,6 +169,10 @@ final class WebVC: NSViewController, WKUIDelegate, WKNavigationDelegate, WKScrip
 
     func userContentController(_ uc: WKUserContentController, didReceive m: WKScriptMessage) {
         guard let id = m.body as? String else { return }
+        if id.hasPrefix("err:") {
+            let e = String(id.dropFirst(4)); if errs.count < 5 && !errs.contains(e) { errs.append(e); NSLog("ARNOMETER JS: %@", e) }
+            if !errShown { errShown = true; let a = NSAlert(); a.messageText = "Errore nella pagina (mandalo a Claude):"; a.informativeText = e; a.runModal() }
+            return }
         if id == "nstart" { nativeStart(); return }
         if id == "nstop" { nativeStop(); return }
         if id == "reload" { reloadPage(); return }
@@ -240,15 +246,15 @@ final class WebVC: NSViewController, WKUIDelegate, WKNavigationDelegate, WKScrip
             oLock.unlock() }
     }
     func nativeStop() { if let u = hal { hal = nil; AudioOutputUnitStop(u); AudioUnitUninitialize(u); AudioComponentInstanceDispose(u); freeHal() }; lastPk = 0 }
-    var lastPk: Float = 0, pushes = 0
+    var lastPk: Float = 0, pushes = 0, errs: [String] = [], errShown = false
     func status(_ extra: String = "") {
         let a = AVCaptureDevice.authorizationStatus(for: .audio)
         let perm = a == .authorized ? "" : (a == .notDetermined ? " · permesso da chiedere" : " · MICROFONO NEGATO")
         let db = lastPk > 0 ? String(format: "%.0f dB", 20 * log10(lastPk)) : "silenzio"
         let head = hal == nil ? "FERMO" : "IN ASCOLTO \(db)"
-        web.evaluateJavaScript("(typeof ctx!=='undefined'&&ctx?ctx.state:'nessuno')+' '+(typeof nPushes!=='undefined'?nPushes:'-')+' '+(typeof nRate!=='undefined'?nRate:'-')") { r, _ in
+        web.evaluateJavaScript("(typeof ctx!=='undefined'&&ctx?ctx.state:'nessuno')+' '+(typeof nPushes!=='undefined'?nPushes:'-')+' '+(typeof nRate!=='undefined'?nRate:'-')+' fill '+(typeof nLastFill!=='undefined'?Math.round(performance.now()-nLastFill):'-')+' an '+(typeof an!=='undefined'&&an?'ok':'no')+' sr '+(typeof ctx!=='undefined'&&ctx?ctx.sampleRate:'-')") { r, _ in
             let pg = (r as? String) ?? "?"
-            self.view.window?.title = "\(head) · pagina \(pg)\(perm)\(extra) · \(CA.name(self.inDev))"
+            self.view.window?.title = "\(head) · pagina \(pg)\(perm)\(extra)" + (self.errs.isEmpty ? "" : " · ERR " + self.errs[0])
         }
     }
     func askPermission() -> Bool {
