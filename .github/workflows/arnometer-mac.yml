@@ -1,0 +1,50 @@
+# ARNOMETER per Mac (Catalina e successivi): crea l'app, il .dmg e il .pkg e li pubblica nella pagina Releases «arnometer-mac».
+name: ARNOMETER per Mac
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  mac:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Versione
+        run: |
+          VER=$(sed -n 's/.*MARKETING_VERSION: "\([0-9.]*\)".*/\1/p' arnometer-ios/project.yml | head -1)
+          test -n "$VER"; echo "VER=$VER" >> "$GITHUB_ENV"
+      - name: Icona
+        run: |
+          set -e
+          S=arnometer-ios/Sources/Assets.xcassets/AppIcon.appiconset/icon-1024.png; I=AppIcon.iconset; mkdir -p $I
+          for s in 16 32 128 256 512; do sips -z $s $s $S --out $I/icon_${s}x${s}.png >/dev/null; d=$((s*2)); sips -z $d $d $S --out $I/icon_${s}x${s}@2x.png >/dev/null; done
+          iconutil -c icns $I -o AppIcon.icns
+      - name: Compila (Intel + chip Apple)
+        run: |
+          set -e
+          xcrun -sdk macosx swiftc -O -target x86_64-apple-macos10.15 -module-name Arnometer arnometer-mac/main.swift -o A-x86
+          xcrun -sdk macosx swiftc -O -target arm64-apple-macos11 -module-name Arnometer arnometer-mac/main.swift -o A-arm
+          APP="ARNOMETER.app"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          lipo -create A-x86 A-arm -output "$APP/Contents/MacOS/Arnometer"
+          sed "s/__VER__/$VER/g" arnometer-mac/Info.plist > "$APP/Contents/Info.plist"
+          printf 'APPL????' > "$APP/Contents/PkgInfo"
+          cp AppIcon.icns "$APP/Contents/Resources/"; cp arnometer/index.html "$APP/Contents/Resources/index.html"
+          plutil -lint "$APP/Contents/Info.plist"
+          codesign --force --deep --sign - "$APP"
+      - name: .dmg e .pkg
+        run: |
+          set -e; APP="ARNOMETER.app"
+          mkdir dmg && cp -R "$APP" dmg/ && ln -s /Applications dmg/Applicazioni && cp "arnometer-mac/LEGGIMI - Come installare.txt" dmg/
+          hdiutil create -volname "ARNOMETER" -srcfolder dmg -ov -format UDZO "ARNOMETER-${VER}-Mac.dmg"
+          mkdir pkgroot && cp -R "$APP" pkgroot/
+          pkgbuild --analyze --root pkgroot comp.plist && plutil -replace 0.BundleIsRelocatable -bool NO comp.plist
+          pkgbuild --root pkgroot --component-plist comp.plist --identifier it.arnone.arnometer.mac.pkg --version "$VER" --install-location /Applications comp.pkg
+          productbuild --package comp.pkg "ARNOMETER-${VER}-Mac.pkg"
+      - name: Pubblica
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete arnometer-mac --yes --cleanup-tag >/dev/null 2>&1 || true; sleep 3
+          gh release create arnometer-mac --target main --prerelease --title "ARNOMETER per Mac ${VER}" \
+            --notes "ARNOMETER per Mac (Catalina e successivi, Intel e chip Apple). .dmg: trascina in Applicazioni. .pkg: doppio clic. La prima volta: clic destro sull'app > Apri." \
+            "ARNOMETER-${VER}-Mac.dmg" "ARNOMETER-${VER}-Mac.pkg"

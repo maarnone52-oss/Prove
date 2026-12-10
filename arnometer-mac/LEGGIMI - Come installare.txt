@@ -1,0 +1,9 @@
+ARNOMETER per Mac (macOS Catalina e successivi)
+
+1. Trascina «ARNOMETER» nella cartella Applicazioni.
+2. La prima volta: clic destro sull'app > Apri > Apri (l'app non viene dall'App Store).
+3. Consenti l'accesso al microfono quando il Mac lo chiede.
+   Se hai detto di no: Preferenze di Sistema > Sicurezza e Privacy > Privacy > Microfono > spunta ARNOMETER.
+
+Menu Finestra: Verticale (⌘1) e Orizzontale (⌘2) come sull'iPhone.
+Le foto dei grafici (📸 > Condividi) si salvano dove vuoi sul Mac.
