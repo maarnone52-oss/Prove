@@ -1042,7 +1042,7 @@ function tfReset(){Gxx=Gyy=Gxr=Gxi=null}
 $('tfrst').onclick=tfReset; $('tfdel').onclick=()=>{tfDelay=null; tfReset()};
 function findDelay(){const N=32768, M=65536, a=ringLast(refRing,N,0), b=ringLast(micRing,N,0);
  const ar=new Float64Array(M), ai=new Float64Array(M), br=new Float64Array(M), bi=new Float64Array(M); ar.set(a); br.set(b); fft(ar,ai,false); fft(br,bi,false);
- for(let k=0;k<M;k++){const r=ar[k]*br[k]+ai[k]*bi[k], i=ar[k]*bi[k]-ai[k]*br[k]; ar[k]=r; ai[k]=i} fft(ar,ai,true);
+ for(let k=0;k<M;k++){const r=ar[k]*br[k]+ai[k]*bi[k], i=ar[k]*bi[k]-ai[k]*br[k], m=Math.hypot(r,i)+1e-20; ar[k]=r/m; ai[k]=i/m} fft(ar,ai,true);  // GCC-PHAT: picco netto anche con riflessioni e segnale debole
  const maxLag=Math.min(Math.round(ctx.sampleRate*0.4),N/2); let pk=0,lag=0; for(let l=0;l<maxLag;l++){if(ar[l]>pk){pk=ar[l];lag=l}} return lag}
 
 // latenza della scheda (uscita + ingresso): si misura con il microfono appoggiato alla cassa e si toglie dal ritardo, così la distanza è quella vera
