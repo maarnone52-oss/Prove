@@ -286,7 +286,7 @@ final class WebVC: NSViewController, WKUIDelegate, WKNavigationDelegate, WKScrip
     var halPtrs: [UnsafeMutablePointer<Float>] = []
     var halCh = 0, halRate: Double = 0
     let halMax = 16384
-    var acc = Data(), accN = 0, accPk: Float = 0, accRef = Data()
+    var acc = Data(), accN = 0, accPk: Float = 0, accRef = Data(), chPk = [Float](repeating: 0, count: 64)
     // riferimento: ciò che l'uscita ha davvero suonato, letto nello stesso ritmo dell'ingresso (stesso orologio della scheda) → ritardo costante
     var refBuf = [Float](repeating: 0, count: 96000 * 2), refW = 0, refR = 0, refPrimed = false
     func nativeStart() {
@@ -348,6 +348,7 @@ final class WebVC: NSViewController, WKUIDelegate, WKNavigationDelegate, WKScrip
             oLock.unlock()
             if outEngine == nil || outRate != rate { DispatchQueue.main.async { if self.monOn && (self.outEngine == nil || self.outRate != rate) { self.outStart(rate) } } }
         }
+        for c in 0..<min(ch, 64) { let pc = halPtrs[c]; var m = chPk[c]; for i in 0..<n { m = max(m, abs(pc[i])) }; chPk[c] = m }
         acc.append(chunk); accN += n
         if outEngine != nil {
             var rd = Data(count: n * 2)
@@ -359,9 +360,10 @@ final class WebVC: NSViewController, WKUIDelegate, WKNavigationDelegate, WKScrip
             oLock.unlock(); accRef.append(rd)
         } else { accRef.append(Data(count: n * 2)) }
         if accN >= 4096 {
+            let cp = chPk[0..<min(ch, 64)].map { String(format: "%.4f", $0) }.joined(separator: ","); for c in 0..<64 { chPk[c] = 0 }
             let b = acc.base64EncodedString(), pk = accPk, rf = outEngine != nil ? accRef.base64EncodedString() : ""
             acc = Data(); accN = 0; accPk = 0; accRef = Data()
-            DispatchQueue.main.async { guard self.hal != nil else { return }; self.js("arnoPush('\(b)',\(pk))" + (rf.isEmpty ? "" : ";window.arnoPushRef&&arnoPushRef('\(rf)')")); self.lastPk = pk; self.pushes += 1; if self.pushes % 5 == 0 { self.status() } }
+            DispatchQueue.main.async { guard self.hal != nil else { return }; self.js("arnoPush('\(b)',\(pk));window.arnoChPk&&arnoChPk([\(cp)])" + (rf.isEmpty ? "" : ";window.arnoPushRef&&arnoPushRef('\(rf)')")); self.lastPk = pk; self.pushes += 1; if self.pushes % 5 == 0 { self.status() } }
         }
         return noErr
     }
