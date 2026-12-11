@@ -231,7 +231,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;heigh
 <div class="res" style="margin-top:0"><span>Ritardo<br><b id="tfd">--</b></span><span>Distanza<br><b id="tfm">--</b></span><span>Coerenza<br><b id="tfc">--</b></span></div>
 <canvas id="tfc1"></canvas>
 <div class="row gridrow"></div>
-<div class="row"><button id="tfsrcb" style="flex:1 1 100%">🔊 Riferimento: generatore</button></div><div class="row"><button id="tfrst">Azzera media</button><button id="tfdel">Trova ritardo</button><button id="tflat">⏱ Latenza</button><span style="font-size:13px;color:#aab">Media</span><input type="range" id="tfavg" min="0" max="95" value="80"></div>
+<div class="row"><button id="tfsrcb" style="flex:1 1 100%">🔊 Riferimento: generatore</button></div><div class="row"><button id="tfrst">Azzera media</button><button id="tfdel">Trova ritardo</button><button id="tflat">⏱ Latenza</button><button id="tfdiag">💾</button><span style="font-size:13px;color:#aab">Media</span><input type="range" id="tfavg" min="0" max="95" value="80"></div>
 <p class="note" id="tfmsg">Serve una scheda audio a 2 ingressi: ingresso 1 = uscita del mixer, ingresso 2 = microfono in sala. Suona musica e guarda cosa cambia la sala.</p>
 </div>
 
@@ -1033,7 +1033,8 @@ function clapAnalyze(){const parts=clapPost; clapPost=null; $('clap').textConten
 
 // ================= IMPIANTO: risposta con musica (ingresso 1 = mixer, ingresso 2 = microfono) =================
 const RS=1<<17; let refRing=new Float32Array(RS), micRing=new Float32Array(RS), ringPos=0;
-function ringFeed(a,b){for(let i=0;i<a.length;i++){refRing[ringPos]=a[i]; micRing[ringPos]=b[i]; ringPos=(ringPos+1)&(RS-1)}}
+let diagRec=null;
+function ringFeed(a,b){if(diagRec){diagRec.a.push(Float32Array.from(a)); diagRec.b.push(Float32Array.from(b))}for(let i=0;i<a.length;i++){refRing[ringPos]=a[i]; micRing[ringPos]=b[i]; ringPos=(ringPos+1)&(RS-1)}}
 const ringEnd=()=>ringPos;
 function ringLast(ring,n,back){const out=new Float64Array(n); let s=(ringEnd()-back-n+RS*4)&(RS-1); for(let i=0;i<n;i++) out[i]=ring[(s+i)&(RS-1)]; return out}
 const TFN=8192; let Gxx=null,Gyy=null,Gxr=null,Gxi=null, tfDelay=null, tfLastDel=0, tfLastT=0;
@@ -1053,6 +1054,20 @@ $('tflat').onclick=async()=>{if(tfSrc!=='int'){appAlert(LL('La latenza si misura
  if(!(ms>0)){appAlert(LL('Non sono riuscito a misurare: controlla che il rumore suoni e che il microfono abbia segnale.','Could not measure: check the noise is playing and the microphone has signal.')); return}
  tfLat[calKey()]=Math.round(ms*10)/10; try{localStorage.setItem('arnometer_tflat',JSON.stringify(tfLat))}catch(e){}
  appAlert(LL('Latenza salvata per «'+calLabel()+'»: '+ms.toFixed(1)+' ms. Ora la distanza indicata è quella tra cassa e microfono.','Latency saved for «'+calLabel()+'»: '+ms.toFixed(1)+' ms. Now the distance shown is the one between speaker and microphone.'))};
+
+// diagnosi: registra 8 s di riferimento (L) e microfono (R) esattamente come li usa la pagina Impianto, e li salva in un file WAV
+$('tfdiag').onclick=async()=>{if(!an){appAlert(LL('Avvia prima la misura.','Start the measurement first.')); return}
+ if(!(await askOk(LL('Registro 8 secondi di riferimento e microfono come li vede la pagina Impianto, poi li salvo in un file WAV da mandare a Claude. Il rumore rosa deve suonare.','I record 8 seconds of reference and microphone as the System page sees them, then save them to a WAV file to send to Claude. Pink noise must be playing.')))) return;
+ diagRec={a:[],b:[]}; $('tfdiag').textContent='⏳'; await new Promise(r=>setTimeout(r,8000)); const d=diagRec; diagRec=null; $('tfdiag').textContent='💾';
+ const n=d.a.reduce((x,y)=>x+y.length,0); if(!n){appAlert(LL('Nessun dato ricevuto.','No data received.')); return}
+ const sr=Math.round((performance.now()-nRefT<1000&&nRate)?nRate:ctx.sampleRate), buf=new ArrayBuffer(44+n*4), v=new DataView(buf); let o=0;
+ const w4=t=>{for(let i=0;i<4;i++) v.setUint8(o++,t.charCodeAt(i))}; w4('RIFF'); v.setUint32(o,36+n*4,true); o+=4; w4('WAVE'); w4('fmt '); v.setUint32(o,16,true); o+=4; v.setUint16(o,1,true); o+=2; v.setUint16(o,2,true); o+=2;
+ v.setUint32(o,sr,true); o+=4; v.setUint32(o,sr*4,true); o+=4; v.setUint16(o,4,true); o+=2; v.setUint16(o,16,true); o+=2; w4('data'); v.setUint32(o,n*4,true); o+=4;
+ for(let k=0;k<d.a.length;k++){const A=d.a[k], B=d.b[k]; for(let i=0;i<A.length;i++){v.setInt16(o,Math.max(-32767,Math.min(32767,Math.round(A[i]*32767))),true); o+=2; v.setInt16(o,Math.max(-32767,Math.min(32767,Math.round(B[i]*32767))),true); o+=2}}
+ let bin=''; const u=new Uint8Array(buf); for(let i=0;i<u.length;i+=32768) bin+=String.fromCharCode.apply(null,u.subarray(i,i+32768));
+ const name='ARNOMETER-diagnosi-'+(tfSrc==='int'?'gen':'inL')+(performance.now()-nRefT<1000?'-nat':'-web')+'.wav', h=window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.mic;
+ if(h){h.postMessage('share:'+name+'|'+btoa(bin)); return}
+ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([buf],{type:'audio/wav'})); a.download=name; a.click()};
 function tfSrcShow(){$('tfsrcb').textContent=tfSrc==='int'?LL('🔊 Riferimento: generatore dell\'app','🔊 Reference: app generator'):LL('🎚 Riferimento: Input L','🎚 Reference: Input L'); $('tfsrcb').classList.toggle('on',tfSrc==='int')}
 setTimeout(tfSrcShow);
 $('tfsrcb').onclick=()=>{tfSrc=tfSrc==='int'?'ext':'int'; try{localStorage.setItem('arnometer_tfsrc',tfSrc)}catch(e){} refRing.fill(0); micRing.fill(0); tfDelay=null; tfReset(); tfSrcShow()};

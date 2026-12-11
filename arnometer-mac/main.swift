@@ -181,7 +181,7 @@ final class WebVC: NSViewController, WKUIDelegate, WKNavigationDelegate, WKScrip
         if id.hasPrefix("share:") {
             let body = id.dropFirst(6); guard let bar = body.firstIndex(of: "|"), let d = Data(base64Encoded: String(body[body.index(after: bar)...])) else { return }
             let name = String(body[..<bar])
-            let p = NSSavePanel(); p.nameFieldStringValue = (name.isEmpty ? "ARNOMETER" : name) + ".jpg"; p.allowedFileTypes = ["jpg"]
+            let p = NSSavePanel(); let hasExt = name.lowercased().hasSuffix(".wav"); p.nameFieldStringValue = (name.isEmpty ? "ARNOMETER" : name) + (hasExt ? "" : ".jpg"); p.allowedFileTypes = [hasExt ? "wav" : "jpg"]
             if let w = view.window { p.beginSheetModal(for: w) { r in if r == .OK, let u = p.url { try? d.write(to: u) } } }
             return }
         if id.hasPrefix("out:") { outFeed(id); return }
