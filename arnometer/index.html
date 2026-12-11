@@ -1047,12 +1047,11 @@ function findDelay(){const N=32768, M=65536, a=ringLast(refRing,N,0), b=ringLast
 
 // latenza della scheda (uscita + ingresso): si misura con il microfono appoggiato alla cassa e si toglie dal ritardo, così la distanza è quella vera
 let tfLat={}; try{tfLat=JSON.parse(localStorage.getItem('arnometer_tflat')||'{}')}catch(e){}
-function tfLatGet(){const v=tfLat[calKey()]; return v==null?null:v}
-$('tflat').onclick=async()=>{if(tfSrc!=='int'){appAlert(LL('La latenza si misura con «Riferimento: generatore dell\'app».','Latency is measured with «Reference: app generator».')); return}
- if(!(await askOk(LL('Appoggia il microfono alla griglia della cassa, avvia il rumore rosa (🔊) e tocca OK. Il ritardo misurato così è la latenza della scheda, che verrà tolta per calcolare la distanza vera.','Put the microphone against the speaker grille, start the pink noise (🔊) and tap OK. The delay measured this way is the interface latency, which will be subtracted to compute the real distance.')))) return;
+function tfLatGet(){const v=tfLat[calKey()+'|'+tfSrc]; return v==null?null:v}
+$('tflat').onclick=async()=>{if(!(await askOk(LL('Appoggia il microfono alla griglia della cassa, avvia il rumore rosa (🔊) e tocca OK. Il ritardo misurato così è la latenza della scheda, che verrà tolta per calcolare la distanza vera.','Put the microphone against the speaker grille, start the pink noise (🔊) and tap OK. The delay measured this way is the interface latency, which will be subtracted to compute the real distance.')))) return;
  await new Promise(r=>setTimeout(r,1500)); const l=findDelay(), ms=l/ctx.sampleRate*1000;
  if(!(ms>0)){appAlert(LL('Non sono riuscito a misurare: controlla che il rumore suoni e che il microfono abbia segnale.','Could not measure: check the noise is playing and the microphone has signal.')); return}
- tfLat[calKey()]=Math.round(ms*10)/10; try{localStorage.setItem('arnometer_tflat',JSON.stringify(tfLat))}catch(e){}
+ tfLat[calKey()+'|'+tfSrc]=Math.round(ms*10)/10; try{localStorage.setItem('arnometer_tflat',JSON.stringify(tfLat))}catch(e){}
  appAlert(LL('Latenza salvata per «'+calLabel()+'»: '+ms.toFixed(1)+' ms. Ora la distanza indicata è quella tra cassa e microfono.','Latency saved for «'+calLabel()+'»: '+ms.toFixed(1)+' ms. Now the distance shown is the one between speaker and microphone.'))};
 
 // diagnosi: registra 8 s di riferimento (L) e microfono (R) esattamente come li usa la pagina Impianto, e li salva in un file WAV
