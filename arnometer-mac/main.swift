@@ -223,6 +223,8 @@ final class WebVC: NSViewController, WKUIDelegate, WKNavigationDelegate, WKScrip
             for i in 0..<Int(frames) {
                 var a: Float = 0, b: Float = 0
                 if (self.oW - self.oR + cap) % cap >= 2 { a = self.oBuf[self.oR]; b = self.oBuf[self.oR + 1]; self.oR = (self.oR + 2) % cap }
+                let rc = self.refBuf.count; self.refBuf[self.refW] = (a + b) * 0.5; self.refW = (self.refW + 1) % rc
+                if self.refW == self.refR { self.refR = (self.refR + 1) % rc }
                 if self.monOn && (self.mW - self.mR + mcap) % mcap >= 2 { a += self.mBuf[self.mR]; b += self.mBuf[self.mR + 1]; self.mR = (self.mR + 2) % mcap }
                 if mono { p0[i] = (a + b) * 0.5; p1[i] = 0 } else { p0[i] = a; p1[i] = b }
             }
@@ -284,7 +286,9 @@ final class WebVC: NSViewController, WKUIDelegate, WKNavigationDelegate, WKScrip
     var halPtrs: [UnsafeMutablePointer<Float>] = []
     var halCh = 0, halRate: Double = 0
     let halMax = 16384
-    var acc = Data(), accN = 0, accPk: Float = 0
+    var acc = Data(), accN = 0, accPk: Float = 0, accRef = Data()
+    // riferimento: ciò che l'uscita ha davvero suonato, letto nello stesso ritmo dell'ingresso (stesso orologio della scheda) → ritardo costante
+    var refBuf = [Float](repeating: 0, count: 96000 * 2), refW = 0, refR = 0, refPrimed = false
     func nativeStart() {
         nativeStop()
         guard askPermission() else { return }
@@ -312,7 +316,7 @@ final class WebVC: NSViewController, WKUIDelegate, WKNavigationDelegate, WKScrip
         let abl = AudioBufferList.allocate(maximumBuffers: ch)
         halPtrs = (0..<ch).map { _ in UnsafeMutablePointer<Float>.allocate(capacity: halMax) }
         for i in 0..<ch { abl[i] = AudioBuffer(mNumberChannels: 1, mDataByteSize: UInt32(halMax * 4), mData: UnsafeMutableRawPointer(halPtrs[i])) }
-        halABL = abl; halCh = ch; halRate = rate; acc = Data(); accN = 0; accPk = 0
+        halABL = abl; halCh = ch; halRate = rate; acc = Data(); accN = 0; accPk = 0; accRef = Data()
         var cb = AURenderCallbackStruct(inputProc: WebVC.halInputProc, inputProcRefCon: Unmanaged.passUnretained(self).toOpaque())
         AudioUnitSetProperty(u, kAudioOutputUnitProperty_SetInputCallback, kAudioUnitScope_Global, 0, &cb, UInt32(MemoryLayout<AURenderCallbackStruct>.size))
         st = AudioUnitInitialize(u)
@@ -345,10 +349,19 @@ final class WebVC: NSViewController, WKUIDelegate, WKNavigationDelegate, WKScrip
             if outEngine == nil || outRate != rate { DispatchQueue.main.async { if self.monOn && (self.outEngine == nil || self.outRate != rate) { self.outStart(rate) } } }
         }
         acc.append(chunk); accN += n
+        if outEngine != nil {
+            var rd = Data(count: n * 2)
+            oLock.lock(); let rc = refBuf.count, avail = (refW - refR + rc) % rc
+            rd.withUnsafeMutableBytes { raw in let q = raw.bindMemory(to: Int16.self)
+                if !refPrimed && avail >= n + 4096 { refPrimed = true }
+                if refPrimed && avail < n { refPrimed = false }
+                if refPrimed { for i in 0..<n { q[i] = Int16(max(-1, min(1, refBuf[refR])) * 32767); refR = (refR + 1) % rc } } }
+            oLock.unlock(); accRef.append(rd)
+        } else { accRef.append(Data(count: n * 2)) }
         if accN >= 4096 {
-            let b = acc.base64EncodedString(), pk = accPk
-            acc = Data(); accN = 0; accPk = 0
-            DispatchQueue.main.async { guard self.hal != nil else { return }; self.js("arnoPush('\(b)',\(pk))"); self.lastPk = pk; self.pushes += 1; if self.pushes % 5 == 0 { self.status() } }
+            let b = acc.base64EncodedString(), pk = accPk, rf = outEngine != nil ? accRef.base64EncodedString() : ""
+            acc = Data(); accN = 0; accPk = 0; accRef = Data()
+            DispatchQueue.main.async { guard self.hal != nil else { return }; self.js("arnoPush('\(b)',\(pk))" + (rf.isEmpty ? "" : ";window.arnoPushRef&&arnoPushRef('\(rf)')")); self.lastPk = pk; self.pushes += 1; if self.pushes % 5 == 0 { self.status() } }
         }
         return noErr
     }
