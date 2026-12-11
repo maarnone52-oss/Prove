@@ -1048,9 +1048,10 @@ function findDelay(){const N=32768, M=65536, a=ringLast(refRing,N,0), b=ringLast
 // latenza della scheda (uscita + ingresso): si misura con il microfono appoggiato alla cassa e si toglie dal ritardo, così la distanza è quella vera
 let tfLat={}; try{tfLat=JSON.parse(localStorage.getItem('arnometer_tflat')||'{}')}catch(e){}
 function tfLatGet(){const v=tfLat[calKey()+'|'+tfSrc]; return v==null?null:v}
-$('tflat').onclick=async()=>{if(!(await askOk(LL('Appoggia il microfono alla griglia della cassa, avvia il rumore rosa (🔊) e tocca OK. Il ritardo misurato così è la latenza della scheda, che verrà tolta per calcolare la distanza vera.','Put the microphone against the speaker grille, start the pink noise (🔊) and tap OK. The delay measured this way is the interface latency, which will be subtracted to compute the real distance.')))) return;
- await new Promise(r=>setTimeout(r,1500)); const l=findDelay(), ms=l/ctx.sampleRate*1000;
- if(!(ms>0)){appAlert(LL('Non sono riuscito a misurare: controlla che il rumore suoni e che il microfono abbia segnale.','Could not measure: check the noise is playing and the microphone has signal.')); return}
+$('tflat').onclick=async()=>{if(!(await askOk(LL('Metti il microfono a una distanza nota dalla cassa (meglio 1 m misurato con il metro), avvia il rumore rosa (🔊) e tocca OK. Poi scrivi la distanza: l\'app ricava la latenza da togliere.','Place the microphone at a known distance from the speaker (1 m measured with a tape is best), start the pink noise (🔊) and tap OK. Then enter the distance: the app derives the latency to subtract.')))) return;
+ const dist=await askText(LL('Distanza reale tra microfono e cassa in metri (0 se è appoggiato; misurarla a 1 m con il metro è più preciso, perché il punto acustico della cassa è dietro la griglia)','Real distance between microphone and speaker in metres (0 if touching; measuring at 1 m with a tape is more accurate, since the speaker acoustic point is behind the grille)'),'1'); if(dist===null) return; const dm=Math.max(0,parseFloat(String(dist).replace(',','.'))||0);
+ await new Promise(r=>setTimeout(r,1500)); const l=findDelay(), ms=l/ctx.sampleRate*1000-dm/0.343;
+ if(!(l>0)){appAlert(LL('Non sono riuscito a misurare: controlla che il rumore suoni e che il microfono abbia segnale.','Could not measure: check the noise is playing and the microphone has signal.')); return}
  tfLat[calKey()+'|'+tfSrc]=Math.round(ms*10)/10; try{localStorage.setItem('arnometer_tflat',JSON.stringify(tfLat))}catch(e){}
  appAlert(LL('Latenza salvata per «'+calLabel()+'»: '+ms.toFixed(1)+' ms. Ora la distanza indicata è quella tra cassa e microfono.','Latency saved for «'+calLabel()+'»: '+ms.toFixed(1)+' ms. Now the distance shown is the one between speaker and microphone.'))};
 
