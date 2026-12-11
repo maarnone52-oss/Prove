@@ -629,12 +629,12 @@ function nStereoShow(){$('nchL').textContent='L '+(nL?'✓':'—'); $('nchR').te
  const d=nDel(); $('ndv').textContent=(d>0?'+':'')+d.toFixed(1)+' ms'; $('ndlab').textContent=d>0?LL('R dopo','R later'):d<0?LL('L dopo','L later'):LL('Ritardo','Delay')}
 async function nPlay(type){if(nType===type){nStop(); return} nStop();
  try{if(!an) await startMic()}catch(e){appAlert(LL('Microfono non disponibile: ','Microphone not available: ')+e.message); return}
- nType=type; nSrc=ctx.createBufferSource(); const b=nBuf(type);
- if(nCorr){const c=ctx.createBuffer(2,b.length,b.sampleRate); c.copyToChannel(b.getChannelData(0),0); c.copyToChannel(b.getChannelData(0),1); nSrc.buffer=c} else nSrc.buffer=b;
+ try{ nSrc=ctx.createBufferSource(); const b=nBuf(type); nType=type;
+ if(nCorr){const c=ctx.createBuffer(2,b.length,b.sampleRate); c.getChannelData(0).set(b.getChannelData(0)); c.getChannelData(1).set(b.getChannelData(0)); nSrc.buffer=c} else nSrc.buffer=b;
  nSrc.loop=true; nGain=ctx.createGain(); nGain.gain.value=0;
  const sp=ctx.createChannelSplitter(2), mg=ctx.createChannelMerger(2); nGL=ctx.createGain(); nGR=ctx.createGain(); nDL=ctx.createDelay(0.1); nDR=ctx.createDelay(0.1);
  nSrc.connect(sp); sp.connect(nGL,0); sp.connect(nGR,1); nGL.connect(nDL); nGR.connect(nDR); nDL.connect(mg,0,0); nDR.connect(mg,0,1); mg.connect(nGain);
- nGain.connect(outBus(ctx)); nRoute(); nSrc.start(); nUpd(); nShow()}
+ nGain.connect(outBus(ctx)); nRoute(); nSrc.start(); nUpd(); nShow()}catch(e){nType=''; nSrc=null; nGain=null; nShow(); appAlert(LL('Il generatore non è partito: ','The generator did not start: ')+e.message)}}
 $('nchL').onclick=()=>{nL=!nL; if(!nL&&!nR) nR=true; nRoute(); nStereoShow()};
 $('nchR').onclick=()=>{nR=!nR; if(!nL&&!nR) nL=true; nRoute(); nStereoShow()};
 $('ncorr').onclick=()=>{nCorr=!nCorr; nStereoShow(); if(nType){const t=nType; nType=''; nStop(); nPlay(t)}};
