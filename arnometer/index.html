@@ -519,7 +519,7 @@ window.arnoPush=(b64,pk)=>{nPushes++; nLastPush=performance.now(); if(pk!==undef
  // iOS sospende il motore audio della pagina quando l'app riconfigura il microfono: lo si riattiva
  if(ctx.state!=='running'&&Date.now()-(window._noRes||0)>1500&&performance.now()-(window._lastRes||0)>300){window._lastRes=performance.now(); ctx.resume().catch(()=>{})} const bin=atob(b64), n=bin.length>>2, L=new Float32Array(n), R=new Float32Array(n);
  for(let i=0;i<n;i++){let a=bin.charCodeAt(4*i)|(bin.charCodeAt(4*i+1)<<8), b=bin.charCodeAt(4*i+2)|(bin.charCodeAt(4*i+3)<<8); if(a>32767)a-=65536; if(b>32767)b-=65536; L[i]=a/32767; R[i]=b/32767}
- window._nL=L; let oL=L, oR=R; const ratio=nRate/ctx.sampleRate;
+ window._nL=L; if(tfSrc==='ext'&&stereo){if(performance.now()-nRefT>1000){refRing.fill(0); micRing.fill(0); tfDelay=null} nRefT=performance.now(); ringFeed(swapLR?R:L,swapLR?L:R)} let oL=L, oR=R; const ratio=nRate/ctx.sampleRate;
  if(Math.abs(ratio-1)>1e-6){const m=Math.floor((n-nPos)/ratio); oL=new Float32Array(m); oR=new Float32Array(m);
   for(let k=0;k<m;k++){const x=nPos+k*ratio, i=Math.floor(x), f=x-i, l0=i<0?nPrev[0]:L[i], r0=i<0?nPrev[1]:R[i], l1=i+1<0?nPrev[0]:L[Math.min(n-1,i+1)], r1=i+1<0?nPrev[1]:R[Math.min(n-1,i+1)]; oL[k]=l0+(l1-l0)*f; oR[k]=r0+(r1-r0)*f}
   nPos=nPos+m*ratio-n; nPrev=[L[n-1],R[n-1]]}
@@ -579,7 +579,7 @@ async function startMic(){
  recNode=ctx.createScriptProcessor(4096,stereo?2:1,1);
  recNode.onaudioprocess=e=>{const ib=e.inputBuffer, d=ib.getChannelData(0); if(recBuf) recBuf.push(new Float32Array(d));
   if(recOn){recChunks.push(new Float32Array(d)); if(stereo&&ib.numberOfChannels>1) recChunksR.push(new Float32Array(ib.getChannelData(1)));}
-  clapFeed(d); if(tfSrc==='int'){} else if(stereo&&ib.numberOfChannels>1) ringFeed(d,ib.getChannelData(1));};
+  clapFeed(d); if(tfSrc==='int'||performance.now()-nRefT<1000){} else if(stereo&&ib.numberOfChannels>1) ringFeed(d,ib.getChannelData(1));};
  inp.connect(recNode); const g=recG=ctx.createGain(); g.gain.value=0; recNode.connect(g); g.connect(ctx.destination);
  // riferimento interno per la pagina Impianto: il segnale che l'app manda alle casse e il microfono, nello stesso blocco (allineati al campione)
  {const bus=outBus(ctx), dm=ctx.createGain(); dm.channelCount=1; dm.channelCountMode='explicit'; dm.channelInterpretation='speakers';
@@ -1062,7 +1062,7 @@ function tfState(px,py){const db=v=>v>0?(10*Math.log10(v)).toFixed(0)+' dBFS':'�
   :LL('Nessun segnale di riferimento su Input L ('+L+'). Nel Mixer metti Input L sul segnale che va all\'impianto (con la L-12: In 13 = Master L) e Input R sul microfono.','No reference signal on Input L ('+L+'). In the Mixer set Input L to the signal feeding the system (with the L-12: In 13 = Master L) and Input R to the microphone.')+' · R '+db(py); return}
  if(py<1e-9){m.style.color='#f5a623'; m.textContent=LL('Il microfono ('+mic+') non ha segnale.','The microphone ('+mic+') has no signal.')+' · ref '+db(px); return}
  if(tfSrc==='int'&&typeof tOn!=='undefined'&&tOn&&!nType){m.style.color='#f5a623'; m.textContent=LL('Con un tono puro ritardo e curva non si possono misurare (si ripete uguale ogni periodo): usa il rumore rosa.','With a pure tone delay and curve cannot be measured (it repeats every period): use pink noise.'); return}
- m.style.color=''; m.textContent=(tfLatGet()==null?LL('Distanza con * = comprende la latenza della scheda: tocca ⏱ Latenza. · ','Distance with * = includes the interface latency: tap ⏱ Latency. · '):'')+LL('Riferimento ','Reference ')+(tfSrc==='int'?LL('generatore ','generator '):L+' ')+db(px)+' · '+LL('microfono ','microphone ')+mic+' '+db(py)}
+ m.style.color=''; m.textContent=(performance.now()-nRefT<1000?'● ':'○ ')+(tfLatGet()==null?LL('Distanza con * = comprende la latenza della scheda: tocca ⏱ Latenza. · ','Distance with * = includes the interface latency: tap ⏱ Latency. · '):'')+LL('Riferimento ','Reference ')+(tfSrc==='int'?LL('generatore ','generator '):L+' ')+db(px)+' · '+LL('microfono ','microphone ')+mic+' '+db(py)}
 function tfTick(now){if(!(an&&(stereo||tfSrc==='int'))){if(an){$('tfmsg').style.color='#f5a623'; $('tfmsg').textContent=LL('Serve un ingresso stereo: con la scheda nel Mixer scegli Input L = riferimento (In 13 = Master L sulla L-12) e Input R = microfono.','A stereo input is needed: with the interface, in the Mixer choose Input L = reference (In 13 = Master L on the L-12) and Input R = microphone.')} drawTF(); return} if(now-tfLastT<200) return; tfLastT=now;
  if(tfDelay==null||now-tfLastDel>3000){const l=findDelay(); if(tfDelay==null||Math.abs(l-tfDelay)>ctx.sampleRate*0.0005){tfDelay=l; tfReset()} tfLastDel=now}
  const y=ringLast(micRing,TFN,0), x=ringLast(refRing,TFN,-0+tfDelay), xr=new Float64Array(TFN), xi=new Float64Array(TFN), yr=new Float64Array(TFN), yi=new Float64Array(TFN);
