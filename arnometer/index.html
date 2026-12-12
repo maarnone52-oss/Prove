@@ -487,9 +487,10 @@ function showChRow(tot){const r=$('chrow')||{style:{}}; $('mxSelA').style.displa
 
 // tutti i canali della scheda nel Mixer: ingressi con il loro livello (L e R per sceglierli) e uscite
 let inN=0, chPk=[];
+window.arnoInInfo=n=>{try{showChRow(n)}catch(e){}};
 window.arnoChPk=a=>{chPk=a; const g=$('mxAll'); if(!g||g.style.display==='none') return; a.forEach((v,i)=>{const b=$('mxi'+i); if(b){const db=v>0?20*Math.log10(v):-120, t=Math.max(0,Math.min(1,(db+60)/60)); b.style.width=(t*100)+'%'; b.style.background=db>-1?'#ff4d4d':db>-12?'#f5c542':'#3ddc84'}})};
 function mxAllDraw(){const g=$('mxAll'); if(!g) return; try{outN}catch(e){return} if(!(inN>2)&&!(outN>2)){g.style.display='none'; return} g.style.display='';
- let h='<div style="font-size:12.5px;color:#aab;margin:2px 2px 4px">'+LL('Ingressi della scheda: tocca L o R per sceglierli','Interface inputs: tap L or R to choose them')+'</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:5px">';
+ let h=inN>2?'<div style="font-size:12.5px;color:#aab;margin:2px 2px 4px">'+LL('Ingressi della scheda: tocca L o R per sceglierli (i livelli si muovono con la misura avviata)','Interface inputs: tap L or R to choose them (levels move while measuring)')+'</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:5px">':'<div>';
  for(let i=0;i<inN;i++){const a=chSel[0]===i, b=chSel[1]===i;
   h+='<div style="background:#1b1f26;border:1px solid '+(a||b?'#4fa3ff':'#2a2f38')+';border-radius:8px;padding:4px 5px"><div style="display:flex;align-items:center;gap:4px"><b style="flex:1;font-size:12.5px">In '+(i+1)+'</b>'
    +'<button data-l="'+i+'" style="padding:2px 6px;font-size:11px'+(a?';background:#4fa3ff;color:#fff':'')+'">L</button><button data-r="'+i+'" style="padding:2px 6px;font-size:11px'+(b?';background:#4fa3ff;color:#fff':'')+'">R</button></div>'

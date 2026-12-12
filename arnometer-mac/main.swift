@@ -160,6 +160,8 @@ final class WebVC: NSViewController, WKUIDelegate, WKNavigationDelegate, WKScrip
         js("window.arnoSetMics&&arnoSetMics(\(j))")
         let outs = CA.channels(outDev(), kAudioDevicePropertyScopeOutput)
         js("window.arnoOutInfo&&arnoOutInfo(\(max(2, outs)))")
+        let ins = CA.channels(inDev != 0 ? inDev : CA.defaultDev(kAudioHardwarePropertyDefaultInputDevice), kAudioDevicePropertyScopeInput)
+        js("window.arnoInInfo&&arnoInInfo(\(ins))")
     }
     /// uscita: la stessa scheda dell'ingresso se ha uscite, altrimenti l'uscita di sistema
     func outDev() -> AudioDeviceID {
