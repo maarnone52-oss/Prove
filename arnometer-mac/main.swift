@@ -161,7 +161,7 @@ final class WebVC: NSViewController, WKUIDelegate, WKNavigationDelegate, WKScrip
         let outs = CA.channels(outDev(), kAudioDevicePropertyScopeOutput)
         js("window.arnoOutInfo&&arnoOutInfo(\(max(2, outs)))")
         let ins = CA.channels(inDev != 0 ? inDev : CA.defaultDev(kAudioHardwarePropertyDefaultInputDevice), kAudioDevicePropertyScopeInput)
-        js("window.arnoInInfo&&arnoInInfo(\(ins))")
+        js("window.arnoInInfo&&arnoInInfo(\(ins),1)")
     }
     /// uscita: la stessa scheda dell'ingresso se ha uscite, altrimenti l'uscita di sistema
     func outDev() -> AudioDeviceID {
@@ -193,11 +193,22 @@ final class WebVC: NSViewController, WKUIDelegate, WKNavigationDelegate, WKScrip
         if id == "mon:0" { monOn = false; oLock.lock(); mR = 0; mW = 0; oLock.unlock(); return }
         if id.hasPrefix("gain:") { let v = id.dropFirst(5).split(separator: ",").compactMap { Float($0) }; if v.count == 2 { gA = v[0]; gB = v[1] }; return }
         if id.hasPrefix("mong:") { if let v = Float(id.dropFirst(5)) { monG = v }; return }
+        if id.hasPrefix("mix:") {   // mix:g0,g1,..;L-mask;R-mask;ref
+            let p = id.dropFirst(4).split(separator: ";", omittingEmptySubsequences: false).map(String.init)
+            if p.count >= 4 {
+                let g = p[0].split(separator: ",").compactMap { Float($0) }
+                let l = p[1].map { $0 == "1" }, r = p[2].map { $0 == "1" }
+                mixLock.lock()
+                if g.count == l.count && g.count == r.count && !g.isEmpty { mixG = g; mixL = l; mixR = r } else { mixG = []; mixL = []; mixR = [] }
+                mixRef = Int(p[3]) ?? -1
+                mixLock.unlock()
+            }
+            return }
         if id.hasPrefix("ch:") { let v = id.dropFirst(3).split(separator: ",").compactMap { Int($0) }; if v.count == 2 { chA = max(0, v[0]); chB = max(0, v[1]) }; return }
         if id.hasPrefix("mac|") {
             let p = id.components(separatedBy: "|")
             if p.count >= 2, let d = UInt32(p[1]) { inDev = d }
-            nativeStop(); outStop(); chA = 0; chB = 1
+            nativeStop(); outStop(); chA = 0; chB = 1; mixLock.lock(); mixG = []; mixL = []; mixR = []; mixRef = -1; mixLock.unlock()
             sendMics()
             js("window.arnoNativeMode&&arnoNativeMode(true); window.arnoMicChanged&&arnoMicChanged()")
         }
@@ -288,7 +299,10 @@ final class WebVC: NSViewController, WKUIDelegate, WKNavigationDelegate, WKScrip
     var halPtrs: [UnsafeMutablePointer<Float>] = []
     var halCh = 0, halRate: Double = 0
     let halMax = 16384
-    var acc = Data(), accN = 0, accPk: Float = 0, accRef = Data(), chPk = [Float](repeating: 0, count: 64)
+    var mixG: [Float] = [], mixL: [Bool] = [], mixR: [Bool] = [], mixRef = -1
+    let mixLock = NSLock()
+    let mxL = UnsafeMutablePointer<Float>.allocate(capacity: 16384), mxR = UnsafeMutablePointer<Float>.allocate(capacity: 16384)
+    var acc = Data(), accN = 0, accPk: Float = 0, accRef = Data(), accRefIn = Data(), chPk = [Float](repeating: 0, count: 64)
     // riferimento: ciò che l'uscita ha davvero suonato, letto nello stesso ritmo dell'ingresso (stesso orologio della scheda) → ritardo costante
     var refBuf = [Float](repeating: 0, count: 96000 * 2), refW = 0, refR = 0, refPrimed = false
     func nativeStart() {
@@ -336,7 +350,22 @@ final class WebVC: NSViewController, WKUIDelegate, WKNavigationDelegate, WKScrip
         if r != noErr { return r }
         let n = Int(frames), ch = halCh, rate = halRate
         let ia = min(chA, ch - 1), ib = ch > 1 ? min(chB, ch - 1) : ia
-        let fa = halPtrs[ia], fb = halPtrs[ib]
+        var fa = halPtrs[ia], fb = halPtrs[ib]
+        // mixer a più canali: L e R sono la somma dei canali assegnati, ognuno con il suo guadagno
+        mixLock.lock(); let useMix = mixG.count == ch, mg2 = mixG, mL = mixL, mR2 = mixR, rIdx = mixRef; mixLock.unlock()
+        if useMix {
+            for i in 0..<n { mxL[i] = 0; mxR[i] = 0 }
+            for c in 0..<ch where mL[c] || mR2[c] { let pc = halPtrs[c], g = mg2[c]
+                if mL[c] { for i in 0..<n { mxL[i] += pc[i] * g } }
+                if mR2[c] { for i in 0..<n { mxR[i] += pc[i] * g } } }
+            fa = mxL; fb = mxR
+        }
+        if rIdx >= 0 && rIdx < ch {
+            let pc = halPtrs[rIdx], g = useMix ? mg2[rIdx] : 1
+            var rd = Data(count: n * 2)
+            rd.withUnsafeMutableBytes { raw in let q = raw.bindMemory(to: Int16.self); for i in 0..<n { q[i] = Int16(max(-1, min(1, pc[i] * g)) * 32767) } }
+            accRefIn.append(rd)
+        }
         let ga = gA, gb = gB, mg = monG
         var chunk = Data(count: n * 4)
         chunk.withUnsafeMutableBytes { raw in
@@ -364,8 +393,9 @@ final class WebVC: NSViewController, WKUIDelegate, WKNavigationDelegate, WKScrip
         if accN >= 4096 {
             let cp = chPk[0..<min(ch, 64)].map { String(format: "%.4f", $0) }.joined(separator: ","); for c in 0..<64 { chPk[c] = 0 }
             let b = acc.base64EncodedString(), pk = accPk, rf = outEngine != nil ? accRef.base64EncodedString() : ""
-            acc = Data(); accN = 0; accPk = 0; accRef = Data()
-            DispatchQueue.main.async { guard self.hal != nil else { return }; self.js("arnoPush('\(b)',\(pk));window.arnoChPk&&arnoChPk([\(cp)])" + (rf.isEmpty ? "" : ";window.arnoPushRef&&arnoPushRef('\(rf)')")); self.lastPk = pk; self.pushes += 1; if self.pushes % 5 == 0 { self.status() } }
+            let ri = accRefIn.count == accN * 2 ? accRefIn.base64EncodedString() : ""
+            acc = Data(); accN = 0; accPk = 0; accRef = Data(); accRefIn = Data()
+            DispatchQueue.main.async { guard self.hal != nil else { return }; self.js("arnoPush('\(b)',\(pk));window.arnoChPk&&arnoChPk([\(cp)])" + (rf.isEmpty ? "" : ";window.arnoPushRef&&arnoPushRef('\(rf)')") + (ri.isEmpty ? "" : ";window.arnoPushRefIn&&arnoPushRefIn('\(ri)')")); self.lastPk = pk; self.pushes += 1; if self.pushes % 5 == 0 { self.status() } }
         }
         return noErr
     }
