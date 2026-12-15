@@ -1010,7 +1010,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='1.52.0';
+const VERSION='1.52.1';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -1804,7 +1804,7 @@ function zoomLabel(){const sec=TILE_W/pps,f=Math.round(sec*FPS);
 // tempo ↔ posizione anche oltre la fine del video (la musica può continuare)
 /* aggancio (calamita): il segno rosso e la musica si agganciano ai tagli fra le clip (e la musica anche al segno rosso) */
 let snapOn=true;try{snapOn=localStorage.getItem('arnovideo-aggancio')!=='0';}catch(e){}
-function snapX(x,withHead){if(!snapOn||!layout.length)return x;const R=10;let best=x,bd=R+1;
+function snapX(x,withHead,R=10){if(!snapOn||!layout.length)return x;let best=x,bd=R+1;
   const pts=layout.map(L=>L.x);pts.push(endX());if(withHead&&items.length)pts.push(tToX(playT));
   for(const p of pts){const d=Math.abs(p-x);if(d<bd){bd=d;best=p;}}return bd<=R?best:x;}
 function endX(){const L=layout[layout.length-1];return L?L.x+L.w:0;}
@@ -2262,7 +2262,9 @@ const cutWin={el:$('cutWin'),open:false};
   function nearest(t){let b=0,bd=1e9;for(let i=1;i<items.length;i++){const st=startOf(i),en=st+xfOf(i),d=t<st?st-t:t>en?t-en:0;if(d<bd){bd=d;b=i;}}return b;}
   function stillAt(i){if(xfOf(i)>0)W.updateXf(items[i]);else still(items[i],'l');}
   // aggiorna i due riquadri senza spostare il segno rosso
-  W.sync=()=>{if(!W.open||exporting||(W.grab&&down))return;size();
+  let lastK='';
+  W.sync=()=>{if(!W.open||exporting||(W.grab&&down))return;
+    {const k=items.length?nearest(playT)+'|'+(totalDur()-playT<=1/FPS+1e-4):'';if(headDrag&&k===lastK)return;lastK=k;}size();
     if(!items.length){show(pane.L,null,0,'L');show(pane.R,null,0,'R');kinds('◀ esce','entra ▶');$('cutInfo').textContent='nessuna clip nella timeline';return;}
     const i=nearest(playT);if(!i||(!playing&&totalDur()-playT<=1/FPS+1e-4)){still(items[items.length-1],'r');return;}stillAt(i);};
   // in riproduzione i due riquadri suonano (muti) insieme alla timeline e passano da soli al taglio successivo
@@ -2481,22 +2483,27 @@ const goToItem=id=>{const i=items.findIndex(x=>x.id===id);if(i>=0&&!exporting){u
     else{const i=items.findIndex(x=>x.id===dd.id);let at=dd.at;if(at>i)at--;if(at!==i){pushUndo('spostamento');const [c]=items.splice(i,1);items.splice(at,0,c);}render();}
   };
   window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end);
-  // righello: tocca o trascina per spostare la posizione
-  let scr=false,scrWas=false;
-  $('ruler').addEventListener('pointerdown',e=>{if(!items.length||exporting)return;e.preventDefault();scr=true;unlockPv();scrWas=playing;
-    try{e.target.setPointerCapture(e.pointerId);}catch(_){}stopPlay().then(()=>showFrame(xToT(snapX(trackX(e)))));});
-  $('ruler').addEventListener('pointermove',e=>{if(scr&&!playing){headDrag=true;showFrame(xToT(snapX(trackX(e))));}});
-  ['pointerup','pointercancel'].forEach(t=>$('ruler').addEventListener(t,async()=>{if(!scr)return;scr=false;if(headDrag){headDrag=false;cutAutoOpen();}
-    if(resumeAfter(scrWas)){seekWant=null;await waitStopped();startPlay();}scrWas=false;}));
-  // fascia col pallino: come il righello, e scorre la timeline vicino ai bordi
-  let kz=false,kzWas=false;
-  $('kzone').addEventListener('pointerdown',async e=>{if(!items.length||exporting)return;e.preventDefault();kz=true;unlockPv();$('phead').classList.add('drag');
-    try{e.target.setPointerCapture(e.pointerId);}catch(_){}kzWas=playing;await stopPlay();if(kz)showFrame(xToT(snapX(trackX(e))));});
-  $('kzone').addEventListener('pointermove',e=>{if(!kz||playing)return;const tr=$('track'),r=tr.getBoundingClientRect();
-    headDrag=true;if(e.clientX<r.left+30)tr.scrollLeft-=12;else if(e.clientX>r.right-30)tr.scrollLeft+=12;showFrame(xToT(snapX(trackX(e))));});
-  const kzEnd=async()=>{if(!kz)return;kz=false;if(headDrag){headDrag=false;cutAutoOpen();}$('phead').classList.remove('drag');
-    if(resumeAfter(kzWas)){seekWant=null;await waitStopped();startPlay();}kzWas=false;};
-  ['pointerup','pointercancel'].forEach(t=>$('kzone').addEventListener(t,kzEnd));
+  // righello e fascia col pallino: il segno rosso segue il dito senza fermarsi sui tagli (un solo aggiornamento per fotogramma dello schermo).
+  // La calamita lavora solo quando si alza il dito, se il segno è già praticamente sul taglio.
+  function headDragOn(el,knob){let g=null;
+    const place=()=>{const tr=$('track');return Math.max(0,(g.cx-tr.getBoundingClientRect().left)/trK()+tr.scrollLeft-g.off);};
+    const frame=()=>{if(!g||!g.ok)return;g.raf=requestAnimationFrame(frame);if(!g.mv||playing)return;
+      const tr=$('track'),r=tr.getBoundingClientRect(),E=30,d=g.cx<r.left+E?g.cx-r.left-E:g.cx>r.right-E?g.cx-r.right+E:0;   // ai bordi scorre da sola, più veloce quanto più si esce
+      if(d)tr.scrollLeft+=Math.max(-14,Math.min(14,d*.4));
+      const x=place();if(x===g.x)return;g.x=x;headDrag=true;showFrame(xToT(x));};
+    el.addEventListener('pointerdown',async e=>{if(!items.length||exporting||g)return;e.preventDefault();unlockPv();
+      const me=g={id:e.pointerId,cx:e.clientX,x0:e.clientX,off:0,x:null,mv:false,ok:false,raf:0,was:playing,up:false};if(knob)$('phead').classList.add('drag');
+      try{el.setPointerCapture(e.pointerId);}catch(_){}await stopPlay();
+      const far=place()-tToX(playT);me.hold=knob&&Math.abs(far)*trK()<=26;   // preso il pallino: resta dov'è, senza saltare sotto il dito
+      if(me.hold)me.off=far;else showFrame(xToT(place()));
+      me.ok=true;if(me.up)finish(me);else frame();});
+    el.addEventListener('pointermove',e=>{if(!g||e.pointerId!==g.id)return;g.cx=e.clientX;if(Math.abs(g.cx-g.x0)>2)g.mv=true;});
+    async function finish(me){cancelAnimationFrame(me.raf);
+      if(me.mv||!me.hold){const x=place(),sx=snapX(x,false,6/trK());headDrag=false;showFrame(xToT(sx));}
+      g=null;headDrag=false;if(knob)$('phead').classList.remove('drag');cutAutoOpen();
+      if(resumeAfter(me.was)){seekWant=null;await waitStopped();startPlay();}}
+    ['pointerup','pointercancel'].forEach(t=>el.addEventListener(t,e=>{if(!g||e.pointerId!==g.id||g.up)return;g.up=true;if(g.ok)finish(g);}));}
+  headDragOn($('ruler'),false);headDragOn($('kzone'),true);
 })();
 
 /* ---------- disegno ---------- */
@@ -2803,17 +2810,20 @@ function deleteSelected(){if(busy)return false;
 function markCur(i){[...$('lane').children].forEach((c,k)=>c.classList.toggle('cur',k===i));}
 function blank(){const cv=$('cv');cv.width=1280;cv.height=720;fitCv();const x=cv.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,1280,720);
   x.fillStyle='#3a3f47';x.font='bold 40px Helvetica, Arial';x.textAlign='center';x.fillText('ARNOCUT',640,370);markCur(-1);}
-const pv=makeVideo();pv.muted=true;           // lettore muto solo per mostrare i fotogrammi
-const pv2=makeVideo();pv2.muted=true;         // secondo lettore muto: mostra la clip che entra nella zona di dissolvenza
+let pv=makeVideo();pv.muted=true;           // lettore muto solo per mostrare i fotogrammi
+let pv2=makeVideo();pv2.muted=true;         // secondo lettore muto: mostra la clip che entra nella zona di dissolvenza
 let pvUnlocked=false;
-function unlockPv(){if(pvUnlocked)return;pvUnlocked=true;try{const r=pv.play();if(r&&r.then)r.then(()=>pv.pause()).catch(()=>{});}catch(e){}
-  try{const r=pv2.play();if(r&&r.then)r.then(()=>pv2.pause()).catch(()=>{});}catch(e){}
+function unlockPv(){if(pvUnlocked)return;pvUnlocked=true;try{const r=pv.play(),v=pv;if(r&&r.then)r.then(()=>v.pause()).catch(()=>{});}catch(e){}
+  try{const r=pv2.play(),v=pv2;if(r&&r.then)r.then(()=>v.pause()).catch(()=>{});}catch(e){}
   try{if(cutWin.unlock)cutWin.unlock();}catch(e){}}
 let seekBusy=false,seekWant=null;
 let headDrag=false;   // il cursore si sta trascinando
 function cutAutoOpen(){if(cutWin.sync)cutWin.sync();}   // vista «Tagli»: segue il segno rosso (non si apre mai da sola)
 function showFrame(t){setT(t);cutAutoOpen();seekWant=playT;if(seekBusy)return;seekBusy=true;
-  (async()=>{while(seekWant!==null){const tt=seekWant;seekWant=null;try{await drawAt(tt);}catch(e){}}seekBusy=false;})();}
+  (async()=>{while(seekWant!==null){const tt=seekWant;seekWant=null;try{await drawAt(tt);}catch(e){}}seekBusy=false;nearReady();})();}
+// a riposo: prepara la clip dall'altra parte del taglio più vicino, così passandoci sopra l'immagine non aspetta
+function nearReady(){if(playing||exporting||!items.length)return;const L=locate(playT),it=items[L.i],n=L.off<it.dur/2?items[L.i-1]:items[L.i+1];
+  if(!n||n.type!=='vid')return;const u=playUrl(n);if(!u||pv.dataset.url===u||pv2.dataset.url===u)return;try{pv2.src=u;pv2.dataset.url=u;pv2.load();}catch(e){}}
 async function drawAt(t){
   if(!items.length)return blank();
   const L=locate(t),it=items[L.i];markCur(L.i);
@@ -2825,7 +2835,7 @@ async function drawAt(t){
   let nReady=false;
   if(inX&&nI.type==='vid'){
     try{
-      {const u=playUrl(nI);if(pv2.dataset.url!==u){pv2.src=u;pv2.dataset.url=u;pv2.load();await once(pv2,'loadedmetadata',8000);}}
+      {const u=playUrl(nI);if(pv2.dataset.url!==u){pv2.src=u;pv2.dataset.url=u;pv2.load();await once(pv2,'loadedmetadata',8000);}else if(pv2.readyState<1&&!pv2.error)await once(pv2,'loadedmetadata',8000);}
       const nt=(nI.tin||0)+Math.min(nlt,Math.max(0,nI.dur-0.05));
       if(Math.abs(pv2.currentTime-nt)>0.01||pv2.readyState<2){pv2.currentTime=Math.abs(pv2.currentTime-nt)<=0.0005?nt+0.001:nt;try{await once(pv2,'seeked',4000);}catch(e){}}
       nReady=pv2.readyState>=2;
@@ -2835,7 +2845,8 @@ async function drawAt(t){
     if(nI.type==='img')drawFit(x,nI.el,nI.w,nI.h,w,h,mode);else if(nReady)drawFit(x,pv2,pv2.videoWidth,pv2.videoHeight,w,h,mode);
     x.globalAlpha=1;};
   if(it.type==='img'){x.fillStyle='#000';x.fillRect(0,0,w,h);drawFit(x,it.el,it.w,it.h,w,h,mode);drawNext();return;}
-  {const u=playUrl(it);if(pv.dataset.url!==u){pv.src=u;pv.dataset.url=u;await once(pv,'loadedmetadata',15000);}}
+  {const u=playUrl(it);if(pv.dataset.url!==u&&pv2.dataset.url===u){const a=pv;pv=pv2;pv2=a;if(pv.readyState<1&&!pv.error)await once(pv,'loadedmetadata',15000);}   // la clip vicina è già pronta nell'altro lettore
+    if(pv.dataset.url!==u){pv.src=u;pv.dataset.url=u;await once(pv,'loadedmetadata',15000);}}
   const target=(it.tin||0)+Math.min(L.off,Math.max(0,it.dur-0.05));
   if(Math.abs(pv.currentTime-target)>0.01||pv.readyState<2){pv.currentTime=Math.abs(pv.currentTime-target)<=0.0005?target+0.001:target;try{await once(pv,'seeked',4000);}catch(e){}}   // iPhone: all'inizio della clip serve un piccolo spostamento, se no l'immagine resta nera
   if(pv.readyState<2){try{await once(pv,'loadeddata',2000);}catch(e){}}
