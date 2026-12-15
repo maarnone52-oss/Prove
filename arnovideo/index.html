@@ -516,22 +516,28 @@ html.uis .pvbox:not(.float) .transport{flex-wrap:wrap;justify-content:center}
 .rack .row.c:has(#expBtn){margin-top:22px!important}
 }
 
-/* ---------- riquadro Cut: coda della clip a sinistra e testa della clip a destra del taglio ---------- */
-#cutWin{position:fixed;z-index:2147483630;top:calc(var(--mbh,34px) + 8px);left:50%;transform:translateX(-50%);width:min(760px,96vw,calc((45vh - 50px) * 3.56 + 24px));box-sizing:border-box;
- background:#1b1d22;border:1px solid #3a3e47;border-radius:12px;padding:6px 8px 8px;box-shadow:0 14px 40px rgba(0,0,0,.6);color:#e9e9e9;font:13px -apple-system,Helvetica,sans-serif}
+/* ---------- vista «Tagli»: prende il posto dello schermo della timeline, stesse misure; la pagina non si sposta ---------- */
+#mirrorBox{position:relative}
+#viewSel{display:flex;justify-content:center;gap:6px;margin-top:8px}
+#viewSel .btn{flex:0 1 150px;min-height:36px;font-size:14px;touch-action:manipulation}
+#viewSel .btn.on{background:linear-gradient(180deg,#ffc44d,#e89a00);color:#1b1305;border-color:#ffcf6b;border-bottom-color:#7a5000}
+#cutWin{position:absolute;z-index:4;top:0;left:0;right:0;height:var(--scrh,204px);box-sizing:border-box;overflow:hidden;background:#101114;border-radius:8px;
+ box-shadow:inset 0 0 0 1px #3a3e47;padding:4px 4px 2px;display:flex;flex-direction:column;justify-content:center;color:#e9e9e9;font:12px -apple-system,Helvetica,sans-serif}
 #cutWin[hidden]{display:none}
-#cutWin .cuthead{display:flex;align-items:center;gap:10px;padding:2px 2px 6px;cursor:move;touch-action:none;-webkit-user-select:none;user-select:none}
-#cutWin .cutttl{font-weight:900;letter-spacing:.12em;color:#ff4530}
-#cutWin .cutinfo{flex:1;color:#ffb21e;font:700 12px "SF Mono",Menlo,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#cutWin .cutpanes{display:flex;gap:8px}
-#cutWin .cutpane{flex:1;min-width:0}
-#cutWin .cutscr{position:relative;background:#000;border-radius:6px;overflow:hidden;aspect-ratio:16/9}
+#cutWin .cutinfo{text-align:center;color:#ffb21e;font:700 11px/16px "SF Mono",Menlo,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cutWin .cutpanes{display:flex;gap:4px}
+#cutWin .cutpane{flex:1 1 0;min-width:0}
+#cutWin .cutscr{position:relative;background:#000;border-radius:5px;overflow:hidden;aspect-ratio:16/9}
 #cutWin canvas{display:block;width:100%;height:100%}
-#cutWin .cutpane:first-child .cutscr{box-shadow:inset -3px 0 0 #ff4530}
-#cutWin .cutpane:last-child .cutscr{box-shadow:inset 3px 0 0 #ff4530}
-#cutWin .cutlbl{margin-top:4px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#cutWin .cutlbl b{color:#ffb21e}
-#cutWin .cuttc{float:right;font:700 12px "SF Mono",Menlo,monospace;color:#46ff7a}
+#cutWin .cutpane:first-child .cutscr{box-shadow:0 0 0 1px #ff4530}
+#cutWin .cutpane:last-child .cutscr{box-shadow:0 0 0 1px #ff4530}
+#cutWin .cutlbl{display:flex;justify-content:space-between;gap:4px;line-height:17px;white-space:nowrap}
+#cutWin .cutlbl b{color:#ffb21e;overflow:hidden;text-overflow:ellipsis}
+#cutWin .cutnm{line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cutWin .cuttc{font:700 12px/17px "SF Mono",Menlo,monospace;color:#46ff7a}
+#mirrorBox.tagli .volrow.corner{left:auto;right:4px;top:calc(var(--scrh,204px) - 38px)}
+#mirrorBox.tagli .volrow.corner .vi{width:36px;height:34px}
+@media (max-width:520px){#mirrorBox.tagli .cutpane:last-child .cutnm{padding-right:42px}}
 /* ---------- barra dei menu a tendina ---------- */
 #menuBar{position:fixed;top:0;left:0;right:0;z-index:2147483640;display:flex;align-items:center;gap:2px;flex-wrap:nowrap;overflow-x:auto;overflow-y:visible;
  padding:calc(env(safe-area-inset-top,0px) + 3px) 8px 3px;background:#1b1d22;border-bottom:1px solid #2c2f36;font:500 13px -apple-system,Helvetica,sans-serif;color:#e9e9e9;
@@ -658,13 +664,6 @@ var splashDone=Promise.resolve();
   setTimeout(finish,12000);   // per sicurezza, se il browser rallenta l'animazione
 })();
 </script>
-<div id="cutWin" hidden role="dialog" aria-label="Cut">
-  <div class="cuthead" id="cutHead"><span class="cutttl">CUT</span><span class="cutinfo" id="cutInfo"></span><button class="btn xs" id="cutClose" type="button">Chiudi</button></div>
-  <div class="cutpanes">
-    <div class="cutpane"><div class="cutscr"><canvas id="cutL" width="640" height="360"></canvas></div><div class="cutlbl"><b id="cutLk">◀ coda</b> <span id="cutLn"></span><span class="cuttc" id="cutLt"></span></div></div>
-    <div class="cutpane"><div class="cutscr"><canvas id="cutR" width="640" height="360"></canvas></div><div class="cutlbl"><b id="cutRk">testa ▶</b> <span id="cutRn"></span><span class="cuttc" id="cutRt"></span></div></div>
-  </div>
-</div>
 <nav id="menuBar" aria-label="Menu"></nav><div id="menuDrop" hidden></div>
 <main>
   <div class="brand">
@@ -704,6 +703,9 @@ var splashDone=Promise.resolve();
   <section class="rack">
     <span class="lbl">2 · Timeline</span>
     <div id="mirrorBox"><canvas id="cv2" width="640" height="360"></canvas>
+      <nav id="viewSel" aria-label="Schermo della timeline"><button class="btn xs on" type="button" data-vw="master" aria-pressed="true">▣ Master</button><button class="btn xs" type="button" data-vw="tagli" aria-pressed="false">✂ Tagli</button></nav>
+      <aside id="cutWin" hidden aria-label="Tagli: clip che esce e clip che entra"><div class="cutinfo" id="cutInfo"></div>
+        <div class="cutpanes"><div class="cutpane"><div class="cutlbl"><b id="cutLk">◀ esce</b><span class="cuttc" id="cutLt"></span></div><div class="cutscr"><canvas id="cutL" width="640" height="360"></canvas></div><div class="cutnm" id="cutLn"></div></div><div class="cutpane"><div class="cutlbl"><b id="cutRk">entra ▶</b><span class="cuttc" id="cutRt"></span></div><div class="cutscr"><canvas id="cutR" width="640" height="360"></canvas></div><div class="cutnm" id="cutRn"></div></div></div></aside>
       <div class="row c mini">
         <button class="btn" data-m="prevItem" aria-label="Elemento precedente">⏮&#xFE0E;</button>
         <button class="btn" data-m="rew" aria-label="Indietro 5 secondi">⏪&#xFE0E;</button>
@@ -740,6 +742,7 @@ var splashDone=Promise.resolve();
         <span class="mxv" id="mxvm">100%</span><button class="btn xs mxmute" id="mxmm" type="button">M</button></div>
     </div>
     <p class="note help">Il mixer regola il volume generale dell'audio delle clip e della musica (vale anche per il video esportato); M = muto; doppio clic sul cursore = 100%. Le barre mostrano il livello mentre suona.</p>
+    <p class="note help">Sotto lo schermo scegli che cosa vedere: «▣ Master» è il filmato; «✂ Tagli» mostra a sinistra la clip che esce e a destra quella che entra, nel taglio o nella dissolvenza più vicina al segno rosso. La vista cambia solo quando tocchi uno dei due pulsanti.</p>
     <p class="note help">Lo zoom si regola trascinando la barra arancione col pallino (a sinistra meno, a destra più); al massimo ogni riquadro è un fotogramma. Per spostare la posizione trascina il pallino rosso sotto la timeline (oppure tocca il righello o un elemento, che così viene anche selezionato). Per cambiare l'ordine trascina un elemento (sul telefono tienilo per la maniglia ⠿ a sinistra). Scorri la timeline col dito o con la rotellina. Con lo zoom (anche ⌘/Ctrl + rotellina o pizzicando il trackpad) i riquadri mostrano più fotogrammi, fino a un riquadro per ogni fotogramma.</p>
   </section>
 
@@ -855,7 +858,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='1.49.21';
+const VERSION='1.50.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -1273,7 +1276,7 @@ async function nativeThumbs(m,times,exact,partial){if(!nativeRender())return nul
   return a.every(Boolean)||partial?a:null;}
 async function runStrips(){if(stripRunning)return;stripRunning=true;let nDone=0;
   while(stripQ.length){
-    if(!loading)loadUI(nDone/(nDone+stripQ.length)*100,'Preparo le anteprime dei video · '+(nDone+1)+' di '+(nDone+stripQ.length));
+    if(!loading&&!$('loadBox').hidden)loadUI(nDone/(nDone+stripQ.length)*100,'Preparo le anteprime dei video · '+(nDone+1)+' di '+(nDone+stripQ.length));
     while(exporting||playing)await sleep(500);          // non disturba riproduzione ed esportazione
     const it=stripQ.shift();if(!media.includes(it))continue;
     const times=[0.001];
@@ -1288,7 +1291,8 @@ async function runStrips(){if(stripRunning)return;stripRunning=true;let nDone=0;
     renderLib();renderTrack();scheduleSave();nDone++;
   }
   stripRunning=false;poolFree(poolVideo(0));queuePeaks();
-  if(!loading){loadUI(100,'Miniature pronte.');setTimeout(()=>{if(!loading&&!stripRunning)loadUI(null);},1000);}}
+  if(!loading&&!$('loadBox').hidden){   // miniature in sottofondo: la barra non compare da sola, così la pagina non si sposta
+    loadUI(100,'Miniature pronte.');setTimeout(()=>{if(!loading&&!stripRunning)loadUI(null);},1000);}}
 function queueStrips(){media.forEach(it=>{if(it.type==='vid'&&!it.thumb&&!stripQ.includes(it))stripQ.push(it);});runStrips();
   media.forEach(it=>{if(it.type==='vid'&&it.thumb&&!it._bk){it._bk=1;isBlack(it.thumb).then(b=>{if(b&&media.includes(it)){it.thumb='';it.stripTries=0;stripQ.push(it);runStrips();renderLib();}});}});}
 // miniatura salvata tutta nera (fatta male in passato): si rifà
@@ -1434,7 +1438,7 @@ setTimeout(()=>{try{if(document.getElementById('cvLayoutPill')&&!/originale ·/.
 /* ---------- riquadri liberi (solo Mac): ogni riquadro si sposta e si ridimensiona; la disposizione resta salvata ---------- */
 (function(){
   const isMac=navigator.maxTouchPoints===0&&window.innerWidth>=900&&!/iPhone|iPad|Android/i.test(navigator.userAgent)&&!EMU_PHONE;if(!isMac)return;
-  let mode='free';try{mode=localStorage.getItem('arnovideo-disposizione-modo')||'free';if(!localStorage.getItem('arnovideo-cv-088')){localStorage.setItem('arnovideo-cv-088','1');mode='canvas';localStorage.setItem('arnovideo-disposizione-modo','canvas');}}catch(e){}
+  let mode='free';try{mode=localStorage.getItem('arnovideo-disposizione-modo')||'free';if(mode==='canvas'){mode='free';localStorage.setItem('arnovideo-disposizione-modo','free');}}catch(e){}
   const btn=document.createElement('button');btn.id='lyBtn';btn.type='button';btn.textContent='▦ Disposizione';document.body.appendChild(btn);
   const menu=document.createElement('div');menu.id='lyMenu';menu.hidden=true;document.body.appendChild(menu);
   const panels=()=>[...document.querySelectorAll('main > .brand, main > section.rack, main > footer')];
@@ -1446,7 +1450,6 @@ setTimeout(()=>{try{if(document.getElementById('cvLayoutPill')&&!/originale ·/.
   let edit=false;
   function drawMenu(){menu.innerHTML='<div class="h">Disposizione dei riquadri</div>'+
     '<button class="btn xs'+(mode==='free'?' on':'')+'" data-m="free">✋ Riquadri liberi (salvati per progetto)</button>'+
-    '<button class="btn xs'+(mode==='canvas'?' on':'')+'" data-m="canvas">▧ Impaginazione ARNOCANVAS</button>'+
     '<button class="btn xs'+(mode==='orig'?' on':'')+'" data-m="orig">☰ Pagina originale</button>'+
     '<div class="h">Riquadri</div><button class="btn xs" data-a="order">⇲ Rimetti in ordine</button>'+
     '<button class="btn xs" data-a="reset">↺ Ricomincia dalla pagina originale</button>';}
@@ -1951,11 +1954,9 @@ const fxPlay=(function(){let btn=null,hideT=null,watch=null,rng=null;
     btn.hidden=true;document.body.appendChild(btn);
     btn.addEventListener('pointerdown',e=>e.stopPropagation(),true);
     btn.onclick=async e=>{e.stopPropagation();if(!rng)return;const r=rng;hide();unlockPv();await stopPlay();
-      // il riquadro Cut resta aperto durante la riproduzione di «Rivedi»
-      const c=items[r.i];if(c&&cutWin.show){if((c.xf||0)>0)cutWin.showXf(c);else cutWin.show(c,'l');}cutWin.keep=true;cutWin.arm();   // toglie il conto alla rovescia partito col tocco su «Rivedi»
-      setT(Math.max(0,r.a-3));startPlay();if(cutWin.syncRun)setTimeout(()=>cutWin.syncRun(r.i),300);const stopAt=Math.min(totalDur(),r.b+3);clearInterval(watch);
+      setT(Math.max(0,r.a-3));startPlay();const stopAt=Math.min(totalDur(),r.b+3);clearInterval(watch);
       // finita la riproduzione: cursore all'inizio dell'effetto e tasto di nuovo visibile per 5 s
-      const done=async()=>{clearInterval(watch);await stopPlay();cutWin.keep=false;cutWin.syncStop();if(cutWin.arm)cutWin.arm();showFrame(r.a);rng=r;place(5000);};
+      const done=async()=>{clearInterval(watch);await stopPlay();showFrame(r.a);rng=r;place(5000);};
       watch=setInterval(()=>{if(!playing){done();return;}if(playT>=stopAt)done();},40);};
     window.addEventListener('pointerdown',e=>{if(btn&&!btn.hidden&&e.target!==btn)hide();},true);}
   // i = indice della clip che entra (confine tra i-1 e i); se i è oltre l'ultima, il taglio è la fine della timeline
@@ -1982,8 +1983,8 @@ const fxPlay=(function(){let btn=null,hideT=null,watch=null,rng=null;
   window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);})();
 
 
-/* ---------- riquadro Cut ----------
-   si apre prendendo una maniglia di taglio: a sinistra l'ultimo fotogramma della clip prima del taglio, a destra il primo della clip dopo */
+/* ---------- vista «Tagli» ----------
+   sostituisce lo schermo della timeline solo quando l'utente la sceglie: a sinistra la clip che esce, a destra quella che entra */
 const cutWin={el:$('cutWin'),open:false};
 (function(){const W=cutWin;if(!W.el)return;
   const mk=()=>{const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.setAttribute('playsinline','');$('hidden').appendChild(v);return v;};
@@ -2001,67 +2002,57 @@ const cutWin={el:$('cutWin'),open:false};
       // iPhone: un video appena caricato non ha l'immagine pronta finche' non si sposta (all'inizio della clip currentTime e' gia' giusto)
       if(Math.abs(p.v.currentTime-t)>0.0005){p.v.currentTime=t;try{await once(p.v,'seeked',4000);}catch(e){}}
       else if(p.v.readyState<2){p.v.currentTime=t+0.001;try{await once(p.v,'seeked',4000);}catch(e){}}   // solo la prima volta, se l'immagine non c'è ancora
-      if(p.v.readyState>=2)draw(p,p.v,p.v.videoWidth,p.v.videoHeight);}}
+      if(p.v.readyState>=2&&!p.none)draw(p,p.v,p.v.videoWidth,p.v.videoHeight);}}
     catch(e){}finally{p.busy=false;}}
-  function show(p,it,t,tag){if(!it){p.want=null;blackOut(p,tag==='L'?'inizio della timeline':'fine della timeline');p.name.textContent='';p.tc.textContent='';return;}
+  function show(p,it,t,tag){p.none=!it;if(!it){p.want=null;blackOut(p,tag==='L'?'inizio della timeline':'fine della timeline');p.name.textContent='';p.tc.textContent='';return;}
     p.name.textContent='«'+it.name+'»';p.tc.textContent=it.type==='vid'?fmtT(t):'foto';p.want={it,t};pump(p);}
-  // durante «Rivedi»: i due riquadri suonano (muti) in sincronia con la timeline
-  W.syncRun=i=>{const L=items[i-1],R=items[i];if(!L||!R)return;let alive=true;W.syncStop=()=>{alive=false;[pane.L,pane.R].forEach(p=>{try{p.v.pause();}catch(e){}});};
-    const step=(p,it,st)=>{if(!it||it.type!=='vid')return;const v=p.v;if(v.dataset.url!==playUrl(it))return;
-      const lt=playT-st,inR=lt>=0&&lt<=it.dur,tt=(it.tin||0)+Math.max(0,Math.min(it.dur-0.02,lt));
-      if(inR){if(v.paused){try{v.currentTime=tt;v.play().catch(()=>{});}catch(e){}}else if(Math.abs(v.currentTime-tt)>0.2){try{v.currentTime=tt;}catch(e){}}}
-      else if(!v.paused){v.pause();try{v.currentTime=tt;}catch(e){}}
-      if(v.readyState>=2)draw(p,v,v.videoWidth,v.videoHeight);p.tc.textContent=fmtT(tt);};
-    const sL=startOf(i-1),sR=startOf(i);pane.L.want=null;pane.R.want=null;
-    const loop=()=>{if(!alive)return;if(!playing&&!W.keep){W.syncStop();return;}step(pane.L,L,sL);step(pane.R,R,sR);requestAnimationFrame(loop);};
-    requestAnimationFrame(loop);};
-  W.syncStop=()=>{};
   const kinds=(a,b)=>{$('cutLk').textContent=a;$('cutRk').textContent=b;};
   // dissolvenza: a sinistra la clip che esce dove comincia a sfumare, a destra quella che entra dove è del tutto visibile
-  W.updateXf=c=>{const i=items.indexOf(c);if(i<1)return;const L=items[i-1],xf=c.xf||0;kinds('◀ inizio dissolvenza','fine dissolvenza ▶');
+  W.updateXf=c=>{const i=items.indexOf(c);if(i<1)return;const L=items[i-1],xf=c.xf||0;kinds('◀ esce','entra ▶');
     const tl=L.type==='vid'?(L.tin||0)+Math.max(0,L.dur-xf-(xf?0:1/FPS)):0,tr=c.type==='vid'?(c.tin||0)+xf:0;
     show(pane.L,L,tl,'L');show(pane.R,c,tr,'R');const st=startOf(i);
     $('cutInfo').textContent=xf>0?'dissolvenza '+fmtT(xf)+' · da '+fmtT(st)+' a '+fmtT(st+xf):'nessuna dissolvenza · taglio a '+fmtT(st);};
-  W.showXf=c=>{W.show(c,'l');W.updateXf(c);};
-  W.update=(c,side)=>{const i=items.indexOf(c);if(i<0)return;kinds('◀ coda','testa ▶');
+  W.showXf=c=>{if(!W.open)return;W.grab=true;size();W.updateXf(c);};
+  const still=(c,side)=>{const i=items.indexOf(c);if(i<0)return 0;kinds('◀ esce','entra ▶');
     const L=side==='l'?items[i-1]:c,R=side==='l'?c:items[i+1];
     const tail=it=>it.type==='vid'?(it.tin||0)+it.dur-1/FPS:0,head=it=>it.type==='vid'?(it.tin||0):0;
     show(pane.L,L||null,L?tail(L):0,'L');show(pane.R,R||null,R?head(R):0,'R');
     const cut=side==='l'?startOf(i):startOf(i)+c.dur-xfOf(i+1);
-    $('cutInfo').textContent='taglio a '+fmtT(cut)+(side==='l'?' · accorci l\'inizio di «'+c.name+'»':' · accorci la fine di «'+c.name+'»');
-    try{setT(cut);placeHead();}catch(e){}};
-  W.show=(c,side)=>{const cvs=[pane.L.cv,pane.R.cv],o=outSize();cvs.forEach(cv=>{const h=Math.round(640*o.h/o.w/2)*2||360;if(cv.height!==h){cv.height=h;}cv.parentNode.style.aspectRatio=o.w+'/'+o.h;});
-    W.el.hidden=false;W.open=true;W.place();W.update(c,side);W.arm();};
-  // posizione: subito sopra la timeline, senza coprirla (si rimpicciolisce se lo spazio è poco); se l'hai spostata a mano resta dove l'hai messa
-  // posizione: in alto, nel terzo superiore dello schermo; se copre l'anteprima della timeline, la pagina scende sotto il riquadro
-  W.shift=0;
-  // posizione: il lato inferiore del riquadro si aggancia al lato superiore della finestra Timeline (altezza massima: un terzo dello schermo);
-  // se sopra la Timeline non c'è abbastanza spazio, la pagina scende quanto serve
-  W.place=()=>{const o=outSize(),ar=o.h/o.w||9/16,extra=62;
-    const mb=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--mbh'))||34,top0=mb+4;
-    if(W.moved)return;
-    const maxH=innerHeight/3;let wd=Math.min(760,innerWidth*0.96,Math.max(40,maxH-extra)/ar*2+24);wd=Math.max(220,wd);
-    W.el.style.width=wd+'px';W.el.style.transform='none';W.el.style.left=Math.round((innerWidth-wd)/2)+'px';
-    W.unshift();const tk=$('track');const box=tk&&(tk.closest('section')||tk);if(!box){W.el.style.top=top0+'px';return;}
-    const h=W.el.offsetHeight;let tt=box.getBoundingClientRect().top;
-    if(tt-h<top0){W.shift=Math.round(top0+h-tt);const m=document.querySelector('main');if(m)m.style.transform='translateY('+W.shift+'px)';tt+=W.shift;}
-    W.el.style.top=Math.round(tt-h)+'px';};
-  W.unshift=()=>{if(!W.shift)return;W.shift=0;const m=document.querySelector('main');if(m)m.style.transform='';};
-  window.addEventListener('resize',()=>{if(W.open)W.place();});
-  // chiusura automatica dopo N secondi dall'ultimo tocco (0 = mai)
-  let acT=null;W.autoSec=()=>{let v=5;try{const x=localStorage.getItem('arnovideo-cutauto');if(x!==null)v=parseFloat(x);}catch(e){}return isNaN(v)?5:v;};
-  W.arm=()=>{clearTimeout(acT);acT=null;if(!W.open||W.keep)return;const n=W.autoSec();if(n>0)acT=setTimeout(()=>{if(W.open)W.close();},n*1000);};
-  ['pointerdown','pointermove','pointerup','wheel','keydown','touchstart'].forEach(ev=>window.addEventListener(ev,e=>{if(W.open&&(ev!=='pointermove'||e.buttons||e.pointerType!=='mouse'))W.arm();},{passive:true,capture:true}));
-  W.close=()=>{W.el.hidden=true;W.open=false;W.unshift();clearTimeout(acT);acT=null;Object.values(pane).forEach(p=>{p.want=null;});};
-  $('cutClose').onclick=W.close;
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&W.open)W.close();});
-  // si sposta trascinando la barra del titolo
-  let dg=null;$('cutHead').addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const r=W.el.getBoundingClientRect();
-    W.moved=true;dg={dx:e.clientX-r.left,dy:e.clientY-r.top,pid:e.pointerId};W.el.style.transform='none';W.el.style.left=r.left+'px';W.el.style.top=r.top+'px';
-    try{e.target.setPointerCapture(e.pointerId);}catch(_){}});
-  window.addEventListener('pointermove',e=>{if(!dg||e.pointerId!==dg.pid)return;
-    W.el.style.left=Math.max(4-W.el.offsetWidth*0.7,Math.min(innerWidth-40,e.clientX-dg.dx))+'px';W.el.style.top=Math.max(0,Math.min(innerHeight-40,e.clientY-dg.dy))+'px';});
-  const end=e=>{if(dg&&e.pointerId===dg.pid)dg=null;};window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end);
+    $('cutInfo').textContent=side==='l'&&i===0?'inizio della timeline':side==='r'&&i===items.length-1?'fine della timeline':'taglio a '+fmtT(cut);return cut;};
+  // mentre si trascina una maniglia il segno rosso segue il taglio
+  W.update=(c,side)=>{if(!W.open)return;const t=still(c,side);try{setT(t);placeHead();}catch(e){}};
+  W.show=(c,side)=>{if(!W.open)return;W.grab=true;size();W.update(c,side);};
+  // misure: la vista copre esattamente lo schermo della timeline
+  const box=$('mirrorBox'),c2=$('cv2');
+  function size(){const o=outSize0();[pane.L.cv,pane.R.cv].forEach(cv=>{const h=Math.round(640*o.h/o.w/2)*2||360;if(cv.height!==h)cv.height=h;cv.parentNode.style.aspectRatio=o.w+'/'+o.h;});
+    if(c2.offsetHeight)box.style.setProperty('--scrh',c2.offsetHeight+'px');}
+  const outSize0=()=>items.length?outSize():{w:1280,h:720};
+  if(window.ResizeObserver)new ResizeObserver(()=>{if(W.open)size();}).observe(c2);window.addEventListener('resize',()=>{if(W.open)size();});
+  let down=0;window.addEventListener('pointerdown',()=>{down=1;},true);['pointerup','pointercancel'].forEach(ev=>window.addEventListener(ev,()=>{down=0;W.grab=false;},true));
+  // taglio (o dissolvenza) più vicino all'istante t: indice della clip che entra; 0 = non ce n'è
+  function nearest(t){let b=0,bd=1e9;for(let i=1;i<items.length;i++){const st=startOf(i),en=st+xfOf(i),d=t<st?st-t:t>en?t-en:0;if(d<bd){bd=d;b=i;}}return b;}
+  function stillAt(i){if(xfOf(i)>0)W.updateXf(items[i]);else still(items[i],'l');}
+  // aggiorna i due riquadri senza spostare il segno rosso
+  W.sync=()=>{if(!W.open||exporting||(W.grab&&down))return;size();
+    if(!items.length){show(pane.L,null,0,'L');show(pane.R,null,0,'R');kinds('◀ esce','entra ▶');$('cutInfo').textContent='nessuna clip nella timeline';return;}
+    const i=nearest(playT);if(!i||(!playing&&totalDur()-playT<=1/FPS+1e-4)){still(items[items.length-1],'r');return;}stillAt(i);};
+  // in riproduzione i due riquadri suonano (muti) insieme alla timeline e passano da soli al taglio successivo
+  const ready=p=>!p.busy&&!p.want;
+  function step(p,it,st){if(!it||it.type!=='vid'||!ready(p)||p.v.dataset.url!==playUrl(it))return;const v=p.v,lt=playT-st;
+    const tt=(it.tin||0)+Math.max(0,Math.min(it.dur-0.02,lt));
+    if(lt>=0&&lt<=it.dur){if(v.paused){try{v.currentTime=tt;v.play().catch(()=>{});}catch(e){}}else if(Math.abs(v.currentTime-tt)>0.2&&!v.seeking){try{v.currentTime=tt;}catch(e){}}}
+    else if(!v.paused){v.pause();try{v.currentTime=tt;}catch(e){}}
+    if(v.readyState>=2&&!v.seeking)draw(p,v,v.videoWidth,v.videoHeight);p.tc.textContent=fmtT(tt);}
+  const halt=()=>Object.values(pane).forEach(p=>{try{p.v.pause();}catch(e){}});
+  let run=false,cur=0;
+  function loop(){if(!W.open){if(run){run=false;halt();}return;}requestAnimationFrame(loop);
+    if(playing&&!exporting){const i=nearest(playT);if(!i)return;if(!run||i!==cur){run=true;cur=i;halt();stillAt(i);}
+      step(pane.L,items[i-1],startOf(i-1));step(pane.R,items[i],startOf(i));}
+    else if(run){run=false;halt();W.sync();}}
+  W.set=m=>{const on=m==='tagli';if(on===W.open)return;W.open=on;W.el.hidden=!on;box.classList.toggle('tagli',on);
+    document.querySelectorAll('#viewSel [data-vw]').forEach(b=>{const x=(b.dataset.vw==='tagli')===on;b.classList.toggle('on',x);b.setAttribute('aria-pressed',x);});
+    if(on){W.sync();requestAnimationFrame(loop);}else{W.grab=false;Object.values(pane).forEach(p=>{p.want=null;});halt();run=false;}};
+  $('viewSel').addEventListener('click',e=>{const b=e.target.closest('[data-vw]');if(!b)return;unlockPv();W.set(b.dataset.vw);});
 })();
 
 /* ---------- dissolvenza dalla coda della clip che esce: la clip si allunga sotto la successiva, che resta ferma ---------- */
@@ -2210,7 +2201,7 @@ function render(){
   updUndo();
   document.querySelectorAll('.tpb').forEach(b=>b.disabled=none||exporting);$('scrub').disabled=none||exporting;
   $('scrub').max=totalDur();
-  if(!busy){if(none){setT(0);blank();}else showFrame(Math.min(playT,totalDur()));}
+  if(!busy){if(none){setT(0);blank();cutAutoOpen();}else showFrame(Math.min(playT,totalDur()));}
   if(!restoring)scheduleSave();
   rbSchedule();
 }
@@ -2576,17 +2567,8 @@ function unlockPv(){if(pvUnlocked)return;pvUnlocked=true;try{const r=pv.play();i
   try{const r=pv2.play();if(r&&r.then)r.then(()=>pv2.pause()).catch(()=>{});}catch(e){}
   try{if(cutWin.unlock)cutWin.unlock();}catch(e){}}
 let seekBusy=false,seekWant=null;
-// apertura automatica del riquadro Cut quando il segno rosso sta su un taglio o dentro una dissolvenza (si attiva dal menu Impostazioni)
-let cutUserOk=false;   // all'apertura dell'app il riquadro Cut non si apre da solo: solo dopo il primo tocco dell'utente
-['pointerdown','keydown'].forEach(ev=>window.addEventListener(ev,()=>{cutUserOk=true;},{capture:true,passive:true}));
-let headDrag=false;   // il cursore si sta trascinando: il riquadro Cut resta chiuso
-function cutAutoOpen(){if(!cutUserOk)return;if(headDrag){if(cutWin.open)cutWin.close();cutWin.cur=null;return;}let on=true;try{on=localStorage.getItem('arnovideo-cutopen')!=='0';}catch(e){}
-  if(!on||playing||exporting||!items.length||!cutWin.show)return;
-  const tol=1/FPS+1e-4;
-  for(let i=1;i<items.length;i++){const st=startOf(i),xf=xfOf(i),c=items[i];
-    if(xf>0&&playT>=st-tol&&playT<=st+xf+tol){if(cutWin.open&&cutWin.cur===c.id+'x'){cutWin.arm();return;}cutWin.cur=c.id+'x';const t=playT;cutWin.showXf(c);setT(t);return;}
-    if(xf<=0&&Math.abs(playT-st)<=tol){if(cutWin.open&&cutWin.cur===c.id+'l'){cutWin.arm();return;}cutWin.cur=c.id+'l';cutWin.show(c,'l');return;}}
-  cutWin.cur=null;}
+let headDrag=false;   // il cursore si sta trascinando
+function cutAutoOpen(){if(cutWin.sync)cutWin.sync();}   // vista «Tagli»: segue il segno rosso (non si apre mai da sola)
 function showFrame(t){setT(t);cutAutoOpen();seekWant=playT;if(seekBusy)return;seekBusy=true;
   (async()=>{while(seekWant!==null){const tt=seekWant;seekWant=null;try{await drawAt(tt);}catch(e){}}seekBusy=false;})();}
 async function drawAt(t){
@@ -2620,7 +2602,6 @@ async function drawAt(t){
 async function startPlay(){
   if(playing||busy||!items.length)return;
   if(playT>=totalDur()-0.05)setT(0);
-  if(cutWin.open&&!cutWin.keep)cutWin.close();if(!cutWin.keep)cutWin.cur=null;
   stopReq=false;playing=true;setBusy(true);$('playBtn').textContent='❚❚';
   runP=runSequence(null,playT).catch(e=>setStatus('Errore: '+e.message,true));
   await runP;
@@ -2918,7 +2899,11 @@ document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return
       '-',
       {l:'Clip precedente',run:()=>arnoMenu('prevItem'),on:has},
       {l:'Clip successiva',run:()=>arnoMenu('nextItem'),on:has},
-      {l:'Vai all’inizio',run:()=>arnoMenu('start'),on:has}]},
+      {l:'Vai all’inizio',run:()=>arnoMenu('start'),on:has},
+      '-',
+      {h:'Schermo della timeline'},
+      {l:'Master (il filmato)',chk:()=>!cutWin.open,run:()=>cutWin.set('master')},
+      {l:'Tagli (clip che esce e clip che entra)',chk:()=>cutWin.open,run:()=>{unlockPv();cutWin.set('tagli');}}]},
     {t:'Esporta',items:[
       {l:()=>exporting?'Ferma l’esportazione':'Esporta MP4',run:()=>click('expBtn'),on:()=>!!btn('expBtn')},
       {l:'Esporta il fotogramma',run:()=>{const b=$('frameBtn');if(b&&!b.disabled)b.click();},on:()=>{const b=$('frameBtn');return !!b&&!b.disabled;}},
@@ -2949,12 +2934,6 @@ document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return
     ...pick('defDur','Durata predefinita delle foto',o=>o.textContent+' secondi'),'-',
     ...pick('quality','Qualità dell\'esportazione'),'-',
     ...pick('frameFmt','Formato del fotogramma'),'-',
-    {h:'Riquadro Cut'},
-    {l:'Si apre da solo sul taglio o sulla dissolvenza',chk:()=>{try{return localStorage.getItem('arnovideo-cutopen')!=='0';}catch(e){return true;}},
-      run:()=>{let on=true;try{on=localStorage.getItem('arnovideo-cutopen')!=='0';localStorage.setItem('arnovideo-cutopen',on?'0':'1');}catch(e){}setStatus(on?'Apertura automatica del riquadro Cut spenta.':'Apertura automatica del riquadro Cut accesa.');}},
-    {h:'Chiusura automatica del riquadro Cut'},
-    ...[[0,'Mai'],[3,'3 secondi'],[5,'5 secondi'],[10,'10 secondi'],[20,'20 secondi']].map(([n,l])=>({l,chk:()=>cutWin.autoSec&&cutWin.autoSec()===n,
-      run:()=>{try{localStorage.setItem('arnovideo-cutauto',String(n));}catch(e){}if(cutWin.arm)cutWin.arm();setStatus('Chiusura automatica del riquadro Cut: '+l.toLowerCase());}})),'-',
     ...(()=>{const a=pick('macZoomSel','Dimensione dell\'interfaccia (Mac)'),b=pick('uisSel','Dimensione dell\'interfaccia');return a.length||b.length?[...a,...b,'-']:[];})(),
     {h:'Avvio'},
     {l:'Sigla all\'apertura',chk:()=>{try{return localStorage.getItem('arnovideo-sigla')!=='0';}catch(e){return true;}},run:()=>{let on=true;try{on=localStorage.getItem('arnovideo-sigla')!=='0';localStorage.setItem('arnovideo-sigla',on?'0':'1');}catch(e){}setStatus(on?'Sigla all\'apertura spenta.':'Sigla all\'apertura accesa: la vedrai al prossimo avvio.');}},'-',
@@ -3127,9 +3106,9 @@ if(/^https?:/.test(location.protocol)){let chk=0;const checkNew=async()=>{if(Dat
 </script>
 <script>/* disposizione sul Mac: impaginazione ARNOCANVAS (predefinita), riquadri liberi, oppure pagina originale */
 (function(){var iph=/iPhone|iPod/i.test(navigator.userAgent),m='free';
-  if(iph){var si=document.createElement('script');si.src='impaginazione-iphone.js?v=18';document.body.appendChild(si);}   // iPhone: impaginazione ARNOCANVAS per iPhone
-  else{try{m=localStorage.getItem('arnovideo-disposizione-modo')||'free'}catch(e){}if(!localStorage.getItem('arnovideo-cv-088'))m='canvas';
-  if(m==='canvas'){var s=document.createElement('script');s.src='impaginazione-mac.js?v=17';document.body.appendChild(s);}}
+  if(iph&&/[?&]impaginazione=1/.test(location.search)){var si=document.createElement('script');si.src='impaginazione-iphone.js?v=18';document.body.appendChild(si);}   // iPhone: pagina originale (come in ARNOCANVAS); l'impaginazione iPhone solo con ?impaginazione=1
+  else{try{m=localStorage.getItem('arnovideo-disposizione-modo')||'free'}catch(e){}if(m==='canvas')m='free';
+  if(m==='canvas'){var s=document.createElement('script');s.src='impaginazione-mac.js?v=16';document.body.appendChild(s);}}
   if(iph||m==='canvas'){
     // riquadri nuovi (Timeline, Mixer) non ancora disposti in ARNOCANVAS: si mettono sotto agli altri
     setTimeout(function(){try{var pill=document.getElementById('cvLayoutPill');if(!pill||!/· mostra originale/.test(pill.textContent))return;
