@@ -673,7 +673,7 @@ html.pag .volrow.corner.open .fader{display:block;position:absolute;right:calc(1
 html.pag #mirrorBox.tagli .cutpane:last-child .cutnm{padding-right:42px}
 #tkBox{flex:none;position:relative;height:calc(254px * var(--tk,1));overflow:hidden;border-radius:10px}
 #tkBox #track{width:calc(100% / var(--tk,1));transform:scale(var(--tk,1));transform-origin:0 0}
-#mirrorBox .scr{position:absolute;z-index:3;top:0;left:calc(50% - var(--sw,300px) / 2);width:var(--sw,300px);height:var(--sh,169px);background:#000;border-radius:8px;object-fit:contain;opacity:0;pointer-events:none}
+#mirrorBox .scr{position:absolute;z-index:3;top:0;left:calc(50% - var(--sw,300px) / 2);width:var(--sw,300px);height:var(--sh,169px);background:#000;border-radius:8px;object-fit:contain;opacity:.01;pointer-events:none;dynamic-range-limit:standard}
 html.pag.wide #mirrorBox .scr{left:0}
 #filmBar{position:absolute;z-index:5;left:calc(50% - var(--sw,300px) / 2);width:var(--sw,300px);top:calc(var(--sh,169px) - 2px);height:2px;background:#ffb21e;transform-origin:0 0;transform:scaleX(0);opacity:0;transition:opacity .5s;pointer-events:none}
 html.pag.wide #filmBar{left:0}
@@ -1022,7 +1022,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='1.57.0';
+const VERSION='1.57.1';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -1781,15 +1781,17 @@ if(PAG)(function(){
 setHelp(showHelp);
 
 /* ---------- anteprima ripetuta sopra la timeline (copia dell'anteprima principale) ---------- */
+let rollTok=0,mirSoft=0,filmOn=false,mirrorNow=()=>{};
 // il riquadro Esportazioni è tolto: fotogramma per fotogramma, «Esporta MP4», lo stato e «Salva il video» vanno sotto l'anteprima della Timeline
 (function(){const r=$('tlExp'),st=$('tlStat');if(!r||!st)return;['frBack','frFwd','expBtn'].forEach(id=>{const b=$(id);if(b)r.appendChild(b);});
   const s=$('status');if(s)st.appendChild(s);const res=$('result');if(res)st.appendChild(res);})();
 (function(){const c2=$('cv2'),x2=c2.getContext('2d');let last=0;
   let ver=-1;
-  function loop(t){requestAnimationFrame(loop);if(document.hidden||t-last<(headDrag?10:33))return;last=t;
+  mirrorNow=()=>{const cv=$('cv'),w=Math.min(640,cv.width),h=Math.round(w*cv.height/cv.width);if(c2.width!==w||c2.height!==h){c2.width=w;c2.height=h;}x2.globalAlpha=1;try{x2.drawImage(cv,0,0,w,h);ver=cvVer;}catch(e){}};
+  function loop(t){requestAnimationFrame(loop);const soft=performance.now()<mirSoft&&!playing;if(document.hidden||t-last<(headDrag||soft?10:33))return;last=t;
     const cv=$('cv');const w=Math.min(640,cv.width),h=Math.round(w*cv.height/cv.width);
     if(c2.width!==w||c2.height!==h){c2.width=w;c2.height=h;ver=-1;}
-    if(ver!==cvVer||!(playing||exporting)){ver=cvVer;try{x2.drawImage(cv,0,0,w,h);}catch(e){}}   // copia solo i fotogrammi nuovi
+    if(ver!==cvVer||!(playing||exporting)){ver=cvVer;x2.globalAlpha=soft?.35:1;try{x2.drawImage(cv,0,0,w,h);}catch(e){}x2.globalAlpha=1;}   // copia solo i fotogrammi nuovi
     // si cambia la pagina solo quando serve: riscrivere i pulsanti 30 volte al secondo fa perdere i clic su Safari (Mac)
     const set=(el,v)=>{if(el.textContent!==v)el.textContent=v;};
     set($('clock2'),$('clock').textContent.split(' / ')[0]);
@@ -2993,22 +2995,25 @@ function cutAutoOpen(){if(cutWin.sync)cutWin.sync();}   // vista «Tagli»: segu
 /* ---------- pellicola per lo scorrimento fluido (iPhone e iPad) ----------
    Di ogni clip si preparano in sottofondo fotogrammi piccoli, fino a 15 al secondo. Mentre il segno rosso scorre si mostrano quelli,
    già in memoria; a segno fermo torna il fotogramma esatto preso dal video. La pellicola resta salvata sul dispositivo. */
-let rollTok=0;
 /* ---------- video vero sotto il dito, come in ArnoShow ----------
    Mentre il segno scorre si vede direttamente il lettore (non una copia disegnata): salto rapido di Safari se si va veloci, preciso se si va piano.
    A segno fermo torna il fotogramma esatto disegnato come sempre. */
 const live=(function(){if(!PAG)return null;const mb=$('mirrorBox');let busy=false,want=null,lastT=0,lastAt=0,sp=0,shown=null;
   const st={mode:'',n:0,t0:0,t1:0,txt:'non ancora usato'};
   [pv,pv2].forEach(v=>{v.className='scr';mb.appendChild(v);});
-  function show(v){if(shown===v)return;[pv,pv2].forEach(x=>{x.style.opacity=x===v?'1':'0';});shown=v;}
-  function hide(){if(!shown)return;show(null);shown=null;}
+  function show(v){if(shown===v)return;[pv,pv2].forEach(x=>{x.style.transition='none';x.style.opacity=x===v?'1':'0.01';});shown=v;}
+  function hide(soft){if(!shown)return;const v=shown;shown=null;v.style.transition=soft?'opacity .14s linear':'none';v.style.opacity='0.01';}
+  // dito alzato: aspetta che il fotogramma esatto sia davvero sullo schermo, lo disegna sotto e solo allora toglie il video
+  async function settle(){const v=pv,tk=rollTok,still=()=>!headDrag&&!playing&&!exporting&&seekWant===null&&tk===rollTok;
+    await Promise.race([new Promise(ok=>v.requestVideoFrameCallback?v.requestVideoFrameCallback(()=>ok()):0),sleep(90)]);if(!still())return;
+    await drawAt(playT);if(!still())return;mirrorNow();await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)));if(still())hide(true);}
   function tick(mode){const n=performance.now();if(n-st.t1>500||st.mode!==mode){st.mode=mode;st.n=0;st.t0=n;}st.n++;st.t1=n;const d=(n-st.t0)/1000;if(d>.3)st.txt=mode+' · '+Math.round((st.n-1)/d)+' immagini al secondo';}
   function move(t,rest){const n=performance.now(),dt=n-lastAt;if(rest)sp=0;else if(dt>0&&dt<200)sp=sp*.6+Math.abs(t-lastT)/dt*1000*.4;else sp=0;lastT=t;lastAt=n;want=t;if(!busy)run();}
   const meta=async v=>{if(v.readyState<1&&!v.error)await once(v,'loadedmetadata',6000);};
   const set=(v,u)=>{v.src=u;v.dataset.url=u;v.load();};
   async function run(){busy=true;let dir=0,pt=playT;try{while(want!==null&&headDrag&&!playing&&!exporting&&items.length){const t=want;want=null;dir=t>pt?1:t<pt?-1:dir;pt=t;
         const L=locate(t),it=items[L.i];markCur(L.i);
-        if(it.type==='img'){const cv=$('cv'),{w,h}=pvSize(),x=cv.getContext('2d');if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;fitCv();}rollTok++;cvVer++;x.globalAlpha=1;x.fillStyle='#000';x.fillRect(0,0,w,h);drawFit(x,it.el,it.w,it.h,w,h,$('fit').value);hide();tick('foto');await sleep(16);continue;}
+        if(it.type==='img'){const cv=$('cv'),{w,h}=pvSize(),x=cv.getContext('2d');if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;fitCv();}rollTok++;cvVer++;x.globalAlpha=1;x.fillStyle='#000';x.fillRect(0,0,w,h);drawFit(x,it.el,it.w,it.h,w,h,$('fit').value);mirrorNow();hide();tick('foto');await sleep(16);continue;}
         const u=playUrl(it),m=it.media;if(pv.dataset.url!==u){if(pv2.dataset.url!==u)set(pv2,u);await meta(pv2);const a=pv;pv=pv2;pv2=a;
           const nx=items[L.i+(dir||1)];if(nx&&nx.type==='vid'){const q=playUrl(nx);if(q!==u&&pv2.dataset.url!==q&&shown!==pv2)set(pv2,q);}}
         else await meta(pv);
@@ -3020,7 +3025,7 @@ const live=(function(){if(!PAG)return null;const mb=$('mirrorBox');let busy=fals
           tick('video');}
         if(headDrag&&pv.readyState>=2)show(pv);else if(!headDrag)break;}}
     catch(e){}finally{busy=false;if(!headDrag)want=null;}}
-  return {move,hide,tick,get text(){return st.txt;},get visible(){return !!shown;}};})();
+  return {move,hide,settle,tick,get text(){return st.txt;},get visible(){return !!shown;}};})();
 const film=(function(){if(!PAG||!window.createImageBitmap)return null;
   const F=new Map(),BM=new Map(),MAXBM=56,SIDE=480;let want=[],dec=0,lastI=new Map(),touchT=0,run=false,vid=null,tot=0;
   const stepOf=d=>Math.max(1/15,d/2400),rec=m=>{let r=F.get(m);if(!r){r={step:stepOf(m.dur||1),b:[],n:0,tries:0,bad:false,loaded:false,dirty:false};F.set(m,r);}return r;};
@@ -3042,8 +3047,8 @@ const film=(function(){if(!PAG||!window.createImageBitmap)return null;
     const a=src(it,L.off),b=inX?src(nI,nl):null;if(!a||inX&&!b)return false;
     late=!a.ok||!!(b&&!b.ok);markCur(L.i);seen++;if(!a.b)held++;if(seen>=40){if(held>14)off=true;seen=held=0;}if(!a.b)return true;   // ancora un istante: resta l'immagine di prima
     const cv=$('cv'),{w,h}=pvSize();if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;fitCv();}const x=cv.getContext('2d'),mode=$('fit').value;
-    if(a.b!==lastJ){lastJ=a.b;live.tick('pellicola');}live.hide();rollTok++;cvVer++;x.globalAlpha=1;x.fillStyle='#000';x.fillRect(0,0,w,h);const put=o=>o.img?drawFit(x,o.b,o.img.w,o.img.h,w,h,mode):drawFit(x,o.b,o.b.width,o.b.height,w,h,mode);put(a);
-    if(b&&b.b){x.globalAlpha=Math.max(0,Math.min(1,nl/xf));put(b);x.globalAlpha=1;}return true;}
+    if(a.b!==lastJ){lastJ=a.b;live.tick('pellicola');}filmOn=true;rollTok++;cvVer++;x.globalAlpha=1;x.fillStyle='#000';x.fillRect(0,0,w,h);const put=o=>o.img?drawFit(x,o.b,o.img.w,o.img.h,w,h,mode):drawFit(x,o.b,o.b.width,o.b.height,w,h,mode);put(a);
+    if(b&&b.b){x.globalAlpha=Math.max(0,Math.min(1,nl/xf));put(b);x.globalAlpha=1;}if(live.visible){mirrorNow();live.hide();}return true;}
   /* --- archivio sul dispositivo --- */
   let dbp=null;const DB=()=>dbp||(dbp=new Promise((s,n)=>{const q=indexedDB.open('arnovideo-pellicola',1);q.onupgradeneeded=()=>q.result.createObjectStore('f',{keyPath:'key'});q.onsuccess=()=>s(q.result);q.onerror=()=>n(q.error);}));
   const st=async(mode,fn)=>{const d=await DB();return new Promise((s,n)=>{const t=d.transaction('f',mode),q=fn(t.objectStore('f'));t.oncomplete=()=>s(q&&q.result);t.onerror=t.onabort=()=>n(t.error);});};
@@ -3101,8 +3106,9 @@ function showFrame(t){setT(t);cutAutoOpen();clearTimeout(restT);
   else if(film)film.stop();
   exactFrame();}
 function exactFrame(){seekWant=playT;if(seekBusy)return;seekBusy=true;
-  (async()=>{while(seekWant!==null){const tt=seekWant;seekWant=null;try{await drawAt(tt);}catch(e){}
-    if(headDrag&&imgRest>8){const t0=performance.now();while(headDrag&&performance.now()-t0<imgRest)await sleep(16);}}seekBusy=false;if(live&&!headDrag)live.hide();nearReady();})();}
+  (async()=>{while(true){while(seekWant!==null){const tt=seekWant,f=filmOn;seekWant=null;try{await drawAt(tt);}catch(e){}
+    if(f&&!live.visible){filmOn=false;mirSoft=performance.now()+170;}
+    if(headDrag&&imgRest>8){const t0=performance.now();while(headDrag&&performance.now()-t0<imgRest)await sleep(16);}}if(live&&live.visible&&!headDrag&&!playing){try{await live.settle();}catch(e){}if(seekWant!==null)continue;}break;}seekBusy=false;nearReady();})();}
 // a riposo: prepara la clip dall'altra parte del taglio più vicino, così passandoci sopra l'immagine non aspetta
 function nearReady(){if(playing||exporting||!items.length)return;const L=locate(playT),it=items[L.i],n=L.off<it.dur/2?items[L.i-1]:items[L.i+1];
   if(!n||n.type!=='vid')return;const u=playUrl(n);if(!u||pv.dataset.url===u||pv2.dataset.url===u)return;try{pv2.src=u;pv2.dataset.url=u;pv2.load();}catch(e){}}
