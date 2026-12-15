@@ -562,6 +562,129 @@ main>section.setPanel{display:none!important}
 #menuDrop .mi.chk::before{content:"✓ ";}
 #menuDrop .ms{height:1px;margin:4px 6px;background:#3a3e47}
 @media (pointer:coarse){#menuDrop .mi{padding:10px 12px;font-size:15px}#menuBar .mt{padding:7px 11px;font-size:14px}}
+/* ---------- iPhone e iPad: quattro pagine a schermo intero (Progetto, File, Timeline, Mixer) con la barra a sinistra ---------- */
+#pgBar{display:none}
+html.pag,html.pag body{height:100%;overflow:hidden;overscroll-behavior:none}
+html.pag body.hasMenu{border-top:0}
+#pgView{position:fixed;top:var(--mbh,34px);left:calc(env(safe-area-inset-left,0px) + 30px);right:env(safe-area-inset-right,0px);bottom:0;overflow:hidden}
+html.pag main{position:absolute;top:0;left:0;right:0;height:400%;max-width:none;margin:0;padding:0;will-change:transform}
+.pg{position:relative;height:25%;box-sizing:border-box;padding:6px 6px max(6px,calc(env(safe-area-inset-bottom,0px) - 10px)) 2px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;display:flex;flex-direction:column}
+.pg::-webkit-scrollbar{display:none}
+html.pag .pg>.rack{flex:1 0 auto;margin:0!important;padding:10px!important;box-sizing:border-box;display:flex;flex-direction:column;min-width:0;border-radius:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+html.pag .rack::before,html.pag .rack::after{display:none}
+html.pag .pg>.rack>.lbl:first-child{margin:0 0 8px}
+html.pag .note.help{flex:none}
+/* barra delle pagine */
+html.pag #pgBar{display:flex;position:fixed;z-index:50;left:env(safe-area-inset-left,0px);top:var(--mbh,34px);bottom:0;width:30px;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+ padding-bottom:env(safe-area-inset-bottom,0px);touch-action:none;-webkit-user-select:none;user-select:none}
+#pgBar button{background:none;border:0;padding:0;margin:0;color:#7d838c;pointer-events:none}
+#pgBar .pgd{display:flex;flex-direction:column;align-items:center;gap:4px;height:84px;font:700 9px/10px Helvetica,Arial;letter-spacing:.1em;text-transform:uppercase;color:#a9afb8;transition:opacity .25s}
+#pgBar .pgd.up{justify-content:flex-end}
+#pgBar .pgd i{width:9px;height:9px;border:solid #ffb21e;border-width:2px 0 0 2px;transform:rotate(45deg);flex:none;margin-top:4px}
+#pgBar .pgd.dn i{transform:rotate(225deg);margin:0 0 4px}
+#pgBar .pgd span{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap}
+#pgBar .pgd.no{opacity:0}
+#pgBar .pgs{position:relative;display:flex;flex-direction:column;border-radius:13px;background:rgba(255,255,255,.05)}
+#pgBar .pgs button{position:relative;width:26px;height:38px;display:flex;align-items:center;justify-content:center;transition:color .2s}
+#pgBar .pgs button.on{color:#1b1305}
+#pgBar .pgs svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#pgDot{position:absolute;left:0;top:0;width:26px;height:38px;border-radius:13px;background:linear-gradient(180deg,#ffc44d,#e89a00);will-change:transform}
+/* pagina Progetto */
+html.pag .pg .brand{flex:none;margin:0 auto 6px;width:100%;max-width:402px;height:auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 12px;position:static}
+html.pag .brand>*{position:static;margin:0;width:auto;height:auto;line-height:1.3}
+html.pag .wordmark{font-size:26px;padding:8px 14px;line-height:1}
+html.pag .wordmark span{position:static!important;display:inline!important;width:auto!important;height:auto!important;line-height:1!important}
+html.pag .ver{font-size:13px}
+html.pag #helpBtn{min-height:32px;height:32px;width:auto;padding:0 10px}
+html.pag .tag{flex:1 1 100%;font-size:12px}
+html.pag #recent:not([hidden]){flex:1 1 160px;max-height:none;min-height:120px}
+html.pag footer{flex:none;margin:6px 0 0;font-size:11px;letter-spacing:.04em}
+html.pag #pgP>.rack{flex:1 1 0;min-height:130px}
+/* pagina File */
+html.pag #pgF>.rack{flex:1 1 0;min-height:200px}
+html.pag .rack .row.c:has(#addBtn){flex-direction:row;flex-wrap:nowrap;width:auto;margin:0;left:0;gap:8px;align-items:center}
+html.pag #addBtn,html.pag #allBtn{flex:0 1 auto;width:auto;height:36px;min-height:36px;padding:0 10px;font-size:13px;left:0;letter-spacing:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.pag #lib{flex:1 1 0;max-height:none;min-height:100px;margin-top:8px!important}
+html.pag #loadBox{flex:none;margin-top:8px}
+/* pagina Timeline: tutto in una schermata */
+html.pag #pgT>.rack{padding:6px 8px!important;justify-content:space-between;gap:6px}
+html.pag #pgT>.rack>.lbl:first-child{display:none}
+html.pag #mirrorBox{flex:none;max-width:none;width:100%;margin:0;position:relative;display:flex;flex-direction:column;align-items:center;gap:6px}
+html.pag #cv2{flex:none;width:var(--sw,300px);height:var(--sh,169px)}
+html.pag #cutWin{left:50%;right:auto;width:var(--cw,300px);margin-left:calc(var(--cw,300px) / -2)}
+#tlCtl{display:flex;flex-wrap:wrap;gap:5px 8px;width:100%;min-width:0;align-content:center}
+#tlCtl>*{flex:0 0 100%;min-width:0;box-sizing:border-box;margin:0!important}
+html.pag.c2 #tlCtl>*:not(.tlxs):not(#expProg){flex:0 0 calc(50% - 4px)}
+#tlCtl .btn{min-height:32px!important;height:32px!important;line-height:1!important;padding:0 6px!important;font-size:13px!important;border-radius:8px;border-bottom-width:2px;min-width:0!important}
+#tlCtl .vrow{display:flex;gap:6px;align-items:center}
+#tlCtl #viewSel{flex:1 1 auto;margin:0;gap:5px}
+#tlCtl #viewSel .btn{flex:1 1 0}
+#tlCtl .displays{flex:none;display:flex;flex-wrap:nowrap;gap:5px;margin:0}
+#tlCtl .dwin{min-width:0;height:32px;box-sizing:border-box;padding:0 7px;display:flex;align-items:center;gap:5px;border-radius:7px}
+#tlCtl .dwin .lcd{font-size:14px}
+#tlCtl .dwin .lbl{font-size:8px;letter-spacing:.04em}
+html.pag #mirrorBox .mini{position:static;display:flex;flex-wrap:nowrap;height:auto;gap:5px}
+html.pag #mirrorBox .mini>*{position:static;top:auto;left:auto}
+html.pag #mirrorBox .mini .btn{display:block!important;width:auto;flex:1 1 0;font-size:15px!important;left:auto;top:auto}
+html.pag #mirrorBox .mini .btn.play,html.pag #mirrorBox .mini .btn.red{flex:1.5 1 0}
+html.pag #mirrorBox .mini #clock2{flex:none;width:auto;min-width:54px;font-size:14px}
+html.pag #mirrorBox .tlx{gap:5px;justify-content:stretch}
+html.pag #mirrorBox .tlx .btn{flex:1 1 0;height:32px!important;min-height:32px!important;padding:0 6px!important;font-size:13px!important}
+html.pag #mirrorBox .tlx #expBtn{flex:1.7 1 0;padding:0 6px!important;width:auto}
+html.pag #mirrorBox .tlxs #status{font-size:11px;line-height:14px;height:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.pag #mirrorBox .tlxs #result{margin:4px 0 0!important;flex-wrap:nowrap}
+html.pag #tlCtl .tlbar{flex-wrap:nowrap;gap:5px}
+html.pag #tlCtl .tlbar .sp{display:none}
+html.pag #tlCtl .tlbar .btn{flex:1 1 auto;white-space:nowrap}
+html.pag .volrow.corner{position:absolute;z-index:5;display:block}
+html.pag #mirrorBox .volrow.corner,html.pag #mirrorBox.tagli .volrow.corner{left:auto;right:calc(50% - var(--sw,300px) / 2 + 4px);top:calc(var(--sh,169px) - 38px)}
+html.pag #mirrorBox.tagli .volrow.corner{right:calc(50% - var(--cw,300px) / 2 + 4px)}
+html.pag .volrow.corner .vi{display:flex;align-items:center;justify-content:center;width:36px;height:34px;font-size:17px;border-radius:8px;background:rgba(0,0,0,.55)}
+html.pag .volrow.corner .fader,html.pag .volrow.corner .vv{display:none}
+html.pag .volrow.corner.open .fader{display:block;position:absolute;right:calc(100% + 6px);top:-1px;width:150px!important;background:rgba(10,4,3,.85);border-radius:8px;border:1px solid #4b5058}
+html.pag #mirrorBox.tagli .cutpane:last-child .cutnm{padding-right:42px}
+#tkBox{flex:none;position:relative;height:calc(254px * var(--tk,1));overflow:hidden;border-radius:10px}
+#tkBox #track{width:calc(100% / var(--tk,1));transform:scale(var(--tk,1));transform-origin:0 0}
+html.pag .under{flex:none;margin:0;gap:4px;flex-direction:column;align-items:stretch;flex-wrap:nowrap}
+html.pag .under .zoombox{order:0;flex:none;margin:0;align-items:center;gap:10px}
+html.pag .under #zFit{min-height:30px;height:30px;width:auto;margin:0;padding:0 10px;font-size:13px}
+html.pag .under #zslider{flex:1 1 auto;width:auto;height:32px}
+html.pag #zslider .zline{top:14px}
+html.pag #zslider .zline::before,html.pag #zslider .zline::after{display:none}
+html.pag #zthumb{top:5px;height:22px}
+html.pag #zthumb::after{top:0;left:-9px;width:18px;height:18px}
+html.pag .under #zLbl{width:auto;min-width:54px;height:auto;line-height:1}
+html.pag .under #selBar,html.pag .under #selBar:empty{flex:none;display:flex;flex-wrap:nowrap;align-items:center;height:36px;min-height:36px;overflow-x:auto;overflow-y:hidden;gap:6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+html.pag #selBar::-webkit-scrollbar{display:none}
+html.pag #selBar:empty::before{content:"Tocca una clip per vedere i suoi comandi";margin:auto;font-size:12px;color:var(--dim)}
+html.pag #selBar>*,html.pag #selBar .fades,html.pag #selBar .fades>*{flex:none;white-space:nowrap}
+html.pag #selBar .fades{flex-wrap:nowrap}
+html.pag #selBar .nm{max-width:110px;font-size:12px}
+html.pag #selBar .btn{min-height:30px;height:30px;font-size:13px;border-bottom-width:2px}
+html.pag.c2 .under{flex-direction:row;align-items:center}
+html.pag.c2 .under .zoombox{flex:0 0 38%}
+html.pag.c2 .under #selBar,html.pag.c2 .under #selBar:empty{flex:1 1 0;min-width:0}
+/* schermo largo: video a sinistra, comandi a destra */
+html.pag.wide #mirrorBox{flex-direction:row;gap:10px}
+html.pag.wide #tlCtl{flex:1 1 0;width:auto}
+html.pag.wide #cutWin{left:0;margin-left:0}
+html.pag.wide #mirrorBox .volrow.corner,html.pag.wide #mirrorBox.tagli .volrow.corner{right:auto;left:calc(var(--sw,300px) - 40px)}
+/* pagina Mixer */
+html.pag #pgM>.rack{flex:1 1 0;min-height:180px}
+html.pag #mixer{flex:1 1 0;margin:0;gap:clamp(18px,10vw,90px);align-items:center;--mh:120px}
+html.pag .mxch{grid-template-columns:14px 56px;grid-template-rows:auto var(--mh) auto auto;row-gap:8px}
+html.pag .mxn{font-size:12px}
+html.pag .vmeter,html.pag .vfader{height:var(--mh)}
+html.pag .vmeter{width:12px}
+html.pag .vmeter i{background-size:100% var(--mh)}
+html.pag .vfader{width:56px}
+html.pag .vfader .groove{left:26px}
+html.pag .vfader .cap{left:6px;width:44px;height:24px;margin-top:-12px}
+html.pag .vfader .cap::after{top:11px}
+html.pag .mxv{font-size:14px}
+html.pag .mxmute{min-width:56px;min-height:34px}
+html.pag .mxt{display:none}
+@media (max-width:400px){html.pag #tlCtl .tlbar .btn{font-size:12px!important;padding:0 4px!important}}
 </style>
 </head>
 <body>
@@ -858,7 +981,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='1.50.0';
+const VERSION='1.51.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -1434,6 +1557,83 @@ setTimeout(()=>{try{if(document.getElementById('cvLayoutPill')&&!/originale ·/.
   const foot=document.querySelector('main > footer');if(!foot||!$('mixer'))return;
   const sec=document.createElement('section');sec.className='rack';sec.id='mixRack';sec.dataset.split='1';
   sec.innerHTML='<span class="lbl">Mixer audio</span>';foot.parentNode.insertBefore(sec,foot);sec.appendChild($('mixer'));
+})();
+/* ---------- iPhone e iPad: pagine a schermo intero ----------
+   Progetto, File, Timeline e Mixer stanno una sopra l'altra; la barra a sinistra le scambia con una molla (animazione del sistema, niente scatti) */
+const PAG=(function(){const q=location.search;if(/[?&](arnocanvas|impaginazione)=/.test(q)||nativeRender())return false;
+  return /iPhone|iPod|iPad|Android/i.test(navigator.userAgent)||navigator.maxTouchPoints>0;})();
+if(PAG)(function(){
+  const root=document.documentElement,main=document.querySelector('main'),foot=main.querySelector(':scope > footer');
+  const sec=id=>$(id).closest('section.rack');
+  const P=[{k:'pgP',n:'Progetto',els:[main.querySelector('.brand'),sec('projName'),foot],ic:'<path d="M3 5h6l2 2h10v12H3z"/>'},
+    {k:'pgF',n:'File',els:[sec('lib')],ic:'<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>'},
+    {k:'pgT',n:'Timeline',els:[sec('track')],ic:'<path d="M3 7h9v10H3zM14 7h7v10h-7zM13 3v18"/>'},
+    {k:'pgM',n:'Mixer',els:[$('mixRack')],ic:'<path d="M6 3v18M12 3v18M18 3v18M4 15h4M10 8h4M16 13h4"/>'}];
+  const view=document.createElement('div');view.id='pgView';main.parentNode.insertBefore(view,main);view.appendChild(main);
+  P.forEach(p=>{const d=document.createElement('div');d.className='pg';d.id=p.k;main.appendChild(d);p.els.forEach(e=>e&&d.appendChild(e));p.el=d;});
+  // Timeline: comandi raccolti accanto o sotto lo schermo
+  const mb=$('mirrorBox'),ctl=document.createElement('div');ctl.id='tlCtl';
+  const vrow=document.createElement('div');vrow.className='vrow';vrow.append($('viewSel'),document.querySelector('.displays'));
+  ctl.append(vrow,mb.querySelector('.mini'),$('tlExp'),document.querySelector('.tlbar'),$('expProg'),$('tlStat'));mb.appendChild(ctl);
+  $('totDur').nextElementSibling.textContent='durata';$('totN').nextElementSibling.textContent='clip';
+  const tb=document.createElement('div');tb.id='tkBox';$('track').before(tb);tb.appendChild($('track'));
+  // barra
+  const bar=document.createElement('nav');bar.id='pgBar';bar.setAttribute('aria-label','Pagine');
+  bar.innerHTML='<div class="pgd up"><i></i><span></span></div><div class="pgs"><div id="pgDot"></div>'+
+    P.map((p,i)=>'<button type="button" data-i="'+i+'" aria-label="'+p.n+'"><svg viewBox="0 0 24 24">'+p.ic+'</svg></button>').join('')+'</div><div class="pgd dn"><span></span><i></i></div>';
+  document.body.appendChild(bar);root.classList.add('pag');
+  const up=bar.querySelector('.pgd.up'),dn=bar.querySelector('.pgd.dn'),dot=$('pgDot'),bts=[...bar.querySelectorAll('button')],N=P.length,BH=38;
+  let cur=0,H=view.clientHeight||600,y=0,an=null,an2=null;
+  const put=v=>{y=v;main.style.transform='translate3d(0,'+v+'px,0)';dot.style.transform='translate3d(0,'+(-v/H*BH)+'px,0)';};
+  const now=()=>{if(!an)return y;const m=new DOMMatrixReadOnly(getComputedStyle(main).transform);return m.m42;};
+  const stop=()=>{const v=now();if(an){an.cancel();an2.cancel();an=an2=null;}put(v);return v;};
+  function mark(){bts.forEach((b,i)=>{b.classList.toggle('on',i===cur);b.setAttribute('aria-current',i===cur?'page':'false');});
+    [[up,cur-1],[dn,cur+1]].forEach(([e,i])=>{e.classList.toggle('no',!P[i]);if(P[i])e.querySelector('span').textContent=P[i].n;});}
+  // molla smorzata: parte dalla velocità del dito, supera appena l'arrivo e ci ritorna
+  function go(i,vel,fast){if(typeof i==='string')i=P.findIndex(p=>p.n.toLowerCase()===i);i=Math.max(0,Math.min(N-1,i));cur=i;mark();
+    const from=stop(),to=-i*H;if(fast||Math.abs(from-to)<1&&!vel||!main.animate){put(to);return;}
+    const still=window.matchMedia('(prefers-reduced-motion:reduce)').matches,w=still?16:11.5,z=still?1:.74,wd=w*Math.sqrt(Math.max(1e-6,1-z*z)),x0=from-to,v0=Math.max(-4000,Math.min(4000,vel||0));
+    const a=[],b=[],dur=still?.5:.85,n=Math.round(dur*60);
+    for(let k=0;k<=n;k++){const t=k/n*dur,x=k===n?0:Math.exp(-z*w*t)*(x0*Math.cos(wd*t)+(v0+z*w*x0)/wd*Math.sin(wd*t)),p=to+x;
+      a.push({transform:'translate3d(0,'+p.toFixed(2)+'px,0)'});b.push({transform:'translate3d(0,'+(-p/H*BH).toFixed(2)+'px,0)'});}
+    put(to);const o={duration:dur*1000,easing:'linear'};an=main.animate(a,o);an2=dot.animate(b,o);const me=an;an.onfinish=()=>{if(an===me){an=an2=null;}};}
+  // tocco su un'icona o su una freccia; trascinando sulla barra le pagine seguono il dito
+  let g=null;
+  bar.addEventListener('pointerdown',e=>{e.preventDefault();const b0=stop();g={id:e.pointerId,y0:e.clientY,b0,ly:e.clientY,lt:performance.now(),v:0,mv:false};try{bar.setPointerCapture(e.pointerId);}catch(_){}});
+  bar.addEventListener('pointermove',e=>{if(!g||e.pointerId!==g.id)return;const d=e.clientY-g.y0;if(!g.mv&&Math.abs(d)<7)return;g.mv=true;
+    const t=performance.now(),dt=Math.max(1,t-g.lt);g.v=.6*g.v+.4*(e.clientY-g.ly)/dt*1000;g.ly=e.clientY;g.lt=t;
+    let v=g.b0+d*1.6;const lo=-(N-1)*H;if(v>0)v*=.3;else if(v<lo)v=lo+(v-lo)*.3;put(v);});
+  const end=e=>{if(!g||e.pointerId!==g.id)return;const s=g;g=null;
+    if(!s.mv){const hit=(el,m)=>{const r=el.getBoundingClientRect();return e.clientY>=r.top-m&&e.clientY<=r.bottom+m;};
+      const b=bts.find(x=>hit(x,0));go(e.type==='pointercancel'?cur:b?+b.dataset.i:hit(up,4)?cur-1:hit(dn,4)?cur+1:cur);return;}
+    const v=performance.now()-s.lt>90?0:s.v*1.6,base=-s.b0/H;let t=Math.round(-(y+v*.18)/H);t=Math.max(Math.floor(base-.99),Math.min(Math.ceil(base+.99),t));go(t,v);};
+  bar.addEventListener('pointerup',end);bar.addEventListener('pointercancel',end);
+  bts.forEach((b,i)=>b.addEventListener('click',e=>{if(e.detail===0)go(i);}));   // tastiera e VoiceOver
+  /* misure: lo schermo prende lo spazio che resta; se è poco si riduce un po' la timeline */
+  let key='';
+  function fit(){const nh=view.clientHeight;if(!nh)return;if(nh!==H){H=nh;if(!g){stop();put(-cur*H);}}
+    const rk=$('pgT').querySelector('.rack'),W=rk.clientWidth-16,o=items.length?outSize():{w:16,h:9},ar=o.w/o.h,cs=getComputedStyle($('pgT'));
+    const free=H-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-14,wide=W>H*1.05;root.classList.toggle('wide',wide);
+    const big=Math.min(W,H)>600,minCtl=wide?(W>700&&!big?330:310):0;
+    const size=(k,c2)=>{root.classList.toggle('c2',c2);const rest=254*k+$('selBar').parentNode.offsetHeight+12;
+      if(wide){const h=free-rest;return Math.min(h,(W-minCtl)/ar);}
+      return Math.min(free-rest-ctl.offsetHeight-6,W/ar);};
+    const two=wide?!big:W>=600,want=Math.min(W/ar,(wide?.42:.26)*H);let k=big?1.25:1,h=size(k,two);const kmin=H<330?.62:.72;while(h<want&&k>kmin){k=Math.max(kmin,k-.04);h=size(k,two);}
+    if(wide)h=Math.max(h,0);h=Math.max(80,Math.floor(h));const w=Math.floor(h*ar);
+    const mh=Math.max(90,Math.min(440,$('pgM').clientHeight-170));
+    const nk=[w,h,k.toFixed(2),W,mh].join();if(nk===key)return;key=nk;
+    root.style.setProperty('--sw',w+'px');root.style.setProperty('--cw',(wide?w:Math.max(w,Math.min(W,Math.floor(2*(h-60)*ar+14))))+'px');   // vista Tagli: può essere più larga dello schermo, così i video verticali si vedono meglio
+    root.style.setProperty('--sh',h+'px');root.style.setProperty('--tk',k.toFixed(2));
+    $('mixer').style.setProperty('--mh',mh+'px');['mxfc','mxfm','monFader2'].forEach(f=>{const e=$(f);if(e&&e._pos)e._pos();});
+    if(autoFit)renderTrack();else placeHead();}
+  let rq=0;const soon=()=>{if(!rq)rq=requestAnimationFrame(()=>{rq=0;try{fit();}catch(e){}});};
+  if(window.ResizeObserver){const ro=new ResizeObserver(soon);[view,ctl,document.querySelector('.under')].forEach(e=>ro.observe(e));}
+  window.addEventListener('resize',soon);$('fmt').addEventListener('change',soon);
+  [view,...P.map(p=>p.el)].forEach((e,i)=>{if(!i)e.addEventListener('scroll',()=>{e.scrollTop=0;});});
+  window.addEventListener('scroll',()=>{if(scrollX||scrollY)scrollTo(0,0);});
+  window.arnoPag={go,fit:soon,get cur(){return P[cur].n;}};
+  let last=null;try{last=localStorage.getItem('arnovideo-last');}catch(e){}
+  mark();go(last?2:0,0,true);setTimeout(()=>{soon();try{if($('recent').hidden)$('recentBtn').click();}catch(e){}},0);   // nella pagina Progetto l'elenco dei recenti è già aperto
 })();
 /* ---------- riquadri liberi (solo Mac): ogni riquadro si sposta e si ridimensiona; la disposizione resta salvata ---------- */
 (function(){
@@ -2203,7 +2403,7 @@ function render(){
   $('scrub').max=totalDur();
   if(!busy){if(none){setT(0);blank();cutAutoOpen();}else showFrame(Math.min(playT,totalDur()));}
   if(!restoring)scheduleSave();
-  rbSchedule();
+  rbSchedule();if(window.arnoPag)window.arnoPag.fit();
 }
 const goToItem=id=>{const i=items.findIndex(x=>x.id===id);if(i>=0&&!exporting){unlockPv();jumpTo(startOf(i));}};
 
@@ -2229,6 +2429,7 @@ const goToItem=id=>{const i=items.findIndex(x=>x.id===id);if(i>=0&&!exporting){u
     if(!d.ghost){if(Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<6)return;
       d.ghost=document.createElement('div');d.ghost.className='dragghost';if(d.thumb)d.ghost.style.backgroundImage='url('+d.thumb+')';
       d.ghost.innerHTML='<span></span>';d.ghost.querySelector('span').textContent=d.name;document.body.appendChild(d.ghost);
+      if(d.from==='lib'&&window.arnoPag)window.arnoPag.go('timeline');   // trascinando un file si passa alla pagina della timeline
       if(d.el)d.el.classList.add('drag');}
     d.ghost.style.left=(e.clientX-60)+'px';d.ghost.style.top=(e.clientY-34)+'px';
     const tr=$('track'),r=tr.getBoundingClientRect(),over=overTrack(e);tr.classList.toggle('over',over);
@@ -2328,7 +2529,7 @@ requestAnimationFrame(applyMon);
 // iPhone: il volume di ascolto sta nell'angolo dell'anteprima; toccando l'icona compare il cursore (fuori dal telefono: l'icona zittisce)
 const narrow=window.matchMedia('(max-width:520px)');
 function placeMon(){const r1=$('monRow'),r2=$('monRow2');
-  if(narrow.matches){$('pvBox').appendChild(r1);$('mirrorBox').appendChild(r2);r1.classList.add('corner');r2.classList.add('corner');}
+  if(narrow.matches||PAG){$('pvBox').appendChild(r1);$('mirrorBox').appendChild(r2);r1.classList.add('corner');r2.classList.add('corner');}
   else{$('speed').after(r1);$('clock2').after(r2);[r1,r2].forEach(r=>r.classList.remove('corner','open'));}
   [$('monFader'),$('monFader2')].forEach(f=>f._pos&&requestAnimationFrame(f._pos));}
 if(narrow.addEventListener)narrow.addEventListener('change',placeMon);placeMon();
@@ -2862,7 +3063,7 @@ document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return
       {l:()=>'Versione '+VERSION,on:()=>false}]},
     {t:'Progetto',items:[
       {l:'Nuovo progetto',run:()=>arnoMenu('new'),on:()=>!busy},
-      {l:'Progetti recenti e configurazioni…',run:()=>{arnoMenu('recent');const r=$('recent');if(r&&!r.hidden)r.scrollIntoView({block:'nearest'});},on:()=>!!btn('recentBtn')},
+      {l:'Progetti recenti e configurazioni…',run:()=>{arnoMenu('recent');const r=$('recent');if(window.arnoPag){window.arnoPag.go('progetto');return;}if(r&&!r.hidden)r.scrollIntoView({block:'nearest'});},on:()=>!!btn('recentBtn')},
       '-',
       {l:'Aggiungi file multimediali…',run:()=>arnoMenu('open'),on:()=>!!btn('addBtn')},
       {l:'Tutti nella timeline',run:()=>click('allBtn'),on:()=>!!btn('allBtn')},
@@ -2910,6 +3111,7 @@ document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return
       '-',
       {l:'Formato del video…',run:()=>setTimeout(()=>show(M.findIndex(m=>m.t==='Impostazioni')),0),on:()=>!!$('fmt')}]},
     {t:'Vista',items:[
+      ...(window.arnoPag?[{h:'Pagina'},...['Progetto','File','Timeline','Mixer'].map(n=>({l:n,chk:()=>window.arnoPag.cur===n,run:()=>window.arnoPag.go(n.toLowerCase())})),'-']:[]),
       {l:'Adatta la timeline',run:()=>click('zFit'),on:()=>!!btn('zFit')},
       {l:'Ingrandisci la timeline',run:()=>zoomTo(pps*1.5),on:()=>items.length>0},
       {l:'Rimpicciolisci la timeline',run:()=>zoomTo(pps/1.5),on:()=>items.length>0},
