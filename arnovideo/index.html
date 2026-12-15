@@ -1022,7 +1022,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='1.56.0';
+const VERSION='1.57.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -1980,7 +1980,8 @@ function infoHTML(m,info){const L=[],r=v=>Math.round(v*100)/100;
   if(m.conv)L.push('<span class="cv">✔︎ Convertito in MP4 (scelto '+m.conv.target.replace('x','×')+')<br>prima: '+m.conv.before+'<br>dopo: '+m.conv.after+'</span>');
   if(info.size&&m.dur&&m.type!=='img')L.push('Velocità dati '+(info.size*8/m.dur/1e6).toFixed(1)+' Mbit/s');
   return L.join('<br>');}
-async function peaksFromAAC(m){
+// indice dei pacchetti audio AAC del file: '' = nessuna traccia audio, undefined = formato non leggibile
+async function aacIndex(m){
   const f=m.file,rd=async(o,n)=>new DataView(await f.slice(o,o+n).arrayBuffer());
   const fourcc=(dv,o)=>String.fromCharCode(dv.getUint8(o),dv.getUint8(o+1),dv.getUint8(o+2),dv.getUint8(o+3));
   // 1. trova il blocco «moov»
@@ -2017,6 +2018,19 @@ async function peaksFromAAC(m){
   const where=[];let si=0;   // [posizione nel file, dimensione] di ogni pacchetto
   for(let c=0;c<nC&&si<nS;c++){let per=sc[0][1];for(const [fc,spc] of sc)if(fc<=c+1)per=spc;
     let o=chunks[c];for(let k=0;k<per&&si<nS;k++){where.push([o,sizes[si]]);o+=sizes[si];si++;}}
+  // inizio dell'audio rispetto al video (lista di montaggio del file)
+  let shift=0;{const mh=kids(moov,root.s,root.e).find(b=>b.t==='mvhd'),md=find(moov,trak,['mdia','mdhd']),el=find(moov,trak,['edts','elst']);
+    const ts=b=>b?moov.getUint32(b.s+(moov.getUint8(b.s)===1?20:12)):0,mv=ts(mh)||600,mt=ts(md)||sr;
+    if(el){const v1=moov.getUint8(el.s)===1,n=moov.getUint32(el.s+4);let q=el.s+8,empty=0;for(let i=0;i<n;i++){const d=v1?Number(moov.getBigUint64(q)):moov.getUint32(q),t=v1?Number(moov.getBigInt64(q+8)):moov.getInt32(q+4);q+=v1?20:12;if(t<0){empty+=d/mv;continue;}shift=t/mt-empty;break;}}}
+  const frameDur=1024/sr;
+  const mkAdts=(part,raw)=>{let len=0;part.forEach(p=>len+=p[1]+7);const adts=new Uint8Array(len);let q=0,r=0;for(const [,n] of part){const L=n+7;
+      adts[q]=0xFF;adts[q+1]=0xF1;adts[q+2]=((objType-1)<<6)|(freqIdx<<2)|(chCfg>>2);adts[q+3]=((chCfg&3)<<6)|(L>>11);adts[q+4]=(L>>3)&0xFF;adts[q+5]=((L&7)<<5)|0x1F;adts[q+6]=0xFC;adts.set(raw.subarray(r,r+n),q+7);r+=n;q+=L;}return adts;};
+  if(objType>4||!where.length)return undefined;
+  return {f,where,frameDur,sr,shift,P:Math.round(10/frameDur),adts:mkAdts,objType,freqIdx,chCfg};
+}
+function aacOf(m){if(!m._aac||m._af!==m.file){m._af=m.file;m._ai=undefined;m._akey=(m._akey||0)+1;m._aac=aacIndex(m).catch(()=>undefined).then(a=>{m._ai=a;return a;});}return m._aac;}   // si rifà se il file è stato convertito
+async function peaksFromAAC(m){
+  const ix=await aacOf(m);if(!ix)return ix;const {f,where,sr,objType,freqIdx,chCfg}=ix;
   // decodifica a blocchi di circa 20 secondi
   audioInit();const frameDur=1024/sr,BLOCK=Math.max(100,Math.round(20/frameDur));
   const total=Math.ceil(where.length*frameDur*PEAK_RATE),out=new Uint8Array(total);
@@ -2660,7 +2674,7 @@ function clipGain(c){return Math.max(0,Math.min(4,c&&c.vol!=null?c.vol:1));}   /
 // cursore del volume: metà corsa = 100%, tutto a destra = 400%
 const volToPos=g=>g<=1?g/2:0.5+(g-1)/6,posToVol=f=>f<=0.5?f*2:1+(f-0.5)*6;
 let curAOn=true;
-function applyClipVol(){if(curPlayer&&curClip){const k=curAOn?clipGain(curClip)*curEnv:0;if(curPlayer.g)curPlayer.g.gain.value=k;else try{curPlayer.v.volume=Math.min(1,k*(rbPlaying?1:mixLevel('c'))*(curPlayer.src?1:monK()));}catch(e){}}}
+function applyClipVol(){if(snd&&snd.cur){snd.cur.vol();return;}if(curPlayer&&curClip){const k=curAOn?clipGain(curClip)*curEnv:0;if(curPlayer.g)curPlayer.g.gain.value=k;else try{curPlayer.v.volume=Math.min(1,k*(rbPlaying?1:mixLevel('c'))*(curPlayer.src?1:monK()));}catch(e){}}}
 let curEnv=1;
 // iPhone/iPad: Safari ferma un video se ne parte un altro con l'audio. Nelle dissolvenze la clip che entra parte muta
 // e prende l'audio quando diventa la clip corrente, con una breve salita
@@ -2730,7 +2744,96 @@ async function prepare(p,it){
     p.warm=it.url+'@'+t0;}
 }
 
+/* ---------- audio continuo tra le clip (iPhone e iPad) ----------
+   L'audio delle clip si legge dal file e si mette in coda in anticipo sull'orologio audio, preciso al campione: i video restano muti e lo seguono.
+   Al cambio di clip non si riavvia nessun audio, quindi non ci sono pause. Se un file non ha audio AAC si usa il motore di prima. */
+const snd=(function(){if(!PAG)return null;const PRE=3,SEC=10,MAXP=14,XF=.008;const C=new Map();
+  const idx=aacOf;
+  async function piece(m,a,n){const key=m.mid+'.'+m._akey+'/'+n,h=C.get(key);if(h){C.delete(key);C.set(key,h);return h;}
+    const pr=(async()=>{const P=a.P,s=n*P,s0=Math.max(0,s-PRE),e=Math.min(a.where.length,s+P+2);if(s>=e)return null;const part=a.where.slice(s0,e);
+      const sl=[];for(const [o,l] of part){const q=sl[sl.length-1];if(q&&q[1]===o)q[1]=o+l;else sl.push([o,o+l]);}
+      const raw=new Uint8Array(await new Blob(sl.map(([x,y])=>a.f.slice(x,y))).arrayBuffer());
+      const ab=await new Promise((ok,ko)=>{const p=actx.decodeAudioData(a.adts(part,raw).buffer,ok,ko);if(p&&p.then)p.then(ok,ko);});
+      const full=part.length*a.frameDur,miss=full-ab.duration;if(miss>.2||miss<-.2){m._ai=undefined;m._aac=Promise.resolve(undefined);throw new Error('formato audio');}   // pacchetti di durata diversa (HE-AAC): motore di prima
+      // se il telefono toglie da sé i primi campioni, se ne tiene conto
+      return {ab,at:s0*a.frameDur+(miss>.004?miss:0)-a.shift,from:s*a.frameDur-a.shift,to:Math.min(e,s+P)*a.frameDur-a.shift};})();
+    C.set(key,pr);pr.catch(()=>C.delete(key));while(C.size>MAXP)C.delete(C.keys().next().value);return pr;}
+  // curva del volume della clip: tagli audio, dissolvenze e incroci
+  function curve(g,c,lt0,at){const P=new Set([lt0,c.dur]),a=aIn(c),b=c.dur-aOut(c),add=(x,y)=>{for(let t=x;t<y;t+=.04)P.add(t);P.add(y);};
+    P.add(a);P.add(a+.006);P.add(b-.006);P.add(b);if(fIn(c)>0)add(a,a+fIn(c));if(fOut(c)>0)add(b-fOut(c),b);if(c._xi>0)add(0,c._xi);if(c._xo>0)add(c.dur-c._xo,c.dur);
+    const ev=t=>t<a-.0005||t>b+.0005?0:(a>0&&t<a+.005||aOut(c)>0&&t>b-.005)?0:clipEnv(c,Math.min(t,b-.0011));let first=true;
+    [...P].filter(t=>t>=lt0&&t<=c.dur).sort((x,y)=>x-y).forEach(t=>{const w=at(t);if(first){g.gain.setValueAtTime(ev(t),Math.max(actx.currentTime,w));first=false;}else if(w>actx.currentTime)g.gain.linearRampToValueAtTime(ev(t),w);});}
+  function session(clock){const G=new Map(),done=new Set(),live=[];let dead=false,fail=false;
+    const gain=i=>{let o=G.get(i);if(!o){const c=items[i],v=actx.createGain(),e=actx.createGain();v.gain.value=clipGain(c);e.connect(v);v.connect(busC);o={c,v,e,set:false};G.set(i,o);}return o;};
+    async function put(i,n,T){const c=items[i],k=i+'/'+n;if(done.has(k))return;done.add(k);const m=c.media,a=m._ai;let p;try{p=await piece(m,a,n);}catch(e){fail=true;return;}if(dead||!p)return;
+      const S=startOf(i),tin=c.tin||0,w=t=>clock(S+t-tin);   // istante del file → istante dell'orologio audio
+      const o=gain(i);if(!o.set){o.set=true;curve(o.e,c,Math.max(0,Math.min(c.dur,Math.max(T,0)-S)),lt=>clock(S+lt));}
+      let x0=Math.max(p.from,tin),x1=Math.min(p.to+XF,tin+c.dur);const late=actx.currentTime+.005-w(x0);if(late>0)x0+=late;if(x1-x0<.004)return;
+      const src=actx.createBufferSource(),f=actx.createGain();src.buffer=p.ab;src.connect(f);f.connect(o.e);
+      const t0=w(x0),t1=w(x1),joinA=p.from>tin&&late<=0,joinB=p.to+XF<=tin+c.dur;
+      if(joinA||late>0){f.gain.setValueAtTime(0,t0);f.gain.linearRampToValueAtTime(1,t0+XF);}if(joinB){f.gain.setValueAtTime(1,Math.max(t0+XF,t1-XF));f.gain.linearRampToValueAtTime(0,t1);}
+      const off=x0-p.at;if(off<0){src.start(t0-off,0,Math.max(0,x1-p.at));}else src.start(t0,off,x1-x0);live.push(src);src.onended=()=>{const q=live.indexOf(src);if(q>=0)live.splice(q,1);try{f.disconnect();}catch(e){}};}
+    // mette in coda tutto quello che serve da T a T+ahead
+    function pump(T,ahead){const js=[];for(let i=0;i<items.length;i++){const c=items[i],S=startOf(i);if(S>T+ahead)break;if(c.type!=='vid'||S+c.dur<T||!c.media._ai)continue;
+        const a=c.media._ai,L=a.P*a.frameDur,x=Math.max(T-S,0)+(c.tin||0)+a.shift,y=Math.min(T+ahead-S,c.dur)+(c.tin||0)+a.shift;for(let n=Math.max(0,Math.floor(x/L));n<=Math.floor(Math.max(0,y-1e-6)/L);n++)js.push(put(i,n,T));}return Promise.all(js);}
+    // prima di partire: decodifica soltanto, senza mettere in coda
+    function prime(T,ahead){const js=[];for(let i=0;i<items.length;i++){const c=items[i],S=startOf(i);if(S>T+ahead)break;if(c.type!=='vid'||S+c.dur<T||!c.media._ai)continue;const a=c.media._ai,L=a.P*a.frameDur,x=Math.max(T-S,0)+(c.tin||0)+a.shift;js.push(piece(c.media,a,Math.max(0,Math.floor(x/L))).catch(()=>{fail=true;}));}return Promise.all(js);}
+    return {pump,prime,get fail(){return fail;},vol(){G.forEach(o=>{o.v.gain.setTargetAtTime(clipGain(o.c),actx.currentTime,.012);});},
+      stop(){dead=true;G.forEach(o=>{try{o.v.gain.setTargetAtTime(0,actx.currentTime,.006);}catch(e){}});setTimeout(()=>{live.slice().forEach(s=>{try{s.stop();}catch(e){}});G.forEach(o=>{try{o.v.disconnect();}catch(e){}});},40);}};}
+  async function ready(){const s=navigator.audioSession;if(s){try{s.type='playback';}catch(e){}}else if(/iPhone|iPad|iPod/.test(navigator.userAgent)&&!window.__sndTest)return false;   // senza questo comando l'interruttore del silenzioso zittirebbe l'app
+    const ms=[...new Set(items.filter(c=>c.type==='vid').map(c=>c.media))];if(!ms.length)return false;
+    const r=await Promise.race([Promise.all(ms.map(m=>m.noAudio?'':idx(m))),sleep(2500).then(()=>null)]);return !!r&&r.every(a=>a!==undefined);}
+  return {ready,session,idx,cur:null,drop(){C.clear();}};})();
+const vplayers=[];
+function vplayer(k){if(!vplayers[k]){const v=makeVideo();v.muted=true;vplayers[k]={v,src:null};}return vplayers[k];}
+/* riproduzione guidata dall'orologio audio */
+async function runClock(rec,startT){
+  const cv=$('cv'),{w,h}=rec?outSize():pvSize();if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;fitCv();}
+  const x=cv.getContext('2d'),mode=$('fit').value,total=totalDur(),S=items.map((c,i)=>startOf(i)),asg=new Map();
+  if(actx&&actx.state!=='running'){try{await actx.resume();}catch(e){}}
+  if(mon)mon.gain.value=rec?0.0001:Math.max(0.0001,monVol*monVol);
+  let T0=Math.max(0,Math.min(total,startT||0)),C0=null;const clock=t=>C0+(t-T0),now=()=>T0+actx.currentTime-C0;
+  const ses=snd.cur=snd.session(clock);
+  const assign=(i,off)=>{const c=items[i];if(!c||c.type!=='vid'||asg.has(i))return asg.get(i);const used=new Set([...asg.values()].map(e=>e.p));let k=0;while(k<3&&used.has(vplayer(k)))k++;if(k>=3)return null;
+    const p=vplayer(k),f=Object.create(c);f.tin=(c.tin||0)+(off||0);p.v.playbackRate=1;const e={p,v:p.v,ready:false,run:false,moved:false,cool:0};e.prom=prepare(p,f).then(()=>{e.ready=true;},()=>{});asg.set(i,e);return e;};
+  const go=e=>{e.run=true;e.call=performance.now();e.c0=e.v.currentTime;const pr=e.v.play();if(pr&&pr.catch)pr.catch(()=>{e.run=false;e.ready=false;setTimeout(()=>{e.ready=true;},300);});};
+  // tiene il video insieme all'audio: piccole correzioni di velocità, salto solo se è lontano
+  const follow=(i,T)=>{const c=items[i];if(!c||c.type!=='vid')return null;const e=asg.get(i)||assign(i,Math.max(0,T-S[i]+.25));if(!e||!e.ready)return e;const v=e.v,want=(c.tin||0)+T-S[i],n=performance.now();
+    if(!e.run){if(T>=S[i]&&want-v.currentTime>.4&&!e.late){e.late=true;try{v.currentTime=want+.1;}catch(_){}}go(e);return e;}
+    if(!e.moved){if(v.currentTime>e.c0+.004){e.moved=true;if(!e.first){preLat=Math.max(.03,Math.min(.5,preLat*.6+(n-e.call)/1000*.4));try{localStorage.setItem('arnovideo-avvio',preLat.toFixed(3));}catch(_){}}}return e;}
+    if(v.seeking||v.ended||n<e.cool)return e;const d=v.currentTime-want;
+    if(Math.abs(d)>.45){e.cool=n+900;v.playbackRate=1;try{v.currentTime=want+.06;}catch(_){}}
+    else if(Math.abs(d)>.05){const r=d>0?.94:1.06;if(v.playbackRate!==r)v.playbackRate=r;}else if(Math.abs(d)<.018&&v.playbackRate!==1)v.playbackRate=1;return e;};
+  const put=(i,e)=>{const c=items[i];if(c.type==='img'){drawFit(x,c.el,c.w,c.h,w,h,mode);return true;}if(e&&e.v.readyState>=2&&(e.moved||e.ready)){drawFit(x,e.v,e.v.videoWidth,e.v.videoHeight,w,h,mode);return true;}return false;};
+  let stat=-1;
+  try{
+    const L=locate(T0);let fi=L.i,off=L.off;if(off>=items[fi].dur-.05&&fi<items.length-1){fi++;T0=S[fi];off=0;}
+    const e0=assign(fi,off),wait=[ses.prime(T0,1)];if(e0){e0.first=true;wait.push(e0.prom);}await Promise.all(wait);if(stopReq)return;
+    if(ses.fail)return 'vecchio';
+    for(let j=fi+1,n=0;j<items.length&&n<2;j++)if(items[j].type==='vid'){assign(j,0);n++;}
+    if(e0&&e0.ready){go(e0);const t=performance.now();while(!stopReq&&e0.v.currentTime<=e0.c0+.004&&performance.now()-t<1500)await new Promise(r=>requestAnimationFrame(r));e0.moved=true;C0=actx.currentTime+.02-(e0.v.currentTime-((items[fi].tin||0)+off));}
+    else C0=actx.currentTime+.02;
+    if(rec){x.fillStyle='#000';x.fillRect(0,0,w,h);put(fi,e0);rec.start(1000);}
+    let pumped=-1e9,lastC=-1,lastCt=performance.now();
+    while(!stopReq){const T=now(),n=performance.now();if(T>=total-.012)break;
+      if(actx.currentTime!==lastC){lastC=actx.currentTime;lastCt=n;}else if(n-lastCt>1500){try{actx.resume();}catch(e){}if(n-lastCt>6000)break;}
+      const M=locate(Math.max(0,T)),i=M.i,c=items[i],xf=xfOf(i+1),inX=xf>0&&T>=S[i+1];
+      if(i!==stat){stat=i;markCur(i);setStatus((rec?'Esporto':'Riproduzione')+' · '+(i+1)+'/'+items.length+' · '+c.name);}
+      if(n-pumped>400){pumped=n;ses.pump(T,SEC_AHEAD);}
+      const a=follow(i,T);for(const [k,e] of asg)if(k<i){try{e.v.pause();e.v.playbackRate=1;}catch(_){}e.p.warm=null;asg.delete(k);}
+      for(let j=i+1,q=0;j<items.length&&q<2;j++)if(items[j].type==='vid'){assign(j,0);q++;}
+      let b=null;if(i+1<items.length&&(inX||T>=S[i+1]-preLat))b=follow(i+1,T);
+      const cur=c.type==='img'||a&&a.v.readyState>=2&&(a.moved||a.first);
+      if(cur){x.globalAlpha=1;x.fillStyle='#000';x.fillRect(0,0,w,h);put(i,a);if(inX&&(items[i+1].type==='img'||b&&b.v.readyState>=2)){x.globalAlpha=Math.max(0,Math.min(1,(T-S[i+1])/xf));put(i+1,b);x.globalAlpha=1;}cvVer++;}
+      setT(T);syncMusic(T);await new Promise(r=>requestAnimationFrame(r));}
+    if(!stopReq)setT(total);
+  }finally{ses.stop();snd.cur=null;asg.forEach(e=>{try{e.v.pause();e.v.playbackRate=1;}catch(_){}e.p.warm=null;});vplayers.forEach(p=>{try{p.v.pause();}catch(_){}});
+    if(rec&&rec.state!=='inactive'){await sleep(150);rec.stop();}musicStop();if(mon)mon.gain.value=Math.max(0.0001,monVol*monVol);}
+}
+const SEC_AHEAD=14;
+
 async function runSequence(rec,startT=0){
+  if(snd&&items.length){audioInit();if(actx&&await snd.ready()){const r=await runClock(rec,startT);if(r!=='vecchio')return;}}
   // con la timeline renderizzata (app Mac) suonano i blocchi già pronti: tagli, dissolvenze, volumi e musica sono dentro
   const BLK=!rec&&rbPlayList();const SQ=BLK||items;rbPlaying=!!BLK;if(BLK&&busC)busC.gain.value=1;
   const xS=i=>i>0&&SQ[i]?(SQ[i].xf||0):0;
