@@ -1010,7 +1010,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='1.52.1';
+const VERSION='1.53.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -2485,6 +2485,17 @@ const goToItem=id=>{const i=items.findIndex(x=>x.id===id);if(i>=0&&!exporting){u
   window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end);
   // righello e fascia col pallino: il segno rosso segue il dito senza fermarsi sui tagli (un solo aggiornamento per fotogramma dello schermo).
   // La calamita lavora solo quando si alza il dito, se il segno è già praticamente sul taglio.
+  // Inerzia: lasciandolo in movimento il segno prosegue e rallenta dolcemente; qualunque tocco lo ferma. Se l'arrivo è vicino a un taglio, con Aggancio acceso si posa lì.
+  let glide=null;const TAU=280;
+  function glideStop(){if(!glide)return;cancelAnimationFrame(glide);glide=null;headDrag=false;cutAutoOpen();}
+  ['pointerdown','keydown','wheel'].forEach(ev=>window.addEventListener(ev,glideStop,{capture:true,passive:true}));
+  function glideFrom(x0,v){const max=endX(),raw=Math.max(0,Math.min(max,x0+v*TAU/1000)),end=snapX(raw,false,12/trK()),A=end-x0,n=items.length;if(Math.abs(A)<2)return false;
+    const t0=performance.now();headDrag=true;
+    const f=t=>{if(playing||exporting||busy||items.length!==n){glide=null;headDrag=false;cutAutoOpen();return;}
+      const e=Math.exp(-Math.max(0,t-t0)/TAU),fin=Math.abs(A*e)<.4,x=fin?end:end-A*e,tr=$('track'),w=tr.clientWidth;
+      if(x>tr.scrollLeft+w-40&&A>0)tr.scrollLeft=x-w+40;else if(x<tr.scrollLeft+30&&A<0)tr.scrollLeft=Math.max(0,x-30);
+      glide=fin?null:requestAnimationFrame(f);if(fin)headDrag=false;showFrame(xToT(x));};
+    glide=requestAnimationFrame(f);return true;}
   function headDragOn(el,knob){let g=null;
     const place=()=>{const tr=$('track');return Math.max(0,(g.cx-tr.getBoundingClientRect().left)/trK()+tr.scrollLeft-g.off);};
     const frame=()=>{if(!g||!g.ok)return;g.raf=requestAnimationFrame(frame);if(!g.mv||playing)return;
@@ -2492,17 +2503,22 @@ const goToItem=id=>{const i=items.findIndex(x=>x.id===id);if(i>=0&&!exporting){u
       if(d)tr.scrollLeft+=Math.max(-14,Math.min(14,d*.4));
       const x=place();if(x===g.x)return;g.x=x;headDrag=true;showFrame(xToT(x));};
     el.addEventListener('pointerdown',async e=>{if(!items.length||exporting||g)return;e.preventDefault();unlockPv();
-      const me=g={id:e.pointerId,cx:e.clientX,x0:e.clientX,off:0,x:null,mv:false,ok:false,raf:0,was:playing,up:false};if(knob)$('phead').classList.add('drag');
+      const me=g={id:e.pointerId,cx:e.clientX,x0:e.clientX,off:0,x:null,mv:false,ok:false,raf:0,was:playing,up:false,h:[[performance.now(),e.clientX]]};if(knob)$('phead').classList.add('drag');
       try{el.setPointerCapture(e.pointerId);}catch(_){}await stopPlay();
       const far=place()-tToX(playT);me.hold=knob&&Math.abs(far)*trK()<=26;   // preso il pallino: resta dov'è, senza saltare sotto il dito
       if(me.hold)me.off=far;else showFrame(xToT(place()));
       me.ok=true;if(me.up)finish(me);else frame();});
-    el.addEventListener('pointermove',e=>{if(!g||e.pointerId!==g.id)return;g.cx=e.clientX;if(Math.abs(g.cx-g.x0)>2)g.mv=true;});
+    el.addEventListener('pointermove',e=>{if(!g||e.pointerId!==g.id)return;g.cx=e.clientX;if(Math.abs(g.cx-g.x0)>2)g.mv=true;
+      const t=performance.now();g.h.push([t,g.cx]);while(g.h.length>2&&t-g.h[0][0]>90)g.h.shift();});
+    const speed=me=>{const a=me.h[0],b=me.h[me.h.length-1];if(me.h.length<2||performance.now()-b[0]>70||b[0]-a[0]<8)return 0;   // dito fermo prima di alzarsi: nessuna inerzia
+      const v=(b[1]-a[1])/(b[0]-a[0])*1000;return Math.abs(v)<90?0:Math.max(-2200,Math.min(2200,v));};
     async function finish(me){cancelAnimationFrame(me.raf);
+      if(me.mv&&!me.was&&!me.no&&!window.matchMedia('(prefers-reduced-motion:reduce)').matches){const v=speed(me)/trK();
+        if(v&&glideFrom(place(),v)){g=null;if(knob)$('phead').classList.remove('drag');return;}}
       if(me.mv||!me.hold){const x=place(),sx=snapX(x,false,6/trK());headDrag=false;showFrame(xToT(sx));}
       g=null;headDrag=false;if(knob)$('phead').classList.remove('drag');cutAutoOpen();
       if(resumeAfter(me.was)){seekWant=null;await waitStopped();startPlay();}}
-    ['pointerup','pointercancel'].forEach(t=>el.addEventListener(t,e=>{if(!g||e.pointerId!==g.id||g.up)return;g.up=true;if(g.ok)finish(g);}));}
+    ['pointerup','pointercancel'].forEach(t=>el.addEventListener(t,e=>{if(!g||e.pointerId!==g.id||g.up)return;g.up=true;g.no=t==='pointercancel';if(g.ok)finish(g);}));}
   headDragOn($('ruler'),false);headDragOn($('kzone'),true);
 })();
 
