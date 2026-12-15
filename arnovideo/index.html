@@ -673,6 +673,8 @@ html.pag .volrow.corner.open .fader{display:block;position:absolute;right:calc(1
 html.pag #mirrorBox.tagli .cutpane:last-child .cutnm{padding-right:42px}
 #tkBox{flex:none;position:relative;height:calc(254px * var(--tk,1));overflow:hidden;border-radius:10px}
 #tkBox #track{width:calc(100% / var(--tk,1));transform:scale(var(--tk,1));transform-origin:0 0}
+#mirrorBox .scr{position:absolute;z-index:3;top:0;left:calc(50% - var(--sw,300px) / 2);width:var(--sw,300px);height:var(--sh,169px);background:#000;border-radius:8px;object-fit:contain;opacity:0;pointer-events:none}
+html.pag.wide #mirrorBox .scr{left:0}
 #filmBar{position:absolute;z-index:5;left:calc(50% - var(--sw,300px) / 2);width:var(--sw,300px);top:calc(var(--sh,169px) - 2px);height:2px;background:#ffb21e;transform-origin:0 0;transform:scaleX(0);opacity:0;transition:opacity .5s;pointer-events:none}
 html.pag.wide #filmBar{left:0}
 html.pag .roll{position:absolute;left:0;right:0;z-index:6;overflow-x:scroll;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-x;scrollbar-width:none;background:transparent}
@@ -1020,7 +1022,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='1.55.0';
+const VERSION='1.56.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -2889,6 +2891,33 @@ function cutAutoOpen(){if(cutWin.sync)cutWin.sync();}   // vista «Tagli»: segu
    Di ogni clip si preparano in sottofondo fotogrammi piccoli, fino a 15 al secondo. Mentre il segno rosso scorre si mostrano quelli,
    già in memoria; a segno fermo torna il fotogramma esatto preso dal video. La pellicola resta salvata sul dispositivo. */
 let rollTok=0;
+/* ---------- video vero sotto il dito, come in ArnoShow ----------
+   Mentre il segno scorre si vede direttamente il lettore (non una copia disegnata): salto rapido di Safari se si va veloci, preciso se si va piano.
+   A segno fermo torna il fotogramma esatto disegnato come sempre. */
+const live=(function(){if(!PAG)return null;const mb=$('mirrorBox');let busy=false,want=null,lastT=0,lastAt=0,sp=0,shown=null;
+  const st={mode:'',n:0,t0:0,t1:0,txt:'non ancora usato'};
+  [pv,pv2].forEach(v=>{v.className='scr';mb.appendChild(v);});
+  function show(v){if(shown===v)return;[pv,pv2].forEach(x=>{x.style.opacity=x===v?'1':'0';});shown=v;}
+  function hide(){if(!shown)return;show(null);shown=null;}
+  function tick(mode){const n=performance.now();if(n-st.t1>500||st.mode!==mode){st.mode=mode;st.n=0;st.t0=n;}st.n++;st.t1=n;const d=(n-st.t0)/1000;if(d>.3)st.txt=mode+' · '+Math.round((st.n-1)/d)+' immagini al secondo';}
+  function move(t,rest){const n=performance.now(),dt=n-lastAt;if(rest)sp=0;else if(dt>0&&dt<200)sp=sp*.6+Math.abs(t-lastT)/dt*1000*.4;else sp=0;lastT=t;lastAt=n;want=t;if(!busy)run();}
+  const meta=async v=>{if(v.readyState<1&&!v.error)await once(v,'loadedmetadata',6000);};
+  const set=(v,u)=>{v.src=u;v.dataset.url=u;v.load();};
+  async function run(){busy=true;let dir=0,pt=playT;try{while(want!==null&&headDrag&&!playing&&!exporting&&items.length){const t=want;want=null;dir=t>pt?1:t<pt?-1:dir;pt=t;
+        const L=locate(t),it=items[L.i];markCur(L.i);
+        if(it.type==='img'){const cv=$('cv'),{w,h}=pvSize(),x=cv.getContext('2d');if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;fitCv();}rollTok++;cvVer++;x.globalAlpha=1;x.fillStyle='#000';x.fillRect(0,0,w,h);drawFit(x,it.el,it.w,it.h,w,h,$('fit').value);hide();tick('foto');await sleep(16);continue;}
+        const u=playUrl(it),m=it.media;if(pv.dataset.url!==u){if(pv2.dataset.url!==u)set(pv2,u);await meta(pv2);const a=pv;pv=pv2;pv2=a;
+          const nx=items[L.i+(dir||1)];if(nx&&nx.type==='vid'){const q=playUrl(nx);if(q!==u&&pv2.dataset.url!==q&&shown!==pv2)set(pv2,q);}}
+        else await meta(pv);
+        const tg=(it.tin||0)+Math.min(L.off,Math.max(0,it.dur-.05)),fast=sp>1.5&&pv.fastSeek&&!m._far;
+        pv.style.objectFit=$('fit').value==='cover'?'cover':'contain';
+        if(Math.abs(pv.currentTime-tg)>.012){const done=new Promise(ok=>{const v=pv,f=()=>{v.removeEventListener('seeked',f);ok();};v.addEventListener('seeked',f);setTimeout(f,400);});
+          if(fast)pv.fastSeek(tg);else pv.currentTime=tg;await done;
+          if(fast&&Math.abs(pv.currentTime-tg)>.7){m._fs=(m._fs||0)+1;if(m._fs>2)m._far=true;}   // pochi punti di salto rapido in questo file: si va di preciso
+          tick('video');}
+        if(headDrag&&pv.readyState>=2)show(pv);else if(!headDrag)break;}}
+    catch(e){}finally{busy=false;if(!headDrag)want=null;}}
+  return {move,hide,tick,get text(){return st.txt;},get visible(){return !!shown;}};})();
 const film=(function(){if(!PAG||!window.createImageBitmap)return null;
   const F=new Map(),BM=new Map(),MAXBM=56,SIDE=480;let want=[],dec=0,lastI=new Map(),touchT=0,run=false,vid=null,tot=0;
   const stepOf=d=>Math.max(1/15,d/2400),rec=m=>{let r=F.get(m);if(!r){r={step:stepOf(m.dur||1),b:[],n:0,tries:0,bad:false,loaded:false,dirty:false};F.set(m,r);}return r;};
@@ -2903,12 +2932,14 @@ const film=(function(){if(!PAG||!window.createImageBitmap)return null;
     for(let q=1;q<=4&&d;q++){const z=near(r.b,i+d*q,1);if(z>=0)w.push([m,z]);}want=w.concat(want.filter(a=>a[0]!==m)).slice(0,10);pump();
     for(let k=0;k<=R;k++){const a=bmp(m,j-k)||(k?bmp(m,j+k):null);if(a)return {b:a,ok:k===0};}return {b:null,ok:false};}
   let late=false,lq=0;function later(){if(lq)return;lq=requestAnimationFrame(()=>{lq=0;if(late&&headDrag)draw(playT);});}
-  function draw(t){if(!items.length)return false;const L=locate(t),it=items[L.i],nI=items[L.i+1],xf=nI?xfOf(L.i+1):0,inX=xf>0&&L.off>=it.dur-xf,nl=inX?L.off-(it.dur-xf):0;
+  let held=0,seen=0,off=false,lastJ=null;
+  function draw(t){if(off||!items.length)return false;const L=locate(t),it=items[L.i],nI=items[L.i+1],xf=nI?xfOf(L.i+1):0,inX=xf>0&&L.off>=it.dur-xf,nl=inX?L.off-(it.dur-xf):0;
+    if([it,inX?nI:null].some(c=>c&&c.type==='vid'&&!(F.get(c.media)||{}).ok))return false;   // non ancora completa: si usa il video vero
     const src=(c,lt)=>c.type==='img'?{b:c.el,ok:true,img:c}:pick(c.media,(c.tin||0)+Math.min(lt,Math.max(0,c.dur-.03)));
     const a=src(it,L.off),b=inX?src(nI,nl):null;if(!a||inX&&!b)return false;
-    late=!a.ok||!!(b&&!b.ok);markCur(L.i);if(!a.b)return true;   // ancora un istante: resta l'immagine di prima
+    late=!a.ok||!!(b&&!b.ok);markCur(L.i);seen++;if(!a.b)held++;if(seen>=40){if(held>14)off=true;seen=held=0;}if(!a.b)return true;   // ancora un istante: resta l'immagine di prima
     const cv=$('cv'),{w,h}=pvSize();if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;fitCv();}const x=cv.getContext('2d'),mode=$('fit').value;
-    rollTok++;cvVer++;x.globalAlpha=1;x.fillStyle='#000';x.fillRect(0,0,w,h);const put=o=>o.img?drawFit(x,o.b,o.img.w,o.img.h,w,h,mode):drawFit(x,o.b,o.b.width,o.b.height,w,h,mode);put(a);
+    if(a.b!==lastJ){lastJ=a.b;live.tick('pellicola');}live.hide();rollTok++;cvVer++;x.globalAlpha=1;x.fillStyle='#000';x.fillRect(0,0,w,h);const put=o=>o.img?drawFit(x,o.b,o.img.w,o.img.h,w,h,mode):drawFit(x,o.b,o.b.width,o.b.height,w,h,mode);put(a);
     if(b&&b.b){x.globalAlpha=Math.max(0,Math.min(1,nl/xf));put(b);x.globalAlpha=1;}return true;}
   /* --- archivio sul dispositivo --- */
   let dbp=null;const DB=()=>dbp||(dbp=new Promise((s,n)=>{const q=indexedDB.open('arnovideo-pellicola',1);q.onupgradeneeded=()=>q.result.createObjectStore('f',{keyPath:'key'});q.onsuccess=()=>s(q.result);q.onerror=()=>n(q.error);}));
@@ -2954,19 +2985,21 @@ const film=(function(){if(!PAG||!window.createImageBitmap)return null;
     [...F.keys()].forEach(m=>{if(!media.includes(m))F.delete(m);});}
   let kt=0;function kick(){clearTimeout(kt);kt=setTimeout(()=>{items.forEach(c=>{if(c.type!=='vid')return;const r=rec(c.media),n=need(c.media,r).length;if(n>total(c.media,r)*.25+1&&r.sig!==sig(c.media)){r.tries=0;}r.sig=sig(c.media);});work();},900);}
   const sig=m=>items.filter(c=>c.media===m).map(c=>(c.tin||0).toFixed(1)+'-'+c.dur.toFixed(1)).join();
-  return {draw,kick,stop(){late=false;},clear(){F.clear();BM.forEach(b=>{try{b.close();}catch(e){}});BM.clear();st('readwrite',s=>s.clear()).catch(()=>{});kick();},info:()=>[...F].map(([m,r])=>[m.name,r.n,total(m,r),r.tries,[...r.b].reduce((a,b)=>a+(b?b.size:0),0)]),get running(){return run;}};})();
+  return {draw,kick,stop(){late=false;},get pct(){let a=0,z=0;new Set(items.filter(c=>c.type==='vid').map(c=>c.media)).forEach(m=>{const r=rec(m),t=total(m,r);z+=t;a+=r.ok?t:Math.min(t,Math.max(0,t-need(m,r).length));});return z?Math.round(a/z*100):0;},get off(){return off;},clear(){F.clear();BM.forEach(b=>{try{b.close();}catch(e){}});BM.clear();st('readwrite',s=>s.clear()).catch(()=>{});kick();},info:()=>[...F].map(([m,r])=>[m.name,r.n,total(m,r),r.tries,[...r.b].reduce((a,b)=>a+(b?b.size:0),0)]),get running(){return run;}};})();
 /* mentre il segno scorre, il movimento ha la precedenza: se il telefono fatica, le immagini si aggiornano un po' meno spesso (all'arrivo quella giusta c'è sempre) */
 let gapT=0,imgRest=0;
 function rollGap(){const t=performance.now(),g=t-gapT;gapT=t;if(g>200)return;if(g>30)imgRest=Math.min(260,imgRest*1.6+30);else imgRest=Math.max(0,imgRest-4);}
 let restT=0;
 function showFrame(t){setT(t);cutAutoOpen();clearTimeout(restT);
-  if(headDrag&&PAG){if(cutWin.open){seekWant=null;return;}   // in Tagli il filmato è coperto: si aggiorna all'arrivo
-    if(film&&film.draw(playT)){seekWant=null;restT=setTimeout(()=>{if(headDrag&&!playing)exactFrame();},130);return;}}   // fermo col dito giù: fotogramma esatto
+  if(headDrag&&PAG){seekWant=null;if(cutWin.open)return;   // in Tagli il filmato è coperto: si aggiorna all'arrivo
+    if(film&&film.draw(playT))restT=setTimeout(()=>{if(headDrag&&!playing)exactFrame();},130);   // fermo col dito giù: fotogramma esatto
+    else{live.move(playT);restT=setTimeout(()=>{if(headDrag&&!playing)live.move(playT,true);},110);}
+    return;}
   else if(film)film.stop();
   exactFrame();}
 function exactFrame(){seekWant=playT;if(seekBusy)return;seekBusy=true;
   (async()=>{while(seekWant!==null){const tt=seekWant;seekWant=null;try{await drawAt(tt);}catch(e){}
-    if(headDrag&&imgRest>8){const t0=performance.now();while(headDrag&&performance.now()-t0<imgRest)await sleep(16);}}seekBusy=false;nearReady();})();}
+    if(headDrag&&imgRest>8){const t0=performance.now();while(headDrag&&performance.now()-t0<imgRest)await sleep(16);}}seekBusy=false;if(live&&!headDrag)live.hide();nearReady();})();}
 // a riposo: prepara la clip dall'altra parte del taglio più vicino, così passandoci sopra l'immagine non aspetta
 function nearReady(){if(playing||exporting||!items.length)return;const L=locate(playT),it=items[L.i],n=L.off<it.dur/2?items[L.i-1]:items[L.i+1];
   if(!n||n.type!=='vid')return;const u=playUrl(n);if(!u||pv.dataset.url===u||pv2.dataset.url===u)return;try{pv2.src=u;pv2.dataset.url=u;pv2.load();}catch(e){}}
@@ -3002,6 +3035,7 @@ async function drawAt(t){
 async function startPlay(){
   if(playing||busy||!items.length)return;
   if(playT>=totalDur()-0.05)setT(0);
+  if(live)live.hide();
   stopReq=false;playing=true;setBusy(true);$('playBtn').textContent='❚❚';
   runP=runSequence(null,playT).catch(e=>setStatus('Errore: '+e.message,true));
   await runP;
@@ -3317,6 +3351,7 @@ document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return
       {l:'Formato del video…',run:()=>setTimeout(()=>show(M.findIndex(m=>m.t==='Impostazioni')),0),on:()=>!!$('fmt')}]},
     {t:'Vista',items:[
       ...(window.arnoPag?[{h:'Pagina'},...['Progetto','File','Timeline','Mixer'].map(n=>({l:n,chk:()=>window.arnoPag.cur===n,run:()=>window.arnoPag.go(n.toLowerCase())})),'-']:[]),
+      ...(PAG?[{l:()=>'Scorrimento: '+live.text+(film?' · pellicola '+(film.off?'spenta':film.pct+'%'):''),on:()=>false},'-']:[]),
       {l:'Adatta la timeline',run:()=>click('zFit'),on:()=>!!btn('zFit')},
       {l:'Ingrandisci la timeline',run:()=>zoomTo(pps*1.5),on:()=>items.length>0},
       {l:'Rimpicciolisci la timeline',run:()=>zoomTo(pps/1.5),on:()=>items.length>0},
