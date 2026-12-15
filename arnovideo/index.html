@@ -1110,7 +1110,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='1.62.0';
+const VERSION='1.62.1';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -1954,7 +1954,8 @@ function snapX(x,withHead,R=10){if(!snapOn||!layout.length)return x;let best=x,b
 function endX(){const L=layout[layout.length-1];return L?L.x+L.w:0;}
 function tToXe(t){const tot=totalDur();return t<=tot&&items.length?tToX(t):endX()+(t-tot)*pps;}
 function xToTe(x){const e=endX();return x<=e&&items.length?xToT(x):totalDur()+(x-e)/pps;}
-function renderMusic(){const ml=$('mlane');ml.innerHTML='';const tot=totalDur();
+let musHold=false;   // mentre si trascina la musica il suo riquadro non si ricrea sotto il dito
+function renderMusic(){if(musHold)return;const ml=$('mlane');ml.innerHTML='';const tot=totalDur();
   music.forEach(mc=>{const xa=tToXe(mc.start),xb=tToXe(mc.start+mc.dur),d=document.createElement('div');
     d.className='mclip'+(mc.id===selMusic?' sel':'')+(mc.start>=tot&&tot>0?' past':'');d.dataset.mid=mc.id;
     d.style.left=xa+'px';d.style.width=Math.max(24,xb-xa)+'px';
@@ -2292,14 +2293,15 @@ document.addEventListener('pointerdown',e=>{if(!$('peek').hidden&&!e.target.clos
 
 /* ---------- traccia musicale: selezione e spostamento ---------- */
 (function(){let mv=null;
-  $('mlane').addEventListener('pointerdown',e=>{const el=e.target.closest('.mclip');if(!el||busy)return;const mc=music.find(x=>x.id===+el.dataset.mid);if(!mc)return;
+  // anche durante il play: un tocco seleziona senza fermare
+  $('mlane').addEventListener('pointerdown',e=>{const el=e.target.closest('.mclip');if(!el||busy&&!playing||exporting)return;const mc=music.find(x=>x.id===+el.dataset.mid);if(!mc)return;
     const trm=e.target.closest('.trim');
     const grip=!!e.target.closest('.mgrip')||!!trm;mv={mc,el,sx:e.clientX,sy:e.clientY,start:mc.start,tin:mc.tin,dur:mc.dur,side:trm?trm.dataset.side:null,
       x0:tToXe(mc.start),x1:tToXe(mc.start+mc.dur),pid:e.pointerId,drag:false,can:e.pointerType==='mouse'||grip};
     if(mv.can){e.preventDefault();try{el.setPointerCapture(e.pointerId);}catch(_){}}});
   window.addEventListener('pointermove',e=>{if(!mv||e.pointerId!==mv.pid)return;
     if(!mv.can){if(Math.hypot(e.clientX-mv.sx,e.clientY-mv.sy)>8)mv=null;return;}
-    if(!mv.drag){if(Math.abs(e.clientX-mv.sx)<4)return;mv.drag=true;pushUndo(mv.side?'taglio della musica':'spostamento della musica');}
+    if(!mv.drag){if(Math.abs(e.clientX-mv.sx)<4)return;mv.drag=musHold=true;pushUndo(mv.side?'taglio della musica':'spostamento della musica');if(playing)stopPlay();}
     const q=v=>Math.round(v*FPS)/FPS,mc=mv.mc,dx=(e.clientX-mv.sx)/trK(),MIN=0.5;let tipTxt;
     if(mv.side==='l'){   // taglio in testa: la fine resta ferma
       const end=mv.start+mv.dur;let st=q(xToTe(snapX(Math.max(0,mv.x0+dx),true)));st=Math.max(mv.start-mv.tin,Math.min(end-MIN,Math.max(0,st)));
@@ -2310,7 +2312,7 @@ document.addEventListener('pointerdown',e=>{if(!$('peek').hidden&&!e.target.clos
     mv.el.style.left=tToXe(mc.start)+'px';mv.el.style.width=Math.max(24,tToXe(mc.start+mc.dur)-tToXe(mc.start))+'px';
     mv.el.querySelector('.mname').textContent='♪ '+mc.media.name+' · da '+fmtT(mc.start);paintSoon();
     const tip=$('trimTip');tip.hidden=false;tip.textContent=tipTxt;placeTip(tip,e.clientX);});
-  const up=e=>{if(!mv||e.pointerId!==mv.pid)return;const m=mv;mv=null;$('trimTip').hidden=true;
+  const up=e=>{if(!mv||e.pointerId!==mv.pid)return;const m=mv;mv=null;musHold=false;$('trimTip').hidden=true;
     selMusic=m.mc.id;selId=null;[...$('lane').children].forEach(x=>x.classList.remove('sel'));
     if(m.drag){render();}else{renderMusic();renderSel();}};
   window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);})();
@@ -2536,9 +2538,9 @@ function renderSel(){paintSoon();const bar=$('selBar'),i=items.findIndex(c=>c.id
   const cf=$('clipFader');if(cf){cf.classList.add('wide');makeFader(cf,()=>volToPos(clipGain(c)),v=>setClipVol(c,Math.round(posToVol(v)*100)/100),{start:()=>pushUndo('volume di «'+c.name+'»','vol'+c.id),reset:0.5});}}
 $('selBar').addEventListener('click',e=>{
   const ms=e.target.closest('[data-ms]');
-  if(ms){const mc=music.find(x=>x.id===selMusic);if(!mc||busy)return;const a=ms.dataset.ms;
+  if(ms){const mc=music.find(x=>x.id===selMusic);if(!mc||busy&&!playing||exporting)return;const a=ms.dataset.ms;
     if(a==='here'){pushUndo('spostamento della musica');mc.start=playT;}
-    else if(a==='mute'){pushUndo('volume della musica');if(mc.vol>0){mc._pv=mc.vol;mc.vol=0;}else mc.vol=mc._pv||1;}
+    else if(a==='mute'){pushUndo('volume della musica');if(mc.vol>0){mc._pv=mc.vol;mc.vol=0;}else mc.vol=mc._pv||1;applyMusicVol();}
     else if(a==='del'){pushUndo('musica tolta');music.splice(music.indexOf(mc),1);selMusic=null;}
     render();return;}
   const mu=e.target.closest('[data-s=mute]');
