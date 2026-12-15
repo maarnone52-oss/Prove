@@ -716,23 +716,33 @@ html.pag.wide #cutWin{left:0;margin-left:0}
 html.pag.wide #mirrorBox .volrow.corner,html.pag.wide #mirrorBox.tagli .volrow.corner{right:auto;left:calc(var(--sw,300px) - 40px)}
 /* pagina Titoli */
 #titO{position:absolute;z-index:4;top:0;left:calc(50% - var(--sw,300px) / 2);width:var(--sw,300px);height:var(--sh,169px);pointer-events:none}html.pag.wide #titO{left:0}
+html.pag .pg>#ttRack{flex:1 1 0;min-height:0}
 html.pag #ttRack{padding:8px!important;gap:8px;position:relative;overflow:hidden}
 #ttL,#ttR{display:flex;flex-direction:column;gap:8px;min-width:0}
 #ttL{flex:none;align-items:center}#ttR{flex:1 1 0;min-height:0;position:relative;justify-content:space-between}
 #ttScr{position:relative;flex:none;touch-action:none;border-radius:8px;overflow:hidden;background:#000;box-shadow:0 0 0 1px #3a3e47}
 #cvT{display:block;width:100%;height:100%}
-#ttBar{position:relative;width:100%;height:34px;flex:none;border-radius:8px;background:#0b0c0e;box-shadow:inset 0 0 0 1px #2a2d33;touch-action:none;overflow:hidden}
-#ttSeg{position:absolute;inset:0 8px}#ttSeg>*{position:absolute;pointer-events:none;box-sizing:border-box}
+#ttBar{position:relative;width:100%;height:72px;flex:none;border-radius:8px;background:#0b0c0e;box-shadow:inset 0 0 0 1px #2a2d33;overflow:hidden}
+#ttBar::before{content:"";position:absolute;left:0;right:0;top:33px;bottom:0;background:linear-gradient(#0b0c0e,#121418);border-top:1px solid #2a2d33}
+#ttRack.side #ttBar{height:66px}#ttIn{position:absolute;left:0;top:0;height:33px;will-change:transform}
+html.pag #ttBar .roll{top:0;bottom:0}#ttSeg{position:absolute;inset:0 18px}#ttSeg>*{position:absolute;pointer-events:none;box-sizing:border-box}
 #ttSeg u{top:0;bottom:0;width:1px;background:#343941}
-#ttSeg b{top:8px;bottom:8px;border-radius:5px;background:#5b4a86;border:1px solid #b47cff;color:#fff;font:600 10px/16px Helvetica,Arial,sans-serif;padding:0 4px;overflow:hidden;white-space:nowrap}
+#ttSeg b{top:6px;bottom:7px;border-radius:5px;background:#5b4a86;border:1px solid #b47cff;color:#fff;font:600 10px/16px Helvetica,Arial,sans-serif;padding:0 4px;overflow:hidden;white-space:nowrap}
 #ttSeg b.on{background:#ffb21e;border-color:#fff;color:#1b1305;z-index:1}
-#ttPos{position:absolute;left:8px;top:0;bottom:0;width:2px;margin-left:-1px;background:#ff4530;box-shadow:0 0 6px #ff4530;pointer-events:none}
+#ttPos{position:absolute;left:0;top:0;will-change:transform;z-index:3;bottom:0;width:2px;margin-left:-1px;background:#ff4530;box-shadow:0 0 6px #ff4530;pointer-events:none}
+#ttPos::before{content:"";position:absolute;top:0;left:-6px;border:7px solid transparent;border-top-color:#ff4530}
+#ttPos em{position:absolute;left:-14px;bottom:4px;width:30px;height:30px;box-sizing:border-box;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff9b8a,#ff4530 55%,#b0200d);border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.8),0 0 10px #ff4530}
+#ttRack.side #ttPos em{bottom:2px;width:28px;height:28px;left:-13px}#ttPos.drag em{transform:scale(1.15)}
+html.pag #ttRack #ttZr .btn{flex:0 0 66px;height:30px;min-height:30px}#ttZl{flex:none;min-width:58px;text-align:right;font-size:13px;color:#46ff7a}
+#ttZ{position:relative;flex:1 1 0;height:30px;margin:0 10px;touch-action:none}#ttZ u{position:absolute;left:-8px;right:-8px;top:13px;height:4px;border-radius:2px;background:#0a0403;box-shadow:inset 0 1px 2px #000}
+#ttZ em{position:absolute;left:0;top:4px;width:22px;height:22px;margin-left:-11px;box-sizing:border-box;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe2a0,#ffb21e 55%,#b87400);border:2px solid #fff;pointer-events:none}#ttZ.drag em{transform:scale(1.15)}
+html.pag #ttRack #ttNv .btn{flex:0 0 50px;height:44px;font-size:14px}html.pag #ttRack #ttNv .btn:disabled{opacity:.35}
 .ttr{display:flex;gap:6px;width:100%;align-items:center;flex:none}
 html.pag #ttRack .btn{flex:1 1 0;min-width:0;min-height:34px;height:34px;padding:0 4px;font-size:13px;line-height:1;white-space:nowrap;border-radius:8px;border-bottom-width:2px}
 html.pag #ttTr .btn.play{flex:1.4 1 0;font-size:16px}#ttClk{flex:none;min-width:58px;text-align:right;font-size:15px}
 html.pag #ttRack #ttAct [data-t=new]{flex:1.3 1 0;background:linear-gradient(180deg,#ffc44d,#e89a00);color:#1b1305;border-color:#ffcf6b;border-bottom-color:#7a5000}
 html.pag #ttRack #ttAct [data-t=undo]{flex:0 0 42px;font-size:17px}html.pag #ttRack #ttAct [data-t=take]{color:#ff8a78}html.pag #ttRack [data-t=del]{color:#ff8a78}
-#ttTx{flex:0 1 52px;min-height:36px;width:100%;box-sizing:border-box;padding:4px 12px;border-radius:9px;border:1px solid #4b5058;background:#0f1013;color:#fff;font:600 16px/20px Helvetica,Arial,sans-serif;text-align:left;overflow:hidden;white-space:pre-line;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#ttTx{flex:1 1 0;min-width:0;height:50px;box-sizing:border-box;padding:4px 12px;border-radius:9px;border:1px solid #4b5058;background:#0f1013;color:#fff;font:600 16px/20px Helvetica,Arial,sans-serif;text-align:left;overflow:hidden;white-space:pre-line;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 #ttTx.no{color:var(--dim);font-weight:400;font-size:14px}
 #ttCh{flex:1 1 104px;min-height:0;max-height:150px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:6px}
 .ttc{min-width:0;border-radius:9px;border:1px solid #3a3e47;background:linear-gradient(180deg,#30343b,#23262b);color:#fff;padding:2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;overflow:hidden}
@@ -1110,7 +1120,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='1.62.1';
+const VERSION='1.63.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -1719,10 +1729,10 @@ if(PAG)(function(){
   /* pagina Titoli: il video resta sempre in vista, i parametri si aprono sotto */
   {const t=document.createElement('section');t.className='rack';t.id='ttRack';
     t.innerHTML='<div id="ttTy"><textarea id="ttTa" rows="2" autocomplete="off" aria-label="Testo del titolo"></textarea><button type="button" class="btn" id="ttOk">OK</button></div>'+
-      '<div id="ttL"><div id="ttScr"><canvas id="cvT"></canvas></div><div id="ttBar" role="slider" aria-label="Posizione"><div id="ttSeg"></div><i id="ttPos"></i></div>'+
+      '<div id="ttL"><div id="ttScr"><canvas id="cvT"></canvas></div><div id="ttBar" role="slider" aria-label="Posizione"><div id="ttIn"><div id="ttSeg"></div></div><i id="ttPos"><em></em></i></div>'+
       '<div class="ttr" id="ttTr"><button type="button" class="btn" data-t="prev">⏮︎</button><button type="button" class="btn" data-t="b">◀︎ fot</button><button type="button" class="btn play" data-t="play">▶︎</button><button type="button" class="btn" data-t="f">fot ▶︎</button><button type="button" class="btn" data-t="next">⏭︎</button><span class="lcd" id="ttClk">0:00.0</span></div></div>'+
-      '<div id="ttR"><div class="ttr" id="ttAct"><button type="button" class="btn" data-t="new">＋ Nuovo</button><button type="button" class="btn" data-t="take">● TAKE</button><button type="button" class="btn" data-t="list">☰ Elenco</button><button type="button" class="btn" data-t="undo" aria-label="Annulla">↶</button></div>'+
-      '<button type="button" id="ttTx" data-t="text"></button><div id="ttCh"></div>'+
+      '<div id="ttR"><div class="ttr" id="ttZr"><button type="button" class="btn" data-t="fit">Adatta</button><div id="ttZ" aria-label="Zoom della barra dei titoli"><u></u><em></em></div><span class="lcd" id="ttZl"></span></div><div class="ttr" id="ttAct"><button type="button" class="btn" data-t="new">＋ Nuovo</button><button type="button" class="btn" data-t="take">● TAKE</button><button type="button" class="btn" data-t="list">☰ Elenco</button><button type="button" class="btn" data-t="undo" aria-label="Annulla">↶</button></div>'+
+      '<div class="ttr" id="ttNv"><button type="button" class="btn" data-t="tp" aria-label="Titolo precedente">◀︎ T</button><button type="button" id="ttTx" data-t="text"></button><button type="button" class="btn" data-t="tn" aria-label="Titolo successivo">T ▶︎</button></div><div id="ttCh"></div>'+
       '<div class="ttr" id="ttOps"><button type="button" class="btn" data-t="go">Vai al titolo</button><button type="button" class="btn" data-t="dup">Duplica</button><button type="button" class="btn" data-t="del">Elimina</button></div>'+
       '<div id="ttPop" hidden></div></div>';$('pgL').appendChild(t);
     const o=document.createElement('canvas');o.id='titO';mb.appendChild(o);}$('exGo').append($('expBtn'),$('expProg'),$('result'));
@@ -2682,43 +2692,46 @@ const goToItem=id=>{const i=items.findIndex(x=>x.id===id);if(i>=0&&!exporting){u
   headDragOn($('ruler'),false);headDragOn($('kzone'),true);
   /* iPhone e iPad: sopra il righello e sopra la fascia del pallino c'è una striscia trasparente che scorre davvero.
      Il dito la muove e iOS ci mette la sua inerzia, la stessa di ogni pagina; il segno rosso ne copia la posizione. */
-  if(PAG)window.arnoRoll=(function(){const box=$('tkBox');if(!box)return null;let act=null,M=-1,tw=0;
-    const S=['rollR','rollK'].map((id,i)=>{const d=document.createElement('div');d.id=id;d.className='roll';d.innerHTML='<div></div>';box.appendChild(d);
+  const mk=G=>{const box=G.box;if(!box)return null;let act=null,M=-1,tw=0;
+    const S=G.ids.map((id,i)=>{const d=document.createElement('div');d.id=id;d.className='roll';d.innerHTML='<div></div>';box.appendChild(d);
       const o={d,in:d.firstChild,set:-1};
-      d.addEventListener('touchstart',e=>{begin(o);if(act){act.tx=e.touches[0].clientX;act.bx=tToX(playT);act.vx=null;act.lead=act.mv?act.lead||0:0;}},{passive:true});
+      d.addEventListener('touchstart',e=>{begin(o);if(act){act.tx=e.touches[0].clientX;act.bx=G.x(playT);act.vx=null;act.lead=act.mv?act.lead||0:0;}},{passive:true});
       d.addEventListener('touchmove',e=>{const a=act;if(!a||a.o!==o||!a.down||a.mv||playing)return;const dx=e.touches[0].clientX-a.tx;if(a.vx==null&&Math.abs(dx)<2)return;
-        stopT=true;a.vx=Math.max(0,Math.min(endX(),a.bx+dx/k()));headDrag=true;showFrame(xToT(a.vx));},{passive:true});
+        stopT=true;a.vx=Math.max(0,Math.min(G.end(),a.bx+dx/k()));headDrag=true;showFrame(G.t(a.vx));},{passive:true});
       ['touchend','touchcancel'].forEach(t=>d.addEventListener(t,e=>{if(act&&act.o===o&&!e.touches.length){act.down=false;later();}},{passive:true}));
       d.addEventListener('wheel',()=>{if(!act){begin(o);if(act)act.down=false;}},{passive:true});   // due dita sul trackpad dell'iPad
       d.addEventListener('scroll',()=>moved(o),{passive:true});
       d.addEventListener('click',e=>{if(!items.length||exporting||e.pointerType==='mouse'||stopT||performance.now()-lastMv<250)return;unlockPv();
-        const was=!!(act&&act.was);act=null;clearTimeout(tmr);$('phead').classList.remove('drag');
-        const tr=$('track'),x=(e.clientX-tr.getBoundingClientRect().left)/trK()+tr.scrollLeft;jumpTo(xToT(snapX(Math.max(0,x),false,6/trK()))).then(()=>{if(was&&!playing&&resumeAfter(true))startPlay();});});
-      headDragOn(d,i===1);   // mouse o trackpad sull'iPad
+        const was=!!(act&&act.was);act=null;clearTimeout(tmr);G.head.classList.remove('drag');
+        G.tap(e,was);});
+      G.mouse(d,i);   // mouse o trackpad sull'iPad
       return o;});
     let lastMv=-1e9,tmr=0,stopT=false;   // stopT: il tocco è servito a fermare la corsa, non è un salto
-    const k=()=>trK(),span=()=>items.length&&layout.length===items.length?endX()*k():0;
+    const k=G.k,span=()=>items.length&&layout.length===items.length?G.end()*k():0;
     function put(o,v){if(Math.abs(o.set-v)<.5&&Math.abs(o.d.scrollLeft-v)<1)return;o.d.scrollLeft=v;o.set=o.d.scrollLeft;}
     // a riposo la striscia sta dove sta il segno rosso
     function sync(force){if(act&&!force||playing&&!force)return;const m=span();if(Math.abs(m-M)>.2){M=m;S.forEach(o=>{o.in.style.width='calc(100% + '+m+'px)';o.set=-1;});}
-      const v=m-tToX(playT)*k();S.forEach(o=>put(o,v));}
+      const v=m-G.x(playT)*k();S.forEach(o=>put(o,v));}
     function begin(o){cancelAnimationFrame(tw);tw=0;if(!items.length||exporting){return;}unlockPv();clearTimeout(tmr);stopT=!!(act&&act.mv)||performance.now()-lastMv<120;
       if(act){act.down=true;if(act.o!==o){act=null;sync(true);}else return;}
-      const was=playing;if(was)stopPlay();sync(true);act={o,down:true,mv:false,was};$('phead').classList.toggle('drag',o===S[1]);}
+      const was=playing;if(was)stopPlay();sync(true);act={o,down:true,mv:false,was};G.head.classList.toggle('drag',o===S[S.length-1]);}
     function moved(o){const v=o.d.scrollLeft;if(!act&&!playing&&!tw&&Math.abs(v-o.set)>=1&&performance.now()-lastMv<700)act={o,down:false,mv:true,was:false};   // la corsa riprende dopo un attimo di pausa del telefono
       if(!act||act.o!==o||!act.mv&&Math.abs(v-o.set)<1)return;
       const nat=(M-v)/k();if(!act.mv&&act.vx!=null)act.lead=act.vx-nat;   // lo scorrimento di iOS si aggancia dove il dito ha già portato il segno
       if(!act.down&&act.lead){const q=Math.abs(v-o.set)/k()*.15;act.lead=Math.abs(act.lead)<=q?0:act.lead-Math.sign(act.lead)*q;}
-      act.mv=true;lastMv=performance.now();o.set=v;const x=v<=0?endX():v>=M?0:Math.max(0,Math.min(endX(),nat+(act.lead||0))),tr=$('track'),w=tr.clientWidth;
-      if(x>tr.scrollLeft+w-36)tr.scrollLeft=x-w+36;else if(x<tr.scrollLeft+26)tr.scrollLeft=Math.max(0,x-26);   // con lo zoom la timeline accompagna il segno
-      if(playing)return;headDrag=true;rollGap();showFrame(xToT(x));later();}
+      act.mv=true;lastMv=performance.now();o.set=v;const x=v<=0?G.end():v>=M?0:Math.max(0,Math.min(G.end(),nat+(act.lead||0))),_=G.follow(x);   // con lo zoom la timeline accompagna il segno
+      if(playing)return;headDrag=true;rollGap();showFrame(G.t(x));later();}
     function later(){clearTimeout(tmr);tmr=setTimeout(()=>{if(!act||act.down)return;if(act.mv&&Math.abs(act.o.d.scrollLeft-act.o.set)>=.5){moved(act.o);return;}end();},act&&act.mv?140:30);}   // finita solo quando la striscia è davvero ferma
-    async function end(){const a=act;if(!a)return;clearTimeout(tmr);act=null;$('phead').classList.remove('drag');headDrag=false;
-      if(a.mv||a.vx!=null){const x0=tToX(playT),x1=snapX(x0,false,6/k());
-        if(Math.abs(x1-x0)>.5){const t0=performance.now(),f=t=>{const q=Math.min(1,Math.max(0,(t-t0)/160)),e=1-Math.pow(1-q,3);tw=q<1?requestAnimationFrame(f):0;if(act||playing)return;showFrame(xToT(q<1?x0+(x1-x0)*e:x1));};tw=requestAnimationFrame(f);}
+    async function end(){const a=act;if(!a)return;clearTimeout(tmr);act=null;G.head.classList.remove('drag');headDrag=false;
+      if(a.mv||a.vx!=null){const x0=G.x(playT),x1=G.snap(x0,6/k());
+        if(Math.abs(x1-x0)>.5){const t0=performance.now(),f=t=>{const q=Math.min(1,Math.max(0,(t-t0)/160)),e=1-Math.pow(1-q,3);tw=q<1?requestAnimationFrame(f):0;if(act||playing)return;showFrame(G.t(q<1?x0+(x1-x0)*e:x1));};tw=requestAnimationFrame(f);}
         else showFrame(playT);}
       sync();cutAutoOpen();if(a.was&&resumeAfter(true)){seekWant=null;await waitStopped();startPlay();}}
-    return {sync:()=>sync(false),get active(){return !!act;}};})();
+    return {sync:()=>sync(false),get active(){return !!act;}};};
+  if(PAG){window.arnoMk=mk;
+    window.arnoRoll=mk({box:$('tkBox'),ids:['rollR','rollK'],head:$('phead'),k:()=>trK(),x:t=>tToX(t),t:x=>xToT(x),end:()=>endX(),snap:(x,R)=>snapX(x,false,R),mouse:(d,i)=>headDragOn(d,i===1),
+      follow(x){const tr=$('track'),w=tr.clientWidth;if(x>tr.scrollLeft+w-36)tr.scrollLeft=x-w+36;else if(x<tr.scrollLeft+26)tr.scrollLeft=Math.max(0,x-26);},
+      tap(e,was){const tr=$('track'),x=(e.clientX-tr.getBoundingClientRect().left)/trK()+tr.scrollLeft;jumpTo(xToT(snapX(Math.max(0,x),false,6/trK()))).then(()=>{if(was&&!playing&&resumeAfter(true))startPlay();});}});}
 })();
 
 /* ---------- disegno ---------- */
@@ -3441,7 +3454,7 @@ $('nextItem').onclick=()=>{unlockPv();if(!items.length)return;const L=locate(pla
 (function(){let rep=null;
   const step=d=>{if(!items.length||exporting)return;showFrame(Math.round(playT*FPS)/FPS+d/FPS);revealHead();};
   const stop=()=>{if(rep){clearTimeout(rep.t);clearInterval(rep.i);rep=null;}};
-  [['frBack',-1],['frFwd',1]].forEach(([id,d])=>{const b=$(id);
+  [[$('frBack'),-1],[$('frFwd'),1],[document.querySelector('#ttTr [data-t=b]'),-1],[document.querySelector('#ttTr [data-t=f]'),1]].forEach(([b,d])=>{if(!b)return;
     b.addEventListener('pointerdown',async e=>{e.preventDefault();if(!items.length||exporting)return;unlockPv();stop();
       try{b.setPointerCapture(e.pointerId);}catch(_){}await stopPlay();step(d);
       rep={t:setTimeout(()=>{if(rep)rep.i=setInterval(()=>step(d),125);},450)};});
@@ -3659,8 +3672,9 @@ $('expBtn').onclick=async()=>{if(exporting){$('stopBtn').onclick();return;}await
   rk.addEventListener('click',e=>{const q=e.target.closest('[data-t]');if(!q||exporting)return;const a=q.dataset.t,x=cur();
     if(a==='list'){open('list');return;}if(a==='undo'){if(!playing)undo();return;}
     if(!items.length){setStatus('Prima metti almeno una clip nella timeline.',true);return;}
-    if(a==='play'){$('playBtn').click();return;}if(a==='prev'){$('prevItem').click();return;}if(a==='next'){$('nextItem').click();return;}
-    if(a==='b'||a==='f'){seek(Math.round(playT*FPS)/FPS+(a==='f'?1:-1)/FPS);return;}
+    if(a==='fit'){zoom(1);return;}if(a==='play'){$('playBtn').click();return;}if(a==='prev'){$('prevItem').click();return;}if(a==='next'){$('nextItem').click();return;}
+    if(a==='b'||a==='f')return;   // avanti e indietro di un fotogramma: come nella Timeline, anche tenendo premuto
+    if(a==='tp'||a==='tn'){const y=near(a==='tn'?1:-1);if(y){sel=y.id;close();sync();goTo(y);}return;}
     if(a==='new'){if(playing)stopPlay();make('Nuovo titolo');changed();write(true);return;}
     if(a==='take'){if(x)set('t',T1(Math.min(playT,Math.max(0,totalDur()-.1))),false);else{make('Nuovo titolo');changed();}return;}
     if(a==='text'){if(x){if(playing)stopPlay();write(false);}return;}
@@ -3683,19 +3697,37 @@ $('expBtn').onclick=async()=>{if(exporting){$('stopBtn').onclick();return;}await
     const st=v=>{v=Math.max(0,Math.min(100,v));return grid?Math.round(v/5)*5:Math.round(v*10)/10;},o=[x.px,x.py,x.pos].join();x.px=st((drag.cx+dx)/drag.r.width*100);x.py=st((drag.cy+dy)/drag.r.height*100);x.pos='free';if(o!==[x.px,x.py,x.pos].join()){titRev++;scheduleSave();if(o.indexOf('free')<0)sync();}});
   const up=e=>{if(!P.delete(e.pointerId))return;if(!P.size){const d=drag;drag=null;titRev++;if(d&&(d.mv||d.pinch))changed();}};
   ['pointerup','pointercancel','lostpointercapture'].forEach(n=>scr.addEventListener(n,up));
-  /* ----- barra del tempo con i titoli */
-  let sc=null;const at=e=>{const r=bar.getBoundingClientRect();return Math.max(0,Math.min(1,(e.clientX-r.left-8)/(r.width-16)))*totalDur();};
-  bar.addEventListener('pointerdown',async e=>{if(sc||exporting||!items.length)return;e.preventDefault();unlockPv();try{bar.setPointerCapture(e.pointerId);}catch(_){}const me=sc={id:e.pointerId,x0:e.clientX,mv:false,t:at(e)};await stopPlay();if(sc!==me)return;me.go=true;});
-  bar.addEventListener('pointermove',e=>{if(!sc||e.pointerId!==sc.id)return;sc.t=at(e);if(Math.abs(e.clientX-sc.x0)>3)sc.mv=true;if(sc.go&&sc.mv){headDrag=true;showFrame(sc.t);}});
-  const fine=e=>{if(!sc||e.pointerId!==sc.id)return;const s=sc;sc=null;headDrag=false;if(!s.mv&&e.type==='pointerup'){const x=sorted().reverse().find(y=>s.t>=y.t&&s.t<=y.t+Math.max(y.d,totalDur()*.02));if(x&&x.id!==sel){sel=x.id;sync();goTo(x);return;}}
-    (async()=>{await stopPlay();showFrame(s.t);revealHead();})();};
-  ['pointerup','pointercancel'].forEach(n=>bar.addEventListener(n,fine));
+  /* ----- barra del tempo con i titoli: stesso motore della Timeline (striscia che scorre davvero, inerzia di iOS) */
+  const PD=18,head=$('ttPos'),inn=$('ttIn'),Z=$('ttZ');let bw=0,zm=1,sx=0,hx=-1,ix='';
+  const zMax=()=>Math.max(1,totalDur()/2),view=()=>Math.max(1,bw-2*PD),pxs=()=>view()*zm/(totalDur()||1),X=t=>t*pxs();   // al massimo si vedono 2 secondi
+  const clampS=()=>{sx=Math.max(0,Math.min(view()*(zm-1),sx));};
+  function keep(x){const w=view();if(x>sx+w-18)sx=x-w+18;else if(x<sx+8)sx=x-8;clampS();}
+  const pts=()=>{const o=[totalDur()];items.forEach((_,i)=>o.push(startOf(i)));titles.forEach(x=>o.push(x.t,x.t+x.d));return o;};
+  const snapT=(x,R)=>{if(!snapOn)return x;let b=x,d=R;for(const t of pts()){if(t>totalDur())continue;const q=Math.abs(X(t)-x);if(q<=d){d=q;b=X(t);}}return b;};
+  const tAt=e=>Math.max(0,Math.min(totalDur(),(e.clientX-bar.getBoundingClientRect().left-PD+sx)/pxs()));
+  const roll=window.arnoMk({box:bar,ids:['rollT'],head,k:()=>1,x:X,t:x=>Math.max(0,Math.min(totalDur(),x/pxs())),end:()=>X(totalDur()),snap:snapT,follow:keep,
+    tap(e,was){const t=tAt(e),m=9/pxs(),x=sorted().reverse().find(y=>t>=y.t-m&&t<=y.t+y.d+m),up=e.clientY-bar.getBoundingClientRect().top<34;
+      if(x&&up&&x.id!==sel){sel=x.id;sync();goTo(x);return;}jumpTo(snapT(X(t),6)/pxs()).then(()=>{if(was&&!playing&&resumeAfter(true))startPlay();});},
+    mouse(d){let g=null;d.addEventListener('pointerdown',async e=>{if(e.pointerType!=='mouse'||exporting||!items.length)return;e.preventDefault();unlockPv();try{d.setPointerCapture(e.pointerId);}catch(_){}const me=g={x:e.clientX,mv:false};await stopPlay();me.go=true;});
+      d.addEventListener('pointermove',e=>{if(!g||e.pointerType!=='mouse')return;if(Math.abs(e.clientX-g.x)>3)g.mv=true;if(g.go&&g.mv){headDrag=true;showFrame(tAt(e));}});
+      ['pointerup','pointercancel'].forEach(n=>d.addEventListener(n,e=>{if(!g||e.pointerType!=='mouse')return;const m=g;g=null;headDrag=false;if(m.mv)showFrame(playT);else if(n==='pointerup')this.tap(e,false);}));}});
+  // zoom: il segno rosso resta fermo dov'è
+  function zoom(v){if(!items.length)return;const o=X(playT)-sx;zm=Math.max(1,Math.min(zMax(),v));sx=X(playT)-o;clampS();keep(X(playT));place();}
+  const zSet=e=>{const q=Z.getBoundingClientRect();zoom(Math.pow(zMax(),Math.max(0,Math.min(1,(e.clientX-q.left)/q.width))));};let zo=false;
+  Z.addEventListener('pointerdown',e=>{e.preventDefault();zo=true;Z.classList.add('drag');try{Z.setPointerCapture(e.pointerId);}catch(_){}zSet(e);});Z.addEventListener('pointermove',e=>{if(zo)zSet(e);});
+  ['pointerup','pointercancel'].forEach(n=>Z.addEventListener(n,()=>{zo=false;Z.classList.remove('drag');}));
+  // a ogni fotogramma: barra, segno rosso e cursore dello zoom
+  function place(){bw=bar.clientWidth;if(bw<50)return;if(zm>zMax())zm=zMax();const x=X(playT),w=view();if(playing&&(x<sx||x>sx+w-10)&&zm>1)sx=x-w*.3;else if(!playing)keep(x);clampS();
+    const n=[bw,zm.toFixed(3),sx.toFixed(1),totalDur()].join();if(n!==ix){ix=n;inn.style.width=(w*zm+2*PD)+'px';inn.style.transform='translate3d('+(-sx)+'px,0,0)';const m=zMax();Z.lastChild.style.left=(m>1?Math.log(zm)/Math.log(m)*100:0)+'%';const v=(totalDur()||0)/zm;$('ttZl').textContent=v>=60?fmtT(v).replace(/\.\d+$/,''):v.toFixed(1)+' s';}
+    const p=PD+x-sx;if(Math.abs(p-hx)>.02){hx=p;head.style.transform='translate3d('+p+'px,0,0)';}if(!playing)roll.sync();}
+  // titolo precedente o successivo: dal titolo scelto se il segno rosso è lì, altrimenti dal segno rosso
+  function near(d){const L=sorted().filter(y=>y.t<totalDur()),x=cur(),i=x&&playT>=x.t-.001&&playT<=x.t+x.d?L.indexOf(x):-1;if(i>=0)return L[i+d]||null;return d>0?L.find(y=>y.t>playT+.001)||null:L.reverse().find(y=>y.t<playT-.001)||null;}
   /* ----- misure */
   let fk='';
   function fit(){const W=rk.clientWidth-16,H=rk.clientHeight-16,o=items.length?outSize():{w:16,h:9},ar=o.w/o.h;if(W<50||H<50)return;const side=W>H*1.05;rk.classList.toggle('side',side);let w,h;
     if(typing){const top=$('pgView').getBoundingClientRect().top+14,vh=window.visualViewport?visualViewport.height:innerHeight;h=Math.max(60,Math.min(vh-top-60-8-16,H-68));w=Math.min(W,h*ar);h=w/ar;}
-    else if(side){h=Math.min(H-34*2-16,W*.56/ar);w=h*ar;const lw=Math.max(w,Math.min(300,W*.44));L_.style.width=Math.round(lw)+'px';}
-    else{const rest=34*2+8*3+34*2+36+96+8*3;h=Math.max(90,Math.min(W/ar,H-rest));w=h*ar;}
+    else if(side){h=Math.min(H-66-34-16,W*.56/ar);w=h*ar;const lw=Math.max(w,Math.min(300,W*.44));L_.style.width=Math.round(lw)+'px';}
+    else{const rest=72+34+8*3+30+34*2+50+96+8*4;h=Math.max(90,Math.min(W/ar,H-rest));w=h*ar;}
     if(typing||!side)L_.style.width='';const k=[Math.floor(w),Math.floor(h)].join();if(k!==fk){fk=k;scr.style.width=Math.floor(w)+'px';scr.style.height=Math.floor(h)+'px';}}
   /* ----- pulsanti e valori */
   let sk='';
@@ -3715,7 +3747,8 @@ $('expBtn').onclick=async()=>{if(exporting){$('stopBtn').onclick();return;}await
         if(!exporting){if(grid&&drag){g.fillStyle='rgba(255,255,255,.16)';for(let i=1;i<20;i++){g.fillRect(w*i/20,0,1,h);g.fillRect(0,h*i/20,w,1);}}
           drawTitles(g,playT,w,h,titShow);const x=cur();if(x&&!playing&&x.text){const q=titBox(x,w,h),m=4*r;g.save();g.strokeStyle='rgba(0,0,0,.6)';g.lineWidth=2.5*r;g.strokeRect(q.l-m,q.t-m,q.w+2*m,q.h+2*m);g.strokeStyle=inside(x)?'#ffb21e':'#c9ced6';g.lineWidth=1.2*r;g.setLineDash([5*r,4*r]);g.strokeRect(q.l-m,q.t-m,q.w+2*m,q.h+2*m);g.restore();
             if(drag&&x.pos==='free'){g.fillStyle='#46ff7a';if(Math.abs(x.px-50)<.4)g.fillRect(w/2-r/2,0,r,h);if(Math.abs(x.py-50)<.4)g.fillRect(0,h/2-r/2,w,r);}}}}
-      const D=totalDur(),ps='calc('+(D?playT/D*100:0).toFixed(2)+'% - '+(D?playT/D*16:0).toFixed(2)+'px + 8px)';if($('ttPos').style.left!==ps)$('ttPos').style.left=ps;const ck=fmtT(playT);if($('ttClk').textContent!==ck)$('ttClk').textContent=ck;
+      if(!typing)place();for(const [a,d] of [['tp',-1],['tn',1]]){const q=rk.querySelector('[data-t='+a+']'),v=!near(d);if(q.disabled!==v)q.disabled=v;}
+      const ck=fmtT(playT);if($('ttClk').textContent!==ck)$('ttClk').textContent=ck;
       if(pl!==playing){pl=playing;const q=rk.querySelector('[data-t=play]');q.textContent=playing?'❚❚':'▶︎';q.classList.toggle('red',playing);q.classList.toggle('play',!playing);}}
     // Timeline
     const on=titles.length&&!exporting&&!cutWin.open,w=on?Math.round(ov.clientWidth*Math.min(3,window.devicePixelRatio||1)):0,h=on?Math.round(ov.clientHeight*Math.min(3,window.devicePixelRatio||1)):0,n=on?[titRev,w,h,titles.map(x=>titAlpha(x,playT).toFixed(2)).join()].join('|'):'';
@@ -3981,7 +4014,7 @@ document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return
 })();
 /* iPhone e iPad: niente lente, selezione del testo, zoom con due dita o con doppio tocco, trascinamento di sistema */
 if(PAG)(function(){const txt=e=>e&&e.closest&&e.closest('input[type=text],input:not([type]),textarea,select');
-  const DRAG='#jogW,#ttScr,#ttBar,.trim,.txf,.txo,.atrim,.tgrip,.lgrip,.lthumb,.mgrip,.fader,.vfader,#zslider,#pgBar,#frBack,#frFwd,#pvGrip';   // qui il dito guida già un comando dell'app
+  const DRAG='#jogW,#ttScr,#ttZ,#ttTr [data-t=b],#ttTr [data-t=f],.trim,.txf,.txo,.atrim,.tgrip,.lgrip,.lthumb,.mgrip,.fader,.vfader,#zslider,#pgBar,#frBack,#frFwd,#pvGrip';   // qui il dito guida già un comando dell'app
   const scrolls=e=>{for(;e&&e!==document.body;e=e.parentElement){const c=getComputedStyle(e);if(/auto|scroll/.test(c.overflowX)&&e.scrollWidth>e.clientWidth+1||/auto|scroll/.test(c.overflowY)&&e.scrollHeight>e.clientHeight+1)return true;}return false;};
   let last=null,tap=null;const ZONE=['#menuBar','#menuDrop','#pgBar','#pgP','#pgF','#pgM','#pgL','#mirrorBox','#track','.under','#mp4Dlg','#peek'].map(q=>document.querySelector(q)).filter(Boolean),onZ=(n,f,o)=>ZONE.forEach(z=>z.addEventListener(n,f,o));
   onZ('touchstart',e=>{const t=e.target;if(txt(t))return;if(e.touches.length>1){if(e.cancelable&&!t.closest('.roll'))e.preventDefault();tap=null;return;}
