@@ -221,7 +221,7 @@ button{font:inherit;color:var(--text);cursor:pointer}
 .tclip .tdur{right:22px!important}
 .tclip .tgrip{position:absolute;left:18px;top:18px;bottom:0;width:22px;touch-action:none;cursor:grab;
  background:linear-gradient(90deg,rgba(0,0,0,.55),transparent);color:#fff;font-size:14px;display:flex;align-items:center;justify-content:center}
-#phead{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#ff4530;box-shadow:0 0 6px #ff4530;pointer-events:none;z-index:3}
+#phead{position:absolute;left:0;will-change:transform;top:0;bottom:0;width:2px;margin-left:-1px;background:#ff4530;box-shadow:0 0 6px #ff4530;pointer-events:none;z-index:3}
 /* fascia sotto la timeline: si tocca o si trascina il pallino per spostare la posizione */
 #kzone{position:absolute;left:0;right:0;top:210px;bottom:0;touch-action:none;cursor:ew-resize;z-index:2;
  background:linear-gradient(#0b0c0e,#121418);border-top:1px solid #2a2d33}
@@ -673,6 +673,14 @@ html.pag .volrow.corner.open .fader{display:block;position:absolute;right:calc(1
 html.pag #mirrorBox.tagli .cutpane:last-child .cutnm{padding-right:42px}
 #tkBox{flex:none;position:relative;height:calc(254px * var(--tk,1));overflow:hidden;border-radius:10px}
 #tkBox #track{width:calc(100% / var(--tk,1));transform:scale(var(--tk,1));transform-origin:0 0}
+html.pag .roll{position:absolute;left:0;right:0;z-index:6;overflow-x:scroll;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-x;scrollbar-width:none;background:transparent}
+html.pag .roll::-webkit-scrollbar{display:none}
+html.pag .roll>div{height:100%}
+#rollR{top:0;height:calc(24px * var(--tk,1))}#rollK{bottom:0;height:calc(46px * var(--tk,1))}
+html.pag,html.pag *{-webkit-touch-callout:none!important;-webkit-tap-highlight-color:transparent}
+html.pag *:not(input):not(textarea){-webkit-user-select:none!important;user-select:none!important}
+html.pag img,html.pag canvas,html.pag video{-webkit-user-drag:none;pointer-events:none}
+html.pag{touch-action:pan-x pan-y}
 html.pag .under{flex:none;margin:0;gap:4px;flex-direction:column;align-items:stretch;flex-wrap:nowrap}
 html.pag .under .zoombox{order:0;flex:none;margin:0;align-items:center;gap:10px}
 html.pag .under #zFit{min-height:30px;height:30px;width:auto;margin:0;padding:0 10px;font-size:13px}
@@ -1010,7 +1018,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='1.53.0';
+const VERSION='1.54.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -2345,7 +2353,7 @@ function relayout(){   // aggiorna larghezze e tempi senza ricostruire la timeli
 })();
 
 function placeHead(){const ph=$('phead');if(!items.length){ph.style.display='none';return;}ph.style.display='';
-  const x=tToX(playT);ph.style.left=x+'px';
+  const x=tToX(playT);ph.style.transform='translate3d('+x+'px,0,0)';if(window.arnoRoll)window.arnoRoll.sync();
   if(playing||exporting){const tr=$('track');if(x<tr.scrollLeft+20||x>tr.scrollLeft+tr.clientWidth-40)tr.scrollLeft=x-tr.clientWidth*0.3;}}
 function setClipVol(c,v){c.vol=v;applyClipVol();paintSoon();const cv=$('clipVal');if(cv)cv.textContent=Math.round(v*100)+'%';
   const mi=$('selBar').querySelector('[data-s=mute]');if(mi)mi.textContent=v===0?'🔇':'🔊';
@@ -2502,7 +2510,7 @@ const goToItem=id=>{const i=items.findIndex(x=>x.id===id);if(i>=0&&!exporting){u
       const tr=$('track'),r=tr.getBoundingClientRect(),E=30,d=g.cx<r.left+E?g.cx-r.left-E:g.cx>r.right-E?g.cx-r.right+E:0;   // ai bordi scorre da sola, più veloce quanto più si esce
       if(d)tr.scrollLeft+=Math.max(-14,Math.min(14,d*.4));
       const x=place();if(x===g.x)return;g.x=x;headDrag=true;showFrame(xToT(x));};
-    el.addEventListener('pointerdown',async e=>{if(!items.length||exporting||g)return;e.preventDefault();unlockPv();
+    el.addEventListener('pointerdown',async e=>{if(!items.length||exporting||g||(PAG&&e.pointerType!=='mouse'))return;e.preventDefault();unlockPv();
       const me=g={id:e.pointerId,cx:e.clientX,x0:e.clientX,off:0,x:null,mv:false,ok:false,raf:0,was:playing,up:false,h:[[performance.now(),e.clientX]]};if(knob)$('phead').classList.add('drag');
       try{el.setPointerCapture(e.pointerId);}catch(_){}await stopPlay();
       const far=place()-tToX(playT);me.hold=knob&&Math.abs(far)*trK()<=26;   // preso il pallino: resta dov'è, senza saltare sotto il dito
@@ -2520,6 +2528,41 @@ const goToItem=id=>{const i=items.findIndex(x=>x.id===id);if(i>=0&&!exporting){u
       if(resumeAfter(me.was)){seekWant=null;await waitStopped();startPlay();}}
     ['pointerup','pointercancel'].forEach(t=>el.addEventListener(t,e=>{if(!g||e.pointerId!==g.id||g.up)return;g.up=true;g.no=t==='pointercancel';if(g.ok)finish(g);}));}
   headDragOn($('ruler'),false);headDragOn($('kzone'),true);
+  /* iPhone e iPad: sopra il righello e sopra la fascia del pallino c'è una striscia trasparente che scorre davvero.
+     Il dito la muove e iOS ci mette la sua inerzia, la stessa di ogni pagina; il segno rosso ne copia la posizione. */
+  if(PAG)window.arnoRoll=(function(){const box=$('tkBox');if(!box)return null;let act=null,M=-1,tw=0;
+    const S=['rollR','rollK'].map((id,i)=>{const d=document.createElement('div');d.id=id;d.className='roll';d.innerHTML='<div></div>';box.appendChild(d);
+      const o={d,in:d.firstChild,set:-1};
+      d.addEventListener('touchstart',()=>begin(o),{passive:true});
+      ['touchend','touchcancel'].forEach(t=>d.addEventListener(t,e=>{if(act&&act.o===o&&!e.touches.length){act.down=false;later();}},{passive:true}));
+      d.addEventListener('wheel',()=>{if(!act){begin(o);if(act)act.down=false;}},{passive:true});   // due dita sul trackpad dell'iPad
+      d.addEventListener('scroll',()=>moved(o),{passive:true});
+      d.addEventListener('click',e=>{if(!items.length||exporting||e.pointerType==='mouse'||stopT||performance.now()-lastMv<250)return;unlockPv();
+        const was=!!(act&&act.was);act=null;clearTimeout(tmr);$('phead').classList.remove('drag');
+        const tr=$('track'),x=(e.clientX-tr.getBoundingClientRect().left)/trK()+tr.scrollLeft;jumpTo(xToT(snapX(Math.max(0,x),false,6/trK()))).then(()=>{if(was&&!playing&&resumeAfter(true))startPlay();});});
+      headDragOn(d,i===1);   // mouse o trackpad sull'iPad
+      return o;});
+    let lastMv=-1e9,tmr=0,stopT=false;   // stopT: il tocco è servito a fermare la corsa, non è un salto
+    const k=()=>trK(),span=()=>items.length&&layout.length===items.length?endX()*k():0;
+    function put(o,v){if(Math.abs(o.set-v)<.5&&Math.abs(o.d.scrollLeft-v)<1)return;o.d.scrollLeft=v;o.set=o.d.scrollLeft;}
+    // a riposo la striscia sta dove sta il segno rosso
+    function sync(force){if(act&&!force||playing&&!force)return;const m=span();if(Math.abs(m-M)>.2){M=m;S.forEach(o=>{o.in.style.width='calc(100% + '+m+'px)';o.set=-1;});}
+      const v=m-tToX(playT)*k();S.forEach(o=>put(o,v));}
+    function begin(o){cancelAnimationFrame(tw);tw=0;if(!items.length||exporting){return;}unlockPv();clearTimeout(tmr);stopT=!!(act&&act.mv)||performance.now()-lastMv<120;
+      if(act){act.down=true;if(act.o!==o){act=null;sync(true);}else return;}
+      const was=playing;if(was)stopPlay();sync(true);act={o,down:true,mv:false,was};$('phead').classList.toggle('drag',o===S[1]);}
+    function moved(o){const v=o.d.scrollLeft;if(!act&&!playing&&!tw&&Math.abs(v-o.set)>=1&&performance.now()-lastMv<700)act={o,down:false,mv:true,was:false};   // la corsa riprende dopo un attimo di pausa del telefono
+      if(!act||act.o!==o||!act.mv&&Math.abs(v-o.set)<1)return;
+      act.mv=true;lastMv=performance.now();o.set=v;const x=Math.max(0,Math.min(endX(),(M-v)/k())),tr=$('track'),w=tr.clientWidth;
+      if(x>tr.scrollLeft+w-36)tr.scrollLeft=x-w+36;else if(x<tr.scrollLeft+26)tr.scrollLeft=Math.max(0,x-26);   // con lo zoom la timeline accompagna il segno
+      if(playing)return;headDrag=true;rollGap();showFrame(xToT(x));later();}
+    function later(){clearTimeout(tmr);tmr=setTimeout(()=>{if(!act||act.down)return;if(act.mv&&Math.abs(act.o.d.scrollLeft-act.o.set)>=.5){moved(act.o);return;}end();},act&&act.mv?140:30);}   // finita solo quando la striscia è davvero ferma
+    async function end(){const a=act;if(!a)return;clearTimeout(tmr);act=null;$('phead').classList.remove('drag');headDrag=false;
+      if(a.mv){const x0=tToX(playT),x1=snapX(x0,false,6/k());
+        if(Math.abs(x1-x0)>.5){const t0=performance.now(),f=t=>{const q=Math.min(1,Math.max(0,(t-t0)/160)),e=1-Math.pow(1-q,3);tw=q<1?requestAnimationFrame(f):0;if(act||playing)return;showFrame(xToT(q<1?x0+(x1-x0)*e:x1));};tw=requestAnimationFrame(f);}
+        else showFrame(playT);}
+      sync();cutAutoOpen();if(a.was&&resumeAfter(true)){seekWant=null;await waitStopped();startPlay();}}
+    return {sync:()=>sync(false),get active(){return !!act;}};})();
 })();
 
 /* ---------- disegno ---------- */
@@ -2835,8 +2878,12 @@ function unlockPv(){if(pvUnlocked)return;pvUnlocked=true;try{const r=pv.play(),v
 let seekBusy=false,seekWant=null;
 let headDrag=false;   // il cursore si sta trascinando
 function cutAutoOpen(){if(cutWin.sync)cutWin.sync();}   // vista «Tagli»: segue il segno rosso (non si apre mai da sola)
+/* mentre il segno scorre, il movimento ha la precedenza: se il telefono fatica, le immagini si aggiornano un po' meno spesso (all'arrivo quella giusta c'è sempre) */
+let gapT=0,imgRest=0;
+function rollGap(){const t=performance.now(),g=t-gapT;gapT=t;if(g>200)return;if(g>30)imgRest=Math.min(260,imgRest*1.6+30);else imgRest=Math.max(0,imgRest-4);}
 function showFrame(t){setT(t);cutAutoOpen();seekWant=playT;if(seekBusy)return;seekBusy=true;
-  (async()=>{while(seekWant!==null){const tt=seekWant;seekWant=null;try{await drawAt(tt);}catch(e){}}seekBusy=false;nearReady();})();}
+  (async()=>{while(seekWant!==null){const tt=seekWant;seekWant=null;try{await drawAt(tt);}catch(e){}
+    if(headDrag&&imgRest>8){const t0=performance.now();while(headDrag&&performance.now()-t0<imgRest)await sleep(16);}}seekBusy=false;nearReady();})();}
 // a riposo: prepara la clip dall'altra parte del taglio più vicino, così passandoci sopra l'immagine non aspetta
 function nearReady(){if(playing||exporting||!items.length)return;const L=locate(playT),it=items[L.i],n=L.off<it.dur/2?items[L.i-1]:items[L.i+1];
   if(!n||n.type!=='vid')return;const u=playUrl(n);if(!u||pv.dataset.url===u||pv2.dataset.url===u)return;try{pv2.src=u;pv2.dataset.url=u;pv2.load();}catch(e){}}
@@ -3251,6 +3298,22 @@ document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return
   document.addEventListener('pointerdown',e=>{if(open>=0&&!e.target.closest('#menuDrop')&&!e.target.closest('#menuBar'))close();},true);
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open>=0)close();});
   bar.addEventListener('scroll',close,{passive:true});window.addEventListener('resize',close);
+})();
+/* iPhone e iPad: niente lente, selezione del testo, zoom con due dita o con doppio tocco, trascinamento di sistema */
+if(PAG)(function(){const txt=e=>e&&e.closest&&e.closest('input[type=text],input:not([type]),textarea,select');
+  const DRAG='.trim,.txf,.txo,.atrim,.tgrip,.lgrip,.lthumb,.mgrip,.fader,.vfader,#zslider,#pgBar,#frBack,#frFwd,#pvGrip';   // qui il dito guida già un comando dell'app
+  const scrolls=e=>{for(;e&&e!==document.body;e=e.parentElement){const c=getComputedStyle(e);if(/auto|scroll/.test(c.overflowX)&&e.scrollWidth>e.clientWidth+1||/auto|scroll/.test(c.overflowY)&&e.scrollHeight>e.clientHeight+1)return true;}return false;};
+  let last=null,tap=null;
+  document.addEventListener('touchstart',e=>{const t=e.target;if(txt(t))return;if(e.touches.length>1){if(e.cancelable&&!t.closest('.roll'))e.preventDefault();tap=null;return;}
+    if(t.closest(DRAG)){if(e.cancelable)e.preventDefault();return;}
+    const p=e.touches[0],dbl=last&&performance.now()-last.t<400&&Math.hypot(p.clientX-last.x,p.clientY-last.y)<40;tap=null;
+    const b=t.closest('button,.mi,.mt,[data-ms],[data-s],.vi');
+    if(dbl&&!t.closest('.roll')&&(b||!scrolls(t))&&e.cancelable){e.preventDefault();tap={b,x:p.clientX,y:p.clientY};}},{passive:false});   // il secondo tocco ravvicinato fa comparire la lente: lo gestisce l'app
+  document.addEventListener('touchend',e=>{const p=e.changedTouches[0];if(!p)return;last={t:performance.now(),x:p.clientX,y:p.clientY};
+    if(tap){const k=tap;tap=null;if(k.b&&k.b.isConnected&&Math.hypot(p.clientX-k.x,p.clientY-k.y)<14)k.b.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,clientX:p.clientX,clientY:p.clientY,detail:1}));}},{passive:true});
+  ['gesturestart','gesturechange','gestureend'].forEach(n=>document.addEventListener(n,e=>e.preventDefault(),{passive:false}));
+  ['selectstart','dragstart','dblclick'].forEach(n=>document.addEventListener(n,e=>{if(!txt(e.target))e.preventDefault();}));
+  document.addEventListener('selectionchange',()=>{const g=getSelection();if(g&&!g.isCollapsed&&!txt(document.activeElement))g.removeAllRanges();});
 })();
 // niente menu del tasto destro (con «Ricarica»), tranne nei campi di testo dove serve per copiare e incollare
 document.addEventListener('contextmenu',e=>{if(!e.target.closest('input[type=text],input:not([type]),textarea'))e.preventDefault();});
