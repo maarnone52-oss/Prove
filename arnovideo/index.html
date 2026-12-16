@@ -230,8 +230,9 @@ body:not(.showhelp) #kzone::after{display:none!important}
 #pknob{position:absolute;left:-15px;bottom:6px;width:32px;height:32px;border-radius:50%;pointer-events:none;
  background:radial-gradient(circle at 35% 35%,#ff9b8a,#ff4530 55%,#b0200d);border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.8),0 0 10px #ff4530}
 #phead.drag #pknob{transform:scale(1.2)}
-#pTag{position:absolute;left:24px;bottom:10px;height:24px;padding:0 8px;border-radius:7px;background:#0a0a0c;border:1px solid currentColor;color:#46ff7a;font:700 14px/22px "SF Mono",Menlo,monospace;white-space:nowrap;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.7)}
-#pTag.sx{left:auto;right:24px}#pTag.sh{color:#ffc44d}#pTag[hidden]{display:none}
+#pTag,#tTag{position:absolute;left:24px;bottom:10px;height:24px;padding:0 8px;border-radius:7px;background:#0a0a0c;border:1px solid currentColor;color:#46ff7a;font:700 14px/22px "SF Mono",Menlo,monospace;white-space:nowrap;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.7)}
+#pTag.sx,#tTag.sx{left:auto;right:24px}#pTag.sh{color:#ffc44d}#pTag[hidden],#tTag[hidden]{display:none}
+#tTag{bottom:7px;font-style:normal}#ttRack.side #tTag{bottom:4px}
 #phead::before{content:"";position:absolute;top:0;left:-6px;border:7px solid transparent;border-top-color:#ff4530}
 /* timeline molto compressa: clip strette */
 .tclip.narrow .tname,.tclip.narrow .tdur{display:none}.tclip.narrow .tgrip{left:7px;width:16px}
@@ -1222,7 +1223,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='1.79.0';
+const VERSION='1.80.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -1884,7 +1885,7 @@ if(PAG)(function(){
   /* pagina Titoli: il video resta sempre in vista, i parametri si aprono sotto */
   {const t=document.createElement('section');t.className='rack';t.id='ttRack';
     t.innerHTML='<div id="ttTy"><textarea id="ttTa" rows="2" autocomplete="off" aria-label="Testo del titolo"></textarea><button type="button" class="btn" id="ttOk">OK</button></div>'+
-      '<div id="ttL"><div id="ttScr"><canvas id="cvT"></canvas></div><div id="ttBar" role="slider" aria-label="Posizione"><div id="ttIn"><div id="ttSeg"></div></div><i id="ttPos"><em></em></i></div>'+
+      '<div id="ttL"><div id="ttScr"><canvas id="cvT"></canvas></div><div id="ttBar" role="slider" aria-label="Posizione"><div id="ttIn"><div id="ttSeg"></div></div><i id="ttPos"><em></em><b id="tTag" hidden></b></i></div>'+
       '<div class="ttr" id="ttTr"><button type="button" class="btn" data-t="prev">⏮︎</button><button type="button" class="btn" data-t="b">◀︎ fot</button><button type="button" class="btn play" data-t="play">▶︎</button><button type="button" class="btn" data-t="f">fot ▶︎</button><button type="button" class="btn" data-t="next">⏭︎</button><span class="lcd" id="ttClk">0:00.0</span></div></div>'+
       '<div id="ttR"><div class="ttr" id="ttZr"><button type="button" class="btn" data-t="zv" aria-label="Zoom del video">Video</button><button type="button" class="btn" data-t="zb" aria-label="Zoom della barra del tempo">Barra</button><div id="ttZ" aria-label="Zoom"><u></u><em></em></div><span class="lcd" id="ttZl"></span></div><div class="ttr" id="ttAct"><button type="button" class="btn" data-t="new">＋ Nuovo</button><button type="button" class="btn" data-t="take">● TAKE</button><button type="button" class="btn" data-t="list">☰ Elenco</button><button type="button" class="btn" data-t="undo" aria-label="Annulla">↶</button></div>'+
       '<div class="ttr" id="ttNv"><button type="button" class="btn" data-t="tp" aria-label="Titolo precedente">◀︎ T</button><button type="button" id="ttTx" data-t="text"></button><button type="button" class="btn" data-t="tn" aria-label="Titolo successivo">T ▶︎</button></div><div id="ttCh"></div>'+
@@ -3896,7 +3897,7 @@ $('nextItem').onclick=()=>{unlockPv();if(!items.length)return;const L=locate(pla
 
 // riquadro Esportazioni: avanti/indietro di un fotogramma (tenendo premuto continua, ~8 fotogrammi al secondo)
 (function(){let rep=null;
-  const step=d=>{if(!items.length||exporting)return;showFrame(Math.round(playT*FPS)/FPS+d/FPS);revealHead();};
+  const step=d=>{if(!items.length||exporting)return;showFrame(Math.round(playT*FPS)/FPS+d/FPS);revealHead();if(window.arnoFot)window.arnoFot();};
   const stop=()=>{if(rep){clearTimeout(rep.t);clearInterval(rep.i);rep=null;}};
   [[$('frBack'),-1],[$('frFwd'),1],[document.querySelector('#ttTr [data-t=b]'),-1],[document.querySelector('#ttTr [data-t=f]'),1]].forEach(([b,d])=>{if(!b)return;
     b.addEventListener('pointerdown',async e=>{e.preventDefault();if(!items.length||exporting)return;unlockPv();stop();
@@ -4020,10 +4021,13 @@ $('expBtn').onclick=async()=>{if(exporting){$('stopBtn').onclick();return;}await
     if(mode==='shuttle'){x.fillStyle='#ffb21e';x.fillRect(R+off-1.5,2,3,h-4);x.fillStyle='rgba(255,255,255,.55)';x.fillRect(R-.5,0,1,4);x.fillRect(R-.5,h-4,1,4);}}
   // tempo e velocità: accanto al pallino rosso, dal lato dove c'è posto
   const tag=$('pTag');
-  const say=(t,ms)=>{tag.textContent=t;tag.classList.toggle('sh',mode==='shuttle');tag.hidden=false;const tr=$('track'),q=tToX(playT)-tr.scrollLeft,w=tag.offsetWidth+28,sx=tag.classList.contains('sx');
+  const say=(t,ms,fot)=>{tag.textContent=t;tag.classList.toggle('sh',!fot&&mode==='shuttle');tag.hidden=false;const tr=$('track'),q=tToX(playT)-tr.scrollLeft,w=tag.offsetWidth+28,sx=tag.classList.contains('sx');
     if(!sx&&q+w>tr.clientWidth)tag.classList.add('sx');else if(sx&&q-w<0)tag.classList.remove('sx');clearTimeout(say.t);say.t=setTimeout(()=>{tag.hidden=true;},ms||900);};
   function label(){mb.textContent=mode==='jog'?'JOG':'SHUTTLE';mb.classList.toggle('sh',mode==='shuttle');mb.setAttribute('aria-label','Rotella: '+mode+'. Tocca per cambiare');c.setAttribute('aria-label',mode==='jog'?'Jog: un fotogramma per tacca':'Shuttle: velocità avanti e indietro');paint();}
   const frames=()=>{const f=Math.round(playT*FPS);return fmtT(Math.floor(f/FPS)).replace(/\.\d$/,'')+' f'+String(f%FPS).padStart(2,'0');};
+  // pulsanti ◀ fot e fot ▶: la stessa targhetta verde del jog, anche accanto al pallino della pagina Titoli
+  window.arnoFot=()=>{say(frames(),1200,true);const b=$('tTag');if(!b)return;b.textContent=frames();b.hidden=false;const h=$('ttPos').getBoundingClientRect(),a=$('ttBar').getBoundingClientRect(),w=b.offsetWidth+28,q=h.left+1-a.left;
+    if(q+w>a.width)b.classList.add('sx');else if(q-w<0)b.classList.remove('sx');clearTimeout(b._t);b._t=setTimeout(()=>{b.hidden=true;},1200);};
   function keep(){const tr=$('track'),q=tToX(playT),w=tr.clientWidth;if(q>tr.scrollLeft+w-36)tr.scrollLeft=q-w+36;else if(q<tr.scrollLeft+26)tr.scrollLeft=Math.max(0,q-26);}
   // --- jog
   function jogTo(px,speed,ts){rot+=px;acc+=px;const T=totalDur(),f=Math.max(0,Math.min(Math.round(T*FPS),f0+Math.round(acc/PX)));
