@@ -883,6 +883,12 @@ html.pag #jogRow #jogM.sh{color:#ffc44d}
 html.pag #pgT{overflow:visible;z-index:2}#pgX{pointer-events:none}
 #mxBtns,#mxRow,#mxC,#mxBadge{display:none}
 html.mixm #tlCtl .vrow #viewSel,html.mixm #tlCtl .vrow .tlbar,html.mixm .under #selBar{display:none!important}
+html.mixm #vWh,html.mixm #vlane,html.pag.mixm #mirrorBox .mini [data-m=frame],html.mixm.mx1 #mlane2,html.mixm.mxnz .under .zoombox{display:none!important}html.mixm #tkRow{padding-left:0}
+html.pag:not(.mixm) #mirrorBox .mini #mxClr{display:none!important}html.pag.mixm #mirrorBox .mini #mxClr{flex:0 0 auto;width:auto;min-width:0;font-size:12px!important;padding:0 5px!important}
+html.mixm .tclip .tiles,html.mixm .tclip .trim,html.mixm .tclip .tgrip,html.mixm .tclip .tdur,html.mixm .tclip .tvol,html.mixm .tclip .txf,html.mixm .tclip .txo,html.mixm #alane .atrim,html.mixm .mclip .trim,html.mixm .mclip .mgrip,html.mixm .mclip .mvol{display:none!important}
+html.mixm #lane .tclip{border:0!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.45)!important;border-radius:5px;background:#f0a41c!important}html.mixm #lane .tclip:nth-child(even){background:#c47a06!important}html.mixm #lane .tclip.img{background:#2fa8c4!important}html.mixm #lane .tclip.img:nth-child(even){background:#1f8099!important}
+html.mixm #lane .tclip .tname{color:#17120a!important;background:none!important;text-shadow:none!important;padding:0 6px!important;top:0;left:0;right:0;font:700 12px/26px system-ui,sans-serif;height:26px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:block}
+html.mixm .mclip{border-width:1px!important;background:rgba(180,124,255,.09)!important}html.mixm #mxC{z-index:3}html.mixm #phead{z-index:4}html.mixm .mclip .mname{padding-left:0!important;left:6px!important}html.mixm #track{touch-action:pan-x}
 html.mixm #lane,html.mixm #alane,html.mixm #vlane,html.mixm #mlane,html.mixm #mlane2{pointer-events:none}html.mixm #alane .atrim{pointer-events:none}
 html.mixm #mxBtns{display:flex;flex:1 1 0;gap:5px;min-width:0}html.mixm #mxBtns .btn{flex:1 1 0;min-width:0;white-space:nowrap;padding:0 6px!important}
 html.mixm #mxBtns #mxRec{flex:1.5 1 0;color:#ff8a77;font-weight:800}html.mixm #mxBtns #mxRec.on{background:linear-gradient(180deg,#ff6a52,#d42a14);color:#fff;border-color:#ff8a77}
@@ -1215,7 +1221,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='1.75.0';
+const VERSION='1.76.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -1941,15 +1947,17 @@ if(PAG)(function(){
     const free=H-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-14,wide=W>H*1.05;root.classList.toggle('wide',wide);
     {const j=$('jogRow');if(wide){if(j.parentNode!==ctl)document.querySelector('.vrow').after(j);}else if(j.previousElementSibling!==tw)tw.after(j);}   // in verticale la rotella sta sotto la timeline, in orizzontale accanto al video
     const big=Math.min(W,H)>600,minCtl=wide?(W>700&&!big?330:310):0;
-    const size=(k,c2)=>{root.classList.toggle('c2',c2);const rest=308*k+$('selBar').parentNode.offsetHeight+12+(wide?0:$('jogRow').offsetHeight+12);
+    const mx=root.classList.contains('mixm'),uH=()=>{const q=$('selBar').parentNode.offsetHeight;if(!mx)fit.u=q;return mx?(root.classList.contains('c2')?36:66):q;};
+    const size=(k,c2)=>{root.classList.toggle('c2',c2);const rest=308*k+uH()+12+(wide?0:$('jogRow').offsetHeight+12);
       if(wide){const h=free-rest;return Math.min(h,(W-minCtl)/ar);}
       return Math.min(free-rest-ctl.offsetHeight-6,W/ar);};
     const two=wide?!big:W>=600,want=Math.min(W/ar,(wide?.42:.26)*H);let k=big?1.25:wide?1:1.12,h=size(k,two);const kmin=wide&&!big||H<330?.62:.72;while(h<want&&k>kmin){k=Math.max(kmin,k-.04);h=size(k,two);}
     if(wide)h=Math.max(h,0);h=Math.max(80,Math.floor(h));const w=Math.floor(h*ar);
+    if(mx){const rest=308*k+12+(wide?0:$('jogRow').offsetHeight+12+ctl.offsetHeight+6),sp=free-rest-h,nz=!two&&sp<96;root.classList.toggle('mxnz',nz);const need=two||nz?64:94;if(sp<need)k=Math.max(.45,k-(need-sp)/308);}   // se manca spazio si stringono le tracce, mai il video
     const mh=Math.max(90,Math.min(big?240:190,$('pgM').clientHeight-175));
     {const c=$('cvE'),pe=$('pgE'),side=pe.clientWidth>pe.clientHeight,rest=[...ex.children].filter(e=>e.id!=='exTop'&&!e.classList.contains('help')).reduce((a,e)=>a+e.offsetHeight+8,0)+$('exInfo').offsetHeight+64;
       const mw=side?W*.36:W,eh=Math.max(64,Math.min(side?pe.clientHeight-110:pe.clientHeight-rest,mw/ar,big?480:440));c.style.width=Math.floor(eh*ar)+'px';c.style.height=Math.floor(eh)+'px';}
-    const nk=[w,h,k.toFixed(2),W,mh].join();if(nk===key)return;key=nk;
+    const nk=[w,h,k.toFixed(2),W,mh,mx].join();if(nk===key)return;key=nk;
     root.style.setProperty('--sw',w+'px');root.style.setProperty('--cw',(wide?w:Math.max(w,Math.min(W,Math.floor(2*(h-60)*ar+14))))+'px');   // vista Tagli: può essere più larga dello schermo, così i video verticali si vedono meglio
     root.style.setProperty('--sh',h+'px');root.style.setProperty('--tk',k.toFixed(2));
     $('mixer').style.setProperty('--mh',mh+'px');['mxfc','mxfm','mxfn','monFader2'].forEach(f=>{const e=$(f);if(e&&e._pos)e._pos();});
@@ -2173,7 +2181,7 @@ function paintTrack(force){
   const tr=$('track'),v0=tr.scrollLeft-TILE_W,v1=tr.scrollLeft+tr.clientWidth+TILE_W,lane=$('lane');
   frameWanted.clear();
   let acc=0;
-  items.forEach((c,i)=>{const L=layout[i],el=lane.children[i],start=acc;acc+=c.dur-xfOf(i+1);if(!el)return;const box=el.firstChild;
+  items.forEach((c,i)=>{const L=layout[i],el=lane.children[i],start=acc;acc+=c.dur-xfOf(i+1);if(!el)return;const box=el.firstChild;if(PAG&&document.documentElement.classList.contains('mixm')){if(box.childElementCount)box.innerHTML='';return;}   // pagina Mix: clip a tinta unita
     if(L.x+L.w<v0||L.x>v1){if(box.childElementCount)box.innerHTML='';return;}
     const tileDur=TILE_W/L.w*c.dur,k0=Math.max(0,Math.floor((v0-L.x)/TILE_W)),k1=Math.min(Math.ceil(L.w/TILE_W)-1,Math.floor((v1-L.x)/TILE_W));
     const want=new Map();
@@ -2208,7 +2216,7 @@ function peaksOf(m){if(!m.peaks)return null;if(!m._pk){try{const b=atob(m.peaks)
 const trH={O:44,L:72,A:38,M:34};   // altezze delle fasce su iPhone e iPad: video sopra, clip, audio delle clip, musica
 function paintAudio(v0,v1){
   const tr=$('track'),cv=$('wave'),al=$('alane'),dpr=Math.min(2,window.devicePixelRatio||1);
-  const W=Math.max(1,Math.round(tr.clientWidth)),H=PAG?trH.A:44,MH=PAG?trH.M:44,HT=PAG?H+7+2*MH:92;
+  const W=Math.max(1,Math.round(tr.clientWidth)),H=PAG?trH.A:44,MH=PAG?trH.M:44,HT=PAG?document.documentElement.classList.contains('mx1')&&document.documentElement.classList.contains('mixm')?H+4+MH:H+7+2*MH:92;
   cv.style.left=tr.scrollLeft+'px';cv.style.width=W+'px';cv.style.height=HT+'px';
   {const cw=Math.round(W*dpr),ch=Math.round(HT*dpr);if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch;}}
   const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,HT);
@@ -4037,7 +4045,9 @@ $('expBtn').onclick=async()=>{if(exporting){$('stopBtn').onclick();return;}await
     const s=x.createLinearGradient(0,0,w,0);s.addColorStop(0,'rgba(0,0,0,.55)');s.addColorStop(.3,'rgba(255,255,255,.10)');s.addColorStop(.7,'rgba(0,0,0,0)');s.addColorStop(1,'rgba(0,0,0,.6)');x.fillStyle=s;x.fillRect(0,0,w,h);
     x.fillStyle='rgba(255,255,255,.75)';x.fillRect(0,R-.75,4,1.5);x.fillRect(w-4,R-.75,4,1.5);   // tacca fissa: il centro
     const y=R+e/MAX*(R-12);x.fillStyle=e?'#ffb21e':'#46ff7a';x.fillRect(2,y-(flash?2.5:1.5),w-4,flash?5:3);}
+  window.arnoAlt=()=>apply();
   function apply(){const V=116+e,A=106-e;trH.O=Math.round(V*44/116*10)/10;trH.L=Math.round((V-trH.O)*10)/10;trH.A=Math.round(A*38/106*10)/10;trH.M=Math.round((A-trH.A)/2*10)/10;
+    if(root.classList.contains('mixm')){const m2=music.some(m=>m.tr);trH.O=-4;trH.L=26;trH.A=m2?64:88;trH.M=m2?68:116;root.classList.toggle('mx1',!m2);}   // pagina Mix: tutto lo spazio alle forme d'onda
     for(const k of ['O','L','A','M'])root.style.setProperty('--h'+k,trH[k]+'px');root.classList.toggle('lowV',trH.L<52);root.classList.toggle('lowA',trH.M<22);
     box.setAttribute('aria-valuenow',Math.round(e/MAX*100));box.setAttribute('aria-valuemin',-100);box.setAttribute('aria-valuemax',100);paintAudio();paint();}
   function move(d){const o=e;raw=Math.max(-MAX-NT(),Math.min(MAX+NT(),raw+d));
@@ -4056,54 +4066,92 @@ $('expBtn').onclick=async()=>{if(exporting){$('stopBtn').onclick();return;}await
   apply();if(window.ResizeObserver)new ResizeObserver(paint).observe(c);
 })();
 
-/* ---------- pagina Mix: un cursore fra ripresa e musica che ricorda i movimenti ----------
-   REC prepara la registrazione; si scrive soltanto mentre il dito tiene il cursore e il tempo scorre (play, jog o shuttle).
-   Alzando il dito torna a valere il mix che c'era già. Ogni tocco è una registrazione a sé: Annulla la cancella. */
-(function(){if(!PAG)return;const root=document.documentElement,on=()=>root.classList.contains('mixm'),vrow=document.querySelector('.vrow'),und=document.querySelector('.under'),cv=$('mxC'),g=cv.getContext('2d');
+/* ---------- pagina Mix: un cursore fra ripresa e musica, con punti di memoria ----------
+   REC prepara la registrazione. Mentre il tempo scorre, ogni movimento del cursore diventa una linea dritta: un punto dove comincia,
+   uno dove si ferma (o dove cambia verso). Il cursore resta dove lo si lascia, fino al punto successivo già registrato.
+   A video fermo il cursore mette un punto sul segno rosso, o cambia il livello di quello che c'è. I punti si spostano col dito. */
+(function(){if(!PAG)return;const root=document.documentElement,on=()=>root.classList.contains('mixm'),vrow=document.querySelector('.vrow'),und=document.querySelector('.under'),cv=$('mxC'),g=cv.getContext('2d'),F1=1/FPS;
   const mk=(t,id,h)=>{const e=document.createElement(t);e.id=id;if(h)e.innerHTML=h;return e;};
-  const bt=mk('div','mxBtns','<button type="button" class="btn xs" id="mxRec">● REC</button><button type="button" class="btn xs" id="mxUn" aria-label="Annulla">↶</button><button type="button" class="btn xs" id="mxRe" aria-label="Ripeti">↷</button><button type="button" class="btn xs" id="mxClr">Azzera</button>');vrow.appendChild(bt);
+  const bt=mk('div','mxBtns','<button type="button" class="btn xs" id="mxRec">● REC</button><button type="button" class="btn xs" id="mxPr" aria-label="Punto precedente">◀︎●</button><button type="button" class="btn xs" id="mxNx" aria-label="Punto successivo">●▶︎</button><button type="button" class="btn xs" id="mxDel" aria-label="Togli il punto">✕●</button><button type="button" class="btn xs" id="mxUn" aria-label="Annulla">↶</button><button type="button" class="btn xs" id="mxRe" aria-label="Ripeti">↷</button>');vrow.appendChild(bt);
+  {const b=mk('button','mxClr','Azzera');b.type='button';b.className='btn';document.querySelector('#tlCtl [data-m=frame]').after(b);}
   const row=mk('div','mxRow','<div id="mxLb"><span></span><em></em><span></span></div><div id="mxS" role="slider" aria-label="Mix fra audio di ripresa e musica" aria-valuemin="-100" aria-valuemax="100"><u></u><s></s><b></b></div>');und.prepend(row);
   const bd=mk('div','mxBadge','● REC');$('mirrorBox').appendChild(bd);
-  const S=$('mxS'),cap=S.querySelector('b'),[lA,hint,lB]=$('mxLb').children;let rec=false,f=null,val=0,take=null,old='',seen=-9;
-  const fr=t=>Math.round(t*FPS),writing=()=>!!(take&&take.m.size);
-  // il livello che vale adesso: il dito, se tiene il cursore; altrimenti i movimenti registrati
-  mixLive=t=>f&&on()?val:mixAt(t);
-  const cur=t=>{if(take){const q=take.m.get(fr(t));if(q!=null)return q;}return mixAt(t);};
+  const S=$('mxS'),cap=S.querySelector('b'),[lA,hint,lB]=$('mxLb').children;let rec=false,f=null,val=0,take=null,seen=-9,stay=null,pd=null,eat=0,two=null;
+  const fr=t=>Math.round(t*FPS),q=t=>fr(t)/FPS;
+  const sel=()=>mixA.findIndex(p=>Math.abs(p.t-playT)<.6*F1);   // il punto che sta sotto il segno rosso
+  mixLive=t=>on()&&(f||stay!=null&&Math.abs(t-stay)<1e-6)?val:mixAt(t);
+  const cur=t=>{if(take){const z=take.m.get(fr(t));if(z!=null)return z;if(t>take.t&&playing){const p=mixA.find(p=>p.t>take.t+F1);if(!p||t<p.t-.3)return val;}}return mixAt(t);};   // davanti al segno si vede già dove resterà il cursore
   const db=x=>x<=.001?'−∞ dB':x>.999?'0 dB':'−'+(-20*Math.log10(x)).toFixed(x<.1?0:1)+' dB';
   function show(){const w=S.clientWidth-60;if(w<0)return;cap.style.transform='translate3d('+((val+1)/2*w).toFixed(1)+'px,0,0)';const a='Ripresa '+db(mixGC(val)),b='Musica '+db(mixGM(val));if(lA.textContent!==a)lA.textContent=a;if(lB.textContent!==b)lB.textContent=b;S.setAttribute('aria-valuenow',Math.round(val*100));}
-  function ui(){const R=$('mxRec'),wr=!!(f&&take);R.classList.toggle('on',rec);R.setAttribute('aria-pressed',rec);bd.classList.toggle('on',rec);bd.classList.toggle('wr',wr);bd.textContent=wr?'● REGISTRO':'● REC';S.classList.toggle('wr',wr);
-    const ch=mixA.length&&mixS&&mixS!==mixSig();let t=wr?'':rec?(playing?'tieni il cursore per registrare':'premi play e tieni il cursore'):ch?'clip cambiate: ricontrolla il mix':mixA.length?'':'premi REC per registrare';hint.classList.toggle('av',!rec&&!!ch);if(hint.textContent!==t)hint.textContent=t;
-    $('mxUn').disabled=!undoSt.length||exporting;$('mxRe').disabled=!redoSt.length||exporting;$('mxClr').disabled=!mixA.length||exporting;R.disabled=!items.length||exporting;}
-  // la linea del mix sopra le tracce: in su verso la ripresa, in giù verso la musica
-  function paint(){if(!on())return;const tr=$('track'),W=Math.max(1,Math.round(tr.clientWidth)),up=trH.L+4+trH.A+2,H=Math.round(up+2+2*trH.M+3),d=Math.min(2,window.devicePixelRatio||1);
+  // quale musica sta per entrare
+  function next(){let b=null;for(const m of music)if(m.start>playT+.05&&m.start-playT<8&&m.start<totalDur()&&(!b||m.start<b.start))b=m;return b?'♪ Musica '+(b.tr?2:1)+' fra '+Math.ceil(b.start-playT)+' s':'';}
+  function ui(){const R=$('mxRec'),wr=!!(f&&take&&playing),i=playing?-1:sel(),n=mixA.length;R.classList.toggle('on',rec);R.setAttribute('aria-pressed',rec);bd.classList.toggle('on',rec);bd.classList.toggle('wr',wr);const bx=wr?'● REGISTRO':'● REC';if(bd.textContent!==bx)bd.textContent=bx;S.classList.toggle('wr',wr);
+    const ch=n&&mixS&&mixS!==mixSig(),nx=playing?next():'',t=nx||(i>=0?'punto '+(i+1)+' di '+n:ch&&!playing?'clip cambiate: ricontrolla il mix':playing?'':rec?'muovi: mette un punto qui':n?'':'premi REC per registrare');hint.classList.toggle('av',!!nx||!!ch&&i<0&&!playing);if(hint.textContent!==t)hint.textContent=t;
+    const x=exporting;$('mxUn').disabled=!undoSt.length||x;$('mxRe').disabled=!redoSt.length||x;$('mxClr').disabled=!n||x;R.disabled=!items.length||x;$('mxDel').disabled=i<0||x;$('mxPr').disabled=x||!n||mixA[0].t>=playT-.6*F1;$('mxNx').disabled=x||!n||mixA[n-1].t<=playT+.6*F1;}
+  // geometria della linea: in su verso la ripresa, in giù verso la musica; lo zero sta fra le due onde
+  const geo=()=>{const up=trH.L+4+trH.A+2,H=Math.round(up+2+trH.M*(two?2:1)+(two?3:0));return {up,H,Y:v=>v<0?up+v*(up-trH.L-12):up+v*(H-up-9),V:y=>y<up?(y-up)/(up-trH.L-12):(y-up)/(H-up-9)};};
+  function paint(){if(!on())return;const t2=music.some(m=>m.tr);if(t2!==two){two=t2;if(window.arnoAlt)window.arnoAlt();}
+    const tr=$('track'),W=Math.max(1,Math.round(tr.clientWidth)),{up,H,Y}=geo(),d=Math.min(3,(window.devicePixelRatio||1)*trK());
     cv.style.left=tr.scrollLeft+'px';cv.style.width=W+'px';cv.style.height=H+'px';if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d);}
-    g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,H);const T=totalDur();if(!T)return;const x0=tr.scrollLeft,xe=Math.min(W,tToXe(T)-x0),Y=v=>v<0?up+v*(up-7):up+v*(H-up-6);if(xe<=0)return;
-    g.fillStyle='rgba(8,9,11,.42)';g.fillRect(0,0,xe,H);g.strokeStyle='rgba(255,255,255,.4)';g.lineWidth=1;g.setLineDash([4,4]);g.beginPath();g.moveTo(0,up);g.lineTo(xe,up);g.stroke();g.setLineDash([]);g.lineJoin='round';
-    const L=(a,b,w,c)=>{g.beginPath();for(let x=a;x<=b;x+=1.5)g.lineTo(x,Y(cur(xToTe(x+x0))));g.lineTo(b,Y(cur(xToTe(b+x0))));g.lineWidth=w;g.strokeStyle=c;g.stroke();};L(0,xe,5,'rgba(0,0,0,.65)');L(0,xe,2.5,'#46ff7a');
-    if(take&&take.m.size){let a=null,p=null;const K=[...take.m.keys()].sort((x,y)=>x-y),seg=()=>{const u=Math.max(0,tToXe(a/FPS)-x0),v=Math.min(xe,tToXe(p/FPS)-x0);if(v>u)L(u,v,3.5,'#ff3b22');};for(const k of K){if(a==null)a=k;else if(k>p+1){seg();a=k;}p=k;}seg();}}
-  // scorrere del tempo: scrive il tratto percorso, oppure fa muovere il cursore da solo
-  function tick(){if(!on())return;const T=playT;if(f&&take){const d=Math.abs(T-take.t);if(d>1e-4&&d<.7){const a=fr(take.t),b=fr(T),n=Math.abs(b-a);for(let k=0;k<=n;k++)take.m.set(a+(b>a?k:-k),n?take.v+(val-take.v)*k/n:val);take.v=val;take.t=T;paint();}else if(d>=.7){take.t=T;take.v=val;}}
-    if(!f){const v=mixAt(T);if(Math.abs(v-val)>.0005){val=v;show();}}}
-  // linea spezzata più semplice che resta vicina ai movimenti fatti
-  function slim(P,e){if(P.length<3)return P;const K=new Uint8Array(P.length);K[0]=K[P.length-1]=1;const Q=[[0,P.length-1]];while(Q.length){const [a,b]=Q.pop();let m=0,j=-1;for(let i=a+1;i<b;i++){const d=Math.abs(P[i].v-(P[a].v+(P[b].v-P[a].v)*(P[i].t-P[a].t)/(P[b].t-P[a].t)));if(d>m){m=d;j=i;}}if(m>e){K[j]=1;Q.push([a,j],[j,b]);}}return P.filter((_,i)=>K[i]);}
-  function commit(){const tk=take;take=null;if(!tk||tk.m.size<2)return;pushUndo('registrazione del mix');const K=[...tk.m.keys()].sort((a,b)=>a-b);let i=0;
+    g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,H);const T=totalDur();if(!T)return;const x0=tr.scrollLeft,xe=Math.min(W,tToXe(T)-x0);if(xe<=0)return;
+    g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=1;g.setLineDash([4,4]);g.beginPath();g.moveTo(0,up);g.lineTo(xe,up);g.stroke();g.setLineDash([]);g.lineJoin='round';
+    const L=(a,b,c)=>{g.beginPath();for(let x=a;x<=b;x+=1.5)g.lineTo(x,Y(cur(xToTe(x+x0))));g.lineTo(b,Y(cur(xToTe(b+x0))));for(const [w,k] of [[5.5,'rgba(0,0,0,.75)'],[3,c]]){g.lineWidth=w;g.strokeStyle=k;g.stroke();}};L(0,xe,'#46ff7a');
+    if(take&&take.m.size){let a=null,p=null;const K=[...take.m.keys()].sort((x,y)=>x-y),seg=()=>{const u=Math.max(0,tToXe(a/FPS)-x0),v=Math.min(xe,tToXe(p/FPS)-x0);if(v>u)L(u,v,'#ff3b22');};for(const k of K){if(a==null)a=k;else if(k>p+1){seg();a=k;}p=k;}seg();}
+    const z=pd?pd.i:playing?-1:sel();mixA.forEach((p,i)=>{const x=tToXe(p.t)-x0;if(x<-12||x>W+12)return;const y=Y(p.v),s=i===z;g.beginPath();g.arc(x,y,s?9:6.5,0,7);g.fillStyle=s?'#ffb21e':'#fff';g.fill();g.lineWidth=s?3:2.5;g.strokeStyle=s?'#fff':'#14161a';g.stroke();});}
+  // scorrere del tempo: raccoglie il tratto percorso col dito giù, oppure fa muovere il cursore da solo
+  function tick(){if(!on())return;const T=playT;if(stay!=null&&Math.abs(T-stay)>1e-6)stay=null;
+    if(f&&take){const d=Math.abs(T-take.t);if(d>1e-4&&d<.7){const a=fr(take.t),b=fr(T),n=Math.abs(b-a);for(let k=0;k<=n;k++)take.m.set(a+(b>a?k:-k),n?take.v+(val-take.v)*k/n:val);take.v=val;take.t=T;paint();}else if(d>=.7){take.t=T;take.v=val;}}
+    if(!f&&!pd&&stay==null){const v=mixAt(T);if(Math.abs(v-val)>.0005){val=v;show();}}
+    if(playing&&!exporting&&performance.now()-eat>2500){const tr=$('track'),x=Math.min(tToX(T)-tr.clientWidth*.35,$('trackIn').offsetWidth-tr.clientWidth);if(x>0&&x>tr.scrollLeft+1)tr.scrollLeft=x;}}   // il segno resta a un terzo: si vede prima che cosa arriva
+  /* dai campioni ai punti: inizio e fine di ogni movimento, più le inversioni */
+  function keys(P){const n=P.length,o=[],mov=P.map((_,i)=>{let a=9,b=-9;for(let k=Math.max(0,i-3);k<=Math.min(n-1,i+3);k++){a=Math.min(a,P[k].v);b=Math.max(b,P[k].v);}return b-a>.012;}),G=[];
+    for(let i=0;i<n;i++)if(mov[i]){const l=G[G.length-1];if(l&&i-l[1]<8)l[1]=i;else G.push([i,i]);}
+    for(let [a,b] of G){while(a<b&&Math.abs(P[a+1].v-P[a].v)<.003)a++;while(b>a&&Math.abs(P[b-1].v-P[b].v)<.003)b--;if(b<=a)continue;o.push(P[a]);let m=a,dir=0;
+      for(let i=a+1;i<=b;i++){const d=P[i].v-P[m].v;if(!dir){if(Math.abs(d)>.03){dir=Math.sign(d);m=i;}}else if(d*dir>=0)m=i;else if(Math.abs(d)>.08){o.push(P[m]);dir=-dir;m=i;}}
+      o.push(P[b]);}return o;}
+  const tidy=A=>{A.sort((a,b)=>a.t-b.t);const o=[];for(const p of A){const l=o[o.length-1];if(l&&p.t-l.t<.9*F1)o[o.length-1]=p;else o.push(p);}return o;};
+  const done=()=>{mixS=mixSig();scheduleSave();updUndo();};
+  function commit(tk){const K=[...tk.m.keys()].sort((a,b)=>a-b);let i=0,N=mixA,ch=false;
     while(i<K.length){let j=i;while(j+1<K.length&&K[j+1]===K[j]+1)j++;const P=[];for(let k=i;k<=j;k++)P.push({t:K[k]/FPS,v:tk.m.get(K[k])});i=j+1;if(P.length<2)continue;
-      const A=mixA,a=P[0].t,b=P[P.length-1].t,R=.25,pre=A.filter(p=>p.t<a-.034),post=A.filter(p=>p.t>b+R),n=[...pre];if(a>.04)n.push({t:a-1/FPS,v:mixAt(a-1/FPS,A)});n.push(...slim(P,.02),{t:b+R,v:mixAt(b+R,A)},...post);mixA=n;}   // dopo il dito si rientra dolcemente nel mix di prima
-    mixS=mixSig();scheduleSave();updUndo();}
-  function drop(){f=null;S.classList.remove('wr');commit();paint();ui();}
-  S.addEventListener('pointerdown',e=>{if(f||exporting)return;e.preventDefault();try{S.setPointerCapture(e.pointerId);}catch(_){}const t=performance.now(),two=t-seen<300;seen=t;f={id:e.pointerId,x:e.clientX,v:val,raw:val};
-    if(two){val=0;f.v=f.raw=0;show();}if(rec)take={m:new Map(),t:playT,v:val};mixApply(playT);ui();});
-  S.addEventListener('pointermove',e=>{if(!f||e.pointerId!==f.id)return;const w=(S.clientWidth-60)/2,v=Math.max(-1,Math.min(1,f.v+(e.clientX-f.x)/w));if(v===1||v===-1){f.v=v;f.x=e.clientX;}val=Math.abs(v)<.035?0:v;show();mixApply(playT);});   // piccolo scatto al centro
-  ['pointerup','pointercancel'].forEach(t=>S.addEventListener(t,e=>{if(!f||e.pointerId!==f.id)return;drop();const v0=val,v1=mixAt(playT);mixApply(playT);if(Math.abs(v0-v1)>.01&&!playing){let k=0;const a=()=>{if(f||playing)return;k+=.2;val=v0+(mixAt(playT)-v0)*Math.min(1,k);show();if(k<1)requestAnimationFrame(a);};a();}}));
-  $('mxRec').onclick=()=>{if(rec){rec=false;if(f)drop();ui();return;}rec=true;ui();if(!playing&&items.length){unlockPv();if(playT>=totalDur()-.05)setT(0);$('playBtn').click();}};
-  const back=async fn=>{const b=document.querySelector('#mxBtns');if(b.dataset.w)return;b.dataset.w=1;try{if(f)drop();await stopPlay();await sleep(30);fn();}finally{delete b.dataset.w;val=mixAt(playT);show();paint();ui();}};
-  $('mxUn').onclick=()=>back(undo);$('mxRe').onclick=()=>back(redo);
-  $('mxClr').onclick=()=>back(()=>{pushUndo('mix azzerato');mixA=[];mixS='';scheduleSave();render();setStatus('Mix azzerato. Per ripensarci: ↶');});
-  // nella pagina Mix un tocco sulle tracce porta lì il segno rosso
-  $('track').addEventListener('click',e=>{if(!on()||exporting||!items.length||e.target.closest('#rollR,#rollK,#kzone,#ruler'))return;const tr=$('track');unlockPv();jumpTo(Math.max(0,xToT(snapX(Math.max(0,(e.clientX-tr.getBoundingClientRect().left)/trK()+tr.scrollLeft),false,4/trK()))));});
-  window.addEventListener('arnomix',()=>{if(on()){if(cutWin.open)document.querySelector('#viewSel [data-vw=master]').click();if(selOvl!=null){selOvl=null;renderSel();}val=mixAt(playT);requestAnimationFrame(()=>{show();paint();});}else{if(f)drop();rec=false;}ui();});
-  setInterval(()=>{if(on()&&!document.hidden){ui();if(!f&&!playing)tick();}},250);
-  if(window.ResizeObserver)new ResizeObserver(show).observe(S);window.arnoMix={tick,paint,get rec(){return rec;}};setTimeout(ui,0);
+      const A=N,a=P[0].t,b=P[P.length-1].t,pre=A.filter(p=>p.t<a-.5*F1),post=A.filter(p=>p.t>b+.5*F1),v0=P[0].v;let k=keys(P);
+      if(!k.length){if(pre.length+post.length===A.length&&Math.abs(mixAt(b,A)-v0)<.01)continue;k=[P[0],P[P.length-1]];}
+      const p=pre[pre.length-1],n=[...pre];if(p&&Math.abs(p.v-v0)>.01)n.push({t:a,v:v0});n.push(...k);
+      const z=post[0],e=k[k.length-1];if(z&&Math.abs(z.v-e.v)>.01&&z.t-e.t>.4)n.push({t:q(z.t-.3),v:e.v});n.push(...post);N=tidy(n);ch=true;}
+    if(ch){pushUndo('registrazione del mix');mixA=N;done();}}
+  // punto a video fermo, sul segno rosso
+  function place(v){const i=sel();if(i>=0){mixA[i]={t:mixA[i].t,v};done();return;}pushUndo('punto del mix');const A=mixA.slice(),t=q(playT);if(!A.length&&t>.1)A.push({t:0,v:0});A.push({t,v});mixA=tidy(A);done();}
+  function drop(){const h=f,tk=take;f=null;take=null;if(!h)return;if(tk&&tk.m.size>2)commit(tk);else if(h.mv&&!playing){if(rec||sel()>=0){if(sel()<0||!h.ed)place(val);}stay=playT;}paint();ui();}
+  S.addEventListener('pointerdown',e=>{if(f||pd||exporting)return;e.preventDefault();try{S.setPointerCapture(e.pointerId);}catch(_){}const t=performance.now(),dbl=t-seen<300;seen=t;f={id:e.pointerId,x:e.clientX,x0:e.clientX,v:val,mv:false,ed:false};
+    if(rec)take={m:new Map(),t:playT,v:val};if(dbl){f.v=0;f.mv=true;set(0);}mixApply(playT);ui();});
+  function set(v){val=v;if(f&&!playing&&!(take&&take.m.size>2)){const i=sel();if(i>=0){if(!f.ed){pushUndo('livello del punto');f.ed=true;}mixA=mixA.slice();mixA[i]={t:mixA[i].t,v};done();paint();}}show();mixApply(playT);}
+  S.addEventListener('pointermove',e=>{if(!f||e.pointerId!==f.id)return;if(!f.mv){if(Math.abs(e.clientX-f.x0)<3)return;f.mv=true;f.x=f.x0+Math.sign(e.clientX-f.x0)*3;}
+    const w=(S.clientWidth-60)/2,v=Math.max(-1,Math.min(1,f.v+(e.clientX-f.x)/w));if(v===1||v===-1){f.v=v;f.x=e.clientX;}set(Math.abs(v)<.035?0:v);});   // piccolo scatto al centro
+  ['pointerup','pointercancel'].forEach(t=>S.addEventListener(t,e=>{if(f&&e.pointerId===f.id)drop();}));
+  $('mxRec').onclick=()=>{if(rec){if(f)drop();rec=false;ui();return;}rec=true;ui();if(!playing&&items.length){unlockPv();if(playT>=totalDur()-.05)setT(0);$('playBtn').click();}};
+  let w8=false;const still=async fn=>{if(w8||exporting)return;w8=true;try{if(f)drop();unlockPv();await stopPlay();await sleep(20);stay=null;fn();}finally{w8=false;val=mixAt(playT);show();paint();ui();}};
+  const at=t=>{showFrame(t);revealHead();};
+  $('mxPr').onclick=()=>still(()=>{for(let i=mixA.length-1;i>=0;i--)if(mixA[i].t<playT-.6*F1){at(mixA[i].t);return;}});
+  $('mxNx').onclick=()=>still(()=>{const p=mixA.find(p=>p.t>playT+.6*F1);if(p)at(p.t);});
+  $('mxDel').onclick=()=>still(()=>{const i=sel();if(i<0)return;pushUndo('punto del mix tolto');mixA=mixA.filter((_,k)=>k!==i);done();});
+  $('mxUn').onclick=()=>still(undo);$('mxRe').onclick=()=>still(redo);
+  $('mxClr').onclick=()=>still(()=>{pushUndo('mix azzerato');mixA=[];mixS='';scheduleSave();render();setStatus('Mix azzerato. Per ripensarci: ↶');});
+  /* i punti si prendono col dito e si spostano: in su e in giù il livello, a destra e a sinistra il tempo */
+  const tr=$('track'),pos=e=>{const r=cv.getBoundingClientRect(),k=trK();return [(e.clientX-r.left)/k,(e.clientY-r.top)/k];};
+  function hit(e){if(!mixA.length||e.target.closest('.roll,#kzone,#ruler,#pknob'))return -1;const [x,y]=pos(e),{Y}=geo(),R=26/trK();let b=-1,m=R;mixA.forEach((p,i)=>{const d=Math.hypot(tToXe(p.t)-tr.scrollLeft-x,Y(p.v)-y);if(d<m){m=d;b=i;}});return b;}
+  tr.addEventListener('pointerdown',e=>{if(!on())return;eat=performance.now();if(pd||f||exporting)return;const i=hit(e);if(i<0)return;e.stopPropagation();const p=mixA[i],[x,y]=pos(e);pd={id:e.pointerId,i,t:p.t,v:p.v,x,y,sx:tr.scrollLeft,mv:false,ok:!playing};try{tr.setPointerCapture(e.pointerId);}catch(_){}
+    unlockPv();if(playing){const me=pd;stopPlay().then(()=>{me.ok=true;});}stay=null;val=p.v;show();paint();},true);
+  tr.addEventListener('touchstart',e=>{if(pd&&on()&&e.cancelable)e.preventDefault();},{capture:true,passive:false});
+  tr.addEventListener('pointermove',e=>{if(!pd||e.pointerId!==pd.id||!pd.ok)return;const [x,y]=pos(e),dx=x-pd.x,dy=y-pd.y;if(!pd.mv){if(Math.hypot(dx,dy)<5)return;pd.mv=true;pushUndo('punto del mix spostato');mixA=mixA.slice();headDrag=true;}
+    const {Y,V}=geo(),z=(d,m)=>Math.abs(d)<m?0:d-Math.sign(d)*m,ax=z(dx,8),ay=z(dy,6),lo=pd.i?mixA[pd.i-1].t+F1:0,hi=pd.i<mixA.length-1?mixA[pd.i+1].t-F1:totalDur();   // una piccola resistenza: se si va dritti in su non cambia il tempo, e viceversa
+    const t=ax?Math.max(lo,Math.min(hi,q(xToTe(tToXe(pd.t)+ax)))):pd.t;let v=ay?Math.max(-1,Math.min(1,V(Y(pd.v)+ay))):pd.v;if(Math.abs(v)<.04)v=0;
+    mixA[pd.i]={t,v};val=v;show();if(Math.abs(t-playT)>1e-6)showFrame(t);paint();ui();});
+  ['pointerup','pointercancel'].forEach(n=>tr.addEventListener(n,e=>{if(!pd||e.pointerId!==pd.id)return;const m=pd;pd=null;eat=performance.now();headDrag=false;if(m.mv)done();const go=()=>{showFrame(mixA[m.i]?mixA[m.i].t:playT);paint();ui();};if(m.ok&&!playing)go();else stopPlay().then(go);noClick=performance.now();}));
+  // un tocco sulle tracce porta lì il segno rosso
+  let noClick=-9e9;tr.addEventListener('click',e=>{if(!on()||exporting||!items.length||performance.now()-noClick<400||e.target.closest('.roll,#kzone,#ruler'))return;unlockPv();jumpTo(Math.max(0,xToT(Math.max(0,(e.clientX-tr.getBoundingClientRect().left)/trK()+tr.scrollLeft))));});
+  window.addEventListener('arnomix',()=>{two=music.some(m=>m.tr);if(window.arnoAlt)window.arnoAlt();
+    if(on()){if(cutWin.open)document.querySelector('#viewSel [data-vw=master]').click();if(selOvl!=null||selId!=null||selMusic!=null){selOvl=selId=selMusic=null;render();}stay=null;val=mixAt(playT);requestAnimationFrame(()=>{show();paint();});}else{if(f)drop();rec=false;pd=null;paintSoon();}ui();});
+  setInterval(()=>{if(on()&&!document.hidden){ui();if(!playing){if(!f)tick();if(!pd)paint();}}},250);
+  if(window.ResizeObserver)new ResizeObserver(show).observe(S);window.arnoMix={tick,paint,get rec(){return rec;},get two(){return !!two;}};setTimeout(ui,0);
 })();
 
 /* ---------- titolatrice (iPhone e iPad), ripresa da ArnoStage ----------
