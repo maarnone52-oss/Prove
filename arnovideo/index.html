@@ -899,6 +899,7 @@ html.mixm #mxRow{display:block;flex:none;order:-1}html.mixm:not(.wide) #pgT>.rac
 #mxLb{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font:700 12px system-ui,sans-serif;padding:0 2px 3px;white-space:nowrap}#mxLb span:first-child{color:#ffc44d}#mxLb span:last-child{color:#c9a8ff}#mxLb em{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:center;font:500 11px system-ui,sans-serif;color:var(--dim)}#mxLb em.av{color:#ffc44d}
 #mxS{position:relative;height:46px;touch-action:none;cursor:ew-resize;border-radius:10px;background:linear-gradient(180deg,#1b1d21,#24272c);box-shadow:inset 0 0 0 1px #3a3e47,inset 0 2px 6px rgba(0,0,0,.6);-webkit-user-select:none;user-select:none}
 #mxS u{position:absolute;left:30px;right:30px;top:21px;height:4px;border-radius:2px;background:linear-gradient(90deg,#ffb21e,#4b5058 50%,#b47cff);text-decoration:none}
+#mxS i{position:absolute;left:8px;top:27px;font:700 9px/12px system-ui,sans-serif;color:#ffc44d;pointer-events:none}#mxS s+i{left:auto;right:8px;color:#c9a8ff}
 #mxS s{position:absolute;left:calc(50% - 1px);top:8px;bottom:8px;width:2px;background:#9aa0aa;opacity:.55}
 #mxS b{position:absolute;top:4px;left:0;width:60px;height:38px;border-radius:8px;background:linear-gradient(90deg,#5d636b,#e9ecef 50%,#5d636b);box-shadow:0 2px 6px rgba(0,0,0,.7),inset 0 0 0 1px #2b2e33;will-change:transform}
 #mxS b::after{content:"";position:absolute;left:28px;top:5px;bottom:5px;width:4px;border-radius:2px;background:#46ff7a}#mxS.wr b::after{background:#ff3b22}
@@ -1221,7 +1222,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='1.77.0';
+const VERSION='1.78.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -3125,10 +3126,11 @@ function mixLevel(k){return mix[k+'m']?0:mix[k];}
 /* mix a mano: i movimenti del cursore fra ripresa (-1) e musica (+1), nel tempo. Al centro (0) tutto suona ai livelli del mixer */
 let mixA=[],mixS='';let auC=null,auM=null;
 function mixAt(t,A){A=A||mixA;const n=A.length;if(!n)return 0;if(t<=A[0].t)return A[0].v;if(t>=A[n-1].t)return A[n-1].v;let a=0,b=n-1;while(b-a>1){const m=(a+b)>>1;if(A[m].t<=t)a=m;else b=m;}const p=A[a],q=A[b];return q.t-p.t<1e-6?q.v:p.v+(q.v-p.v)*(t-p.t)/(q.t-p.t);}
-const mixGC=v=>v>0?Math.pow(1-v,1.6):1,mixGM=v=>v<0?Math.pow(1+v,1.6):1;   // quanto suona la ripresa e quanto la musica
+/* quanto suonano ripresa e musica: 0 dB agli estremi (dove l'altra tace), −3 dB tutte e due al centro, così il volume totale resta uguale. null = nessun mix: tutte e due a 0 dB */
+const mixGC=v=>v==null||v<=-1?1:v>=1?0:Math.cos((v+1)*Math.PI/4),mixGM=v=>v==null||v>=1?1:v<=-1?0:Math.sin((v+1)*Math.PI/4);
 const mixSig=()=>items.map((c,i)=>c.media.mid+'/'+startOf(i).toFixed(2)+'/'+c.dur.toFixed(2)).join();
 let mixLive=null;   // pagina Mix: il cursore tenuto col dito
-let mixG=[-1,-1];function mixApply(t){if(!auC||!actx)return;const v=mixLive&&!exporting?mixLive(t):mixAt(t);[[auC,mixGC(v)],[auM,mixGM(v)]].forEach(([n,g],i)=>{if(Math.abs(g-mixG[i])<1e-4)return;mixG[i]=g;try{n.gain.setTargetAtTime(g,actx.currentTime,.012);}catch(e){}});}
+let mixG=[-1,-1];function mixApply(t){if(!auC||!actx)return;const v=mixLive&&!exporting?mixLive(t):mixA.length?mixAt(t):null;[[auC,mixGC(v)],[auM,mixGM(v)]].forEach(([n,g],i)=>{if(Math.abs(g-mixG[i])<1e-4)return;mixG[i]=g;try{n.gain.setTargetAtTime(g,actx.currentTime,.012);}catch(e){}});}
 function applyMix(){if(busC)busC.gain.value=mixLevel('c');if(busM)busM.gain.value=mixLevel('m');if(busN)busN.gain.value=mixLevel('n');if(elAudio()){try{applyClipVol();applyMusicVol();}catch(e){}}
   ['c','m','n'].forEach(k=>{const v=$('mxv'+k),b=$('mxm'+k),f=$('mxf'+k);if(v)v.textContent=mix[k+'m']?'muto':fmtDb(mix[k]);const z=$('mxz'+k);if(z)z.classList.toggle('on',mix[k]===1&&!mix[k+'m']);
     if(b)b.classList.toggle('on',mix[k+'m']);if(f&&f._pos)f._pos();});}
@@ -4090,19 +4092,20 @@ $('expBtn').onclick=async()=>{if(exporting){$('stopBtn').onclick();return;}await
   const mk=(t,id,h)=>{const e=document.createElement(t);e.id=id;if(h)e.innerHTML=h;return e;};
   const bt=mk('div','mxBtns','<button type="button" class="btn xs" id="mxRec">● REC</button><button type="button" class="btn xs" id="mxPr" aria-label="Punto precedente">◀︎●</button><button type="button" class="btn xs" id="mxNx" aria-label="Punto successivo">●▶︎</button><button type="button" class="btn xs" id="mxDel" aria-label="Togli il punto">✕●</button><button type="button" class="btn xs" id="mxUn" aria-label="Annulla">↶</button><button type="button" class="btn xs" id="mxRe" aria-label="Ripeti">↷</button>');vrow.appendChild(bt);
   {const b=mk('button','mxClr','Azzera');b.type='button';b.className='btn';document.querySelector('#tlCtl [data-m=frame]').after(b);}
-  const row=mk('div','mxRow','<div id="mxLb"><span></span><em></em><span></span></div><div id="mxS" role="slider" aria-label="Mix fra audio di ripresa e musica" aria-valuemin="-100" aria-valuemax="100"><u></u><s></s><b></b></div>');und.prepend(row);
+  const row=mk('div','mxRow','<div id="mxLb"><span></span><em></em><span></span></div><div id="mxS" role="slider" aria-label="Mix fra audio di ripresa e musica" aria-valuemin="-100" aria-valuemax="100"><u></u><i>0 dB</i><s></s><i>0 dB</i><b></b></div>');und.prepend(row);
   const bd=mk('div','mxBadge','● REC');$('mirrorBox').appendChild(bd);
   const S=$('mxS'),cap=S.querySelector('b'),[lA,hint,lB]=$('mxLb').children;let rec=false,f=null,val=0,take=null,seen=-9,stay=null,pd=null,eat=0,two=null;
   const fr=t=>Math.round(t*FPS),q=t=>fr(t)/FPS;
   const sel=()=>mixA.findIndex(p=>Math.abs(p.t-playT)<.6*F1);   // il punto che sta sotto il segno rosso
-  mixLive=t=>on()&&(f||stay!=null&&Math.abs(t-stay)<1e-6)?val:mixAt(t);
+  const act=()=>mixA.length||f||rec||stay!=null;   // il mix è in uso? Senza punti non tocca i volumi
+  mixLive=t=>on()&&(f||stay!=null&&Math.abs(t-stay)<1e-6)?val:mixA.length||on()&&rec?mixAt(t):null;
   const cur=t=>{if(take){const z=take.m.get(fr(t));if(z!=null)return z;if(t>take.t&&playing){const p=mixA.find(p=>p.t>take.t+F1);if(!p||t<p.t-.3)return val;}}return mixAt(t);};   // davanti al segno si vede già dove resterà il cursore
   const db=x=>x<=.001?'−∞ dB':x>.999?'0 dB':'−'+(-20*Math.log10(x)).toFixed(x<.1?0:1)+' dB';
-  function show(){const w=S.clientWidth-60;if(w<0)return;cap.style.transform='translate3d('+((val+1)/2*w).toFixed(1)+'px,0,0)';const a='Ripresa '+db(mixGC(val)),b='Musica '+db(mixGM(val));if(lA.textContent!==a)lA.textContent=a;if(lB.textContent!==b)lB.textContent=b;S.setAttribute('aria-valuenow',Math.round(val*100));}
+  function show(){const w=S.clientWidth-60;if(w<0)return;cap.style.transform='translate3d('+((val+1)/2*w).toFixed(1)+'px,0,0)';const z=act()?val:null,a='Ripresa '+db(mixGC(z)),b='Musica '+db(mixGM(z));if(lA.textContent!==a)lA.textContent=a;if(lB.textContent!==b)lB.textContent=b;S.setAttribute('aria-valuenow',Math.round(val*100));}
   // quale musica sta per entrare
   function next(){let b=null;for(const m of music)if(m.start>playT+.05&&m.start-playT<8&&m.start<totalDur()&&(!b||m.start<b.start))b=m;return b?'♪ Musica '+(b.tr?2:1)+' fra '+Math.ceil(b.start-playT)+' s':'';}
-  function ui(){const R=$('mxRec'),wr=!!(f&&take&&playing),i=pd?pd.i:playing?-1:sel(),n=mixA.length;R.classList.toggle('on',rec);R.setAttribute('aria-pressed',rec);bd.classList.toggle('on',rec);bd.classList.toggle('wr',wr);const bx=wr?'● REGISTRO':'● REC';if(bd.textContent!==bx)bd.textContent=bx;S.classList.toggle('wr',wr);
-    const ch=n&&mixS&&mixS!==mixSig(),nx=playing?next():'',t=nx||(i>=0?'punto '+(i+1)+' di '+n:ch&&!playing?'clip cambiate: ricontrolla il mix':playing?'':rec?'muovi: mette un punto qui':n?'':'premi REC per registrare');hint.classList.toggle('av',!!nx||!!ch&&i<0&&!playing);if(hint.textContent!==t)hint.textContent=t;
+  function ui(){show();mixApply(playT);const R=$('mxRec'),wr=!!(f&&take&&playing),i=pd?pd.i:playing?-1:sel(),n=mixA.length;R.classList.toggle('on',rec);R.setAttribute('aria-pressed',rec);bd.classList.toggle('on',rec);bd.classList.toggle('wr',wr);const bx=wr?'● REGISTRO':'● REC';if(bd.textContent!==bx)bd.textContent=bx;S.classList.toggle('wr',wr);
+    const ch=n&&mixS&&mixS!==mixSig(),nx=playing?next():'',t=nx||(i>=0?'punto '+(i+1)+' di '+n:ch&&!playing?'clip cambiate: ricontrolla il mix':playing?'':rec?'muovi: mette un punto qui':n?'':'nessun mix · premi REC');hint.classList.toggle('av',!!nx||!!ch&&i<0&&!playing);if(hint.textContent!==t)hint.textContent=t;
     const x=exporting;$('mxUn').disabled=!undoSt.length||x;$('mxRe').disabled=!redoSt.length||x;$('mxClr').disabled=!n||x;R.disabled=!items.length||x;$('mxDel').disabled=i<0||x||playing;$('mxPr').disabled=x||!n||mixA[0].t>=playT-.6*F1;$('mxNx').disabled=x||!n||mixA[n-1].t<=playT+.6*F1;}
   // geometria della linea: in su verso la ripresa, in giù verso la musica; lo zero sta fra le due onde
   const geo=()=>{const up=trH.L+4+trH.A+2,H=Math.round(up+2+trH.M*(two?2:1)+(two?3:0));return {up,H,Y:v=>v<0?up+v*(up-trH.L-12):up+v*(H-up-9),V:y=>y<up?(y-up)/(up-trH.L-12):(y-up)/(H-up-9)};};
@@ -4110,9 +4113,10 @@ $('expBtn').onclick=async()=>{if(exporting){$('stopBtn').onclick();return;}await
     const tr=$('track'),W=Math.max(1,Math.round(tr.clientWidth)),{up,H,Y}=geo(),d=Math.min(3,(window.devicePixelRatio||1)*trK());
     cv.style.left=tr.scrollLeft+'px';cv.style.width=W+'px';cv.style.height=H+'px';if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d);}
     g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,H);const T=totalDur();if(!T)return;const x0=tr.scrollLeft,xe=Math.min(W,tToXe(T)-x0);if(xe<=0)return;
-    g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=1;g.setLineDash([4,4]);g.beginPath();g.moveTo(0,up);g.lineTo(xe,up);g.stroke();g.setLineDash([]);g.lineJoin='round';
-    const L=(a,b,c)=>{g.beginPath();for(let x=a;x<=b;x+=1.5)g.lineTo(x,Y(cur(xToTe(x+x0))));g.lineTo(b,Y(cur(xToTe(b+x0))));for(const [w,k] of [[5.5,'rgba(0,0,0,.75)'],[3,c]]){g.lineWidth=w;g.strokeStyle=k;g.stroke();}};L(0,xe,'#46ff7a');
+    g.lineWidth=1;g.setLineDash([4,4]);for(const [v,c] of [[-1,'rgba(255,255,255,.5)'],[0,'rgba(255,255,255,.28)'],[1,'rgba(255,255,255,.5)']]){g.strokeStyle=c;g.beginPath();g.moveTo(0,Y(v));g.lineTo(xe,Y(v));g.stroke();}g.setLineDash([]);g.lineJoin='round';   // 0 dB ripresa in alto, 0 dB musica in basso
+    const L=(a,b,c)=>{g.beginPath();for(let x=a;x<=b;x+=1.5)g.lineTo(x,Y(cur(xToTe(x+x0))));g.lineTo(b,Y(cur(xToTe(b+x0))));g.globalAlpha=act()?1:.4;for(const [w,k] of [[5.5,'rgba(0,0,0,.75)'],[3,c]]){g.lineWidth=w;g.strokeStyle=k;g.stroke();}g.globalAlpha=1;};L(0,xe,'#46ff7a');
     if(take&&take.m.size){let a=null,p=null;const K=[...take.m.keys()].sort((x,y)=>x-y),seg=()=>{const u=Math.max(0,tToXe(a/FPS)-x0),v=Math.min(xe,tToXe(p/FPS)-x0);if(v>u)L(u,v,'#ff3b22');};for(const k of K){if(a==null)a=k;else if(k>p+1){seg();a=k;}p=k;}seg();}
+    g.font='700 10px system-ui,sans-serif';g.textAlign='right';g.lineWidth=3;for(const [v,t,c] of [[-1,'ripresa 0 dB','#ffc44d'],[1,'musica 0 dB','#c9a8ff']]){const y=Y(v)+(v<0?12:-5);g.strokeStyle='rgba(0,0,0,.8)';g.strokeText(t,xe-6,y);g.fillStyle=c;g.fillText(t,xe-6,y);}
     const z=pd?pd.i:playing?-1:sel();mixA.forEach((p,i)=>{const x=tToXe(p.t)-x0;if(x<-12||x>W+12)return;const y=Y(p.v),s=i===z;g.beginPath();g.arc(x,y,s?9:6.5,0,7);g.fillStyle=s?'#ffb21e':'#fff';g.fill();g.lineWidth=s?3:2.5;g.strokeStyle=s?'#fff':'#14161a';g.stroke();});}
   // scorrere del tempo: raccoglie il tratto percorso col dito giù, oppure fa muovere il cursore da solo
   function tick(){if(!on())return;const T=playT;if(stay!=null&&Math.abs(T-stay)>1e-6)stay=null;
@@ -4141,7 +4145,7 @@ $('expBtn').onclick=async()=>{if(exporting){$('stopBtn').onclick();return;}await
     if(rec)take={m:new Map(),t:playT,v:val};if(dbl){f.v=0;f.mv=true;set(0);}mixApply(playT);ui();});
   function set(v){val=v;if(f&&!playing&&!(take&&take.m.size>2)){const i=sel();if(i>=0){if(!f.ed){pushUndo('livello del punto');f.ed=true;}mixA=mixA.slice();mixA[i]={t:mixA[i].t,v};done();paint();}}show();mixApply(playT);}
   S.addEventListener('pointermove',e=>{if(!f||e.pointerId!==f.id)return;if(!f.mv){if(Math.abs(e.clientX-f.x0)<3)return;f.mv=true;f.x=f.x0+Math.sign(e.clientX-f.x0)*3;}
-    const w=(S.clientWidth-60)/2,v=Math.max(-1,Math.min(1,f.v+(e.clientX-f.x)/w));if(v===1||v===-1){f.v=v;f.x=e.clientX;}set(Math.abs(v)<.035?0:v);});   // piccolo scatto al centro
+    const w=(S.clientWidth-60)/2,v=Math.max(-1,Math.min(1,f.v+(e.clientX-f.x)/w));if(v===1||v===-1){f.v=v;f.x=e.clientX;}set(Math.abs(v)<.035?0:Math.abs(v)>.965?Math.sign(v):v);});   // piccolo scatto al centro e ai due estremi (0 dB)
   ['pointerup','pointercancel'].forEach(t=>S.addEventListener(t,e=>{if(f&&e.pointerId===f.id)drop();}));
   $('mxRec').onclick=()=>{if(rec){if(f)drop();rec=false;ui();return;}rec=true;ui();if(!playing&&items.length){unlockPv();if(playT>=totalDur()-.05)setT(0);$('playBtn').click();}};
   let w8=false;const still=async(fn,again)=>{if(w8||exporting||pd)return;w8=true;const was=again&&playing;try{if(f)drop();unlockPv();await stopPlay();await sleep(20);stay=null;fn();}finally{w8=false;val=mixAt(playT);show();paint();ui();}if(was&&items.length&&!playing){await waitStopped();if(!playing)$('playBtn').click();}};
@@ -4160,7 +4164,7 @@ $('expBtn').onclick=async()=>{if(exporting){$('stopBtn').onclick();return;}await
   tr.addEventListener('touchstart',e=>{if(pd&&on()&&e.cancelable)e.preventDefault();},{capture:true,passive:false});
   tr.addEventListener('pointermove',e=>{if(!pd||e.pointerId!==pd.id)return;eat=performance.now();const [x,y]=pos(e),dx=x-pd.x+tr.scrollLeft-pd.sx,dy=y-pd.y;if(!pd.mv){if(Math.hypot(dx,dy)<5)return;pd.mv=true;pushUndo('punto del mix spostato');mixA=mixA.slice();if(!pd.live)headDrag=true;}
     const {Y,V}=geo(),z=(d,m)=>Math.abs(d)<m?0:d-Math.sign(d)*m,ax=z(dx,8),ay=z(dy,6),lo=pd.i?mixA[pd.i-1].t+F1:0,hi=pd.i<mixA.length-1?mixA[pd.i+1].t-F1:totalDur();   // una piccola resistenza: se si va dritti in su non cambia il tempo, e viceversa
-    const t=ax?Math.max(lo,Math.min(hi,q(xToTe(tToXe(pd.t)+ax)))):pd.t;let v=ay?Math.max(-1,Math.min(1,V(Y(pd.v)+ay))):pd.v;if(Math.abs(v)<.04)v=0;
+    const t=ax?Math.max(lo,Math.min(hi,q(xToTe(tToXe(pd.t)+ax)))):pd.t;let v=ay?Math.max(-1,Math.min(1,V(Y(pd.v)+ay))):pd.v;if(Math.abs(v)<.04)v=0;else if(Math.abs(v)>.96)v=Math.sign(v);
     mixA[pd.i]={t,v};if(pd.live)mixApply(playT);else{val=v;show();if(Math.abs(t-playT)>1e-6)showFrame(t);}paint();ui();});
   ['pointerup','pointercancel'].forEach(n=>tr.addEventListener(n,e=>{if(!pd||e.pointerId!==pd.id)return;const m=pd;pd=null;eat=performance.now();if(!m.live)headDrag=false;if(m.mv)done();if(!m.live)showFrame(mixA[m.i]?mixA[m.i].t:playT);paint();ui();noClick=performance.now();}));
   // un tocco sulle tracce porta lì il segno rosso
