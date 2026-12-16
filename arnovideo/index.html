@@ -883,7 +883,7 @@ html.pag #jogRow #jogM.sh{color:#ffc44d}
 html.pag #pgT{overflow:visible;z-index:2}#pgX{pointer-events:none}
 #mxBtns,#mxRow,#mxC,#mxBadge{display:none}
 html.mixm #tlCtl .vrow #viewSel,html.mixm #tlCtl .vrow .tlbar,html.mixm .under #selBar{display:none!important}
-html.mixm #vWh,html.mixm #vlane,html.pag.mixm #mirrorBox .mini [data-m=frame],html.mixm.mx1 #mlane2,html.mixm.mxnz .under .zoombox{display:none!important}html.mixm #tkRow{padding-left:0}
+html.mixm #vWh,html.mixm #vlane,html.pag.mixm #mirrorBox .mini [data-m=frame],html.mixm.mx1 #mlane2{display:none!important}html.mixm #tkRow{padding-left:0}
 html.pag:not(.mixm) #mirrorBox .mini #mxClr{display:none!important}html.pag.mixm #mirrorBox .mini #mxClr{flex:0 0 auto;width:auto;min-width:0;font-size:12px!important;padding:0 5px!important}
 html.mixm .tclip .tiles,html.mixm .tclip .trim,html.mixm .tclip .tgrip,html.mixm .tclip .tdur,html.mixm .tclip .tvol,html.mixm .tclip .txf,html.mixm .tclip .txo,html.mixm #alane .atrim,html.mixm .mclip .trim,html.mixm .mclip .mgrip,html.mixm .mclip .mvol{display:none!important}
 html.mixm #lane .tclip{border:0!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.45)!important;border-radius:5px;background:#f0a41c!important}html.mixm #lane .tclip:nth-child(even){background:#c47a06!important}html.mixm #lane .tclip.img{background:#2fa8c4!important}html.mixm #lane .tclip.img:nth-child(even){background:#1f8099!important}
@@ -895,7 +895,6 @@ html.mixm #mxBtns #mxRec{flex:1.5 1 0;color:#ff8a77;font-weight:800}html.mixm #m
 html.mixm #mxC{display:block;position:absolute;top:var(--yL);z-index:2;pointer-events:none}
 html.mixm #mxBadge.on{display:block;position:absolute;z-index:6;top:6px;left:calc(50% - var(--sw,300px) / 2 + 6px);padding:3px 8px;border-radius:7px;background:rgba(20,22,26,.7);color:#ff8a77;font:800 11px system-ui,sans-serif;pointer-events:none}html.mixm.wide #mxBadge.on{left:6px}html.mixm #mxBadge.wr{background:#e0321c;color:#fff}html.hdm #mxBadge{display:none!important}
 html.mixm #mxRow{display:block;flex:none;order:-1}html.mixm:not(.wide) #pgT>.rack>.under{margin-top:6px}html.mixm.c2 #mxRow{flex:1.6 1 0}
-@media (max-height:600px) and (orientation:portrait){html.mixm .under .zoombox{display:none}}
 #mxLb{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font:700 12px system-ui,sans-serif;padding:0 2px 3px;white-space:nowrap}#mxLb span:first-child{color:#ffc44d}#mxLb span:last-child{color:#c9a8ff}#mxLb em{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:center;font:500 11px system-ui,sans-serif;color:var(--dim)}#mxLb em.av{color:#ffc44d}
 #mxS{position:relative;height:46px;touch-action:none;cursor:ew-resize;border-radius:10px;background:linear-gradient(180deg,#1b1d21,#24272c);box-shadow:inset 0 0 0 1px #3a3e47,inset 0 2px 6px rgba(0,0,0,.6);-webkit-user-select:none;user-select:none}
 #mxS u{position:absolute;left:30px;right:30px;top:21px;height:4px;border-radius:2px;background:linear-gradient(90deg,#ffb21e,#4b5058 50%,#b47cff);text-decoration:none}
@@ -1221,7 +1220,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='1.76.0';
+const VERSION='1.76.1';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -1947,13 +1946,13 @@ if(PAG)(function(){
     const free=H-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-14,wide=W>H*1.05;root.classList.toggle('wide',wide);
     {const j=$('jogRow');if(wide){if(j.parentNode!==ctl)document.querySelector('.vrow').after(j);}else if(j.previousElementSibling!==tw)tw.after(j);}   // in verticale la rotella sta sotto la timeline, in orizzontale accanto al video
     const big=Math.min(W,H)>600,minCtl=wide?(W>700&&!big?330:310):0;
-    const mx=root.classList.contains('mixm'),uH=()=>{const q=$('selBar').parentNode.offsetHeight;if(!mx)fit.u=q;return mx?(root.classList.contains('c2')?36:66):q;};
-    const size=(k,c2)=>{root.classList.toggle('c2',c2);const rest=308*k+uH()+12+(wide?0:$('jogRow').offsetHeight+12);
+    const mx=root.classList.contains('mixm');if(mx)root.classList.remove('mixm');   // pagina Mix: le misure del video si prendono sempre dalla Timeline, così la finestra è la stessa
+    const size=(k,c2)=>{root.classList.toggle('c2',c2);const rest=308*k+$('selBar').parentNode.offsetHeight+12+(wide?0:$('jogRow').offsetHeight+12);
       if(wide){const h=free-rest;return Math.min(h,(W-minCtl)/ar);}
       return Math.min(free-rest-ctl.offsetHeight-6,W/ar);};
     const two=wide?!big:W>=600,want=Math.min(W/ar,(wide?.42:.26)*H);let k=big?1.25:wide?1:1.12,h=size(k,two);const kmin=wide&&!big||H<330?.62:.72;while(h<want&&k>kmin){k=Math.max(kmin,k-.04);h=size(k,two);}
     if(wide)h=Math.max(h,0);h=Math.max(80,Math.floor(h));const w=Math.floor(h*ar);
-    if(mx){const rest=308*k+12+(wide?0:$('jogRow').offsetHeight+12+ctl.offsetHeight+6),sp=free-rest-h,nz=!two&&sp<96;root.classList.toggle('mxnz',nz);const need=two||nz?64:94;if(sp<need)k=Math.max(.45,k-(need-sp)/308);}   // se manca spazio si stringono le tracce, mai il video
+    if(mx){root.classList.add('mixm');const rest=308*k+12+(wide?0:$('jogRow').offsetHeight+12+ctl.offsetHeight+6),sp=free-rest-h,need=$('selBar').parentNode.offsetHeight;if(sp<need)k=Math.max(.45,k-(need-sp)/308);}   // se manca spazio si stringono le tracce, mai il video
     const mh=Math.max(90,Math.min(big?240:190,$('pgM').clientHeight-175));
     {const c=$('cvE'),pe=$('pgE'),side=pe.clientWidth>pe.clientHeight,rest=[...ex.children].filter(e=>e.id!=='exTop'&&!e.classList.contains('help')).reduce((a,e)=>a+e.offsetHeight+8,0)+$('exInfo').offsetHeight+64;
       const mw=side?W*.36:W,eh=Math.max(64,Math.min(side?pe.clientHeight-110:pe.clientHeight-rest,mw/ar,big?480:440));c.style.width=Math.floor(eh*ar)+'px';c.style.height=Math.floor(eh)+'px';}
