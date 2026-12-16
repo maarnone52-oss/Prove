@@ -733,7 +733,7 @@ html.pag #ttBar .roll{top:0;bottom:0}#ttSeg{position:absolute;inset:0 18px}#ttSe
 #ttPos::before{content:"";position:absolute;top:0;left:-6px;border:7px solid transparent;border-top-color:#ff4530}
 #ttPos em{position:absolute;left:-14px;bottom:4px;width:30px;height:30px;box-sizing:border-box;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff9b8a,#ff4530 55%,#b0200d);border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.8),0 0 10px #ff4530}
 #ttRack.side #ttPos em{bottom:2px;width:28px;height:28px;left:-13px}#ttPos.drag em{transform:scale(1.15)}
-html.pag #ttRack #ttZr .btn{flex:0 0 66px;height:30px;min-height:30px}#ttZl{flex:none;min-width:58px;text-align:right;font-size:13px;color:#46ff7a}
+html.pag #ttRack #ttZr .btn{flex:0 0 50px;height:30px;min-height:30px;color:#a9afb8}html.pag #ttRack #ttZr .btn.on{color:#1b1305;background:linear-gradient(180deg,#ffc44d,#e89a00);border-color:#ffcf6b;text-shadow:none;box-shadow:none}#ttZr{gap:4px!important}#ttZl{flex:none;min-width:48px;text-align:right;font-size:13px;color:#46ff7a}
 #ttZ{position:relative;flex:1 1 0;height:30px;margin:0 10px;touch-action:none}#ttZ u{position:absolute;left:-8px;right:-8px;top:13px;height:4px;border-radius:2px;background:#0a0403;box-shadow:inset 0 1px 2px #000}
 #ttZ em{position:absolute;left:0;top:4px;width:22px;height:22px;margin-left:-11px;box-sizing:border-box;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe2a0,#ffb21e 55%,#b87400);border:2px solid #fff;pointer-events:none}#ttZ.drag em{transform:scale(1.15)}
 html.pag #ttRack #ttNv .btn{flex:0 0 50px;height:44px;font-size:14px}html.pag #ttRack #ttNv .btn:disabled{opacity:.35}
@@ -1120,7 +1120,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='1.63.0';
+const VERSION='1.64.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -1731,7 +1731,7 @@ if(PAG)(function(){
     t.innerHTML='<div id="ttTy"><textarea id="ttTa" rows="2" autocomplete="off" aria-label="Testo del titolo"></textarea><button type="button" class="btn" id="ttOk">OK</button></div>'+
       '<div id="ttL"><div id="ttScr"><canvas id="cvT"></canvas></div><div id="ttBar" role="slider" aria-label="Posizione"><div id="ttIn"><div id="ttSeg"></div></div><i id="ttPos"><em></em></i></div>'+
       '<div class="ttr" id="ttTr"><button type="button" class="btn" data-t="prev">⏮︎</button><button type="button" class="btn" data-t="b">◀︎ fot</button><button type="button" class="btn play" data-t="play">▶︎</button><button type="button" class="btn" data-t="f">fot ▶︎</button><button type="button" class="btn" data-t="next">⏭︎</button><span class="lcd" id="ttClk">0:00.0</span></div></div>'+
-      '<div id="ttR"><div class="ttr" id="ttZr"><button type="button" class="btn" data-t="fit">Adatta</button><div id="ttZ" aria-label="Zoom della barra dei titoli"><u></u><em></em></div><span class="lcd" id="ttZl"></span></div><div class="ttr" id="ttAct"><button type="button" class="btn" data-t="new">＋ Nuovo</button><button type="button" class="btn" data-t="take">● TAKE</button><button type="button" class="btn" data-t="list">☰ Elenco</button><button type="button" class="btn" data-t="undo" aria-label="Annulla">↶</button></div>'+
+      '<div id="ttR"><div class="ttr" id="ttZr"><button type="button" class="btn" data-t="zv" aria-label="Zoom del video">Video</button><button type="button" class="btn" data-t="zb" aria-label="Zoom della barra del tempo">Barra</button><div id="ttZ" aria-label="Zoom"><u></u><em></em></div><span class="lcd" id="ttZl"></span></div><div class="ttr" id="ttAct"><button type="button" class="btn" data-t="new">＋ Nuovo</button><button type="button" class="btn" data-t="take">● TAKE</button><button type="button" class="btn" data-t="list">☰ Elenco</button><button type="button" class="btn" data-t="undo" aria-label="Annulla">↶</button></div>'+
       '<div class="ttr" id="ttNv"><button type="button" class="btn" data-t="tp" aria-label="Titolo precedente">◀︎ T</button><button type="button" id="ttTx" data-t="text"></button><button type="button" class="btn" data-t="tn" aria-label="Titolo successivo">T ▶︎</button></div><div id="ttCh"></div>'+
       '<div class="ttr" id="ttOps"><button type="button" class="btn" data-t="go">Vai al titolo</button><button type="button" class="btn" data-t="dup">Duplica</button><button type="button" class="btn" data-t="del">Elimina</button></div>'+
       '<div id="ttPop" hidden></div></div>';$('pgL').appendChild(t);
@@ -3625,7 +3625,7 @@ $('expBtn').onclick=async()=>{if(exporting){$('stopBtn').onclick();return;}await
   function changed(){titRev++;scheduleSave();sync();}
   function set(k,v,tag){const x=cur();if(!x||exporting||x[k]===v)return;pushUndo('titolo «'+x.text.slice(0,18).replace(/\n/g,' ')+'»',tag===false?'':'tit'+x.id+k);x[k]=v;changed();}
   const seek=async t=>{unlockPv();await stopPlay();showFrame(Math.max(0,Math.min(totalDur(),t)));revealHead();};
-  const goTo=x=>seek(x.t+(x.fade?Math.min(.4,x.d/2):0));   // subito dopo la dissolvenza, così il titolo si vede intero
+  const goTo=x=>(vShow(x),seek(x.t+(x.fade?Math.min(.4,x.d/2):0)));   // subito dopo la dissolvenza, così il titolo si vede intero
   function make(text){const last=sorted().pop(),b=last?{font:last.font,size:last.size,color:last.color,bg:last.bg,pos:last.pos,px:last.px,py:last.py,align:last.align,fade:last.fade}:{font:'system',size:8,color:'#ffffff',bg:'shadow',pos:'bottom',align:'center',fade:true};
     pushUndo('nuovo titolo');const x=Object.assign({id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),text,t:T1(Math.max(0,Math.min(playT,totalDur()-.5))),d:4},b);titles.push(x);sel=x.id;return x;}
   /* ----- testo: il campo va in cima e il video sotto, così la tastiera non copre niente */
@@ -3672,7 +3672,7 @@ $('expBtn').onclick=async()=>{if(exporting){$('stopBtn').onclick();return;}await
   rk.addEventListener('click',e=>{const q=e.target.closest('[data-t]');if(!q||exporting)return;const a=q.dataset.t,x=cur();
     if(a==='list'){open('list');return;}if(a==='undo'){if(!playing)undo();return;}
     if(!items.length){setStatus('Prima metti almeno una clip nella timeline.',true);return;}
-    if(a==='fit'){zoom(1);return;}if(a==='play'){$('playBtn').click();return;}if(a==='prev'){$('prevItem').click();return;}if(a==='next'){$('nextItem').click();return;}
+    if(a==='zv'||a==='zb'){zw=a[1];return;}if(a==='play'){$('playBtn').click();return;}if(a==='prev'){$('prevItem').click();return;}if(a==='next'){$('nextItem').click();return;}
     if(a==='b'||a==='f')return;   // avanti e indietro di un fotogramma: come nella Timeline, anche tenendo premuto
     if(a==='tp'||a==='tn'){const y=near(a==='tn'?1:-1);if(y){sel=y.id;close();sync();goTo(y);}return;}
     if(a==='new'){if(playing)stopPlay();make('Nuovo titolo');changed();write(true);return;}
@@ -3683,18 +3683,33 @@ $('expBtn').onclick=async()=>{if(exporting){$('stopBtn').onclick();return;}await
     else if(a==='del')remove(x.id);
     else if(a==='bg')set('bg',next(BG,x.bg),false);else if(a==='align')set('align',next(AL,x.align),false);else if(a==='fade')set('fade',!x.fade,false);
     else open(a);});
+  /* ----- zoom dell'immagine: solo per lavorare, non cambia il video. vl,vt = angolo in alto a sinistra della parte visibile (0..1) */
+  const VM=5;let vz=1,vl=0,vt=0,zw='v';
+  const vClamp=()=>{const m=1-1/vz;vl=Math.max(0,Math.min(m,vl));vt=Math.max(0,Math.min(m,vt));};
+  const mid=x=>{const q=titBox(x,scr.clientWidth||300,scr.clientHeight||169);return [(q.l+q.w/2)/(scr.clientWidth||300),(q.t+q.h/2)/(scr.clientHeight||169)];};
+  const seen=c=>c[0]>=vl&&c[0]<=vl+1/vz&&c[1]>=vt&&c[1]<=vt+1/vz;
+  // ingrandendo, il titolo scelto resta dov'è sullo schermo; senza titolo resta fermo il centro
+  function vZoom(v){v=Math.max(1,Math.min(VM,v));if(v<1.02)v=1;const x=cur();let c=x?mid(x):null;if(c&&seen(c))c.push(1);else c=[vl+.5/vz,vt+.5/vz];const k=vz/v;vl=c[0]-(c[0]-vl)*k;vt=c[1]-(c[1]-vt)*k;vz=v;
+    if(x&&c.length===3){const W=scr.clientWidth,H=scr.clientHeight,q=titBox(x,W,H),e=10/v,a=(q.l-e)/W,b=(q.l+q.w+e)/W,f=(q.t-e)/H,g2=(q.t+q.h+e)/H;if(b-a<=1/v)vl=Math.min(a,Math.max(b-1/v,vl));if(g2-f<=1/v)vt=Math.min(f,Math.max(g2-1/v,vt));}   // e, se ci sta, si vede intero
+    vClamp();}
+  function vShow(x){if(vz<=1)return;const c=mid(x);if(!seen(c)){vl=c[0]-.5/vz;vt=c[1]-.5/vz;vClamp();}}
   /* ----- un dito sposta, due dita ingrandiscono */
   const P=new Map(),dist=()=>{const [a,c]=[...P.values()];return Math.hypot(a[0]-c[0],a[1]-c[1]);};
   const vis=()=>titles.filter(x=>titShow(x)>0);
   scr.addEventListener('pointerdown',e=>{if(exporting||!items.length)return;e.preventDefault();P.set(e.pointerId,[e.clientX,e.clientY]);try{scr.setPointerCapture(e.pointerId);}catch(_){}
+    if(P.size===2&&vz>1){if(drag&&drag.mv)changed();const q=scr.getBoundingClientRect(),[a,c]=[...P.values()];drag={view:true,d0:Math.max(20,dist()),z0:vz,r:q,cx:vl+((a[0]+c[0])/2-q.left)/q.width/vz,cy:vt+((a[1]+c[1])/2-q.top)/q.height/vz};return;}   // video ingrandito: due dita lo spostano e lo ingrandiscono
     if(P.size===2&&cur()){if(!drag||!drag.undo)pushUndo('dimensione del titolo');drag={pinch:true,undo:true,d0:Math.max(20,dist()),s0:cur().size};return;}if(P.size>1)return;
-    const r=scr.getBoundingClientRect(),X=e.clientX-r.left,Y=e.clientY-r.top;let best=null,bd=1e9;   // il titolo sotto il dito, o il più vicino
+    const r=scr.getBoundingClientRect(),X=(e.clientX-r.left)/vz+vl*r.width,Y=(e.clientY-r.top)/vz+vt*r.height;let best=null,bd=1e9;   // il titolo sotto il dito, o il più vicino
     for(const x of vis()){const q=titBox(x,r.width,r.height),d=Math.hypot(Math.max(q.l-X,0,X-q.l-q.w),Math.max(q.t-Y,0,Y-q.t-q.h))+(x.id===sel?-.5:0);if(d<bd){bd=d;best=x;}}
+    if(vz>1&&(!best||bd*vz>14)){drag={pan:true,x0:e.clientX,y0:e.clientY,l:vl,t:vt,r};return;}   // video ingrandito: un dito fuori dal titolo sposta l'immagine
     if(!best)return;if(best.id!==sel){sel=best.id;sync();}const q=titBox(best,r.width,r.height);drag={x0:e.clientX,y0:e.clientY,cx:q.l+q.w/2,cy:q.t+q.h/2,r,mv:false};});
-  scr.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;P.set(e.pointerId,[e.clientX,e.clientY]);const x=cur();if(!drag||!x)return;
+  scr.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;P.set(e.pointerId,[e.clientX,e.clientY]);const x=cur();if(!drag)return;
+    if(drag.pan){vl=drag.l-(e.clientX-drag.x0)/drag.r.width/vz;vt=drag.t-(e.clientY-drag.y0)/drag.r.height/vz;vClamp();return;}
+    if(drag.view){if(P.size<2)return;const q=drag.r,[a,c]=[...P.values()];vz=Math.max(1,Math.min(VM,drag.z0*dist()/drag.d0));vl=drag.cx-((a[0]+c[0])/2-q.left)/q.width/vz;vt=drag.cy-((a[1]+c[1])/2-q.top)/q.height/vz;vClamp();return;}
+    if(!x)return;
     if(drag.pinch){if(P.size<2)return;const v=Math.max(3,Math.min(40,Math.round(drag.s0*dist()/drag.d0*2)/2));if(v!==x.size){x.size=v;changed();}return;}
-    const dx=e.clientX-drag.x0,dy=e.clientY-drag.y0;if(!drag.mv){if(Math.hypot(dx,dy)<4)return;drag.mv=true;drag.undo=true;pushUndo('spostamento del titolo');}
-    const st=v=>{v=Math.max(0,Math.min(100,v));return grid?Math.round(v/5)*5:Math.round(v*10)/10;},o=[x.px,x.py,x.pos].join();x.px=st((drag.cx+dx)/drag.r.width*100);x.py=st((drag.cy+dy)/drag.r.height*100);x.pos='free';if(o!==[x.px,x.py,x.pos].join()){titRev++;scheduleSave();if(o.indexOf('free')<0)sync();}});
+    let dx=e.clientX-drag.x0,dy=e.clientY-drag.y0;if(!drag.mv){if(Math.hypot(dx,dy)<4)return;drag.mv=true;drag.undo=true;pushUndo('spostamento del titolo');}
+    dx/=vz;dy/=vz;const st=v=>{v=Math.max(0,Math.min(100,v));return grid?Math.round(v/5)*5:vz>1?Math.round(v*50)/50:Math.round(v*10)/10;},o=[x.px,x.py,x.pos].join();x.px=st((drag.cx+dx)/drag.r.width*100);x.py=st((drag.cy+dy)/drag.r.height*100);x.pos='free';if(o!==[x.px,x.py,x.pos].join()){titRev++;scheduleSave();if(o.indexOf('free')<0)sync();}});
   const up=e=>{if(!P.delete(e.pointerId))return;if(!P.size){const d=drag;drag=null;titRev++;if(d&&(d.mv||d.pinch))changed();}};
   ['pointerup','pointercancel','lostpointercapture'].forEach(n=>scr.addEventListener(n,up));
   /* ----- barra del tempo con i titoli: stesso motore della Timeline (striscia che scorre davvero, inerzia di iOS) */
@@ -3713,12 +3728,16 @@ $('expBtn').onclick=async()=>{if(exporting){$('stopBtn').onclick();return;}await
       ['pointerup','pointercancel'].forEach(n=>d.addEventListener(n,e=>{if(!g||e.pointerType!=='mouse')return;const m=g;g=null;headDrag=false;if(m.mv)showFrame(playT);else if(n==='pointerup')this.tap(e,false);}));}});
   // zoom: il segno rosso resta fermo dov'è
   function zoom(v){if(!items.length)return;const o=X(playT)-sx;zm=Math.max(1,Math.min(zMax(),v));sx=X(playT)-o;clampS();keep(X(playT));place();}
-  const zSet=e=>{const q=Z.getBoundingClientRect();zoom(Math.pow(zMax(),Math.max(0,Math.min(1,(e.clientX-q.left)/q.width))));};let zo=false;
+  const zSet=e=>{const q=Z.getBoundingClientRect(),f=Math.max(0,Math.min(1,(e.clientX-q.left)/q.width));if(zw==='v')vZoom(Math.pow(VM,f));else zoom(Math.pow(zMax(),f));};let zk='';
+  function zLab(){const D=totalDur()||0,m=zMax(),v=zw==='v',n=[zw,v?vz:zm,D].join();if(n===zk)return;zk=n;Z.lastChild.style.left=(v?Math.log(vz)/Math.log(VM)*100:m>1?Math.log(zm)/Math.log(m)*100:0)+'%';const t=D/zm;$('ttZl').textContent=v?vz.toFixed(1)+'×':t>=60?fmtT(t).replace(/\.\d+$/,''):t.toFixed(1)+' s';
+    for(const b of ['zv','zb'])rk.querySelector('[data-t='+b+']').classList.toggle('on',b==='z'+zw);}
+ let zo=false;
   Z.addEventListener('pointerdown',e=>{e.preventDefault();zo=true;Z.classList.add('drag');try{Z.setPointerCapture(e.pointerId);}catch(_){}zSet(e);});Z.addEventListener('pointermove',e=>{if(zo)zSet(e);});
   ['pointerup','pointercancel'].forEach(n=>Z.addEventListener(n,()=>{zo=false;Z.classList.remove('drag');}));
   // a ogni fotogramma: barra, segno rosso e cursore dello zoom
   function place(){bw=bar.clientWidth;if(bw<50)return;if(zm>zMax())zm=zMax();const x=X(playT),w=view();if(playing&&(x<sx||x>sx+w-10)&&zm>1)sx=x-w*.3;else if(!playing)keep(x);clampS();
-    const n=[bw,zm.toFixed(3),sx.toFixed(1),totalDur()].join();if(n!==ix){ix=n;inn.style.width=(w*zm+2*PD)+'px';inn.style.transform='translate3d('+(-sx)+'px,0,0)';const m=zMax();Z.lastChild.style.left=(m>1?Math.log(zm)/Math.log(m)*100:0)+'%';const v=(totalDur()||0)/zm;$('ttZl').textContent=v>=60?fmtT(v).replace(/\.\d+$/,''):v.toFixed(1)+' s';}
+    const n=[bw,zm.toFixed(3),sx.toFixed(1),totalDur()].join();if(n!==ix){ix=n;inn.style.width=(w*zm+2*PD)+'px';inn.style.transform='translate3d('+(-sx)+'px,0,0)';}
+    zLab();
     const p=PD+x-sx;if(Math.abs(p-hx)>.02){hx=p;head.style.transform='translate3d('+p+'px,0,0)';}if(!playing)roll.sync();}
   // titolo precedente o successivo: dal titolo scelto se il segno rosso è lì, altrimenti dal segno rosso
   function near(d){const L=sorted().filter(y=>y.t<totalDur()),x=cur(),i=x&&playT>=x.t-.001&&playT<=x.t+x.d?L.indexOf(x):-1;if(i>=0)return L[i+d]||null;return d>0?L.find(y=>y.t>playT+.001)||null:L.reverse().find(y=>y.t<playT-.001)||null;}
@@ -3742,11 +3761,14 @@ $('expBtn').onclick=async()=>{if(exporting){$('stopBtn').onclick();return;}await
   function titShow(x){if(playing||x.id!==sel)return titAlpha(x,playT);return inside(x)?1:.45;}
   let k1='',k2='',lt=0,pl=null;
   function loop(t){requestAnimationFrame(loop);if(document.hidden)return;
-    if(here()||rk._seen){const tr=playT.toFixed(2)+playing+sel;rk._seen=here();const r=Math.min(3,window.devicePixelRatio||1),w=Math.round(scr.clientWidth*r),h=Math.round(scr.clientHeight*r),n=[cvVer,titRev,tr,w,h,filmOn,!!drag,grid].join();
-      if(w>1&&(n!==k1||headDrag||t-lt>100)){k1=n;lt=t;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}const sr=filmOn&&!playing?$('cv2'):$('cv');g.globalAlpha=1;g.fillStyle='#000';g.fillRect(0,0,w,h);if(items.length)try{g.drawImage(sr,0,0,w,h);}catch(e){}
-        if(!exporting){if(grid&&drag){g.fillStyle='rgba(255,255,255,.16)';for(let i=1;i<20;i++){g.fillRect(w*i/20,0,1,h);g.fillRect(0,h*i/20,w,1);}}
-          drawTitles(g,playT,w,h,titShow);const x=cur();if(x&&!playing&&x.text){const q=titBox(x,w,h),m=4*r;g.save();g.strokeStyle='rgba(0,0,0,.6)';g.lineWidth=2.5*r;g.strokeRect(q.l-m,q.t-m,q.w+2*m,q.h+2*m);g.strokeStyle=inside(x)?'#ffb21e':'#c9ced6';g.lineWidth=1.2*r;g.setLineDash([5*r,4*r]);g.strokeRect(q.l-m,q.t-m,q.w+2*m,q.h+2*m);g.restore();
-            if(drag&&x.pos==='free'){g.fillStyle='#46ff7a';if(Math.abs(x.px-50)<.4)g.fillRect(w/2-r/2,0,r,h);if(Math.abs(x.py-50)<.4)g.fillRect(0,h/2-r/2,w,r);}}}}
+    if(here()||rk._seen){const tr=playT.toFixed(2)+playing+sel;rk._seen=here();const r=Math.min(3,window.devicePixelRatio||1),w=Math.round(scr.clientWidth*r),h=Math.round(scr.clientHeight*r),n=[cvVer,titRev,tr,w,h,filmOn,!!drag,grid,vz,vl,vt,typing].join();
+      if(w>1&&(n!==k1||headDrag||t-lt>100)){k1=n;lt=t;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}const sr=filmOn&&!playing?$('cv2'):$('cv');g.globalAlpha=1;g.fillStyle='#000';g.fillRect(0,0,w,h);const vs=typing?1:vz,ox=typing?0:-vl*w*vs,oy=typing?0:-vt*h*vs,k=Math.max(1,Math.min(vs,2600/w)),u=vs/k,kw=w*k,kh=h*k,m=4*r/u;g.setTransform(1,0,0,1,0,0);if(items.length)try{g.drawImage(sr,ox,oy,w*vs,h*vs);}catch(e){}
+        g.setTransform(u,0,0,u,ox,oy);
+        if(!exporting){const L=r/u;if(grid&&drag){g.fillStyle='rgba(255,255,255,.16)';for(let i=1;i<20;i++){g.fillRect(kw*i/20,0,L,kh);g.fillRect(0,kh*i/20,kw,L);}}
+          drawTitles(g,playT,kw,kh,titShow);const x=cur();if(x&&!playing&&x.text){const q=titBox(x,kw,kh);g.save();g.strokeStyle='rgba(0,0,0,.6)';g.lineWidth=2.5*L;g.strokeRect(q.l-m,q.t-m,q.w+2*m,q.h+2*m);g.strokeStyle=inside(x)?'#ffb21e':'#c9ced6';g.lineWidth=1.2*L;g.setLineDash([5*L,4*L]);g.strokeRect(q.l-m,q.t-m,q.w+2*m,q.h+2*m);g.restore();
+            if(drag&&!drag.pan&&!drag.view&&x.pos==='free'){g.fillStyle='#46ff7a';if(Math.abs(x.px-50)<.4/vs)g.fillRect(kw/2-L/2,0,L,kh);if(Math.abs(x.py-50)<.4/vs)g.fillRect(0,kh/2-L/2,kw,L);}}}
+        g.setTransform(1,0,0,1,0,0);
+        if(vs>1){const M=52*r,c=Math.min(M/w,M/h),a=w-w*c-6*r,b=6*r;g.fillStyle='rgba(0,0,0,.55)';g.fillRect(a,b,w*c,h*c);g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=r;g.strokeRect(a,b,w*c,h*c);g.strokeStyle='#ffb21e';g.lineWidth=1.5*r;g.strokeRect(a+vl*w*c,b+vt*h*c,w*c/vs,h*c/vs);}}   // mappa: quale parte dell'immagine si vede
       if(!typing)place();for(const [a,d] of [['tp',-1],['tn',1]]){const q=rk.querySelector('[data-t='+a+']'),v=!near(d);if(q.disabled!==v)q.disabled=v;}
       const ck=fmtT(playT);if($('ttClk').textContent!==ck)$('ttClk').textContent=ck;
       if(pl!==playing){pl=playing;const q=rk.querySelector('[data-t=play]');q.textContent=playing?'❚❚':'▶︎';q.classList.toggle('red',playing);q.classList.toggle('play',!playing);}}
