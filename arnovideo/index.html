@@ -1220,7 +1220,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='1.76.1';
+const VERSION='1.76.2';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -4084,9 +4084,9 @@ $('expBtn').onclick=async()=>{if(exporting){$('stopBtn').onclick();return;}await
   function show(){const w=S.clientWidth-60;if(w<0)return;cap.style.transform='translate3d('+((val+1)/2*w).toFixed(1)+'px,0,0)';const a='Ripresa '+db(mixGC(val)),b='Musica '+db(mixGM(val));if(lA.textContent!==a)lA.textContent=a;if(lB.textContent!==b)lB.textContent=b;S.setAttribute('aria-valuenow',Math.round(val*100));}
   // quale musica sta per entrare
   function next(){let b=null;for(const m of music)if(m.start>playT+.05&&m.start-playT<8&&m.start<totalDur()&&(!b||m.start<b.start))b=m;return b?'♪ Musica '+(b.tr?2:1)+' fra '+Math.ceil(b.start-playT)+' s':'';}
-  function ui(){const R=$('mxRec'),wr=!!(f&&take&&playing),i=playing?-1:sel(),n=mixA.length;R.classList.toggle('on',rec);R.setAttribute('aria-pressed',rec);bd.classList.toggle('on',rec);bd.classList.toggle('wr',wr);const bx=wr?'● REGISTRO':'● REC';if(bd.textContent!==bx)bd.textContent=bx;S.classList.toggle('wr',wr);
+  function ui(){const R=$('mxRec'),wr=!!(f&&take&&playing),i=pd?pd.i:playing?-1:sel(),n=mixA.length;R.classList.toggle('on',rec);R.setAttribute('aria-pressed',rec);bd.classList.toggle('on',rec);bd.classList.toggle('wr',wr);const bx=wr?'● REGISTRO':'● REC';if(bd.textContent!==bx)bd.textContent=bx;S.classList.toggle('wr',wr);
     const ch=n&&mixS&&mixS!==mixSig(),nx=playing?next():'',t=nx||(i>=0?'punto '+(i+1)+' di '+n:ch&&!playing?'clip cambiate: ricontrolla il mix':playing?'':rec?'muovi: mette un punto qui':n?'':'premi REC per registrare');hint.classList.toggle('av',!!nx||!!ch&&i<0&&!playing);if(hint.textContent!==t)hint.textContent=t;
-    const x=exporting;$('mxUn').disabled=!undoSt.length||x;$('mxRe').disabled=!redoSt.length||x;$('mxClr').disabled=!n||x;R.disabled=!items.length||x;$('mxDel').disabled=i<0||x;$('mxPr').disabled=x||!n||mixA[0].t>=playT-.6*F1;$('mxNx').disabled=x||!n||mixA[n-1].t<=playT+.6*F1;}
+    const x=exporting;$('mxUn').disabled=!undoSt.length||x;$('mxRe').disabled=!redoSt.length||x;$('mxClr').disabled=!n||x;R.disabled=!items.length||x;$('mxDel').disabled=i<0||x||playing;$('mxPr').disabled=x||!n||mixA[0].t>=playT-.6*F1;$('mxNx').disabled=x||!n||mixA[n-1].t<=playT+.6*F1;}
   // geometria della linea: in su verso la ripresa, in giù verso la musica; lo zero sta fra le due onde
   const geo=()=>{const up=trH.L+4+trH.A+2,H=Math.round(up+2+trH.M*(two?2:1)+(two?3:0));return {up,H,Y:v=>v<0?up+v*(up-trH.L-12):up+v*(H-up-9),V:y=>y<up?(y-up)/(up-trH.L-12):(y-up)/(H-up-9)};};
   function paint(){if(!on())return;const t2=music.some(m=>m.tr);if(t2!==two){two=t2;if(window.arnoAlt)window.arnoAlt();}
@@ -4100,8 +4100,8 @@ $('expBtn').onclick=async()=>{if(exporting){$('stopBtn').onclick();return;}await
   // scorrere del tempo: raccoglie il tratto percorso col dito giù, oppure fa muovere il cursore da solo
   function tick(){if(!on())return;const T=playT;if(stay!=null&&Math.abs(T-stay)>1e-6)stay=null;
     if(f&&take){const d=Math.abs(T-take.t);if(d>1e-4&&d<.7){const a=fr(take.t),b=fr(T),n=Math.abs(b-a);for(let k=0;k<=n;k++)take.m.set(a+(b>a?k:-k),n?take.v+(val-take.v)*k/n:val);take.v=val;take.t=T;paint();}else if(d>=.7){take.t=T;take.v=val;}}
-    if(!f&&!pd&&stay==null){const v=mixAt(T);if(Math.abs(v-val)>.0005){val=v;show();}}
-    if(playing&&!exporting&&performance.now()-eat>2500){const tr=$('track'),x=Math.min(tToX(T)-tr.clientWidth*.35,$('trackIn').offsetWidth-tr.clientWidth);if(x>0&&x>tr.scrollLeft+1)tr.scrollLeft=x;}}   // il segno resta a un terzo: si vede prima che cosa arriva
+    if(!f&&(!pd||pd.live)&&stay==null){const v=mixAt(T);if(Math.abs(v-val)>.0005){val=v;show();}}
+    if(playing&&!exporting&&!pd&&performance.now()-eat>2500){const tr=$('track'),x=Math.min(tToX(T)-tr.clientWidth*.35,$('trackIn').offsetWidth-tr.clientWidth);if(x>0&&x>tr.scrollLeft+1)tr.scrollLeft=x;}}   // il segno resta a un terzo: si vede prima che cosa arriva
   /* dai campioni ai punti: inizio e fine di ogni movimento, più le inversioni */
   function keys(P){const n=P.length,o=[],mov=P.map((_,i)=>{let a=9,b=-9;for(let k=Math.max(0,i-3);k<=Math.min(n-1,i+3);k++){a=Math.min(a,P[k].v);b=Math.max(b,P[k].v);}return b-a>.012;}),G=[];
     for(let i=0;i<n;i++)if(mov[i]){const l=G[G.length-1];if(l&&i-l[1]<8)l[1]=i;else G.push([i,i]);}
@@ -4127,24 +4127,25 @@ $('expBtn').onclick=async()=>{if(exporting){$('stopBtn').onclick();return;}await
     const w=(S.clientWidth-60)/2,v=Math.max(-1,Math.min(1,f.v+(e.clientX-f.x)/w));if(v===1||v===-1){f.v=v;f.x=e.clientX;}set(Math.abs(v)<.035?0:v);});   // piccolo scatto al centro
   ['pointerup','pointercancel'].forEach(t=>S.addEventListener(t,e=>{if(f&&e.pointerId===f.id)drop();}));
   $('mxRec').onclick=()=>{if(rec){if(f)drop();rec=false;ui();return;}rec=true;ui();if(!playing&&items.length){unlockPv();if(playT>=totalDur()-.05)setT(0);$('playBtn').click();}};
-  let w8=false;const still=async fn=>{if(w8||exporting)return;w8=true;try{if(f)drop();unlockPv();await stopPlay();await sleep(20);stay=null;fn();}finally{w8=false;val=mixAt(playT);show();paint();ui();}};
+  let w8=false;const still=async(fn,again)=>{if(w8||exporting||pd)return;w8=true;const was=again&&playing;try{if(f)drop();unlockPv();await stopPlay();await sleep(20);stay=null;fn();}finally{w8=false;val=mixAt(playT);show();paint();ui();}if(was&&items.length&&!playing){await waitStopped();if(!playing)$('playBtn').click();}};
   const at=t=>{showFrame(t);revealHead();};
   $('mxPr').onclick=()=>still(()=>{for(let i=mixA.length-1;i>=0;i--)if(mixA[i].t<playT-.6*F1){at(mixA[i].t);return;}});
   $('mxNx').onclick=()=>still(()=>{const p=mixA.find(p=>p.t>playT+.6*F1);if(p)at(p.t);});
   $('mxDel').onclick=()=>still(()=>{const i=sel();if(i<0)return;pushUndo('punto del mix tolto');mixA=mixA.filter((_,k)=>k!==i);done();});
-  $('mxUn').onclick=()=>still(undo);$('mxRe').onclick=()=>still(redo);
-  $('mxClr').onclick=()=>still(()=>{pushUndo('mix azzerato');mixA=[];mixS='';scheduleSave();render();setStatus('Mix azzerato. Per ripensarci: ↶');});
+  $('mxUn').onclick=()=>still(undo,true);$('mxRe').onclick=()=>still(redo,true);
+  $('mxClr').onclick=()=>still(()=>{pushUndo('mix azzerato');mixA=[];mixS='';scheduleSave();render();setStatus('Mix azzerato. Per ripensarci: ↶');},true);
   /* i punti si prendono col dito e si spostano: in su e in giù il livello, a destra e a sinistra il tempo */
   const tr=$('track'),pos=e=>{const r=cv.getBoundingClientRect(),k=trK();return [(e.clientX-r.left)/k,(e.clientY-r.top)/k];};
   function hit(e){if(!mixA.length||e.target.closest('.roll,#kzone,#ruler,#pknob'))return -1;const [x,y]=pos(e),{Y}=geo(),R=26/trK();let b=-1,m=R;mixA.forEach((p,i)=>{const d=Math.hypot(tToXe(p.t)-tr.scrollLeft-x,Y(p.v)-y);if(d<m){m=d;b=i;}});return b;}
-  tr.addEventListener('pointerdown',e=>{if(!on())return;eat=performance.now();if(pd||f||exporting)return;const i=hit(e);if(i<0)return;e.stopPropagation();const p=mixA[i],[x,y]=pos(e);pd={id:e.pointerId,i,t:p.t,v:p.v,x,y,sx:tr.scrollLeft,mv:false,ok:!playing};try{tr.setPointerCapture(e.pointerId);}catch(_){}
-    unlockPv();if(playing){const me=pd;stopPlay().then(()=>{me.ok=true;});}stay=null;val=p.v;show();paint();},true);
+  tr.addEventListener('pointerdown',e=>{if(!on())return;eat=performance.now();if(pd||f||exporting)return;const i=hit(e);if(i<0)return;e.stopPropagation();const p=mixA[i],[x,y]=pos(e);pd={id:e.pointerId,i,t:p.t,v:p.v,x,y,sx:tr.scrollLeft,mv:false,live:playing};   // in play si corregge il punto senza fermare niente: il mix cambia mentre si ascolta
+    try{tr.setPointerCapture(e.pointerId);}catch(_){}
+    if(!pd.live){unlockPv();stay=null;val=p.v;show();}paint();ui();},true);
   tr.addEventListener('touchstart',e=>{if(pd&&on()&&e.cancelable)e.preventDefault();},{capture:true,passive:false});
-  tr.addEventListener('pointermove',e=>{if(!pd||e.pointerId!==pd.id||!pd.ok)return;const [x,y]=pos(e),dx=x-pd.x,dy=y-pd.y;if(!pd.mv){if(Math.hypot(dx,dy)<5)return;pd.mv=true;pushUndo('punto del mix spostato');mixA=mixA.slice();headDrag=true;}
+  tr.addEventListener('pointermove',e=>{if(!pd||e.pointerId!==pd.id)return;eat=performance.now();const [x,y]=pos(e),dx=x-pd.x+tr.scrollLeft-pd.sx,dy=y-pd.y;if(!pd.mv){if(Math.hypot(dx,dy)<5)return;pd.mv=true;pushUndo('punto del mix spostato');mixA=mixA.slice();if(!pd.live)headDrag=true;}
     const {Y,V}=geo(),z=(d,m)=>Math.abs(d)<m?0:d-Math.sign(d)*m,ax=z(dx,8),ay=z(dy,6),lo=pd.i?mixA[pd.i-1].t+F1:0,hi=pd.i<mixA.length-1?mixA[pd.i+1].t-F1:totalDur();   // una piccola resistenza: se si va dritti in su non cambia il tempo, e viceversa
     const t=ax?Math.max(lo,Math.min(hi,q(xToTe(tToXe(pd.t)+ax)))):pd.t;let v=ay?Math.max(-1,Math.min(1,V(Y(pd.v)+ay))):pd.v;if(Math.abs(v)<.04)v=0;
-    mixA[pd.i]={t,v};val=v;show();if(Math.abs(t-playT)>1e-6)showFrame(t);paint();ui();});
-  ['pointerup','pointercancel'].forEach(n=>tr.addEventListener(n,e=>{if(!pd||e.pointerId!==pd.id)return;const m=pd;pd=null;eat=performance.now();headDrag=false;if(m.mv)done();const go=()=>{showFrame(mixA[m.i]?mixA[m.i].t:playT);paint();ui();};if(m.ok&&!playing)go();else stopPlay().then(go);noClick=performance.now();}));
+    mixA[pd.i]={t,v};if(pd.live)mixApply(playT);else{val=v;show();if(Math.abs(t-playT)>1e-6)showFrame(t);}paint();ui();});
+  ['pointerup','pointercancel'].forEach(n=>tr.addEventListener(n,e=>{if(!pd||e.pointerId!==pd.id)return;const m=pd;pd=null;eat=performance.now();if(!m.live)headDrag=false;if(m.mv)done();if(!m.live)showFrame(mixA[m.i]?mixA[m.i].t:playT);paint();ui();noClick=performance.now();}));
   // un tocco sulle tracce porta lì il segno rosso
   let noClick=-9e9;tr.addEventListener('click',e=>{if(!on()||exporting||!items.length||performance.now()-noClick<400||e.target.closest('.roll,#kzone,#ruler'))return;unlockPv();jumpTo(Math.max(0,xToT(Math.max(0,(e.clientX-tr.getBoundingClientRect().left)/trK()+tr.scrollLeft))));});
   window.addEventListener('arnomix',()=>{two=music.some(m=>m.tr);if(window.arnoAlt)window.arnoAlt();
