@@ -113,6 +113,8 @@ button{font:inherit;color:var(--text);cursor:pointer}
  display:flex;align-items:center;justify-content:center;font:700 11px "SF Mono",Menlo,monospace;color:#fff;
  background:rgba(0,0,0,.7);border-bottom:1px solid #ff6bd6;border-left:1px solid #ff6bd6;border-radius:0 5px 0 6px}
 .tclip.sel{border-color:#fff;box-shadow:0 0 0 2px #46ff7a}
+.tclip.gs,.mclip.gs,.oclip.gs{border-color:#ffe14d!important;box-shadow:0 0 0 2px #ffe14d!important}.tclip.gs::after,.mclip.gs::after,.oclip.gs::after{content:"";position:absolute;inset:0;background:rgba(255,225,77,.22);pointer-events:none;z-index:5}.gmove .gs{opacity:.55}
+#mqR{position:absolute;z-index:5;box-sizing:border-box;pointer-events:none;border:2px dashed #fff;border-radius:3px;background:rgba(255,255,255,.14);box-shadow:0 0 0 1px rgba(0,0,0,.65)}#mqR[hidden]{display:none}
 .tclip.cur .tname{color:#46ff7a}
 .tclip.drag{opacity:.3}
 .tclip .tiles{position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none}
@@ -1096,7 +1098,7 @@ var splashDone=Promise.resolve();
       <span class="sp"></span>
       <button class="btn xs" id="clearBtn" disabled>Svuota</button>
     </div>
-    <div id="track"><div id="trackIn"><div id="ruler"></div><div id="lane" data-empty="Trascina qui video e foto dall'elenco"></div><div id="alane"></div><canvas id="wave"></canvas><canvas id="mxC"></canvas><div id="mxT"></div><div id="mlane"></div><div id="kzone"></div><div id="phead"><div id="pknob"></div><div id="pTag" hidden></div></div><div id="ins"></div></div></div>
+    <div id="track"><div id="trackIn"><div id="ruler"></div><div id="lane" data-empty="Trascina qui video e foto dall'elenco"></div><div id="alane"></div><canvas id="wave"></canvas><canvas id="mxC"></canvas><div id="mxT"></div><div id="mlane"></div><div id="kzone"></div><div id="phead"><div id="pknob"></div><div id="pTag" hidden></div></div><div id="ins"></div><div id="mqR" hidden></div></div></div>
     <div class="under"><div id="selBar"></div>
       <div class="zoombox"><button class="btn xs" id="zFit">Adatta</button>
         <div id="zslider" aria-label="Zoom della timeline"><div class="zline"></div><div id="zthumb"></div></div>
@@ -1228,7 +1230,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='1.84.0';
+const VERSION='1.85.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -1239,6 +1241,10 @@ const music=[];   // traccia musicale: {id,media,start,tin,dur,vol} (start = sec
 let selMusic=null;
 /* traccia video sopra quella principale (iPhone e iPad): {media,start,tin,dur,size %,px,py %,op 0..1,fd s}; sempre senza audio */
 const ovl=[],OVK=['start','tin','dur','size','px','py','op','fd','fin','fout','xf'];let selOvl=null;
+/* gruppo scelto col rettangolo nella Timeline: clip, video e foto sopra, musiche */
+let gsel=new Set();
+function grpN(){if(gsel.size)for(const c of gsel)if(!items.includes(c)&&!ovl.includes(c)&&!music.includes(c))gsel.delete(c);return gsel.size;}
+function grpPaint(){if(!PAG)return;const n=grpN(),on=(A,id)=>n>0&&A.some(c=>c.id===id&&gsel.has(c));document.querySelectorAll('#lane .tclip').forEach(e=>e.classList.toggle('gs',on(items,+e.dataset.id)));document.querySelectorAll('#vlane .oclip').forEach(e=>e.classList.toggle('gs',on(ovl,+e.dataset.oid)));document.querySelectorAll('#track .mclip').forEach(e=>e.classList.toggle('gs',on(music,+e.dataset.mid)));}
 function mkOv(m,start,tin,dur,o){const c=Object.create(m);c.id=++uid;c.media=m;c.start=Math.max(0,start||0);c.tin=tin||0;c.dur=dur!=null?dur:m.type==='img'?(m.dur||3):m.dur;c.size=100;c.px=50;c.py=50;c.op=1;c.fd=c.fin=c.fout=c.xf=0;if(o)OVK.forEach(k=>{if(o[k]!=null)c[k]=o[k];});if(c.fd){if(!c.fin&&!c.fout)c.fin=c.fout=Math.min(c.fd,c.dur/2);c.fd=0;}return c;}
 const ALL=()=>ovl.length?items.concat(ovl):items;
 function ovAt(T){let q=null;for(const c of ovl)if(T>=c.start-1e-6&&T<c.start+c.dur-1e-6&&(!q||c.start>=q.start))q=c;return q;}
@@ -2196,7 +2202,7 @@ function renderMusic(){if(musHold)return;const m2=$('mlane2');$('mlane').innerHT
 function renderOvl(){const vl=$('vlane');if(!vl)return;vl.innerHTML='';const tot=totalDur();ovl.slice().sort((a,b)=>a.start-b.start).forEach(c=>{const d=document.createElement('div');
     d.className='oclip'+(c.id===selOvl?' sel':'')+(c.start>=tot&&tot>0?' past':'');d.dataset.oid=c.id;
     d.innerHTML='<div class="oth"></div><i class="ofi"></i><i class="ofo"></i><div class="trim l" data-side="l"></div><div class="trim r" data-side="r"></div><div class="mgrip">⠿</div><div class="mname"></div><div class="oxo" title="Trascina a destra: si allunga sotto il successivo e fa la dissolvenza">⧉</div><div class="oxf" title="Trascina a sinistra: si sovrappone al precedente e fa la dissolvenza">⧉</div>';if(c.media.thumb)d.firstChild.style.backgroundImage='url('+c.media.thumb+')';
-    d.querySelector('.mname').textContent='▣ '+c.name;vl.appendChild(d);});layOvl();}
+    d.querySelector('.mname').textContent='▣ '+c.name;vl.appendChild(d);});layOvl();if(gsel.size)requestAnimationFrame(grpPaint);}
 // posizioni, rampe delle dissolvenze e incroci, senza ricostruire i riquadri (il dito resta sulla maniglia)
 function layOvl(){document.querySelectorAll('#vlane .oclip').forEach(d=>{const c=ovl.find(x=>x.id===+d.dataset.oid);if(!c)return;const xa=tToXe(c.start),xb=tToXe(ovEnd(c)),q=k=>d.querySelector(k),p=ovPrev(c),n=ovNext(c),x=ovXf(c);d.style.left=xa+'px';d.style.width=Math.max(24,xb-xa)+'px';
     const W=t=>(t*(xb-xa)/c.dur)+'px';q('.ofi').style.width=x>0?0:W(ovFi(c));q('.ofo').style.width=n&&ovXf(n)>0?0:W(ovFo(c));
@@ -2581,6 +2587,47 @@ document.addEventListener('pointerdown',e=>{if(!$('peek').hidden&&!e.target.clos
     if(m.drag){render();}else{renderMusic();renderSel();}};
   window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);})();
 
+/* ---------- Timeline: rettangolo di selezione e spostamento del gruppo (iPhone e iPad) ----------
+   Con la timeline tutta in vista si trascina subito; con lo zoom si tiene fermo il dito un attimo, così lo scorrimento resta quello di sempre. */
+(function(){if(!PAG)return;const tr=$('track'),R=$('mqR'),ins=$('ins'),root=document.documentElement;let m=null,raf=0;
+  const off='.trim,.txf,.txo,.atrim,.oxf,.oxo,.roll,#kzone,#ruler,#pknob',P=(x,y)=>{const r=tr.getBoundingClientRect(),k=trK();return [(x-r.left)/k+tr.scrollLeft,(y-r.top)/k];};
+  const obj=t=>{const a=t.closest('.tclip'),b=t.closest('.oclip'),c=t.closest('.mclip');return a?items.find(x=>x.id===+a.dataset.id):b?ovl.find(x=>x.id===+b.dataset.oid):c?music.find(x=>x.id===+c.dataset.mid):null;};
+  const tip=(t,x)=>{const q=$('trimTip');q.hidden=false;q.textContent=t;placeTip(q,x);};
+  tr.addEventListener('pointerdown',e=>{if(root.classList.contains('mixm')||exporting||m||!items.length&&!music.length)return;const t=e.target;if(t.closest(off)){if(grpN()&&!t.closest('.roll,#kzone,#ruler,#pknob')){gsel.clear();renderSel();}return;}
+    const c=obj(t),mouse=e.pointerType==='mouse',inG=c&&grpN()&&gsel.has(c);
+    if(!inG&&(t.closest('.tgrip,.mgrip')||mouse&&c)){if(grpN()){gsel.clear();renderSel();}return;}   // le maniglie ⠿ spostano il singolo elemento
+    m={id:e.pointerId,g:!!inG,c,sx:e.clientX,sy:e.clientY,cx:e.clientX,cy:e.clientY,a:P(e.clientX,e.clientY),on:false,ok:!!inG||mouse||autoFit||tr.scrollWidth<=tr.clientWidth+44,tm:0};
+    if(inG)e.stopPropagation();
+    if(!m.ok)m.tm=setTimeout(()=>{if(m){m.ok=true;tip('⬚ trascina per selezionare',m.cx);}},280);},true);
+  tr.addEventListener('touchmove',e=>{if(m&&m.ok&&e.cancelable)e.preventDefault();},{passive:false});   // qui il dito disegna: la timeline non scorre
+  const rect=()=>{const b=P(m.cx,m.cy),y=v=>Math.max(24,Math.min(262,v)),w=$('trackIn').offsetWidth-2;return [Math.max(0,Math.min(m.a[0],b[0])),Math.min(y(m.a[1]),y(b[1])),Math.min(w,Math.max(m.a[0],b[0])),Math.max(y(m.a[1]),y(b[1]))];};
+  function pickR(){const q=rect();R.hidden=false;R.style.left=q[0]+'px';R.style.top=q[1]+'px';R.style.width=Math.max(2,q[2]-q[0])+'px';R.style.height=Math.max(2,q[3]-q[1])+'px';const b=R.getBoundingClientRect(),hit=el=>{const z=el.getBoundingClientRect();return z.width>0&&z.right>b.left+1&&z.left<b.right-1&&z.bottom>b.top+1&&z.top<b.bottom-1;};
+    const S=new Set(),al=$('alane').children;[...$('lane').children].forEach((el,i)=>{if(items[i]&&(hit(el)||al[i]&&hit(al[i])))S.add(items[i]);});
+    document.querySelectorAll('#vlane .oclip,#track .mclip').forEach(el=>{if(hit(el)){const c=obj(el);if(c)S.add(c);}});gsel=S;grpPaint();const n=S.size;tip(n?n+(n===1?' elemento':' elementi'):'nessun elemento',m.cx);}
+  // spostamento: se ci sono clip della traccia principale si sceglie fra quali metterle e gli altri le seguono; altrimenti si muovono liberi nel tempo
+  function moveG(){const x=P(m.cx,m.cy)[0];if(m.K.length){let at=items.length;for(let i=0;i<items.length;i++){if(gsel.has(items[i]))continue;const L=layout[i];if(x<L.x+L.w/2){at=i;break;}}m.at=at;const L=layout[at],e=layout[layout.length-1];ins.style.display='block';ins.style.left=(at<items.length?L.x-1:e.x+e.w+1)+'px';tip(gsel.size+' elementi',m.cx);return;}
+    let d=(x-m.a[0])/pps;const A=m.F.map(f=>f.s),a0=Math.min(...A),e0=Math.max(...m.F.map(f=>f.s+f.c.dur));const X0=tToXe(Math.max(0,a0+d)),X1=tToXe(Math.max(0,e0+d)),s0=snapX(X0,true,8/trK())-X0,s1=snapX(X1,true,8/trK())-X1;   // calamita sui due estremi del gruppo
+    const sn=s0&&(!s1||Math.abs(s0)<=Math.abs(s1))?s0:s1;d=Math.max(-a0,Math.round((d+sn/pps)*FPS)/FPS);m.F.forEach(f=>{f.c.start=f.s+d;});layOvl();document.querySelectorAll('#track .mclip').forEach(el=>{const c=obj(el);if(c&&gsel.has(c))el.style.left=tToXe(c.start)+'px';});paintSoon();if(ovE)ovE.bump();tip('da '+fmtT(a0+d)+' ('+(d<0?'−':'+')+Math.abs(d).toFixed(2)+' s)',m.cx);}
+  const step=()=>m.g?moveG():pickR();
+  function run(){if(!m||!m.on){raf=0;return;}raf=requestAnimationFrame(run);const c=tr.getBoundingClientRect(),E=26,d=m.cx<c.left+E?m.cx-c.left-E:m.cx>c.right-E?m.cx-c.right+E:0,o=tr.scrollLeft;if(!d)return;tr.scrollLeft=o+Math.max(-10,Math.min(10,d*.35));if(tr.scrollLeft!==o)step();}
+  window.addEventListener('pointermove',e=>{if(!m||e.pointerId!==m.id)return;m.cx=e.clientX;m.cy=e.clientY;if(!m.on){if(Math.hypot(m.cx-m.sx,m.cy-m.sy)<=8)return;if(!m.ok){clearTimeout(m.tm);m=null;return;}
+      m.on=true;if(playing)stopPlay();try{tr.setPointerCapture(e.pointerId);}catch(_){}
+      if(m.g){musHold=true;m.K=items.filter(c=>gsel.has(c));m.F=[...ovl,...music].filter(c=>gsel.has(c)).map(c=>({c,s:c.start}));m.U=snap('spostamento di '+gsel.size+' elementi');tr.classList.add('gmove');}
+      else if(selId!=null||selMusic!=null||selOvl!=null){selId=selMusic=selOvl=null;[...$('lane').children].forEach(x=>x.classList.remove('sel'));document.querySelectorAll('#track .mclip.sel').forEach(x=>x.classList.remove('sel'));renderSel();}
+      if(!raf)raf=requestAnimationFrame(run);}
+    step();});
+  function one(c){selId=selMusic=selOvl=null;if(items.includes(c))selId=c.id;else if(ovl.includes(c))selOvl=c.id;else selMusic=c.id;gsel.clear();}
+  const end=e=>{if(!m||e.pointerId!==m.id)return;const q=m;m=null;clearTimeout(q.tm);$('trimTip').hidden=true;R.hidden=true;
+    if(!q.on){if(e.type!=='pointerup')return;if(q.g){one(q.c);renderTrack();unlockPv();jumpTo(Math.max(0,Math.min(totalDur(),xToTe(q.a[0]))));}else if(!q.c&&grpN()){gsel.clear();renderSel();}return;}
+    if(!q.g){if(grpN()===1){one([...gsel][0]);renderTrack();}else renderSel();return;}
+    musHold=false;tr.classList.remove('gmove');ins.style.display='none';let ch=false;
+    if(q.K.length){if(e.type==='pointerup'&&q.at!=null){const s0=startOf(items.indexOf(q.K[0])),rest=items.filter(c=>!gsel.has(c)),n=items.slice(0,q.at).filter(c=>!gsel.has(c)).length,N=[...rest.slice(0,n),...q.K,...rest.slice(n)];
+        if(N.some((c,i)=>c!==items[i])){ch=true;items.splice(0,items.length,...N);normXf();const d=startOf(items.indexOf(q.K[0]))-s0;q.F.forEach(f=>{f.c.start=Math.max(0,f.s+d);});}}}
+    else ch=q.F.some(f=>Math.abs(f.c.start-f.s)>1e-4);
+    if(ch)pushSnap(q.U);if(ovE)ovE.bump();render();};
+  window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end);
+  window.addEventListener('arnomix',()=>{if(gsel.size){gsel.clear();renderSel();}});})();
+
 /* ---------- traccia video sopra: selezione, spostamento e tagli ---------- */
 (function(){const vl=$('vlane');if(!vl)return;let g=null,X=null;
   // ⧉ come fra le clip: oxf avvicina l'elemento al precedente, oxo allunga l'elemento sotto il successivo
@@ -2802,6 +2849,8 @@ function setClipVol(c,v){c.vol=v;applyClipVol();paintSoon();const cv=$('clipVal'
   scheduleSave();}
 function renderSel(){paintSoon();setTimeout(cutUI,0);const bar=$('selBar'),i=items.findIndex(c=>c.id===selId);
   const mc=music.find(x=>x.id===selMusic);
+  if(gsel.size&&(i>=0||mc||ovl.some(x=>x.id===selOvl)))gsel.clear();grpPaint();
+  if(gsel.size){bar.innerHTML='<span class="nm"></span><button class="btn xs" data-gs="del" style="padding:0 10px">✕ Togli '+gsel.size+'</button><button class="btn xs" data-gs="none" style="padding:0 10px">Lascia</button><span class="fl">per spostarli, trascina uno di quelli gialli</span>';bar.querySelector('.nm').textContent=gsel.size+' elementi scelti';return;}
   if(i>=0||mc)selOvl=null;const oc=ovl.find(x=>x.id===selOvl);document.querySelectorAll('.oclip').forEach(e=>e.classList.toggle('sel',!!oc&&+e.dataset.oid===oc.id));
   if(oc){const B=(a,t,x)=>'<button class="btn xs" data-ov="'+a+'" style="padding:0 8px"'+(x||'')+'>'+t+'</button>';
     const op=ovPrev(oc),St=(l,k,v)=>'<span class="fl">'+l+'</span><button class="btn xs" data-ov="'+k+'-">−</button><span class="lcd" id="ov_'+k+'">'+v.toFixed(2)+' s</span><button class="btn xs" data-ov="'+k+'+">＋</button>';
@@ -2837,6 +2886,7 @@ function renderSel(){paintSoon();setTimeout(cutUI,0);const bar=$('selBar'),i=ite
   bar.querySelector('.nm').textContent=(i+1)+' · '+c.name;
   const cf=$('clipFader');if(cf){cf.classList.add('wide');makeFader(cf,()=>volToPos(clipGain(c)),v=>setClipVol(c,Math.round(posToVol(v)*100)/100),{start:()=>pushUndo('volume di «'+c.name+'»','vol'+c.id),reset:0.5});}}
 $('selBar').addEventListener('click',e=>{
+  const gb=e.target.closest('[data-gs]');if(gb){if(gb.dataset.gs==='del')grpDel();else{gsel.clear();renderSel();}return;}
   const ob=e.target.closest('[data-ov]');
   if(ob){const c=ovl.find(x=>x.id===selOvl);if(!c||busy&&!playing||exporting)return;const a=ob.dataset.ov,CO=[[81,19],[81,81],[19,81],[19,19]];
     pushUndo({full:'grandezza di «'+c.name+'»',pos:'posizione di «'+c.name+'»','xf+':'dissolvenza di «'+c.name+'»','xf-':'dissolvenza di «'+c.name+'»','fin+':'dissolvenza in entrata','fin-':'dissolvenza in entrata','fout+':'dissolvenza in uscita','fout-':'dissolvenza in uscita',here:'spostamento di «'+c.name+'»',dup:'duplicazione',del:'tolto «'+c.name+'»'}[a]||'durata della foto',a==='plus'||a==='minus'?'odur'+c.id:/^(xf|fin|fout)/.test(a)?'o'+a.slice(0,-1)+c.id:'');const sl=$('selBar').scrollLeft;
@@ -3607,7 +3657,8 @@ $('cutBtn').onclick=()=>splitAtHead();
 function setAggancio(v){snapOn=v;$('snapBtn').classList.toggle('on',v);$('snapBtn').textContent=v?'🧲 Aggancio ✓':'🧲 Aggancio';try{localStorage.setItem('arnovideo-aggancio',v?'1':'0');}catch(e){}}
 $('snapBtn').onclick=()=>setAggancio(!snapOn);setAggancio(snapOn);
 // tasto ⌫ (o Canc): toglie dalla timeline la clip o la musica selezionata
-function deleteSelected(){if(busy)return false;
+async function grpDel(){if(exporting||!grpN())return;if(playing)await stopPlay();const n=grpN();if(!n)return;pushUndo(n+' elementi tolti');for(const A of [items,ovl,music])for(let i=A.length-1;i>=0;i--)if(gsel.has(A[i]))A.splice(i,1);gsel.clear();selId=selMusic=selOvl=null;if(ovE)ovE.bump();render();setStatus(n+' elementi tolti. Per ripensarci: ↶');}
+function deleteSelected(){if(busy)return false;if(grpN()){grpDel();return true;}
   if(selOvl&&!selMusic&&!items.some(c=>c.id===selId)){const c=ovl.find(x=>x.id===selOvl);if(!c)return false;pushUndo('tolto «'+c.name+'»');ovl.splice(ovl.indexOf(c),1);selOvl=null;render();return true;}
   if(selMusic){const mc=music.find(x=>x.id===selMusic);if(!mc)return false;pushUndo('musica tolta');music.splice(music.indexOf(mc),1);selMusic=null;render();return true;}
   const i=items.findIndex(c=>c.id===selId);if(i<0)return false;const c=items[i];
@@ -4494,6 +4545,7 @@ const undoSt=[],redoSt=[],HMAX=30;let lastTag='',lastTagT=0;
 const readSettings=()=>({fmt:$('fmt').value,fit:$('fit').value,defDur:$('defDur').value,quality:$('quality').value});
 let setSnap=readSettings();
 function snap(label){return {label,titles:titles.map(x=>Object.assign({},x)),mix:Object.assign({},mix),mixA:mixA.slice(),mixS,ovl:ovl.map(o=>{const q={o};OVK.forEach(k=>q[k]=o[k]);return q;}),music:music.map(mc=>({mc,tr:mc.tr||0,start:mc.start,vol:mc.vol,tin:mc.tin,dur:mc.dur,fin:mc.fin||0,fout:mc.fout||0})),media:media.slice(),list:items.map(it=>({it,dur:it.dur,tin:it.tin||0,vol:it.vol!=null?it.vol:1,ain:it.ain||0,aout:it.aout||0,fin:it.fin||0,fout:it.fout||0,xf:it.xf||0})),settings:Object.assign({},setSnap)};}
+function pushSnap(h){lastTag='';undoSt.push(h);if(undoSt.length>HMAX)undoSt.shift();redoSt.length=0;updUndo();}   // stato fotografato all'inizio di un trascinamento
 function pushUndo(label,tag){const now=Date.now();
   if(tag&&tag===lastTag&&now-lastTagT<1500){lastTagT=now;return;}   // tocchi ripetuti su − ＋ contano come una modifica
   lastTag=tag||'';lastTagT=now;undoSt.push(snap(label));if(undoSt.length>HMAX)undoSt.shift();redoSt.length=0;updUndo();}
@@ -4576,7 +4628,7 @@ document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return
       '-',
       {l:'Taglia l’elemento selezionato',run:()=>click('cutBtn'),on:()=>!!btn('cutBtn')},
       {l:'Duplica la clip',run:()=>clipAct('dup'),on:()=>canClip('dup')},
-      {l:'Togli la clip',k:K('⌫'),run:()=>clipAct('del'),on:()=>canClip('del')},
+      {l:()=>grpN()?'Togli i '+grpN()+' elementi scelti':'Togli la clip',k:K('⌫'),run:()=>grpN()?grpDel():clipAct('del'),on:()=>grpN()>0&&!exporting||canClip('del')},
       '-',
       {l:'Aggancio',chk:()=>{const b=$('snapBtn');return !!(b&&(b.classList.contains('on')||b.getAttribute('aria-pressed')==='true'));},run:()=>click('snapBtn'),on:()=>!!btn('snapBtn')},
       {l:'Svuota la timeline',run:()=>click('clearBtn'),on:()=>!!btn('clearBtn')}]},
