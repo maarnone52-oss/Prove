@@ -733,6 +733,14 @@ html.pag #alane{top:149px;height:38px}html.pag #alane .aclip{height:38px}html.pa
 html.pag #lib .cbtns{flex-wrap:nowrap;gap:6px}html.pag #lib .cbtns .btn{white-space:nowrap;flex:0 1 auto;min-width:0;padding:0 7px!important;font-size:13px;min-height:32px;height:32px}
 @media (max-width:400px){html.pag #lib .cbtns{gap:4px}html.pag #lib .cbtns .btn{font-size:12px;padding:0 6px!important;letter-spacing:-.02em}html.pag #lib .lthumb{width:60px}}
 /* pagina File: tre schede (video, audio, foto) e righe basse */
+html.pag #allBtn,#libBar{display:none}
+html.pag #libBar{display:flex;gap:5px;align-items:center;flex:none;margin-top:7px;height:38px}
+html.pag #libBar .btn{flex:0 1 auto;min-width:0;height:36px;min-height:36px;padding:0 10px!important;font-size:13px;white-space:nowrap}
+html.pag #libBar .btn[data-s=add]{flex:1 1 auto;font-weight:800;color:#ffc44d}html.pag #libBar .note{flex:1 1 0;min-width:0;text-align:center;font-size:12.5px;margin:0}
+html.pag #libBar:not(.some) .btn:not([data-s=all]),html.pag #libBar.some .note{display:none}
+html.pag #lib .clip.pick{background:linear-gradient(180deg,#57451c,#3a2f16);box-shadow:inset 0 0 0 1.5px #ffc44d}
+html.pag #lib .clip.pick .lgrip{background:#ffb21e;color:#1b1305;font:800 14px system-ui,sans-serif}
+@media (max-width:400px){html.pag #libBar .btn{padding:0 7px!important;font-size:12px}}
 #libTabs{display:none}html.pag #libTabs .btn.on{background:linear-gradient(180deg,#ffc44d,#e89a00);color:#1b1305;border-color:#ffcf6b;border-bottom-color:#7a5000}
 html.pag #libTabs{display:flex;gap:6px;margin-top:10px;flex:none}
 html.pag #libTabs .btn{flex:1 1 0;min-width:0;min-height:38px;height:38px;padding:0 4px!important;font-size:14px;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
@@ -1004,6 +1012,7 @@ var splashDone=Promise.resolve();
       <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="note" id="loadTxt"></span><span class="lcd" id="loadPct">0%</span></div></div>
     <div id="libTabs" role="tablist" aria-label="Tipo di file"><button type="button" class="btn" role="tab" data-f="vid">Video <b></b></button><button type="button" class="btn" role="tab" data-f="aud">Audio <b></b></button><button type="button" class="btn" role="tab" data-f="img">Foto <b></b></button></div>
     <div id="lib" style="margin-top:12px" data-empty="Nessun file. Tocca «Aggiungi file multimediali»: video, foto e musica (sul Mac puoi anche trascinarli qui)."></div>
+    <div id="libBar"><button type="button" class="btn" data-s="all">Tutti</button><span class="note">Tocca i file per sceglierne più di uno</span><button type="button" class="btn" data-s="add"></button><button type="button" class="btn" data-s="up"></button><button type="button" class="btn" data-s="del">Togli</button><button type="button" class="btn" data-s="none" aria-label="Annulla la scelta">✕</button></div>
     <p class="note help">Trascina un elemento tenendolo per la maniglia ⠿ (col mouse anche dal nome) e lascialo nella timeline, nel punto che vuoi. Oppure tocca «＋ Timeline» per metterlo in fondo. Lo stesso file si può usare più volte.</p>
   </section>
 
@@ -1165,7 +1174,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='1.69.0';
+const VERSION='1.70.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -1652,10 +1661,27 @@ if(window.ResizeObserver)new ResizeObserver(fitCv).observe($('pvScreen'));
 /* ---------- elenco dei file caricati ---------- */
 function usedCount(m){return ALL().filter(c=>c.media===m).length;}
 let libF='vid',libSeen=new Set();const libTop={};try{const f=localStorage.getItem('arnovideo-schedaFile');if(['vid','aud','img'].includes(f))libF=f;}catch(e){}
+/* scelta multipla: si toccano le righe, il numero è l'ordine con cui finiranno nella timeline */
+const pick=[];let pkD=null;
+function pickSync(){for(let i=pick.length-1;i>=0;i--)if(!media.includes(pick[i])||pick[i].type!==libF)pick.splice(i,1);
+  $('lib').querySelectorAll('.clip').forEach(r=>{const i=pick.findIndex(m=>m.mid===+r.dataset.mid),g=r.querySelector('.lgrip'),t=i<0?'⠿':String(i+1);r.classList.toggle('pick',i>=0);r.setAttribute('aria-selected',i>=0);if(PAG&&g.textContent!==t)g.textContent=t;});
+  const b=$('libBar'),n=pick.length,all=media.filter(m=>m.type===libF).length,q=k=>b.querySelector('[data-s='+k+']');b.classList.toggle('some',n>0);
+  q('add').textContent=libF==='aud'?'＋♪1 ('+n+')':'＋ Timeline ('+n+')';q('up').textContent=libF==='aud'?'＋♪2':'Sopra';q('all').disabled=busy||!all||n===all;['add','up','del'].forEach(k=>q(k).disabled=busy);}
+function pickAdd(up,at,T){const L=pick.slice(),n=L.length;if(!n)return;let t=T==null?playT:T;
+  if(libF==='aud'){pushUndo(n+' audio nella musica '+(up?2:1));for(const m of L){const c=mkMusic(m,t,0,null,1,up?1:0);music.push(c);t+=c.dur;selMusic=c.id;}selId=null;}
+  else if(up){if(!items.length){setStatus('Prima metti almeno una clip nella traccia principale.',true);return;}pushUndo(n+' elementi sopra');for(const m of L){const c=mkOv(m,t);ovl.push(c);t+=c.dur;selOvl=c.id;}selId=selMusic=null;}
+  else{pushUndo('aggiunta di '+n+' elementi');const C=L.map(m=>mkClip(m));items.splice(at==null?items.length:at,0,...C);selId=C[n-1].id;selMusic=null;}
+  pick.length=0;render();setStatus(n===1?'Aggiunto 1 elemento.':'Aggiunti '+n+' elementi.');}
+function dropMedia(L){for(const m of L){const i=media.indexOf(m);if(i>=0)media.splice(i,1);for(const A of [music,ovl,items])for(let k=A.length-1;k>=0;k--)if(A[k].media===m)A.splice(k,1);}}
+{$('lib').addEventListener('pointerdown',e=>{pkD=[performance.now(),e.clientX,e.clientY];},true);
+  $('libBar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||busy)return;const k=b.dataset.s;
+    if(k==='all'){media.forEach(m=>{if(m.type===libF&&!pick.includes(m))pick.push(m);});pickSync();}else if(k==='none'){pick.length=0;pickSync();}
+    else if(k==='add')pickAdd(false);else if(k==='up')pickAdd(true);
+    else if(k==='del'&&pick.length){const L=pick.slice(),u=L.filter(m=>items.some(c=>c.media===m)||music.some(c=>c.media===m)||ovl.some(c=>c.media===m)).length;pushUndo('rimozione di '+L.length+' file dall\'elenco');pick.length=0;dropMedia(L);render();setStatus((L.length===1?'Tolto 1 file':'Tolti '+L.length+' file')+(u?' (anche dalla timeline)':'')+'. Per ripensarci: Modifica → Annulla.');}});}
 function libTab(f,user){const box=$('lib');if(f!==libF){libTop[libF]=box.scrollTop;libF=f;}if(user)try{localStorage.setItem('arnovideo-schedaFile',f);}catch(e){}
   const N={vid:0,aud:0,img:0};media.forEach(m=>N[m.type]++);box.dataset.f=f;box.classList.toggle('none',!!media.length&&!N[f]);
   box.dataset.none={vid:'Nessun video in elenco.',aud:'Nessun audio in elenco.',img:'Nessuna foto in elenco.'}[f];
-  $('libTabs').querySelectorAll('button').forEach(b=>{const on=b.dataset.f===f;b.classList.toggle('on',on);b.setAttribute('aria-selected',on);b.querySelector('b').textContent=N[b.dataset.f]||'';});}
+  $('libTabs').querySelectorAll('button').forEach(b=>{const on=b.dataset.f===f;b.classList.toggle('on',on);b.setAttribute('aria-selected',on);b.querySelector('b').textContent=N[b.dataset.f]||'';});pickSync();}
 $('libTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.f===libF)return;libTab(b.dataset.f,true);$('lib').scrollTop=libTop[libF]||0;});
 function renderLib(){
   const box=$('lib'),st=box.scrollTop,had=libF;box.innerHTML='';
@@ -1674,6 +1700,8 @@ function renderLib(){
 }
 $('lib').addEventListener('click',e=>{const row=e.target.closest('.clip');if(!row)return;
   const m=media.find(x=>x.mid===+row.dataset.mid);if(!m)return;const b=e.target.closest('button[data-a]');
+  if(!b&&PAG){if(busy||!pkD||performance.now()-pkD[0]>HOLD_MS-30||Math.hypot(e.clientX-pkD[1],e.clientY-pkD[2])>8)return;   // dito tenuto fermo: era l'anteprima
+    const i=pick.indexOf(m);if(i>=0)pick.splice(i,1);else pick.push(m);pickSync();return;}
   if(!b){const f=e.target.closest('.strip i[data-t]');const i=items.findIndex(c=>c.media===m);
     if(f&&i>=0&&!exporting){unlockPv();jumpTo(startOf(i)+(+f.dataset.t));}return;}
   if(busy)return;
@@ -2757,7 +2785,7 @@ const goToItem=id=>{const i=items.findIndex(x=>x.id===id);if(i>=0&&!exporting){u
     if(d.from==='tap'){if(Math.hypot(e.clientX-d.sx,e.clientY-d.sy)>8)d=null;return;}
     if(!d.ghost){if(Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<6)return;
       d.ghost=document.createElement('div');d.ghost.className='dragghost';if(d.thumb)d.ghost.style.backgroundImage='url('+d.thumb+')';
-      d.ghost.innerHTML='<span></span>';d.ghost.querySelector('span').textContent=d.name;document.body.appendChild(d.ghost);
+      d.ghost.innerHTML='<span></span>';d.ghost.querySelector('span').textContent=d.from==='lib'&&pick.length>1&&pick.includes(d.m)?pick.length+' elementi':d.name;document.body.appendChild(d.ghost);
       if(d.from==='lib'&&window.arnoPag)window.arnoPag.go('timeline');   // trascinando un file si passa alla pagina della timeline
       if(d.el)d.el.classList.add('drag');}
     d.ghost.style.left=(e.clientX-60)+'px';d.ghost.style.top=(e.clientY-34)+'px';
@@ -2778,6 +2806,7 @@ const goToItem=id=>{const i=items.findIndex(x=>x.id===id);if(i>=0&&!exporting){u
       const id=dd.id;selId=id;selMusic=null;renderMusic();const x=trackX(e);renderSel();[...$('lane').children].forEach(el=>el.classList.toggle('sel',+el.dataset.id===id));
       if(!exporting){unlockPv();jumpTo(xToT(snapX(x)));}return;}
     if(!dd.ghost||dd.at==null||e.type==='pointercancel')return;
+    if(dd.from==='lib'&&pick.length>1&&pick.includes(dd.m)){pickAdd(dd.m.type==='aud'?!!dd.tr:!!dd.up,dd.at,dd.m.type!=='aud'&&dd.up?dd.ut:null);return;}
     if(dd.from==='lib'&&dd.m.type==='aud'){pushUndo('musica «'+dd.m.name+'»');const mc=mkMusic(dd.m,playT,0,null,1,dd.tr);music.push(mc);selMusic=mc.id;selId=null;render();return;}
     if(dd.from==='lib'&&dd.up){pushUndo('«'+dd.m.name+'» sopra');const c=mkOv(dd.m,dd.ut);ovl.push(c);selOvl=c.id;selId=selMusic=null;render();return;}
     if(dd.from==='lib'){pushUndo('aggiunta di «'+dd.m.name+'»');const c=mkClip(dd.m);items.splice(dd.at,0,c);selId=c.id;render();}
@@ -4205,7 +4234,7 @@ document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return
       {l:'Progetti recenti e configurazioni…',run:()=>{arnoMenu('recent');const r=$('recent');if(window.arnoPag){window.arnoPag.go('progetto');return;}if(r&&!r.hidden)r.scrollIntoView({block:'nearest'});},on:()=>!!btn('recentBtn')},
       '-',
       {l:'Aggiungi file multimediali…',run:()=>arnoMenu('open'),on:()=>!!btn('addBtn')},
-      {l:'Tutti nella timeline',run:()=>click('allBtn'),on:()=>!!btn('allBtn')},
+      ...(PAG?[]:[{l:'Tutti nella timeline',run:()=>click('allBtn'),on:()=>!!btn('allBtn')}]),
       '-',
       {l:'Salva il video esportato',run:()=>click('saveBtn'),on:()=>!!btn('saveBtn')}]},
     {t:'Modifica',items:[
