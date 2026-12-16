@@ -732,6 +732,25 @@ html.pag #alane{top:149px;height:38px}html.pag #alane .aclip{height:38px}html.pa
 /* comandi stretti sotto il video e sotto la timeline */
 html.pag #lib .cbtns{flex-wrap:nowrap;gap:6px}html.pag #lib .cbtns .btn{white-space:nowrap;flex:0 1 auto;min-width:0;padding:0 7px!important;font-size:13px;min-height:32px;height:32px}
 @media (max-width:400px){html.pag #lib .cbtns{gap:4px}html.pag #lib .cbtns .btn{font-size:12px;padding:0 6px!important;letter-spacing:-.02em}html.pag #lib .lthumb{width:60px}}
+/* pagina File: tre schede (video, audio, foto) e righe basse */
+#libTabs{display:none}html.pag #libTabs .btn.on{background:linear-gradient(180deg,#ffc44d,#e89a00);color:#1b1305;border-color:#ffcf6b;border-bottom-color:#7a5000}
+html.pag #libTabs{display:flex;gap:6px;margin-top:10px;flex:none}
+html.pag #libTabs .btn{flex:1 1 0;min-width:0;min-height:38px;height:38px;padding:0 4px!important;font-size:14px;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+html.pag #libTabs b{font:700 12px "SF Mono",Menlo,monospace;opacity:.75}
+html.pag #lib{gap:5px;padding:5px}
+html.pag #lib[data-f=vid] .clip:not(.vid),html.pag #lib[data-f=aud] .clip:not(.aud),html.pag #lib[data-f=img] .clip:not(.img){display:none}
+html.pag #lib.none::before{content:attr(data-none);margin:auto;color:var(--dim);font-size:15px;text-align:center;padding:0 20px}
+html.pag #lib .clip{flex:none;flex-wrap:nowrap;height:50px;min-height:0;border-left-width:3px;box-sizing:border-box}
+html.pag #lib .lgrip{width:28px;font-size:15px}html.pag #lib .cbtns [data-a=add]{color:#ffc44d;font-weight:800}html.pag #lib .vid .cbtns [data-a=add],html.pag #lib .img .cbtns [data-a=add]{min-width:40px;font-size:17px}html.pag #lib .lgrip small{display:none}
+html.pag #lib .lthumb,html.pag #lib .lthumb.aud{flex:none;width:64px;height:auto;min-height:0;align-self:stretch;aspect-ratio:auto;font-size:20px}html.pag #lib .lthumb.aud{width:34px}
+html.pag #lib .cbody{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:1fr 1fr;gap:0 7px;padding:4px 6px 4px 8px;align-items:center}
+html.pag #lib .cname{grid-area:1/1/2/3;font-size:13px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;word-break:normal;align-self:end}
+html.pag #lib .cdur{grid-area:2/1/3/2;font-size:11.5px;line-height:1.2;padding:0;align-self:center}
+html.pag #lib .used{grid-area:2/2/3/3;justify-self:start;font-size:11px;line-height:1.2;padding:0;border:0;background:none;max-width:100%;overflow:hidden;white-space:nowrap}
+html.pag #lib .cbtns{grid-area:1/3/3/4;margin:0;gap:5px}
+@media (max-width:400px){html.pag #lib .lthumb{width:50px}html.pag #lib .lthumb.aud{width:26px}html.pag #lib .lgrip{width:24px}}
+html.pag #lib .cbtns .btn{height:34px;min-height:34px;min-width:32px;font-size:12.5px;padding:0 7px!important}
+@media (max-width:400px){html.pag #lib .cbtns{gap:3px}html.pag #lib .cbtns .btn{min-width:28px;font-size:12px;padding:0 5px!important}html.pag #lib .vid .cbtns [data-a=add],html.pag #lib .img .cbtns [data-a=add]{min-width:34px}html.pag #lib .cbody{padding:4px 4px 4px 6px;gap:0 5px}}
 #tlCtl{gap:4px 8px}#tlCtl .btn,html.pag #mirrorBox .mini .btn,html.pag #tlCtl .tlbar .btn{min-height:27px!important;height:27px!important;font-size:12px!important;border-radius:7px}
 html.pag #mirrorBox .mini .btn{font-size:14px!important}html.pag #mirrorBox .mini #clock2{font-size:12px;min-width:88px;letter-spacing:-.02em}
 #tlCtl .vrow{gap:5px}#tlCtl .vrow #viewSel{flex:1.15 1 0;min-width:0}#tlCtl .vrow .tlbar{flex:2 1 0;min-width:0;display:flex;margin:0}html.pag #tlCtl .vrow .tlbar .btn{flex:1 1 0;overflow:hidden}html.pag #tlCtl .vrow #cutBtn{flex:1.5 1 0}
@@ -983,6 +1002,7 @@ var splashDone=Promise.resolve();
     <input type="file" id="file" multiple hidden>
     <div id="loadBox" hidden><div class="bar"><i id="loadBar"></i></div>
       <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="note" id="loadTxt"></span><span class="lcd" id="loadPct">0%</span></div></div>
+    <div id="libTabs" role="tablist" aria-label="Tipo di file"><button type="button" class="btn" role="tab" data-f="vid">Video <b></b></button><button type="button" class="btn" role="tab" data-f="aud">Audio <b></b></button><button type="button" class="btn" role="tab" data-f="img">Foto <b></b></button></div>
     <div id="lib" style="margin-top:12px" data-empty="Nessun file. Tocca «Aggiungi file multimediali»: video, foto e musica (sul Mac puoi anche trascinarli qui)."></div>
     <p class="note help">Trascina un elemento tenendolo per la maniglia ⠿ (col mouse anche dal nome) e lascialo nella timeline, nel punto che vuoi. Oppure tocca «＋ Timeline» per metterlo in fondo. Lo stesso file si può usare più volte.</p>
   </section>
@@ -1145,7 +1165,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='1.68.3';
+const VERSION='1.69.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -1201,6 +1221,7 @@ function loadUI(pct,txt){const b=$('loadBox');if(pct==null){b.hidden=true;return
 const mb=n=>n<1048576?Math.max(1,Math.round(n/1024))+' KB':(n/1048576).toFixed(n<10485760?1:0)+' MB';
 async function addFiles(files){if(!files.length||busy)return;
   pushUndo('caricamento di '+files.length+' file');setStatus('Carico '+files.length+' file…');
+  {const ty=f=>/^image\//.test(f.type)?'img':/^audio\//.test(f.type)||/\.(mp3|wav|m4a|aac|flac|aiff?)$/i.test(f.name)?'aud':'vid';if(files.length&&!files.some(f=>ty(f)===libF))libTab(ty(files[0]),true);}   // si apre la scheda di ciò che si sta aggiungendo
   loading=true;const tot=files.reduce((a,f)=>a+f.size,0)||1;let done=0,k=0;
   const show=(f,phase,what)=>loadUI((done+f.size*phase)/tot*100,'Carico '+k+' di '+files.length+' · '+f.name+' ('+mb(f.size)+') · '+what);
   for(const f of files){k++;show(f,0.05,'lettura…');
@@ -1630,18 +1651,26 @@ if(window.ResizeObserver)new ResizeObserver(fitCv).observe($('pvScreen'));
 
 /* ---------- elenco dei file caricati ---------- */
 function usedCount(m){return ALL().filter(c=>c.media===m).length;}
+let libF='vid',libSeen=new Set();const libTop={};try{const f=localStorage.getItem('arnovideo-schedaFile');if(['vid','aud','img'].includes(f))libF=f;}catch(e){}
+function libTab(f,user){const box=$('lib');if(f!==libF){libTop[libF]=box.scrollTop;libF=f;}if(user)try{localStorage.setItem('arnovideo-schedaFile',f);}catch(e){}
+  const N={vid:0,aud:0,img:0};media.forEach(m=>N[m.type]++);box.dataset.f=f;box.classList.toggle('none',!!media.length&&!N[f]);
+  box.dataset.none={vid:'Nessun video in elenco.',aud:'Nessun audio in elenco.',img:'Nessuna foto in elenco.'}[f];
+  $('libTabs').querySelectorAll('button').forEach(b=>{const on=b.dataset.f===f;b.classList.toggle('on',on);b.setAttribute('aria-selected',on);b.querySelector('b').textContent=N[b.dataset.f]||'';});}
+$('libTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.f===libF)return;libTab(b.dataset.f,true);$('lib').scrollTop=libTop[libF]||0;});
 function renderLib(){
-  const box=$('lib'),st=box.scrollTop;box.innerHTML='';
+  const box=$('lib'),st=box.scrollTop,had=libF;box.innerHTML='';
+  // apertura di un progetto: se la scheda scelta è vuota si mostra la prima che contiene qualcosa
+  {const now=new Set(media.map(m=>m.mid));if(media.length&&!media.some(m=>libSeen.has(m.mid))&&!media.some(m=>m.type===libF))libF=['vid','aud','img'].find(f=>media.some(m=>m.type===f));libSeen=now;}
   media.forEach(m=>{
     const c=document.createElement('div');c.className='clip '+m.type;c.dataset.mid=m.mid;const u=usedCount(m);
     const mu=m.type==='aud'?music.filter(x=>x.media===m).length:0;
     c.innerHTML='<div class="lgrip" title="Trascina nella timeline">⠿<small>'+(m.type==='img'?'FOTO':m.type==='aud'?'AUDIO':'VIDEO')+'</small></div>'+
       (m.type==='aud'?'<div class="lthumb aud">♪</div>':'<div class="lthumb'+(m.thumb?'':' wait')+'"'+(m.thumb?' style="background-image:url('+m.thumb+')"':'')+'></div>')+
-      '<div class="cbody"><div class="cname"></div><div class="cdur">'+fmtT(m.dur)+'</div>'+((u||mu)?'<span class="used">nella timeline'+((u||mu)>1?' ×'+(u||mu):'')+'</span>':'')+
-      '<div class="cbtns">'+(m.type==='vid'&&nativeRender()?'<button class="btn xs" data-a="mp4" title="Converti in MP4 (formato unico per l\'esportazione)" style="padding:0 8px">→ MP4</button>':'')+(m.type==='aud'&&!/\.(m4a|aac|mp4)$/i.test(m.name)?'<button class="btn xs" data-a="aac" title="Converti in AAC (.m4a)" style="padding:0 8px">→ AAC</button>':'')+'<button class="btn xs" data-a="add" style="padding:0 10px">'+(PAG&&m.type==='aud'?'＋ ♪ 1':'＋ Timeline')+'</button>'+(PAG?'<button class="btn xs" data-a="up" style="padding:0 10px">'+(m.type==='aud'?'＋ ♪ 2':'＋ Sopra')+'</button>':'')+'<button class="btn xs" data-a="del" aria-label="Togli dall\'elenco">✕</button></div></div><i class="hold"></i>';
+      '<div class="cbody"><div class="cname"></div><div class="cdur">'+fmtT(m.dur)+'</div>'+((u||mu)?'<span class="used" title="nella timeline">'+(PAG?'✓':'nella timeline')+((u||mu)>1?' ×'+(u||mu):'')+'</span>':'')+
+      '<div class="cbtns">'+(m.type==='vid'&&nativeRender()?'<button class="btn xs" data-a="mp4" title="Converti in MP4 (formato unico per l\'esportazione)" style="padding:0 8px">→ MP4</button>':'')+(m.type==='aud'&&!/\.(m4a|aac|mp4)$/i.test(m.name)?'<button class="btn xs" data-a="aac" title="Converti in AAC (.m4a)" style="padding:0 8px">'+(PAG?'AAC':'→ AAC')+'</button>':'')+'<button class="btn xs" data-a="add" aria-label="Aggiungi alla timeline" style="padding:0 10px">'+(PAG&&m.type==='aud'?'＋♪1':PAG?'＋':'＋ Timeline')+'</button>'+(PAG?'<button class="btn xs" data-a="up" style="padding:0 10px">'+(m.type==='aud'?'＋♪2':'Sopra')+'</button>':'')+'<button class="btn xs" data-a="del" aria-label="Togli dall\'elenco">✕</button></div></div><i class="hold"></i>';
     c.querySelector('.cname').textContent=m.name;
     box.appendChild(c);});
-  box.scrollTop=st;$('allBtn').disabled=!media.length||busy;
+  libTab(libF);box.scrollTop=had===libF?st:0;$('allBtn').disabled=!media.length||busy;
 }
 $('lib').addEventListener('click',e=>{const row=e.target.closest('.clip');if(!row)return;
   const m=media.find(x=>x.mid===+row.dataset.mid);if(!m)return;const b=e.target.closest('button[data-a]');
