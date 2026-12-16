@@ -1087,7 +1087,7 @@ var splashDone=Promise.resolve();
       <button class="btn xs" id="undoBtn" disabled>↶ <span id="undoN"></span></button>
       <button class="btn xs" id="redoBtn" disabled>↷ <span id="redoN"></span></button>
       <button class="btn xs" id="snapBtn" title="Aggancio: il segno rosso e la musica si attaccano ai tagli fra le clip" style="padding:0 10px">🧲 Aggancio</button>
-      <button class="btn xs" id="cutBtn" title="Taglia la clip nel punto del segno rosso" style="padding:0 10px">✂︎ Taglia</button>
+      <button class="btn xs" id="cutBtn" title="Taglia in due l'elemento selezionato nel punto del segno rosso" style="padding:0 10px">✂︎ Taglia</button>
       <span class="sp"></span>
       <button class="btn xs" id="clearBtn" disabled>Svuota</button>
     </div>
@@ -1223,7 +1223,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='1.80.0';
+const VERSION='1.81.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -1247,6 +1247,8 @@ function fIn(c){return Math.max(0,Math.min(c.fin||0,(c.dur-aIn(c)-aOut(c))));}
 function fOut(c){return Math.max(0,Math.min(c.fout||0,(c.dur-aIn(c)-aOut(c))-fIn(c)));}
 /* dissolvenze audio della musica: come per le clip. La fine è quella che si sente davvero: se il brano dura più del video, la chiusura cade alla fine del video */
 function musLen(mc){const E=totalDur();return E>mc.start+.01?Math.min(mc.dur,E-mc.start):mc.dur;}
+// il pezzo che continua esattamente questo (musica tagliata in due): sulla giunta il suono non si deve interrompere
+function musNext(mc){const e=mc.start+mc.dur,k=(mc.tin||0)+mc.dur;return music.find(n=>n!==mc&&n.media===mc.media&&(n.tr||0)===(mc.tr||0)&&Math.abs(n.start-e)<.002&&Math.abs((n.tin||0)-k)<.002);}
 function mFi(mc){return Math.max(0,Math.min(mc.fin||0,musLen(mc)));}
 function mFo(mc){return Math.max(0,Math.min(mc.fout||0,musLen(mc)-mFi(mc)));}
 function musEnv(mc,lt){const L=musLen(mc),a=mFi(mc),b=mFo(mc);let f=1;if(a>0&&lt<a)f=lt/a;if(b>0&&lt>L-b)f=Math.min(f,(L-lt)/b);return Math.max(0,Math.min(1,f));}
@@ -2754,14 +2756,14 @@ function relayout(){   // aggiorna larghezze e tempi senza ricostruire la timeli
 })();
 
 function placeHead(){const ph=$('phead');if(!items.length){ph.style.display='none';return;}ph.style.display='';
-  const x=tToX(playT);ph.style.transform='translate3d('+x+'px,0,0)';if(window.arnoRoll)window.arnoRoll.sync();
+  cutUI();const x=tToX(playT);ph.style.transform='translate3d('+x+'px,0,0)';if(window.arnoRoll)window.arnoRoll.sync();
   if(playing||exporting){const tr=$('track');if(x<tr.scrollLeft+20||x>tr.scrollLeft+tr.clientWidth-40)tr.scrollLeft=x-tr.clientWidth*0.3;}}
 function setClipVol(c,v){c.vol=v;applyClipVol();paintSoon();const cv=$('clipVal');if(cv)cv.textContent=Math.round(v*100)+'%';
   const mi=$('selBar').querySelector('[data-s=mute]');if(mi)mi.textContent=v===0?'🔇':'🔊';
   const el=$('lane').querySelector('.tclip[data-id="'+c.id+'"]');if(el){let t=el.querySelector('.tvol');
     if(v<0.995){if(!t){t=document.createElement('div');t.className='tvol';el.appendChild(t);}t.textContent=v===0?'🔇':'🔈 '+Math.round(v*100)+'%';}else if(t)t.remove();}
   scheduleSave();}
-function renderSel(){paintSoon();const bar=$('selBar'),i=items.findIndex(c=>c.id===selId);
+function renderSel(){paintSoon();setTimeout(cutUI,0);const bar=$('selBar'),i=items.findIndex(c=>c.id===selId);
   const mc=music.find(x=>x.id===selMusic);
   if(i>=0||mc)selOvl=null;const oc=ovl.find(x=>x.id===selOvl);document.querySelectorAll('.oclip').forEach(e=>e.classList.toggle('sel',!!oc&&+e.dataset.oid===oc.id));
   if(oc){const B=(a,t,x)=>'<button class="btn xs" data-ov="'+a+'" style="padding:0 8px"'+(x||'')+'>'+t+'</button>';
@@ -3149,7 +3151,7 @@ function musicInit(){MP.forEach((p,k)=>{if(!p.el){p.el=document.createElement('a
 function applyMusicVol(){if(snd&&snd.cur)snd.cur.vol();MP.forEach(elMusVol);}
 function elMusVol(p){{if(!p.cur)return;if(p.hold&&p.gain){p.gain.gain.value=0;return;}const v=Math.max(0,Math.min(1,p.cur.vol))*musEnv(p.cur,playT-p.cur.start);if(p.gain)p.gain.gain.value=v;else if(p.el)try{p.el.volume=Math.min(1,v*mixLevel(musKey(p.cur))*monK());}catch(e){}}}
 function syncMusic(T,own){if(!music.length){musicStop();return;}musicInit();MP.forEach((p,k)=>{const el=p.el;
-  let mc=music.find(m=>(MP.length<2||(m.tr||0)===k)&&T>=m.start&&T<m.start+m.dur-0.02);if(own&&mc&&mc.media._mx!==null)mc=null;   // già suonata dal motore delle clip
+  let mc=music.find(m=>(MP.length<2||(m.tr||0)===k)&&T>=m.start&&T<m.start+m.dur-(musNext(m)?0:0.02));if(own&&mc&&mc.media._mx!==null)mc=null;   // già suonata dal motore delle clip
   if(!mc){if(!el.paused)el.pause();p.cur=null;return;}
   if(p.cur!==mc){p.cur=mc;if(el.dataset.url!==mc.media.url){el.src=mc.media.url;el.dataset.url=mc.media.url;}applyMusicVol();}
   if(mc.fin||mc.fout)elMusVol(p);
@@ -3251,7 +3253,7 @@ const snd=(function(){if(!PAG)return null;const PRE=3,SEC=10,MAXP=14,XF=.008;con
     /* musica: stessi pezzi decodificati e stesso orologio delle clip, così parte esattamente dal punto del segno rosso */
     let MS=null,msig='',mdone=new Set(),mlive=[],mgen=0;const MG=new Map();
     const sigM=()=>music.map(m=>[m.id,m.media.mid,m.start,m.tin,m.dur,m.tr||0,m.fin||0,m.fout||0].join()).join('|')+totalDur();
-    function segs(){const E0=totalDur(),US=[[],[]],o=[];for(const mc of music){const used=US[mc.tr?1:0],S=mc.start,E=S+mc.dur-.02;let x0=S,x1=Math.min(E,E0);for(const [p,q] of used){if(p<=x0&&q>x0)x0=Math.min(q,x1);else if(p>x0&&p<x1)x1=p;}used.push([S,E]);if(x1>x0)o.push({mc,x0,x1});}return o;}   // nella stessa traccia, se due brani si accavallano suona il primo
+    function segs(){const E0=totalDur(),US=[[],[]],o=[];for(const mc of music){const used=US[mc.tr?1:0],S=mc.start,E=S+mc.dur-.02;let x0=S,x1=Math.min(E,E0);for(const [p,q] of used){if(p<=x0&&q>x0)x0=Math.min(q,x1);else if(p>x0&&p<x1)x1=p;}used.push([S,E]);const nx=musNext(mc);if(nx&&x1>=S+mc.dur-.03)x1=Math.min(E0,S+mc.dur+XF);if(x1>x0)o.push({mc,x0,x1});}return o;}   // nella stessa traccia, se due brani si accavallano suona il primo
     function mcut(){mgen++;mlive.splice(0).forEach(([q,f])=>{try{f.gain.cancelScheduledValues(0);f.gain.setTargetAtTime(0,actx.currentTime,.006);setTimeout(()=>{try{q.stop();f.disconnect();}catch(e){}},50);}catch(e){}});mdone=new Set();const O=[...MG.values()];MG.clear();setTimeout(()=>O.forEach(g=>{try{g.disconnect();}catch(e){}}),120);}
     const mgain=(mc,T)=>{let g=MG.get(mc);if(!g){g=actx.createGain();g.gain.value=Math.max(0,Math.min(1,mc.vol));g.connect(mc.tr?busN:busM);MG.set(mc,g);const e=g._in=actx.createGain();e.connect(g);
         const L=musLen(mc),a=mFi(mc),b=mFo(mc);if(a||b){const n=actx.currentTime,t0=Math.max(0,T-mc.start),w0=Math.max(n,clock(mc.start+t0)),x=t0+(w0-clock(mc.start+t0));e.gain.setValueAtTime(musEnv(mc,x),w0);[a,L-b,L].forEach(t=>{const w=clock(mc.start+t);if(t>x&&w>w0)e.gain.linearRampToValueAtTime(musEnv(mc,t),w);});}}return g._in;};
@@ -3547,16 +3549,21 @@ function setT(t){const tot=totalDur();playT=Math.max(0,Math.min(tot,t||0));const
 function locate(t){let acc=0;for(let i=0;i<items.length;i++){const d=items[i].dur;
   if(t<acc+d||i===items.length-1)return {i,off:Math.max(0,Math.min(d,t-acc)),acc};acc+=d-xfOf(i+1);}return null;}
 function startOf(i){let a=0;for(let k=0;k<i;k++)a+=items[k].dur-xfOf(k+1);return a;}
-/* taglio della clip nel punto del segno rosso: diventa due clip */
+/* taglio sul segno rosso: solo l'elemento selezionato (clip, musica o video sopra) diventa due pezzi */
+function cutSel(){const i=items.findIndex(c=>c.id===selId),m=i<0&&music.find(x=>x.id===selMusic),o=i<0&&!m&&ovl.find(x=>x.id===selOvl),c=i>=0?items[i]:m||o;if(!c)return null;
+  const off=Math.round((playT-(i>=0?startOf(i):c.start))*FPS)/FPS;return {k:i>=0?'clip':m?'mus':'ov',i,c,off,ok:off>=.1-1e-6&&off<=c.dur-.1+1e-6};}
+function cutUI(){const b=$('cutBtn');if(!b)return;const q=busy?null:cutSel(),d=!q||!q.ok;if(b.disabled!==d)b.disabled=d;}   // acceso solo quando taglia davvero
 async function splitAtHead(){if(busy||!items.length)return;await stopPlay();
-  const L=locate(playT);if(!L){return;}const c=items[L.i];let off=Math.round(L.off*FPS)/FPS;
-  if(off<0.1||off>c.dur-0.1){setStatus('Per tagliare, porta il segno rosso dentro una clip (non proprio all\'inizio o alla fine).',true);return;}
-  pushUndo('taglio di «'+c.name+'»');
-  const ain=aIn(c),aout=aOut(c),d2=c.dur-off;
-  const n=mkClip(c.media,d2,c.type==='vid'?(c.tin||0)+off:0,c.vol,Math.max(0,ain-off),Math.min(aout,d2),0,c.fout||0);c.fout=0;
-  c.ain=Math.min(ain,off);c.aout=Math.max(0,off-(c.dur-aout));c.dur=off;
-  items.splice(L.i+1,0,n);selId=n.id;
-  render();setStatus('«'+c.name+'» tagliata in due a '+fmtT(playT)+'.');}
+  const q=cutSel();if(!q){setStatus('Per tagliare, seleziona prima una clip o una musica.',true);return;}const c=q.c,off=q.off,d2=c.dur-off;
+  if(!q.ok){setStatus('Per tagliare, porta il segno rosso dentro l’elemento selezionato (non proprio all\'inizio o alla fine).',true);return;}
+  const nome=q.k==='mus'?c.media.name:c.name;pushUndo('taglio di «'+nome+'»');
+  if(q.k==='mus'){const n=mkMusic(c.media,c.start+off,(c.tin||0)+off,d2,c.vol,c.tr,0,c.fout||0);c.fout=0;c.dur=off;music.splice(music.indexOf(c)+1,0,n);selMusic=n.id;}
+  else if(q.k==='ov'){const n=mkOv(c.media,c.start+off,c.type==='vid'?(c.tin||0)+off:0,d2,{size:c.size,px:c.px,py:c.py,op:c.op,fd:c.fd});c.dur=off;ovl.splice(ovl.indexOf(c)+1,0,n);selOvl=n.id;if(ovE)ovE.bump();}
+  else{const ain=aIn(c),aout=aOut(c);
+    const n=mkClip(c.media,d2,c.type==='vid'?(c.tin||0)+off:0,c.vol,Math.max(0,ain-off),Math.min(aout,d2),0,c.fout||0);c.fout=0;
+    c.ain=Math.min(ain,off);c.aout=Math.max(0,off-(c.dur-aout));c.dur=off;
+    items.splice(q.i+1,0,n);selId=n.id;}
+  render();setStatus('«'+nome+'» tagliata in due a '+fmtT(playT)+'.');}
 $('cutBtn').onclick=()=>splitAtHead();
 function setAggancio(v){snapOn=v;$('snapBtn').classList.toggle('on',v);$('snapBtn').textContent=v?'🧲 Aggancio ✓':'🧲 Aggancio';try{localStorage.setItem('arnovideo-aggancio',v?'1':'0');}catch(e){}}
 $('snapBtn').onclick=()=>setAggancio(!snapOn);setAggancio(snapOn);
@@ -4433,7 +4440,7 @@ function applySnap(h){titles.length=0;(h.titles||[]).forEach(x=>titles.push(Obje
 function undo(){if(busy||!undoSt.length)return;const h=undoSt.pop();redoSt.push(snap(h.label));applySnap(h);lastTag='';render();setStatus('Annullato: '+h.label+'.');}
 function redo(){if(busy||!redoSt.length)return;const h=redoSt.pop();undoSt.push(snap(h.label));applySnap(h);lastTag='';render();setStatus('Ripetuto: '+h.label+'.');}
 function resetHistory(){undoSt.length=0;redoSt.length=0;lastTag='';setSnap=readSettings();updUndo();}
-function updUndo(){$('cutBtn').disabled=busy||!items.length;$('undoBtn').disabled=busy||!undoSt.length;$('redoBtn').disabled=busy||!redoSt.length;
+function updUndo(){cutUI();$('undoBtn').disabled=busy||!undoSt.length;$('redoBtn').disabled=busy||!redoSt.length;
   $('undoN').textContent=undoSt.length?'('+undoSt.length+')':'';$('redoN').textContent=redoSt.length?'('+redoSt.length+')':'';}
 $('undoBtn').onclick=undo;$('redoBtn').onclick=redo;
 const setNames={fmt:'formato',fit:'adattamento',defDur:'durata predefinita delle foto',quality:'qualità'};
@@ -4505,7 +4512,7 @@ document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return
       {l:()=>'Annulla'+(undoSt.length?' '+undoSt[undoSt.length-1].label:''),k:K('⌘Z','Ctrl+Z'),run:()=>undo(),on:()=>undoSt.length>0&&!busy},
       {l:'Ripeti',k:K('⇧⌘Z','Ctrl+Maiusc+Z'),run:()=>redo(),on:()=>redoSt.length>0&&!busy},
       '-',
-      {l:'Taglia alla testina',run:()=>click('cutBtn'),on:()=>!!btn('cutBtn')},
+      {l:'Taglia l’elemento selezionato',run:()=>click('cutBtn'),on:()=>!!btn('cutBtn')},
       {l:'Duplica la clip',run:()=>clipAct('dup'),on:()=>canClip('dup')},
       {l:'Togli la clip',k:K('⌫'),run:()=>clipAct('del'),on:()=>canClip('del')},
       '-',
