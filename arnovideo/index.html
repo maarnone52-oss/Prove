@@ -1145,7 +1145,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='1.68.0';
+const VERSION='1.68.1';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -2987,6 +2987,24 @@ function audioInit(){
   [[busC,meterC],[busM,meterM]].forEach(([b,m])=>{if(dest)b.connect(dest);b.connect(mon);b.connect(m);});
   applyMix();
 }
+/* audio bloccato: a volte iOS lascia il motore audio «attivo» ma con l'orologio fermo (dopo una telefonata, un cambio di cuffie, poca memoria…).
+   Tutta la riproduzione segue quell'orologio, quindi si controlla sempre che cammini; se è fermo si risveglia, e se non basta si ricostruisce. */
+function sessPlay(){const s=navigator.audioSession;if(s&&s.type!=='playback')try{s.type='playback';}catch(e){}}
+const AU=(function(){let lc=-1,lt=0,frozen=false,n=0;const lim=(p,ms)=>Promise.race([Promise.resolve(p).catch(()=>{}),sleep(ms)]);
+  async function alive(ms){if(!actx||actx.state!=='running')return false;const a=actx.currentTime,t=performance.now();while(performance.now()-t<ms){await sleep(15);if(actx.currentTime!==a){frozen=false;lc=-1;return true;}}return false;}
+  function reset(){const old=actx;if(!old)return;n++;try{snd&&snd.tape.stop();}catch(e){}
+    players.splice(0).forEach(p=>{try{p.v.pause();p.v.removeAttribute('src');p.v.load();p.v.remove();}catch(e){}});   // un lettore resta legato per sempre al motore con cui è nato
+    MP.forEach(p=>{if(p.el)try{p.el.pause();p.el.removeAttribute('src');p.el.load();p.el.remove();}catch(e){}p.el=p.node=p.gain=p.cur=null;});
+    actx=null;frozen=false;lc=-1;try{const q=old.close();if(q&&q.catch)q.catch(()=>{});}catch(e){}
+    audioInit();try{actx.resume().catch(()=>{});}catch(e){}musicInit();MP.forEach(o=>{try{const p=o.el.play();if(p&&p.catch)p.catch(()=>{});o.el.pause();}catch(e){}});}
+  // prima di suonare: vero se l'orologio audio cammina
+  async function ready(){audioInit();if(!actx)return false;if(actx.state!=='running')await lim(actx.resume(),800);if(await alive(300))return true;
+    await lim(actx.suspend(),400);await lim(actx.resume(),500);if(await alive(300))return true;
+    reset();await lim(actx.resume(),800);return alive(500);}
+  if(PAG){setInterval(()=>{if(!actx||document.hidden||actx.state!=='running'){lc=-1;frozen=false;return;}const c=actx.currentTime,t=performance.now();if(c!==lc||t-lt>2500&&!frozen){if(c!==lc)frozen=false;lc=c;lt=t;}else if(t-lt>900)frozen=true;},300);
+    // iOS lascia ripartire l'audio solo dentro un tocco: se è fermo si sistema al primo tocco, prima ancora del comando toccato
+    ['touchend','click'].forEach(ev=>window.addEventListener(ev,()=>{if(!actx||playing||exporting||busy)return;if(frozen)reset();else if(actx.state!=='running'&&actx.state!=='closed')try{actx.resume().catch(()=>{});}catch(e){}},{capture:true,passive:true}));}
+  return {ready,alive,reset,lim,get frozen(){return frozen;},get resets(){return n;}};})();
 const players=[];             // due lettori che si alternano: il successivo si prepara mentre suona l'attuale
 function player(i){
   if(!players[i]){const v=makeVideo();const p={v,src:null};
@@ -3047,7 +3065,7 @@ const snd=(function(){if(!PAG)return null;const PRE=3,SEC=10,MAXP=14,XF=.008;con
     function prime(T,ahead){const js=[];for(let i=0;i<items.length;i++){const c=items[i],S=startOf(i);if(S>T+ahead)break;if(c.type!=='vid'||S+c.dur<T||!c.media._ai)continue;const a=c.media._ai,L=a.P*a.frameDur,x=Math.max(T-S,0)+(c.tin||0)+a.shift;js.push(piece(c.media,a,Math.max(0,Math.floor(x/L))).catch(()=>{fail=true;}));}return Promise.all(js);}
     return {pump,prime,get fail(){return fail;},vol(){G.forEach(o=>{o.v.gain.setTargetAtTime(clipGain(o.c),actx.currentTime,.012);});},
       stop(){dead=true;G.forEach(o=>{try{o.v.gain.setTargetAtTime(0,actx.currentTime,.006);}catch(e){}});setTimeout(()=>{live.slice().forEach(s=>{try{s.stop();}catch(e){}});G.forEach(o=>{try{o.v.disconnect();}catch(e){}});},40);}};}
-  async function ready(){const s=navigator.audioSession;if(s){try{s.type='playback';}catch(e){}}else if(/iPhone|iPad|iPod/.test(navigator.userAgent)&&!window.__sndTest)return false;   // senza questo comando l'interruttore del silenzioso zittirebbe l'app
+  async function ready(){if(navigator.audioSession)sessPlay();else if(/iPhone|iPad|iPod/.test(navigator.userAgent)&&!window.__sndTest)return false;   // senza questo comando l'interruttore del silenzioso zittirebbe l'app
     const ms=[...new Set(items.filter(c=>c.type==='vid').map(c=>c.media))];if(!ms.length)return false;
     const r=await Promise.race([Promise.all(ms.map(m=>m.noAudio?'':idx(m))),sleep(2500).then(()=>null)]);return !!r&&r.every(a=>a!==undefined);}
   /* jog e shuttle come una moviola: il nastro (clip e musica, come all'uscita master) scorre sotto la testina senza interruzioni.
@@ -3095,7 +3113,7 @@ const snd=(function(){if(!PAG)return null;const PRE=3,SEC=10,MAXP=14,XF=.008;con
       if(!v&&!D&&(!H.length||pn-H[H.length-1][0]>.35)){H=[];return;}   // nastro fermo
       raf=requestAnimationFrame(run);}
     // l'audio si sblocca solo dentro un tocco; intanto prepara i pezzi vicini al segno rosso
-    function arm(){try{audioInit();const s=navigator.audioSession;if(s)s.type='playback';if(actx&&actx.state!=='running')actx.resume().catch(()=>{});}catch(e){}if(!actx)return;
+    function arm(){try{audioInit();sessPlay();if(actx&&actx.state!=='running')actx.resume().catch(()=>{});}catch(e){}if(!actx)return;
       items.forEach(c=>{if(c.type==='vid'&&!c.media.noAudio)aacOf(c.media);});music.forEach(c=>musOf(c.media));
       const near=(m,a,S,dur,tin)=>{if(a&&!a.whole&&playT>=S-2&&playT<=S+dur+2)piece(m,a,Math.max(0,Math.floor((Math.max(0,Math.min(dur,playT-S))+tin+a.shift)/(a.P*a.frameDur)))).catch(()=>{});};
       items.forEach((c,i)=>{if(c.type==='vid')near(c.media,c.media._ai,startOf(i),c.dur,c.tin||0);});music.forEach(c=>near(c.media,c.media._mx,c.start,c.dur,c.tin||0));}
@@ -3109,13 +3127,15 @@ const vplayers=[];
 function vplayer(k){if(!vplayers[k]){const v=makeVideo();v.muted=true;vplayers[k]={v,src:null};}return vplayers[k];}
 let vpT=0;function vpRelease(){clearTimeout(vpT);vpT=setTimeout(()=>{if(playing||exporting)return;vplayers.forEach(p=>{try{p.v.removeAttribute('src');p.v.dataset.url='';p.warm=null;p.v.load();}catch(e){}});},20000);}
 /* riproduzione guidata dall'orologio audio */
-async function runClock(rec,startT){
+async function runClock(rec,startT,muto){
   const cv=$('cv'),{w,h}=rec?outSize():pvSize();if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;fitCv();}
   const x=cv.getContext('2d'),mode=$('fit').value,total=totalDur(),S=items.map((c,i)=>startOf(i)),asg=new Map();
-  if(actx&&actx.state!=='running'){try{await actx.resume();}catch(e){}}
+  if(actx&&actx.state!=='running')await AU.lim(actx.resume(),800);
   if(mon)mon.gain.value=rec?0.0001:Math.max(0.0001,monVol*monVol);
-  let T0=Math.max(0,Math.min(total,startT||0)),C0=null;const clock=t=>C0+(t-T0),now=()=>T0+actx.currentTime-C0;
-  const ses=snd.cur=snd.session(clock);
+  // orologio: quello dell'audio; se l'audio si ferma si continua con quello del telefono, senza suono ma con le immagini
+  let wall=muto?performance.now()/1000-actx.currentTime:null;const ck=()=>wall==null?actx.currentTime:performance.now()/1000-wall;const MUTO='L’audio dell’iPhone si è bloccato: metti in pausa e premi di nuovo ▶︎ per riattivarlo.';
+  let T0=Math.max(0,Math.min(total,startT||0)),C0=null;const clock=t=>C0+(t-T0),now=()=>T0+ck()-C0;
+  let ses=snd.cur=snd.session(clock);
   const assign=(i,off)=>{const c=items[i];if(!c||c.type!=='vid'||asg.has(i))return asg.get(i);const used=new Set([...asg.values()].map(e=>e.p));let k=0;while(k<3&&used.has(vplayer(k)))k++;if(k>=3)return null;
     const p=vplayer(k),f=Object.create(c);f.tin=(c.tin||0)+(off||0);p.v.playbackRate=1;const e={p,v:p.v,ready:false,run:false,moved:false,cool:0};e.prom=prepare(p,f).then(()=>{e.ready=true;},()=>{});asg.set(i,e);return e;};
   const go=e=>{e.run=true;e.call=performance.now();e.c0=e.v.currentTime;const pr=e.v.play();if(pr&&pr.catch)pr.catch(()=>{e.run=false;e.ready=false;setTimeout(()=>{e.ready=true;},300);});};
@@ -3130,19 +3150,23 @@ async function runClock(rec,startT){
   let stat=-1;
   try{
     const L=locate(T0);let fi=L.i,off=L.off;if(off>=items[fi].dur-.05&&fi<items.length-1){fi++;T0=S[fi];off=0;}
-    const e0=assign(fi,off),wait=[ses.prime(T0,1)];if(e0){e0.first=true;wait.push(e0.prom);}await Promise.all(wait);if(stopReq)return;
+    const e0=assign(fi,off),wait=[muto?null:Promise.race([ses.prime(T0,1),sleep(4000)])];if(e0){e0.first=true;wait.push(e0.prom);}await Promise.all(wait);if(stopReq)return;
     if(ses.fail)return 'vecchio';
     for(let j=fi+1,n=0;j<items.length&&n<2;j++)if(items[j].type==='vid'){assign(j,0);n++;}
     if(rec&&ovE)await ovE.prime(T0);
-    if(e0&&e0.ready){go(e0);const t=performance.now();while(!stopReq&&e0.v.currentTime<=e0.c0+.004&&performance.now()-t<1500)await new Promise(r=>requestAnimationFrame(r));e0.moved=true;C0=actx.currentTime+.02-(e0.v.currentTime-((items[fi].tin||0)+off));}
-    else C0=actx.currentTime+.02;
+    if(e0&&e0.ready){go(e0);const t=performance.now();while(!stopReq&&e0.v.currentTime<=e0.c0+.004&&performance.now()-t<1500)await new Promise(r=>requestAnimationFrame(r));e0.moved=true;C0=ck()+.02-(e0.v.currentTime-((items[fi].tin||0)+off));}
+    else C0=ck()+.02;
     if(rec){x.fillStyle='#000';x.fillRect(0,0,w,h);put(fi,e0);drawOvl(x,T0,w,h);drawTitles(x,T0,w,h);rec.start(1000);}
-    let pumped=-1e9,lastC=-1,lastCt=performance.now();
+    let pumped=-1e9,lastC=-1,lastCt=performance.now(),audT=muto?-1e9:0;
     while(!stopReq){const T=now(),n=performance.now();if(T>=total-.012)break;
-      if(actx.currentTime!==lastC){lastC=actx.currentTime;lastCt=n;}else if(n-lastCt>1500){try{actx.resume();}catch(e){}if(n-lastCt>6000)break;}
+      if(wall==null){if(actx.currentTime!==lastC){lastC=actx.currentTime;lastCt=n;}
+        else if(n-lastCt>(rec?1500:350)){if(rec)throw new Error('l’audio dell’iPhone si è bloccato. Chiudi e riapri l’app, poi esporta di nuovo');wall=n/1000-actx.currentTime;audT=n;try{actx.suspend().then(()=>actx.resume()).catch(()=>{});}catch(e){}}}
+      else if(!muto&&actx.currentTime!==lastC&&n-audT>100){   // l'audio si è risvegliato: si riallinea e torna a guidare lui
+        const T1=now();wall=null;C0=actx.currentTime-(T1-T0);lastC=actx.currentTime;lastCt=n;ses.stop();ses=snd.cur=snd.session(clock);pumped=-1e9;}
+      if(wall!=null&&n-audT>1200&&stat!==-2){stat=-2;setStatus(MUTO,true);}
       const M=locate(Math.max(0,T)),i=M.i,c=items[i],xf=xfOf(i+1),inX=xf>0&&T>=S[i+1];
-      if(i!==stat){stat=i;markCur(i);setStatus((rec?'Esporto':'Riproduzione')+' · '+(i+1)+'/'+items.length+' · '+c.name);}
-      if(n-pumped>400){pumped=n;ses.pump(T,SEC_AHEAD);}
+      if(i!==stat&&stat!==-2){stat=i;markCur(i);setStatus((rec?'Esporto':'Riproduzione')+' · '+(i+1)+'/'+items.length+' · '+c.name);}
+      if(wall==null&&n-pumped>400){pumped=n;ses.pump(T,SEC_AHEAD);}
       const a=follow(i,T);for(const [k,e] of asg)if(k<i){try{e.v.pause();e.v.playbackRate=1;}catch(_){}e.p.warm=null;asg.delete(k);}
       for(let j=i+1,q=0;j<items.length&&q<2;j++)if(items[j].type==='vid'){assign(j,0);q++;}
       let b=null;if(i+1<items.length&&(inX||T>=S[i+1]-preLat))b=follow(i+1,T);
@@ -3156,7 +3180,8 @@ async function runClock(rec,startT){
 const SEC_AHEAD=14;
 
 async function runSequence(rec,startT=0){
-  if(snd&&items.length){audioInit();if(actx&&await snd.ready()){const r=await runClock(rec,startT);if(r!=='vecchio')return;}}
+  let muto=false;if(PAG&&!rec){muto=!await AU.ready();if(stopReq)return;}
+  if(snd&&items.length){audioInit();if(actx&&await snd.ready()){const r=await runClock(rec,startT,muto);if(r!=='vecchio')return;}}
   // con la timeline renderizzata (app Mac) suonano i blocchi già pronti: tagli, dissolvenze, volumi e musica sono dentro
   const BLK=!rec&&rbPlayList();const SQ=BLK||items;rbPlaying=!!BLK;if(BLK&&busC)busC.gain.value=1;
   const xS=i=>i>0&&SQ[i]?(SQ[i].xf||0):0;
@@ -3165,7 +3190,7 @@ async function runSequence(rec,startT=0){
   try{
   const cv=$('cv'),{w,h}=rec?outSize():pvSize();if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;fitCv();}
   const x=cv.getContext('2d'),mode=$('fit').value,total=totalDur();
-  audioInit();if(actx&&actx.state!=='running'){try{await actx.resume();}catch(e){}}
+  audioInit();if(actx&&actx.state!=='running')await AU.lim(actx.resume(),800);
   if(mon)mon.gain.value=rec?0.0001:Math.max(0.0001,monVol*monVol);    // in esportazione non si sente (resta registrato)
   let done=0,pi=0;
   const clear=()=>{x.fillStyle='#000';x.fillRect(0,0,w,h);};
@@ -3714,7 +3739,7 @@ $('expBtn').onclick=async()=>{if(exporting){$('stopBtn').onclick();return;}await
   if(mime===null||!cv.captureStream){setStatus('Questo browser non sa registrare video. Usa Safari su iPhone o Chrome aggiornato.',true);return;}
   stopReq=false;setBusy(true,true);$('result').hidden=true;
   try{
-    audioInit();if(actx&&actx.state!=='running'){try{await actx.resume();}catch(e){}}
+    if(PAG){if(!await AU.ready())throw new Error('l’audio dell’iPhone è bloccato. Chiudi e riapri l’app, poi esporta di nuovo');}else{audioInit();if(actx&&actx.state!=='running'){try{await actx.resume();}catch(e){}}}
     const {w,h}=outSize();cv.width=w;cv.height=h;fitCv();
     const stream=cv.captureStream(30);
     if(dest)dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
