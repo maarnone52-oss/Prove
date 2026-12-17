@@ -894,6 +894,11 @@ html.pag #jogRow #jogM.sh{color:#ffc44d}
 /* pagina Mix */
 html.pag #pgT{overflow:visible;z-index:2}#pgX{pointer-events:none}
 
+.anRow{display:flex;align-items:center;gap:8px;margin-top:6px}#anHint{flex:1 1 0;min-width:0;font:600 12px/15px system-ui,sans-serif;color:#a9afb8}#anHint.ok{color:#46ff7a}#anHint.no{color:#ffb21e}
+#anDlg{position:fixed;inset:0;z-index:400;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 12px)}#anDlg[hidden]{display:none}
+#anDlg .anB{box-sizing:border-box;width:100%;max-width:560px;max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#23262b;border:1px solid #454a53;border-radius:14px;padding:14px;color:#e6e8ec;font:500 13px/18px system-ui,sans-serif}#anDlg p{margin:0 0 8px}#anDlg .anT{font-weight:700;color:#a9afb8;text-align:center}#anDlg .anV{font:800 20px/25px system-ui,sans-serif;color:#46ff7a;text-align:center}#anDlg .anN{color:#b9bec7;font-size:12px;line-height:16px;margin-bottom:5px}
+#anDlg .anG{display:grid;grid-template-columns:minmax(0,1fr) 78px 78px;gap:4px;margin:10px 0}#anDlg .anG>b{font-size:11px;color:#a9afb8;text-align:center}#anDlg .anG .n{min-width:0;padding:4px 0}#anDlg .anG .n b,#anDlg .anG .n i{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#anDlg .anG .n i{font:500 11px/14px system-ui,sans-serif;color:#a9afb8;white-space:normal}#anDlg .anG span{display:flex;align-items:center;justify-content:center;text-align:center;border-radius:7px;font:600 11px/13px system-ui,sans-serif;padding:4px;background:#15171b}#anDlg .anG .ok{color:#46ff7a}#anDlg .anG .mid{color:#ffe14d}#anDlg .anG .no{color:#ff8a77}#anDlg .anG .sc{box-shadow:inset 0 0 0 1px currentColor}
+#anDlg .anF{display:flex;gap:8px;margin-top:12px}#anDlg .anF .btn{flex:1 1 0}#anDlg .anF .go{color:#46ff7a}
 .tbRow{display:flex;align-items:center;gap:10px;margin-top:8px}.tbRow .lbl{flex:none;margin:0}.tbRow select{flex:1 1 0;min-width:0}
 /* pagina Effetti */
 #fxBox,#fxTop,#fxT{display:none}#pgV{pointer-events:none}
@@ -1266,7 +1271,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.2.0';
+const VERSION='2.3.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -2474,6 +2479,10 @@ const CODECS={avc1:'H.264',avc3:'H.264',hvc1:'HEVC (H.265)',hev1:'HEVC (H.265)',
   'xdvc':'XDCAM / HDV (MPEG-2)',xd5c:'XDCAM HD (MPEG-2)',hdv2:'HDV (MPEG-2)',hdv3:'HDV (MPEG-2)',mx5p:'IMX (MPEG-2)',m2v1:'MPEG-2',vp09:'VP9',av01:'AV1',
   mp4a:'AAC',lpcm:'PCM (non compresso)',twos:'PCM (non compresso)',sowt:'PCM (non compresso)',in24:'PCM 24 bit',in32:'PCM 32 bit',fl32:'PCM float',
   'ac-3':'Dolby Digital (AC-3)','ec-3':'Dolby Digital Plus (E-AC-3)',alac:'Apple Lossless','.mp3':'MP3',Opus:'Opus',fLaC:'FLAC'};
+// H.264: l'intestazione dice se le immagini sono codificate a semiquadri (frame_mbs_only_flag = 0)
+function spsField(dv,o,n){const B=[];for(let i=0;i<n;i++){if(i>2&&dv.getUint8(o+i)===3&&!dv.getUint8(o+i-1)&&!dv.getUint8(o+i-2))continue;B.push(dv.getUint8(o+i));}let p=8;const u=k=>{let v=0;while(k--){v=v*2+((B[p>>3]>>(7-(p&7)))&1);p++;}return v;},ue=()=>{let z=0;while(!u(1)&&z<32)z++;return (1<<z)-1+(z?u(z):0);},se=()=>{const k=ue();return k&1?(k+1)/2:-k/2;};
+  const pf=u(8);u(16);ue();if([100,110,122,244,44,83,86,118,128].includes(pf)){const cf=ue();if(cf===3)u(1);ue();ue();u(1);if(u(1))for(let i=0;i<(cf!==3?8:12);i++)if(u(1)){let l=8,x=8;for(let j=0;j<(i<6?16:64);j++){if(x)x=(l+se()+256)%256;if(x)l=x;}}}
+  ue();const pt=ue();if(pt===0)ue();else if(pt===1){u(1);se();se();const k=ue();for(let i=0;i<k;i++)se();}ue();u(1);ue();ue();if(p>B.length*8)return false;return u(1)===0;}
 async function mediaInfo(m){if(m._info)return m._info;const f=m.file;const info={size:f?f.size:m.size,ext:(m.name.match(/\.([^.]+)$/)||['',''])[1].toUpperCase()};
   m._info=info;if(!f||!/\.(mp4|m4v|mov|m4a|3gp)$/i.test(m.name))return info;
   try{const rd=async(o,n)=>new DataView(await f.slice(o,o+n).arrayBuffer());
@@ -2495,10 +2504,12 @@ async function mediaInfo(m){if(m._info)return m._info;const f=m.file;const info=
       let ts=0,du=0;if(md){const v=moov.getUint8(md.s);ts=moov.getUint32(md.s+(v===1?20:12));du=v===1?Number(moov.getBigUint64(md.s+24)):moov.getUint32(md.s+16);}
       if(kind==='vide'){const t={codec:CODECS[code]||code,w:moov.getUint16(es+24),h:moov.getUint16(es+26)};
         const st=find(tr,['mdia','minf','stbl','stts']);if(st&&ts&&du){let n=0;const ne=moov.getUint32(st.s+4);for(let i=0;i<ne;i++)n+=moov.getUint32(st.s+8+i*8);t.fps=n*ts/du;
-          if(ne>1){let a=1e9,b=0;for(let i=0;i<ne;i++){const d=moov.getUint32(st.s+12+i*8);a=Math.min(a,d);b=Math.max(b,d);}if(b>a*1.05)t.vfr=true;}}
+          if(ne>1){let a=1e9,b=0;for(let i=0;i<ne;i++){const d=moov.getUint32(st.s+12+i*8);a=Math.min(a,d);b=Math.max(b,d);}if(b>a*1.05)t.vfr=true;
+            const q=new Map();for(let i=0;i<ne;i++){const d=moov.getUint32(st.s+12+i*8);q.set(d,(q.get(d)||0)+moov.getUint32(st.s+8+i*8));}let md=0,mn=0;q.forEach((c,d)=>{if(c>mn){mn=c;md=d;}});let ir=0;q.forEach((c,d)=>{if(Math.abs(d-md)>md*.05)ir+=c;});if(md)t.nom=ts/md;t.irr=n?ir/n:0;}}   // cadenza più frequente e quota di fotogrammi irregolari
         const tk=find(tr,['tkhd']);if(tk){const v=moov.getUint8(tk.s),mo=tk.s+(v===1?52:40),A=moov.getInt32(mo),B=moov.getInt32(mo+4);t.rot=Math.round(Math.atan2(B,A)*180/Math.PI);}
         const sEnd=Math.min(sd.e,ent+moov.getUint32(ent));const c=has(es,sEnd,'colr');
         if(c>=0&&/ncl[xc]/.test(fourcc(moov,c+4))){const tf=moov.getUint16(c+10);if(tf===18)t.hdr='HDR (HLG)';else if(tf===16)t.hdr='HDR (PQ)';}
+        {const q=has(es,sEnd,'fiel');if(q>=0)t.inter=moov.getUint8(q+4)===2;else if(/^avc/.test(code)){const c=has(es,sEnd,'avcC');if(c>=0)try{t.inter=spsField(moov,c+12,moov.getUint16(c+10));}catch(_){}}}   // il file dichiara i semiquadri
         if(has(es,sEnd,'dvcC')>=0||has(es,sEnd,'dvvC')>=0)t.hdr='Dolby Vision';
         if(/hvc1|hev1|dvh/.test(code)){const hc=has(es,sEnd,'hvcC');if(hc>=0){const bd=(moov.getUint8(hc+4+17)&7)+8;t.bits=bd;}}
         info.v.push(t);}
@@ -3120,7 +3131,7 @@ $('track').addEventListener('wheel',e=>{
 $('zFit').onclick=()=>{autoFit=true;renderTrack();$('track').scrollLeft=0;};
 window.addEventListener('resize',()=>{if(autoFit)renderTrack();});
 $('clearBtn').onclick=()=>{if(busy||(!items.length&&!music.length))return;pushUndo('svuota timeline');titles.length=0;titRev++;items.length=0;selId=null;music.length=0;selMusic=null;ovl.length=0;selOvl=null;render();};
-function render(){
+function render(){if(window.arnoAn)window.arnoAn.soon();
   renderLib();renderTrack();
   $('totDur').textContent=fmtT(totalDur());$('totN').textContent=items.length;
   const none=!items.length;$('expBtn').disabled=exporting?!!stopReq:(none||busy);$('frameBtn').disabled=none||busy||frameBusyExp;$('clearBtn').disabled=(none&&!music.length)||busy;
@@ -4904,6 +4915,41 @@ function gridAll(){const S=items.map((c,i)=>startOf(i)),E=items.map((c,i)=>S[i]+
     if(c.fx){const f=JSON.parse(JSON.stringify(c.fx));for(const k in f.p||{})(f.p[k].P||[]).forEach(p=>{p.t=qF(p.t);});(f.L||[]).forEach(b=>{b.t=qF(b.t||0);b.r=qF(b.r||0);if(b.d!=null)b.d=Math.max(F1,qF(b.d));});c.fx=f;}}
   for(const c of ovl)if(c.xf>0){const p=ovPrev(c);if(p)c.xf=Math.max(0,ovEnd(p)-c.start);}
   titles.forEach(x=>{x.t=qF(x.t);x.d=Math.max(F1,qF(x.d));});titRev++;mixA=mixA.map(p=>({t:qF(p.t),v:p.v}));if(ovE)ovE.bump();}
+
+/* ---------- analisi dei file: con quale impostazione conviene montare ----------
+   La cadenza è letta dalla tabella dei tempi del file. Per ogni base si contano gli scatti al secondo: fotogrammi da ripetere o da saltare in modo irregolare. */
+if(PAG)(function(){const STD=[23.976,24,25,29.97,30,47.952,48,50,59.94,60,100,119.88,120,239.76,240];
+  const jud=(f,T)=>{if(f<T*.985)return T-f;const k=Math.max(1,Math.round(f/T));return Math.abs(f-k*T)/k;},num=v=>String(Math.round(v*100)/100).replace('.',',');
+  async function plan(){const use=new Map(),add=(m,d)=>{if(m.type==='vid')use.set(m,(use.get(m)||0)+d);};items.forEach(c=>add(c.media,c.dur));ovl.forEach(c=>add(c.media,c.dur));const tl=use.size>0;if(!tl)media.forEach(m=>add(m,m.dur));
+    const L=[],no=[];for(const [m,d] of use){const t=((await mediaInfo(m)).v||[])[0];if(!t||!(t.fps>1)){no.push(m);continue;}let f=t.vfr&&t.nom?t.nom:t.fps;const n=STD.reduce((a,b)=>Math.abs(b-f)<Math.abs(a-f)?b:a);if(Math.abs(n-f)<n*.004)f=n;L.push({m,d,t,f,j25:jud(f,25),j30:jud(f,30)});}
+    const D=L.reduce((a,x)=>a+x.d,0),S=k=>D?L.reduce((a,x)=>a+x[k]*x.d,0)/D:0,s25=S('j25'),s30=S('j30'),inter=L.filter(x=>x.t.inter).reduce((a,x)=>a+x.d,0)>D/2,T=!L.length?0:s25<s30-.01?25:30;
+    // formato: il verso e la misura più usati, fino a 1920 punti
+    const ag={};L.forEach(x=>{const w=x.m.w,h=x.m.h;if(!w||!h)return;const o=w>h*1.1?'o':h>w*1.1?'v':'q';ag[o]=(ag[o]||0)+x.d;});const o=Object.keys(ag).sort((a,b)=>ag[b]-ag[a])[0],big=Math.max(0,...L.filter(x=>x.m.w&&(x.m.w>x.m.h*1.1?'o':x.m.h>x.m.w*1.1?'v':'q')===o).map(x=>Math.max(x.m.w,x.m.h)));
+    const fmt=!o?null:o==='q'?'1080x1080':o==='o'?(big>1300?'1920x1080':'1280x720'):(big>1300?'1080x1920':'720x1280');
+    return {L,no,tl,s25,s30,T,tb:T?String(inter?T*2:T):null,inter,fmt,mix:Object.keys(ag).length>1};}
+  const base=()=>FPS%25?30:25,word=j=>j<.2?['ok','regolare']:j<1.5?['mid','circa '+Math.max(1,Math.round(j))+' scatto al secondo']:['no',Math.round(j)+' scatti al secondo'],nm={25:'25 fotogrammi',30:'30 fotogrammi',50:'50 field',60:'60 field'};
+  const row=document.querySelector('.tbRow');if(!row)return;const box=document.createElement('div');box.className='anRow';box.innerHTML='<span id="anHint"></span><button type="button" class="btn xs" id="anBtn">🔎 Analizza i file</button>';row.after(box);
+  let tk=0,tm=0;async function hint(){const k=++tk,h=$('anHint');let p;try{p=await plan();}catch(e){return;}if(k!==tk)return;h.className='';if(!p.L.length){h.textContent='';return;}const j=base()===25?p.s25:p.s30,b=Math.min(p.s25,p.s30);
+    if(j<=b+.01){h.className='ok';h.textContent=j<.2?'✓ adatto ai tuoi video':'✓ il migliore per i tuoi video';}else{h.className='no';h.textContent='⚠︎ per i tuoi video conviene '+nm[p.tb];}}
+  window.arnoAn={soon(){clearTimeout(tm);tm=setTimeout(hint,500);},plan};
+  $('tb').addEventListener('change',()=>window.arnoAn.soon());
+  const dlg=document.createElement('div');dlg.id='anDlg';dlg.hidden=true;document.body.appendChild(dlg);const close=()=>{dlg.hidden=true;dlg.innerHTML='';};
+  async function open(){if(busy||exporting)return;dlg.hidden=false;dlg.innerHTML='<div class="anB"><p>Leggo i file…</p></div>';const p=await plan();if(dlg.hidden)return;const B=dlg.firstChild,e=(c,t,q)=>{const x=document.createElement(q||'p');x.className=c;x.textContent=t;B.appendChild(x);return x;};B.innerHTML='';e('anT','Analisi dei file');
+    const go=[];if(!p.L.length)e('anV',p.no.length?'Non riesco a leggere la cadenza di questi file.':'Non ci sono video: con le sole foto 25 e 30 vanno bene allo stesso modo.');
+    else{const bj=Math.min(p.s25,p.s30),clean=p.L.every(x=>(p.T===25?x.j25:x.j30)<.2);e('anV','Conviene: '+nm[p.tb]+(p.tb>30?' ('+p.T+' fotogrammi)':' al secondo'));
+      e('anP',clean?'Tutti i video '+(p.tl?'della timeline':'caricati')+' scorrono regolari con questa impostazione.':bj<.2?'Quasi tutti i video scorrono regolari.':'I video hanno cadenze diverse: nessuna impostazione va bene per tutti. Questa è quella con meno scatti, in base alla durata usata.');
+      const g=document.createElement('div');g.className='anG';[['',''],['25 / 50','h'],['30 / 60','h']].forEach(([t,c])=>{const x=document.createElement('b');x.textContent=t;g.appendChild(x);});
+      p.L.slice().sort((a,b)=>b.d-a.d).forEach(x=>{const n=document.createElement('div');n.className='n';const a=document.createElement('b');a.textContent=x.m.name;const i=document.createElement('i');i.textContent=num(x.f)+' fps'+(x.t.vfr?(x.t.irr>.02?' variabili ('+Math.round(x.t.irr*100)+'% irregolari)':' variabili'):'')+(x.t.inter?' · a field':'')+' · '+x.m.w+'×'+x.m.h+(x.t.hdr?' · HDR':'');n.append(a,i);g.appendChild(n);[x.j25,x.j30].forEach((j,k)=>{const [c,t]=word(j),y=document.createElement('span');y.className=c+((k?30:25)===p.T?' sc':'');y.textContent=t;g.appendChild(y);});});B.appendChild(g);
+      const N=[];if(p.L.some(x=>x.t.irr>.02))N.push('Dove la cadenza è variabile il file stesso ha fotogrammi irregolari: un piccolo scatto può restare con qualsiasi impostazione.');
+      const hi=p.L.filter(x=>x.f>40);if(hi.length)N.push((hi.length===1?'Un video ha':hi.length+' video hanno')+' più di 40 fotogrammi al secondo: il file finale ne ha '+p.T+', quindi il movimento è un po’ meno morbido dell’originale.');
+      if(p.L.some(x=>Math.max(x.m.w,x.m.h)>1920))N.push('I video più grandi di 1920 punti (per esempio 4K) vengono ridotti: è il massimo dell’esportazione.');
+      const sm=p.fmt&&p.L.filter(x=>Math.max(x.m.w,x.m.h)<Math.max(...p.fmt.split('x').map(Number))*.7);if(sm&&sm.length)N.push('Verranno ingranditi e saranno meno nitidi: '+sm.map(x=>'«'+x.m.name+'»').join(', ')+'.');
+      if(p.mix)N.push('Ci sono video orizzontali e verticali insieme: alcuni avranno le bande nere o saranno ritagliati.');if(p.L.some(x=>x.t.hdr))N.push('I video HDR vengono esportati con colori normali (SDR).');N.forEach(t=>e('anN','• '+t));
+      if($('tb').value!==p.tb)go.push(['tb',p.tb,'tempi: '+nm[p.tb]]);const os=items.length?outSize():null,[fw,fh]=(p.fmt||'0x0').split('x').map(Number);if(p.fmt&&os&&(os.w*os.h<fw*fh*.8||(os.w>os.h)!==(fw>fh)&&fw!==fh))go.push(['fmt',p.fmt,'formato: '+p.fmt.replace('x','×')]);if($('quality').value!=='16')go.push(['quality','16','qualità: massima']);}
+    if(p.no.length&&p.L.length)e('anN','• Cadenza non leggibile: '+p.no.map(m=>'«'+m.name+'»').join(', ')+'.');
+    if(p.L.length)e('anP',go.length?'Da cambiare nel progetto — '+go.map(x=>x[2]).join(' · '):'✓ Il progetto è già impostato nel modo migliore.');
+    const f=document.createElement('div');f.className='anF';const bt=(t,c,fn)=>{const x=document.createElement('button');x.type='button';x.className='btn '+c;x.textContent=t;x.onclick=fn;f.appendChild(x);};if(go.length)bt('✓ Applica','go',()=>{close();go.forEach(([k,v])=>{$(k).value=v;$(k).dispatchEvent(new Event('change'));});document.querySelectorAll('#exSet [data-o]').forEach(x=>{x.value=$(x.dataset.o).value;});window.arnoAn.soon();});bt('Chiudi','',close);B.appendChild(f);}
+  $('anBtn').onclick=open;dlg.addEventListener('click',e=>{if(e.target===dlg)close();});window.arnoAn.soon();})();
 
 /* ---------- annulla / ripeti (fino a 30 livelli) ---------- */
 const undoSt=[],redoSt=[],HMAX=30;let lastTag='',lastTagT=0;
