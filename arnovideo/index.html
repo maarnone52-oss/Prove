@@ -1393,7 +1393,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.17.0';
+const VERSION='2.18.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -1602,32 +1602,36 @@ function loadUI(pct,txt){const b=$('loadBox');if(pct==null){b.hidden=true;return
   pct=Math.max(0,Math.min(100,pct));$('loadBar').style.width=pct+'%';$('loadPct').textContent=Math.round(pct)+'%';$('loadTxt').textContent=txt;}
 const mb=n=>n<1048576?Math.max(1,Math.round(n/1024))+' KB':(n/1048576).toFixed(n<10485760?1:0)+' MB';
 /* Mac con Chrome: i video che il browser non sa mostrare (HEVC dell'iPhone) li converte l'aiutante dentro «ARNOCUT Prova», che gira solo su questo Mac */
-const macCv=(function(){const ON=/[?&]mac=1/.test(location.search),U='http://127.0.0.1:47821',PKG='https://github.com/maarnone52-oss/Arnovideo/releases/download/prova-mac-2.15.0/ArnoCut-Prova-2.15.0-Catalina.pkg';let box=null,ht=0;
+const macCv=(function(){const ON=/[?&]mac=1/.test(location.search),U='http://127.0.0.1:47821',PKG='https://github.com/maarnone52-oss/Arnovideo/releases/download/prova-mac-2.18.1/ArnoCut-Prova-2.18.1-Catalina.pkg';let box=null,ht=0,ver=0,cod='';   // ver 1: il primo convertitore, che su Catalina poteva perdere i colori
   const post=(p,b)=>fetch(U+p,{method:'POST',body:b,cache:'no-store'});
-  async function ciao(){if(!ON)return false;const c=new AbortController(),t=setTimeout(()=>c.abort(),4000);try{return (await fetch(U+'/ciao',{method:'POST',cache:'no-store',signal:c.signal})).ok;}catch(e){return false;}finally{clearTimeout(t);}}
+  async function ciao(){if(!ON)return false;const c=new AbortController(),t=setTimeout(()=>c.abort(),4000);try{const r=await fetch(U+'/ciao',{method:'POST',cache:'no-store',signal:c.signal});ver=r.ok?(await r.json()).v||1:0;return ver>=3;}catch(e){return false;}finally{clearTimeout(t);}}
   if(ON){ciao();setInterval(ciao,60000);}   // finché la pagina è aperta l'aiutante resta acceso
   function say(t,pct,btn){if(!box){box=document.createElement('div');box.id='cvBox';box.innerHTML='<span></span><div><i></i></div><p><a class="btn xs" target="_blank" rel="noopener">Scarica</a><button type="button" class="btn xs">Chiudi</button></p>';document.body.appendChild(box);box.querySelector('button').onclick=()=>{box.hidden=true;};}
-    clearTimeout(ht);box.hidden=false;box.children[0].textContent=t;box.children[1].hidden=pct==null;box.querySelector('i').style.width=(pct||0)+'%';box.children[2].hidden=!btn;const a=box.querySelector('a');a.hidden=btn!=='pkg';a.href=PKG;if(pct==null&&!btn)ht=setTimeout(()=>{box.hidden=true;},5000);}
+    clearTimeout(ht);box.hidden=false;box.children[0].textContent=t;box.children[1].hidden=pct==null;box.querySelector('i').style.width=(pct||0)+'%';box.children[2].hidden=!btn;const a=box.querySelector('a');a.hidden=btn!=='pkg';a.href=PKG;if(pct==null&&!btn)ht=setTimeout(()=>{box.hidden=true;},12000);}
   async function conv(f,name,nota){   // restituisce il file MP4; se non si può, spiega e lancia un errore
     const t='Converto «'+name+'»'+(nota||'');say(t+' · invio…',2);
     const r=await post('/carica?ext='+encodeURIComponent((name.match(/\.([^.]+)$/)||['','mov'])[1]),f),j=await r.json();if(!j.id)throw new Error(j.errore||'conversione non riuscita');
     try{let q=0;for(;;){await sleep(500);let z;try{z=await (await post('/stato?id='+j.id)).json();q=0;}catch(e){if(++q>6)throw new Error('il convertitore si è chiuso');continue;}
-        if(z.s==='errore')throw new Error(z.m||'conversione non riuscita');if(z.s==='fatto')break;say(t+' · '+Math.round(z.p*100)+'%',3+z.p*95);}
+        if(z.s==='errore')throw new Error(z.m||'conversione non riuscita');if(z.s==='fatto'){cod=z.modo?' (metodo '+z.modo+' '+((z.note||'').match(/\[[^\]]*\]/g)||[]).slice(-1)+')':'';console.log('ARNOCUT conversione',name,z.modo,z.note);break;}say(t+' · '+Math.round(z.p*100)+'%',3+z.p*95);}
       const b=await (await post('/file?id='+j.id)).blob();if(!b.size)throw new Error('file vuoto');return new File([b],name.replace(/\.[^.]+$/,'')+'.mp4',{type:'video/mp4'});}
     finally{post('/fine?id='+j.id).catch(()=>{});}}
-  const manca=n=>say((n>1?n+' video sono':'Un video è')+' in formato HEVC (iPhone): Chrome su questo Mac ne legge solo l’audio. Serve la nuova versione di ARNOCUT Prova, che li converte da sola: scaricala, installala e riaprila da Applicazioni.',null,'pkg');
+  const manca=n=>say(ver&&ver<3?'Il convertitore installato è quello vecchio, che su questo Mac perde i colori. Scarica la versione nuova di ARNOCUT Prova, installala e riaprila da Applicazioni.':(n>1?n+' video sono':'Un video è')+' in formato HEVC (iPhone): Chrome su questo Mac ne legge solo l’audio. Serve la nuova versione di ARNOCUT Prova, che li converte da sola: scaricala, installala e riaprila da Applicazioni.',null,'pkg');
   // video già nel progetto: si cambia il file sotto, il montaggio resta com'è
   let run=false;
-  async function fix(){if(!ON||run)return;const L=media.filter(m=>m.type==='vid'&&!m.w&&m.file);if(!L.length)return;if(!await ciao()){manca(L.length);return;}run=true;let ok=0,err='';
+  const base=n=>n.replace(/\.[^.]+$/,'').toLowerCase(),old=()=>media.filter(m=>m.type==='vid'&&m.conv==='H.264');
+  // lo stesso .mov ricaricato prende il posto di quello convertito male: le clip nella timeline restano dove sono
+  function swap(it){const m=old().find(m=>base(m.name)===base(it.name));if(!m)return null;const u=m.url;Object.assign(m,{file:it.file,url:it.url,name:it.name,size:it.size,w:it.w,h:it.h,thumb:'',strip:null,_info:null,_bk:0,stripTries:0,conv:it.conv});setTimeout(()=>URL.revokeObjectURL(u),4000);
+    if(Math.abs(it.dur-m.dur)>.001){m.dur=it.dur;for(const c of [...items,...ovl])if(c.media===m){c.tin=Math.max(0,Math.min(c.tin||0,it.dur-F1));c.dur=Math.min(c.dur,it.dur-c.tin);}}if(ovE)ovE.bump();return m;}
+  async function fix(){if(!ON||run)return;const L=media.filter(m=>m.type==='vid'&&!m.w&&m.file);if(!L.length){const k=old().length;if(k)say((k>1?k+' video sono stati convertiti':'Un video è stato convertito')+' con la versione vecchia e '+(k>1?'possono':'può')+' aver perso i colori. Nella pagina File ricarica gli stessi .mov: prendono il posto di quelli sbagliati e il montaggio resta com’è.',null,'x');return;}if(!await ciao()){manca(L.length);return;}run=true;let ok=0,err='';
     for(let k=0;k<L.length;k++){const m=L[k];if(!media.includes(m))continue;
       try{const f=await conv(m.file,m.name,' · '+(k+1)+' di '+L.length),n={url:URL.createObjectURL(f)};await loadVideo(n);if(!n.w)throw new Error('video non leggibile');if(!media.includes(m)){URL.revokeObjectURL(n.url);continue;}
-        await stopPlay();const u=m.url;Object.assign(m,{file:f,url:n.url,name:f.name,size:f.size,w:n.w,h:n.h,thumb:'',strip:null,_info:null,conv:'H.264'});URL.revokeObjectURL(u);
+        await stopPlay();const u=m.url;Object.assign(m,{file:f,url:n.url,name:f.name,size:f.size,w:n.w,h:n.h,thumb:'',strip:null,_info:null,conv:'H.264 v2'});URL.revokeObjectURL(u);
         if(Math.abs(n.dur-m.dur)>.001){m.dur=n.dur;for(const c of [...items,...ovl])if(c.media===m){c.tin=Math.max(0,Math.min(c.tin||0,n.dur-F1));c.dur=Math.min(c.dur,n.dur-c.tin);}}
         if(m.fkey)try{await dbPut('files',{key:m.fkey,blob:f});}catch(e){}
         ok++;render();queueStrips();scheduleSave();if(!playing)showFrame(playT);}
       catch(e){err='«'+m.name+'»: '+e.message;}}
-    run=false;if(err)say('Non convertito: '+err,null,'x');else say(ok===1?'Video convertito: ora si vede.':ok+' video convertiti: ora si vedono.');}
-  return {ON,ciao,conv,manca,fix,say};})();
+    run=false;if(err)say('Non convertito: '+err,null,'x');else say((ok===1?'Video convertito: ora si vede.':ok+' video convertiti: ora si vedono.')+cod);}
+  return {ON,ciao,conv,manca,fix,say,swap,get cod(){return cod;},get left(){return old().length;}};})();
 async function addFiles(files){if(!files.length||busy)return;
   pushUndo('caricamento di '+files.length+' file');setStatus('Carico '+files.length+' file…');
   {const ty=f=>/^image\//.test(f.type)?'img':/^audio\//.test(f.type)||/\.(mp3|wav|m4a|aac|flac|aiff?)$/i.test(f.name)?'aud':'vid';if(files.length&&!files.some(f=>ty(f)===libF))libTab(ty(files[0]),true);}   // si apre la scheda di ciò che si sta aggiungendo
@@ -1641,9 +1645,9 @@ async function addFiles(files){if(!files.length||busy)return;
     const it={mid:++uid,type:isImg?'img':isAud?'aud':'vid',file:f,url:URL.createObjectURL(f),name:f.name,dur:0,w:0,h:0,thumb:'',size:f.size,
       fkey:'f'+Date.now()+'-'+Math.random().toString(36).slice(2,8)};
     try{ if(isImg)await loadImage(it); else if(isAud)await loadAudio(it); else{let er=null;try{await loadVideo(it);}catch(e){er=e;}
-        if(macCv.ON&&(er||!it.w)){if(await macCv.ciao()){show(f,.3,'conversione per Chrome…');const n=await macCv.conv(f,f.name,files.length>1?' · '+k+' di '+files.length:'');URL.revokeObjectURL(it.url);Object.assign(it,{file:n,url:URL.createObjectURL(n),name:n.name,size:n.size,conv:'H.264'});er=null;await loadVideo(it);macCv.say('«'+it.name+'» convertito.');}else macCv.manca(1);}
+        if(macCv.ON&&(er||!it.w)){if(await macCv.ciao()){show(f,.3,'conversione per Chrome…');const n=await macCv.conv(f,f.name,files.length>1?' · '+k+' di '+files.length:'');URL.revokeObjectURL(it.url);Object.assign(it,{file:n,url:URL.createObjectURL(n),name:n.name,size:n.size,conv:'H.264 v2'});er=null;await loadVideo(it);macCv.say('«'+it.name+'» convertito.'+macCv.cod);}else macCv.manca(1);}
         if(er)throw er;}
-      media.push(it);copyQ.push(it); }   // subito utilizzabile; la copia nel progetto si fa in sottofondo
+      const sw=it.conv==='H.264 v2'?macCv.swap(it):null;if(sw){await stopPlay();if(sw.fkey)copyQ.push(sw);const n=macCv.left;macCv.say('«'+sw.name+'» sostituito: il montaggio non cambia.'+(n?' Ne '+(n>1?'restano '+n:'resta 1')+' da ricaricare.':'')+macCv.cod);}else{media.push(it);copyQ.push(it);} }   // subito utilizzabile; la copia nel progetto si fa in sottofondo
     catch(err){URL.revokeObjectURL(it.url);setStatus('Non riesco a leggere «'+f.name+'»: '+err.message,true);await sleep(1500);}
     done+=f.size;show(f,0,'pronto');render();
   }
