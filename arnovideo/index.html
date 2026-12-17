@@ -1376,7 +1376,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.13.0';
+const VERSION='2.14.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -4513,7 +4513,12 @@ $('expBtn').onclick=async()=>{if(exporting){$('stopBtn').onclick();return;}await
     if(!ws){const me=ws={q:0,go:false,t:0};cancelAnimationFrame(raf);raf=0;v=0;unlockPv();snd.tape.arm();me.q=px;await stopPlay();if(ws!==me)return;me.go=true;f0=Math.round(playT*FPS);acc=0;lt=performance.now();if(mode==='jog')snd.tape.push(lt,playT);else raf=requestAnimationFrame(shut);}
     else ws.q+=px;
     if(!ws.go)return;const d=ws.q;ws.q=0;
-    if(mode==='jog'){jogTo(d,Math.abs(d)/16,performance.now());clearTimeout(ws.t);ws.t=setTimeout(wEnd,260);return;}
+    if(mode==='jog'){const me=ws,h=me.h||(me.h=[]);if(h.length&&Math.sign(h[h.length-1][1])!==dir)h.length=0;h.push([n,d]);while(h.length>2&&n-h[0][0]>230)h.shift();const gap=h.length>1?n-h[h.length-2][0]:0;
+      jogTo(d,Math.abs(d)/16,performance.now());clearTimeout(me.t);
+      // slancio: girata di seguito e lasciata, la rotella prosegue e rallenta come il pallino rosso; a scatti lenti resta precisa al fotogramma
+      me.t=setTimeout(()=>{if(ws!==me)return;const t=h[h.length-1][0]-h[0][0],sp=h.length>2&&t>8?h.slice(1).reduce((a,q)=>a+q[1],0)/t:0;
+        if(Math.abs(sp)<.075||window.matchMedia('(prefers-reduced-motion:reduce)').matches){me.t=setTimeout(wEnd,200);return;}
+        ws=null;v=Math.max(-3,Math.min(3,sp*1.6));lt=performance.now();raf=requestAnimationFrame(coast);},Math.max(60,Math.min(130,gap*1.5)));return;}
     wa+=lone||Math.abs(raw)>=60?dir*30:raw;while(Math.abs(wa)>=30){const u=Math.sign(wa);wa-=u*30;wi=Math.max(-7,Math.min(7,wi+u));}
     const L=Math.max(60,c.clientWidth/2-8);pull(wi?Math.sign(wi)*L*(.1+(Math.abs(wi)-.5)/7*.9):0);if(!wi)say('0×',600);paint();},{passive:false});
   c.addEventListener('pointerleave',()=>{if(mode==='shuttle'&&!g)wEnd();});window.addEventListener('keydown',()=>{if(ws)wEnd();},true);window.addEventListener('blur',wEnd);
