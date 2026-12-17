@@ -1279,7 +1279,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.7.0';
+const VERSION='2.8.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -2043,7 +2043,7 @@ setTimeout(()=>{try{if(document.getElementById('cvLayoutPill')&&!/originale ·/.
 /* ---------- Mac: la timeline vera e propria e il mixer diventano riquadri a sé ----------
    (messi in fondo alla pagina, così le impaginazioni già fatte con ARNOCANVAS non si spostano) */
 (function(){
-  const isMac=navigator.maxTouchPoints===0&&window.innerWidth>=900&&!/iPhone|iPad|Android/i.test(navigator.userAgent)&&!EMU_PHONE;if(!isMac)return;
+  const isMac=!/[?&]mac=1/.test(location.search)&&navigator.maxTouchPoints===0&&window.innerWidth>=900&&!/iPhone|iPad|Android/i.test(navigator.userAgent)&&!EMU_PHONE;if(!isMac)return;
   const tlSec=$('track')&&$('track').closest('section.rack'),foot=document.querySelector('main > footer');if(!tlSec||!foot)return;
   const mk=(title,id)=>{const sec=document.createElement('section');sec.className='rack';sec.id=id;sec.dataset.split='1';
     sec.innerHTML='<span class="lbl">'+title+'</span>';foot.parentNode.insertBefore(sec,foot);return sec;};
@@ -2054,7 +2054,7 @@ setTimeout(()=>{try{if(document.getElementById('cvLayoutPill')&&!/originale ·/.
 })();
 /* ---------- altri apparecchi (iPhone…): il mixer diventa un riquadro a sé, in fondo alla pagina ---------- */
 (function(){
-  const isMac=navigator.maxTouchPoints===0&&window.innerWidth>=900&&!/iPhone|iPad|Android/i.test(navigator.userAgent)&&!EMU_PHONE;if(isMac)return;
+  const isMac=!/[?&]mac=1/.test(location.search)&&navigator.maxTouchPoints===0&&window.innerWidth>=900&&!/iPhone|iPad|Android/i.test(navigator.userAgent)&&!EMU_PHONE;if(isMac)return;
   const foot=document.querySelector('main > footer');if(!foot||!$('mixer'))return;
   const sec=document.createElement('section');sec.className='rack';sec.id='mixRack';sec.dataset.split='1';
   sec.innerHTML='<span class="lbl">Mixer audio</span>';foot.parentNode.insertBefore(sec,foot);sec.appendChild($('mixer'));
@@ -2062,6 +2062,7 @@ setTimeout(()=>{try{if(document.getElementById('cvLayoutPill')&&!/originale ·/.
 /* ---------- iPhone e iPad: pagine a schermo intero ----------
    Progetto, File, Timeline e Mixer stanno una sopra l'altra; la barra a sinistra le scambia con una molla (animazione del sistema, niente scatti) */
 const PAG=(function(){const q=location.search;if(/[?&](arnocanvas|impaginazione)=/.test(q)||nativeRender())return false;
+  if(/[?&]mac=1/.test(q))return true;   // app per Mac con Chrome: stessa interfaccia dell'iPad, guidata dal mouse
   return /iPhone|iPod|iPad|Android/i.test(navigator.userAgent)||navigator.maxTouchPoints>0;})();
 if(PAG)(function(){
   const root=document.documentElement,main=document.querySelector('main'),foot=main.querySelector(':scope > footer');
@@ -2215,7 +2216,7 @@ if(PAG)(function(){
 })();
 /* ---------- riquadri liberi (solo Mac): ogni riquadro si sposta e si ridimensiona; la disposizione resta salvata ---------- */
 (function(){
-  const isMac=navigator.maxTouchPoints===0&&window.innerWidth>=900&&!/iPhone|iPad|Android/i.test(navigator.userAgent)&&!EMU_PHONE;if(!isMac)return;
+  const isMac=!/[?&]mac=1/.test(location.search)&&navigator.maxTouchPoints===0&&window.innerWidth>=900&&!/iPhone|iPad|Android/i.test(navigator.userAgent)&&!EMU_PHONE;if(!isMac)return;
   let mode='free';try{mode=localStorage.getItem('arnovideo-disposizione-modo')||'free';if(mode==='canvas'){mode='free';localStorage.setItem('arnovideo-disposizione-modo','free');}}catch(e){}
   const btn=document.createElement('button');btn.id='lyBtn';btn.type='button';btn.textContent='▦ Disposizione';document.body.appendChild(btn);
   const menu=document.createElement('div');menu.id='lyMenu';menu.hidden=true;document.body.appendChild(menu);
