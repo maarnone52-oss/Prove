@@ -1068,6 +1068,8 @@ html.nx.mac.pag:not(.fxm){--b1:clamp(32px,calc(var(--sh,400px)*.128),58px);--b2:
 html.nx.mac.pag:not(.fxm) #jogRow .frs{flex-basis:68px!important;font-size:15px!important}html.nx.mac.pag:not(.fxm) #jogRow #jogM{flex-basis:84px!important;font-size:14px!important}html.nx.mac.pag:not(.fxm) #jogRow,html.nx.mac.pag:not(.fxm) #mirrorBox .mini{gap:7px!important}
 html.nx.mac.pag:not(.fxm) #mirrorBox .mini #clock2{font-size:clamp(22px,calc(var(--sh)*.095),40px)!important;white-space:nowrap}
 @media (max-width:1560px){html.mac.pag #mirrorBox .mxch:not([hidden]){grid-template-columns:10px 42px 24px;column-gap:5px}html.mac.pag #mirrorBox .mxn{font-size:11px;letter-spacing:0}html.mac.pag #mirrorBox .vmeter{width:10px}html.mac.pag #mirrorBox .vfader{width:42px}html.mac.pag #mirrorBox .vfader .groove{left:18px}html.mac.pag #mirrorBox .vfader .cap{left:2px;width:38px;height:24px;margin-top:-12px}html.mac.pag #mirrorBox .vfader .cap::after{top:10px}html.mac.pag #mirrorBox .mxs{font-size:10px}html.mac.pag #mirrorBox .mxb{gap:3px}html.mac.pag #mirrorBox .mxb .btn{min-width:38px;font-size:12px;padding:0 3px!important;height:30px;min-height:30px!important}}
+#cvBox{position:fixed;right:18px;bottom:18px;z-index:400;width:360px;max-width:calc(100vw - 36px);box-sizing:border-box;padding:14px 16px;border-radius:12px;background:#1c1f25;color:#eceef0;box-shadow:0 0 0 1px #555b66,0 12px 34px rgba(0,0,0,.6);font:600 14px/20px "Helvetica Neue",Arial,sans-serif}#cvBox[hidden],#cvBox [hidden]{display:none!important}
+#cvBox span{display:block;overflow-wrap:anywhere}#cvBox div{height:8px;margin-top:10px;border-radius:4px;background:#0a0b0d;overflow:hidden}#cvBox i{display:block;height:100%;background:#ffb21e;transition:width .3s}#cvBox p{display:flex;gap:8px;justify-content:flex-end;margin:12px 0 0}#cvBox .btn{height:36px;padding:0 14px;font-size:14px;display:inline-flex;align-items:center;text-decoration:none}#cvBox a.btn{background:linear-gradient(180deg,#ffc44d,#e89a00);color:#1b1305}
 </style>
 </head>
 <body>
@@ -1376,7 +1378,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.14.0';
+const VERSION='2.15.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -1584,6 +1586,33 @@ let loading=false;
 function loadUI(pct,txt){const b=$('loadBox');if(pct==null){b.hidden=true;return;}b.hidden=false;
   pct=Math.max(0,Math.min(100,pct));$('loadBar').style.width=pct+'%';$('loadPct').textContent=Math.round(pct)+'%';$('loadTxt').textContent=txt;}
 const mb=n=>n<1048576?Math.max(1,Math.round(n/1024))+' KB':(n/1048576).toFixed(n<10485760?1:0)+' MB';
+/* Mac con Chrome: i video che il browser non sa mostrare (HEVC dell'iPhone) li converte l'aiutante dentro «ARNOCUT Prova», che gira solo su questo Mac */
+const macCv=(function(){const ON=/[?&]mac=1/.test(location.search),U='http://127.0.0.1:47821',PKG='https://github.com/maarnone52-oss/Arnovideo/releases/download/prova-mac-2.15.0/ArnoCut-Prova-2.15.0-Catalina.pkg';let box=null,ht=0;
+  const post=(p,b)=>fetch(U+p,{method:'POST',body:b,cache:'no-store'});
+  async function ciao(){if(!ON)return false;const c=new AbortController(),t=setTimeout(()=>c.abort(),4000);try{return (await fetch(U+'/ciao',{method:'POST',cache:'no-store',signal:c.signal})).ok;}catch(e){return false;}finally{clearTimeout(t);}}
+  if(ON){ciao();setInterval(ciao,60000);}   // finché la pagina è aperta l'aiutante resta acceso
+  function say(t,pct,btn){if(!box){box=document.createElement('div');box.id='cvBox';box.innerHTML='<span></span><div><i></i></div><p><a class="btn xs" target="_blank" rel="noopener">Scarica</a><button type="button" class="btn xs">Chiudi</button></p>';document.body.appendChild(box);box.querySelector('button').onclick=()=>{box.hidden=true;};}
+    clearTimeout(ht);box.hidden=false;box.children[0].textContent=t;box.children[1].hidden=pct==null;box.querySelector('i').style.width=(pct||0)+'%';box.children[2].hidden=!btn;const a=box.querySelector('a');a.hidden=btn!=='pkg';a.href=PKG;if(pct==null&&!btn)ht=setTimeout(()=>{box.hidden=true;},5000);}
+  async function conv(f,name,nota){   // restituisce il file MP4; se non si può, spiega e lancia un errore
+    const t='Converto «'+name+'»'+(nota||'');say(t+' · invio…',2);
+    const r=await post('/carica?ext='+encodeURIComponent((name.match(/\.([^.]+)$/)||['','mov'])[1]),f),j=await r.json();if(!j.id)throw new Error(j.errore||'conversione non riuscita');
+    try{let q=0;for(;;){await sleep(500);let z;try{z=await (await post('/stato?id='+j.id)).json();q=0;}catch(e){if(++q>6)throw new Error('il convertitore si è chiuso');continue;}
+        if(z.s==='errore')throw new Error(z.m||'conversione non riuscita');if(z.s==='fatto')break;say(t+' · '+Math.round(z.p*100)+'%',3+z.p*95);}
+      const b=await (await post('/file?id='+j.id)).blob();if(!b.size)throw new Error('file vuoto');return new File([b],name.replace(/\.[^.]+$/,'')+'.mp4',{type:'video/mp4'});}
+    finally{post('/fine?id='+j.id).catch(()=>{});}}
+  const manca=n=>say((n>1?n+' video sono':'Un video è')+' in formato HEVC (iPhone): Chrome su questo Mac ne legge solo l’audio. Serve la nuova versione di ARNOCUT Prova, che li converte da sola: scaricala, installala e riaprila da Applicazioni.',null,'pkg');
+  // video già nel progetto: si cambia il file sotto, il montaggio resta com'è
+  let run=false;
+  async function fix(){if(!ON||run)return;const L=media.filter(m=>m.type==='vid'&&!m.w&&m.file);if(!L.length)return;if(!await ciao()){manca(L.length);return;}run=true;let ok=0,err='';
+    for(let k=0;k<L.length;k++){const m=L[k];if(!media.includes(m))continue;
+      try{const f=await conv(m.file,m.name,' · '+(k+1)+' di '+L.length),n={url:URL.createObjectURL(f)};await loadVideo(n);if(!n.w)throw new Error('video non leggibile');if(!media.includes(m)){URL.revokeObjectURL(n.url);continue;}
+        await stopPlay();const u=m.url;Object.assign(m,{file:f,url:n.url,name:f.name,size:f.size,w:n.w,h:n.h,thumb:'',strip:null,_info:null,conv:'H.264'});URL.revokeObjectURL(u);
+        if(Math.abs(n.dur-m.dur)>.001){m.dur=n.dur;for(const c of [...items,...ovl])if(c.media===m){c.tin=Math.max(0,Math.min(c.tin||0,n.dur-F1));c.dur=Math.min(c.dur,n.dur-c.tin);}}
+        if(m.fkey)try{await dbPut('files',{key:m.fkey,blob:f});}catch(e){}
+        ok++;render();queueStrips();scheduleSave();if(!playing)showFrame(playT);}
+      catch(e){err='«'+m.name+'»: '+e.message;}}
+    run=false;if(err)say('Non convertito: '+err,null,'x');else say(ok===1?'Video convertito: ora si vede.':ok+' video convertiti: ora si vedono.');}
+  return {ON,ciao,conv,manca,fix,say};})();
 async function addFiles(files){if(!files.length||busy)return;
   pushUndo('caricamento di '+files.length+' file');setStatus('Carico '+files.length+' file…');
   {const ty=f=>/^image\//.test(f.type)?'img':/^audio\//.test(f.type)||/\.(mp3|wav|m4a|aac|flac|aiff?)$/i.test(f.name)?'aud':'vid';if(files.length&&!files.some(f=>ty(f)===libF))libTab(ty(files[0]),true);}   // si apre la scheda di ciò che si sta aggiungendo
@@ -1596,7 +1625,9 @@ async function addFiles(files){if(!files.length||busy)return;
     if(!isImg&&!isAud&&!isVid){setStatus('«'+f.name+'» non è un video, una foto o un file audio: saltato.',true);done+=f.size;await sleep(1200);continue;}
     const it={mid:++uid,type:isImg?'img':isAud?'aud':'vid',file:f,url:URL.createObjectURL(f),name:f.name,dur:0,w:0,h:0,thumb:'',size:f.size,
       fkey:'f'+Date.now()+'-'+Math.random().toString(36).slice(2,8)};
-    try{ if(isImg)await loadImage(it); else if(isAud)await loadAudio(it); else await loadVideo(it);
+    try{ if(isImg)await loadImage(it); else if(isAud)await loadAudio(it); else{let er=null;try{await loadVideo(it);}catch(e){er=e;}
+        if(macCv.ON&&(er||!it.w)){if(await macCv.ciao()){show(f,.3,'conversione per Chrome…');const n=await macCv.conv(f,f.name,files.length>1?' · '+k+' di '+files.length:'');URL.revokeObjectURL(it.url);Object.assign(it,{file:n,url:URL.createObjectURL(n),name:n.name,size:n.size,conv:'H.264'});er=null;await loadVideo(it);macCv.say('«'+it.name+'» convertito.');}else macCv.manca(1);}
+        if(er)throw er;}
       media.push(it);copyQ.push(it); }   // subito utilizzabile; la copia nel progetto si fa in sottofondo
     catch(err){URL.revokeObjectURL(it.url);setStatus('Non riesco a leggere «'+f.name+'»: '+err.message,true);await sleep(1500);}
     done+=f.size;show(f,0,'pronto');render();
@@ -5421,6 +5452,7 @@ async function openProject(id){
   queueStrips();
   setStatus(missing?missing+' elementi non sono stati trovati nell\'archivio.':'Progetto «'+rec.name+'» aperto.',!!missing);
   if(!$('recent').hidden)listRecent();
+  macCv.fix();
 }
 async function listRecent(){const box=$('recent');let ps=[];try{ps=await dbAll('projects');}catch(e){}
   ps.sort((a,b)=>b.updated-a.updated);box.innerHTML='';
