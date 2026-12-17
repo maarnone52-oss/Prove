@@ -1279,7 +1279,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.9.0';
+const VERSION='2.10.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -3646,7 +3646,7 @@ async function runClock(rec,startT,muto){
   const newSes=()=>{const c0=C0,t0=T0;return snd.session(c0==null?clock:t=>c0+(t-t0));};let ses=snd.cur=newSes();
   const nt=!!nat&&!rec&&nat.ok(),VP=nt?nat.player:vplayer;let keep=nt?nat.shown:null,back=false;if(nat&&!nt)nat.hide();
   const assign=(i,off)=>{const c=items[i];if(!c||c.type!=='vid'||asg.has(i))return asg.get(i);const used=new Set([...asg.values()].map(e=>e.p));let k=0;while(k<3&&(used.has(VP(k))||keep&&VP(k).v===keep))k++;if(k>=3)return null;
-    const p=VP(k),f=Object.create(c);f.tin=(c.tin||0)+(off||0);p.v.playbackRate=1;const e={i,p,tin0:f.tin,v:p.v,ready:false,run:false,moved:false,cool:0,q:[],qt:0};e.nf=-1;if(PAG&&!rec&&p.v.requestVideoFrameCallback){const cb=(_,md)=>{if(asg.get(e.i)!==e)return;e.nf=Math.max(0,e.nf)+1;if(e.run&&md&&C0!=null&&items[e.i]&&!p.v.seeking){e.q.push(md.mediaTime-((items[e.i].tin||0)+now()-S[e.i]));if(e.q.length>9)e.q.shift();e.qt=performance.now();}p.v.requestVideoFrameCallback(cb);};p.v.requestVideoFrameCallback(cb);}e.prom=p.last=(HOT&&p.last||Promise.resolve()).then(()=>HOT&&asg.get(e.i)!==e?null:prepare(p,f)).then(()=>{e.ready=true;},()=>{});asg.set(i,e);return e;};
+    const p=VP(k),f=Object.create(c);f.tin=(c.tin||0)+(off||0);p.v.playbackRate=1;const e={i,p,tin0:f.tin,v:p.v,ready:false,run:false,moved:false,cool:0,q:[],qt:0};e.nf=-1;if(PAG&&!rec&&p.v.requestVideoFrameCallback){const cb=(_,md)=>{if(asg.get(e.i)!==e)return;e.nf=Math.max(0,e.nf)+1;if(e.run&&md&&C0!=null&&items[e.i]&&!p.v.seeking){e.q.push(md.mediaTime-((items[e.i].tin||0)+now()-S[e.i]));if(e.q.length>9)e.q.shift();e.qt=performance.now();}p.v.requestVideoFrameCallback(cb);};p.v.requestVideoFrameCallback(cb);}e.prom=p.last=(HOT&&p.last?Promise.race([p.last,sleep(1500)]):Promise.resolve()).then(()=>HOT&&asg.get(e.i)!==e?null:prepare(p,f)).then(()=>{e.ready=true;},()=>{});asg.set(i,e);return e;};
   const go=e=>{e.run=true;e.call=performance.now();e.c0=e.v.currentTime;const pr=e.v.play();if(pr&&pr.catch)pr.catch(()=>{e.run=false;e.ready=false;setTimeout(()=>{e.ready=true;},300);});};
   // tiene il video insieme all'audio: piccole correzioni di velocità, salto solo se è lontano
   const follow=(i,T)=>{const c=items[i];if(!c||c.type!=='vid')return null;const e=asg.get(i)||assign(i,Math.max(0,T-S[i]+.25));if(!e||!e.ready)return e;const v=e.v,want=(c.tin||0)+T-S[i],n=performance.now();
@@ -3854,8 +3854,8 @@ $('stopBtn').onclick=()=>{stopReq=true;$('expBtn').disabled=true;$('expBtn').tex
 
 /* ---------- posizione, fotogramma e comandi di trasporto ---------- */
 let playT=0,playing=false,exporting=false,runP=null;
-/* Mac: le modifiche alla timeline si fanno anche durante il play, senza fermarlo (vedi «riaggancio» in runClock) */
-var hotOn=false,tlHold=false;const HOT=PAG&&/[?&]mac=1/.test(location.search);
+/* le modifiche alla timeline si fanno anche durante il play, senza fermarlo (vedi «riaggancio» in runClock) */
+var hotOn=false,tlHold=false;const HOT=PAG;
 function hot(){return HOT&&hotOn&&playing&&!exporting;}
 function bz(){return busy&&!hot();}
 async function stopEd(){if(!hot())await stopPlay();}
