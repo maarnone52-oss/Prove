@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="it" data-offline><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ARNOCODE</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icona-180.png"><link rel="icon" href="icona-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ARNOCODE"><meta name="robots" content="noindex">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15181d);--ink:light-dark(#14181f,#eef0f2);--dim:light-dark(#56606c,#a3abb5);--box:light-dark(#f0f1f3,#22272e);--ar:light-dark(#b8440f,#ff8a4c);--pieno:#b8440f;--tinta:light-dark(#fbe6da,#3a251a);--ok:light-dark(#146b3d,#6fd694);--no:light-dark(#b02525,#ff8a80);--sch:#171c24;--mv:light-dark(#18743f,#6fd694);--mg:light-dark(#8a6100,#f2c14e);--mr:light-dark(#b3282d,#ff8f88);--msu:light-dark(#fff,#14181f);--fos:#7ded9e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+main{max-width:720px;margin:auto;padding:16px 16px 64px}
+h1{font-size:34px;line-height:1.05;margin:0 0 4px}h2{font-size:21px;line-height:1.25;margin:0}p{margin:0}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:46px;border:0;border-radius:10px;padding:10px 16px;background:var(--box);cursor:pointer}
+button{flex:none}button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid var(--ar);outline-offset:2px}
+.p{background:var(--pieno);color:#fff;font-weight:600;width:100%}
+input[type=text],textarea{width:100%;padding:11px 12px;border:1px solid var(--dim);border-radius:10px;background:var(--bg)}
+input[type=range]{width:100%;height:36px;accent-color:var(--pieno)}input[type=checkbox]{width:22px;height:22px;accent-color:var(--pieno)}
+.col{display:grid;gap:18px}.col>*{grid-column:1}.dim{color:var(--dim);font-size:15px}.riga{display:flex;gap:8px;flex-wrap:wrap}.riga button{max-width:100%}
+.cod{background:var(--sch);color:#fff;border-radius:10px;padding:12px 14px}.cod small{display:block;color:#a7afba;font-size:13px;font-weight:600}
+pre{margin:4px 0 0;overflow-x:auto;font:15px/1.6 "IBM Plex Mono",ui-monospace,monospace}
+.k{color:#ff8cc7}.s{color:#ff9e80}.n{color:#fad673}.c{color:#a0a6ae}.t{color:#8cd9f2}.bas{color:var(--fos)}
+.nota,.out{background:var(--tinta);border-radius:10px;padding:13px 14px}.out pre{font-size:19px;white-space:pre-wrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><style>
+.lis{background:var(--sch);color:var(--fos);border-radius:14px;padding:18px 8px 10px;font-family:"IBM Plex Mono",ui-monospace,monospace}
+.lis h1{padding:0 10px 12px;font-size:36px}.lis button{display:flex;gap:14px;width:100%;background:none;text-align:left;align-items:baseline;padding:9px 10px;color:inherit}
+.lis button:hover{background:#26303b}.lis b{font-weight:600;flex:1}.lis i{font-style:normal;color:#a7afba;font-size:14px}
+.lis .ora{background:#26303b}.cur{display:inline-block;width:.55em;height:.85em;background:#ff7a3c;vertical-align:-.05em;margin-left:.15em}
+.testa{display:flex;align-items:center;gap:8px;margin-bottom:14px}.testa h1{font-size:24px;margin:0}
+.passi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--box);border-radius:12px;padding:4px;margin-bottom:20px}
+.passi button{padding:6px 2px;font-size:15px;min-height:44px}.passi .on{background:var(--pieno);color:#fff;font-weight:600}
+.pal button{width:46px;padding:0;border-radius:50%;background:none;border:1px solid var(--dim)}.pal .on{background:var(--tinta);border:2px solid var(--ar)}.pal .fatto{color:var(--ok);font-weight:700}
+.opz button{display:block;width:100%;text-align:left;font-family:"IBM Plex Mono",monospace;margin-bottom:8px;border:2px solid transparent}.opz .on{background:var(--tinta);border-color:var(--ar)}
+.err{overflow-x:auto;padding:8px}.err button{display:block;min-width:100%;width:max-content;background:none;color:#fff;text-align:left;white-space:pre;font:15px/1.4 "IBM Plex Mono",monospace;padding:8px;min-height:44px}.err .on{background:#8f3a12}.err span.c{margin-right:12px}
+.tasti{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.tasti button{font:19px "IBM Plex Mono",monospace;padding:0}
+.esito{background:var(--box);border-radius:10px;padding:13px 14px}.ok{color:var(--ok);font-weight:700}.no{color:var(--no);font-weight:700}
+.msg{border-radius:10px;padding:12px 14px;background:var(--box);white-space:pre-wrap;overflow-wrap:anywhere}.msg.io{background:var(--tinta);margin-left:32px}.msg pre{background:var(--sch);color:#fff;border-radius:8px;padding:10px;white-space:pre}
+.bar{height:8px;border-radius:4px;background:var(--box);margin-top:4px}.bar i{display:block;height:100%;border-radius:4px;background:var(--pieno)}
+.lista button{display:block;width:100%;text-align:left;font-family:"IBM Plex Mono",monospace;margin-bottom:4px}.lista .on{background:var(--tinta)}
+.chat{border-top:1px solid var(--box);padding-top:18px}
+.leg{list-style:none;margin:0;padding:0;display:grid;gap:4px 14px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));font-size:15px}.leg li{display:flex;gap:8px;align-items:center}.leg i,.leg b{width:18px;height:18px;border-radius:4px;flex:none;text-align:center;line-height:18px}
+#mp svg{display:block;width:100%;max-width:470px;margin:auto;font-family:"IBM Plex Sans",system-ui,sans-serif}
+.vie{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.vie button{border:2px solid var(--c);background:var(--bg);padding:8px;line-height:1.25}.vie .on{background:var(--c);color:var(--msu);font-weight:600}
+.det{border:2px solid var(--c);border-radius:12px;padding:16px}.det dl{margin:0}.det dt{font-weight:600;margin-top:10px}.det dd{margin:0}.det ol{margin:0;padding-left:22px}
+.lin{display:grid;gap:14px}a{color:var(--ar)}[hidden]{display:none!important}.btn{display:block;text-align:center;border:2px solid var(--ar);border-radius:10px;padding:10px;color:inherit;text-decoration:none}input[type=radio]{width:22px;height:22px;accent-color:var(--pieno)}label.sp{display:flex;gap:10px;align-items:center;min-height:44px}
+</style>
+<main id="app">
+<p class="dim">Apro le lezioni…</p></main>
+<script type="application/json" id="dati">{"lezioni":[{"titolo":"Variabili e costanti","sottotitolo":"Dare un nome ai valori","laboratorio":"variabili","blocchi":[{"tipo":"testo","testo":"Una variabile è una scatola con un'etichetta: dentro c'è un valore, e dal programma lo richiami per nome. È la stessa idea del BASIC, ma la prima volta devi dichiararla con la parola var."},
+{"tipo":"confronto","basic":"10 LET P = 10\n20 P = P + 5\n30 PRINT P","swift":"var punti = 10\npunti = punti + 5\nprint(punti)"},
+{"tipo":"testo","testo":"Non ci sono numeri di riga: le istruzioni si eseguono dall'alto in basso. I nomi possono essere lunghi e chiari, come puntiTotali. Maiuscole e minuscole contano: punti e Punti sono due nomi diversi."},
+{"tipo":"testo","testo":"Se un valore non deve mai cambiare usi let al posto di var. Si chiama costante."},
+{"tipo":"codice","swift":"let nome = \"Anna\"   // non cambia più\nvar eta = 30        // può cambiare\neta = 31"},
+{"tipo":"nota","testo":"Attenzione: il let di Swift non è il LET del BASIC. In BASIC assegna un valore qualsiasi, in Swift lo blocca per sempre."},
+{"tipo":"testo","testo":"Per aggiungere o togliere qualcosa c'è una forma breve, che troverai ovunque nel codice delle app."},
+{"tipo":"codice","swift":"punti += 5   // punti = punti + 5\npunti -= 2   // punti = punti - 2"}],"esercizi":[{"tipo":"scelta","domanda":"Che cosa stampa?","codice":"var punti = 10\npunti = punti + 5\nprint(punti)","opzioni":["10","15","105","punti"],"corretta":1,"spiegazione":"Prima si calcola la parte a destra (10 + 5), poi il risultato finisce in punti.","suggerimento":"Calcola prima quello che sta a destra dell'uguale.","id":"1.1"},
+{"tipo":"errore","domanda":"Una riga è sbagliata. Toccala.","codice":"let vite = 3\nvite = 2\nprint(vite)","corretta":1,"spiegazione":"vite è nata con let, quindi è una costante. Per poterla cambiare, la riga 1 doveva essere var vite = 3.","suggerimento":"Guarda con quale parola è stata creata vite.","id":"1.2"},
+{"tipo":"completa","domanda":"Il contatore dei giri deve poter aumentare. Quale parola manca?","codice":"____ giri = 0\ngiri += 1\nprint(giri)","risposte":["var"],"spiegazione":"Serve var, perché la riga dopo cambia il valore.","suggerimento":"Deve cambiare: let o var?","id":"1.3"},
+{"tipo":"scrivi","domanda":"Che cosa stampa?","codice":"var a = 4\nlet b = a\na = 10\nprint(b)","risposte":["4"],"spiegazione":"b ha copiato il valore che a aveva in quel momento. Cambiare a dopo non tocca b.","suggerimento":"Quanto valeva a quando è nata b?","id":"1.4"},
+{"tipo":"completa","domanda":"L'energia deve scendere di 20. Scrivi il simbolo che manca, nella forma breve.","codice":"var energia = 100\nenergia ____ 20\nprint(energia)   // 80","risposte":["-=","=energia-"],"spiegazione":"energia -= 20 vuol dire energia = energia - 20.","suggerimento":"Per aggiungere si usa +=. E per togliere?","id":"1.5"}],"sfida":{"testo":"Crea una costante con il tuo nome e una variabile brani che parte da 12. Aggiungi 3 brani, togline 1 e stampa quanti ne restano. Deve uscire 14.","partenza":"let nome = \"Maurizio\"\nvar brani = 12\n\n// Continua da qui\n","soluzione":"let nome = \"Maurizio\"\nvar brani = 12\nbrani += 3\nbrani -= 1\nprint(nome)\nprint(brani)"},"id":1},
+{"titolo":"Testo e numeri","sottotitolo":"I tipi dei valori","laboratorio":"testo","blocchi":[{"tipo":"testo","testo":"In BASIC il dollaro distingueva il testo dai numeri: N$ era una parola, N un numero. In Swift questa distinzione si chiama tipo, e ogni valore ne ha uno."},
+{"tipo":"codice","swift":"let nome = \"Anna\"     // String: testo\nlet eta = 30          // Int: intero\nlet altezza = 1.68    // Double: con la virgola\nlet acceso = true     // Bool: vero o falso"},
+{"tipo":"testo","testo":"Swift capisce il tipo da solo guardando il valore. A volte lo troverai scritto per esteso, dopo i due punti: var eta: Int = 30."},
+{"tipo":"confronto","basic":"10 N$ = \"ANNA\"\n20 PRINT \"CIAO \"; N$","swift":"let nome = \"Anna\"\nprint(\"Ciao \\(nome)\")"},
+{"tipo":"testo","testo":"\\(nome) dentro le virgolette vuol dire: qui metti il valore di nome. Dentro le parentesi puoi scrivere anche un calcolo."},
+{"tipo":"nota","testo":"I tipi non si mescolano da soli. Un Int e un Double non si possono moltiplicare direttamente: prima trasformi l'intero con Double(pezzi)."},
+{"tipo":"codice","swift":"let prezzo = 2.5\nlet pezzi = 4\nlet totale = prezzo * Double(pezzi)\nprint(totale)   // 10.0"},
+{"tipo":"testo","testo":"Ultima sorpresa: la divisione tra due interi dà un intero e butta via la parte dopo la virgola. 7 / 2 fa 3, mentre 7.0 / 2.0 fa 3.5."}],"esercizi":[{"tipo":"scelta","domanda":"Che cosa stampa?","codice":"print(7 / 2)","opzioni":["3.5","4","3","Dà errore"],"corretta":2,"spiegazione":"Sono due interi, quindi il risultato è intero: la parte dopo la virgola viene tagliata, non arrotondata.","suggerimento":"7 e 2 sono scritti senza virgola: che tipo hanno?","id":"2.1"},
+{"tipo":"errore","domanda":"Una riga non viene accettata. Toccala.","codice":"let prezzo = 2.5\nlet pezzi = 4\nlet totale = prezzo * pezzi\nprint(totale)","corretta":2,"spiegazione":"prezzo è un Double e pezzi un Int. Va scritto prezzo * Double(pezzi).","suggerimento":"Controlla i tipi dei due valori moltiplicati.","id":"2.2"},
+{"tipo":"completa","domanda":"Deve stampare Ciao Anna usando la costante. Che cosa manca?","codice":"let nome = \"Anna\"\nprint(\"Ciao ____\")","risposte":["\\(nome)"],"spiegazione":"La barra rovesciata con le parentesi inserisce il valore dentro il testo.","suggerimento":"Barra rovesciata, poi il nome tra parentesi.","id":"2.3"},
+{"tipo":"scrivi","domanda":"Che cosa stampa?","codice":"let a = \"3\"\nlet b = \"4\"\nprint(a + b)","risposte":["34"],"spiegazione":"Tra virgolette sono testi, non numeri: il + li attacca uno all'altro.","suggerimento":"Guarda le virgolette.","id":"2.4"},
+{"tipo":"scelta","domanda":"Di che tipo è altezza?","codice":"let altezza = 1.75","opzioni":["String","Int","Bool","Double"],"corretta":3,"spiegazione":"Un numero con la virgola (in Swift si scrive con il punto) è un Double.","suggerimento":"È un numero intero?","id":"2.5"}],"sfida":{"testo":"Un concerto dura 95 minuti. Calcola le ore intere e i minuti che restano, poi stampa una frase sola: Dura 1 ore e 35 minuti. Il resto della divisione si ottiene con il simbolo %.","partenza":"let durata = 95\n\n// Continua da qui\n","soluzione":"let durata = 95\nlet ore = durata / 60\nlet minuti = durata % 60\nprint(\"Dura \\(ore) ore e \\(minuti) minuti\")"},"id":2},
+{"titolo":"Decidere con if","sottotitolo":"Se succede questo, fai quello","laboratorio":"condizioni","blocchi":[{"tipo":"testo","testo":"IF lo conosci già. In Swift THEN sparisce: le istruzioni da eseguire stanno tra parentesi graffe."},
+{"tipo":"confronto","basic":"10 IF T > 30 THEN PRINT \"CALDO\"\n20 IF T \u003c= 30 THEN PRINT \"BENE\"","swift":"if t > 30 {\n    print(\"Caldo\")\n} else {\n    print(\"Bene\")\n}"},
+{"tipo":"testo","testo":"Le graffe segnano un blocco: dove comincia e dove finisce un gruppo di istruzioni. Le ritroverai in tutto il codice. Le righe dentro sono rientrate verso destra solo per leggerle meglio."},
+{"tipo":"testo","testo":"Per più casi si aggiunge else if. Swift li prova dall'alto e si ferma al primo vero."},
+{"tipo":"codice","swift":"if t > 30 {\n    print(\"Caldo\")\n} else if t > 15 {\n    print(\"Mite\")\n} else {\n    print(\"Freddo\")\n}"},
+{"tipo":"nota","testo":"Un uguale solo (=) assegna un valore. Due uguali (==) fanno la domanda: sono uguali? In BASIC il simbolo era lo stesso, qui no."},
+{"tipo":"testo","testo":"Gli altri confronti: != diverso, >= maggiore o uguale, \u003c= minore o uguale. Per unire due condizioni: && vuol dire \"e\", || vuol dire \"oppure\"."}],"esercizi":[{"tipo":"scelta","domanda":"Che cosa stampa?","codice":"let t = 18\nif t > 25 {\n    print(\"Caldo\")\n} else if t > 15 {\n    print(\"Mite\")\n} else {\n    print(\"Freddo\")\n}","opzioni":["Mite","Caldo","Freddo","Mite e Freddo"],"corretta":0,"spiegazione":"18 non supera 25, ma supera 15: si esegue il secondo blocco e gli altri si saltano.","suggerimento":"Prova le condizioni in ordine, dall'alto.","id":"3.1"},
+{"tipo":"errore","domanda":"Una riga è sbagliata. Toccala.","codice":"let pin = 1234\nif pin = 1234 {\n    print(\"Aperto\")\n}","corretta":1,"spiegazione":"Per confrontare servono due uguali: if pin == 1234.","suggerimento":"Assegnare o confrontare?","id":"3.2"},
+{"tipo":"completa","domanda":"Il messaggio deve uscire da 18 anni compiuti in su. Quale confronto manca?","codice":"let eta = 18\nif eta ____ 18 {\n    print(\"Maggiorenne\")\n}","risposte":[">="],"spiegazione":">= comprende anche il 18. Con > chi ha 18 anni resterebbe fuori.","suggerimento":"Il 18 deve essere compreso.","id":"3.3"},
+{"tipo":"scelta","domanda":"Che cosa stampa?","codice":"let luce = true\nlet porta = false\nif luce && porta {\n    print(\"A\")\n} else if luce || porta {\n    print(\"B\")\n} else {\n    print(\"C\")\n}","opzioni":["A","C","A e B","B"],"corretta":3,"spiegazione":"&& vuole che siano vere tutte e due, e porta è falsa. A || ne basta una.","suggerimento":"&& vuol dire \"e\", || vuol dire \"oppure\".","id":"3.4"},
+{"tipo":"scrivi","domanda":"Che cosa stampa?","codice":"var n = 5\nif n > 3 {\n    n = n * 2\n}\nif n > 8 {\n    n = n - 1\n}\nprint(n)","risposte":["9"],"spiegazione":"Sono due if separati, quindi si controllano entrambi: 5 diventa 10, poi 10 diventa 9.","suggerimento":"Dopo il primo if, quanto vale n?","id":"3.5"}],"sfida":{"testo":"Il volume va da 0 a 100. Scrivi un programma che stampa Muto se è 0, Basso fino a 40, Giusto fino a 80 e Troppo alto sopra. Prova a cambiare il valore e rilancia.","partenza":"let volume = 65\n\n// Continua da qui\n","soluzione":"let volume = 65\nif volume == 0 {\n    print(\"Muto\")\n} else if volume \u003c= 40 {\n    print(\"Basso\")\n} else if volume \u003c= 80 {\n    print(\"Giusto\")\n} else {\n    print(\"Troppo alto\")\n}"},"id":3},
+{"titolo":"Ripetere con i cicli","sottotitolo":"Da FOR e NEXT a for e while","laboratorio":"cicli","blocchi":[{"tipo":"testo","testo":"FOR e NEXT diventano un for con le graffe: quello che sta dentro si ripete, e la graffa chiusa fa la parte di NEXT."},
+{"tipo":"confronto","basic":"10 FOR I = 1 TO 5\n20 PRINT I\n30 NEXT I","swift":"for i in 1...5 {\n    print(i)\n}"},
+{"tipo":"testo","testo":"1...5 è un intervallo con gli estremi compresi. Con 1..\u003c5 ti fermi prima del 5, quindi a 4."},
+{"tipo":"testo","testo":"Se il numero del giro non ti serve, al suo posto metti un trattino basso."},
+{"tipo":"codice","swift":"for _ in 1...3 {\n    print(\"Ciao\")\n}"},
+{"tipo":"testo","testo":"Quando non sai in anticipo quanti giri servono usi while: ripete finché la condizione resta vera."},
+{"tipo":"codice","swift":"var n = 3\nwhile n > 0 {\n    print(n)\n    n -= 1\n}"},
+{"tipo":"nota","testo":"Dentro un while qualcosa deve cambiare, altrimenti il ciclo non finisce mai e l'app si blocca. È uno degli errori più classici."},
+{"tipo":"testo","testo":"E lo STEP del BASIC? Si scrive così, e il valore finale to è escluso:"},
+{"tipo":"codice","swift":"for i in stride(from: 0, to: 10, by: 2) {\n    print(i)   // 0 2 4 6 8\n}"}],"esercizi":[{"tipo":"scelta","domanda":"Qual è l'ultimo numero stampato?","codice":"for i in 1..\u003c4 {\n    print(i)\n}","opzioni":["4","3","1","5"],"corretta":1,"spiegazione":"..\u003c esclude l'ultimo valore: 1, 2, 3.","suggerimento":"Il simbolo \u003c vuol dire: prima di arrivare a.","id":"4.1"},
+{"tipo":"scrivi","domanda":"Che cosa stampa?","codice":"var somma = 0\nfor n in 1...4 {\n    somma += n\n}\nprint(somma)","risposte":["10"],"spiegazione":"1 + 2 + 3 + 4 fa 10. print è fuori dalle graffe, quindi stampa una volta sola.","suggerimento":"A ogni giro si aggiunge n.","id":"4.2"},
+{"tipo":"completa","domanda":"Deve contare da 1 a 10, con il 10 compreso. Che cosa manca?","codice":"for i in 1____10 {\n    print(i)\n}","risposte":["..."],"spiegazione":"Tre punti: estremi compresi.","suggerimento":"Sono tre caratteri uguali.","id":"4.3"},
+{"tipo":"errore","domanda":"Doveva essere un conto alla rovescia, ma non finisce mai. Quale riga è sbagliata?","codice":"var n = 3\nwhile n > 0 {\n    print(n)\n    n += 1\n}","corretta":3,"spiegazione":"n cresce invece di scendere, quindi resta sempre maggiore di 0. Serviva n -= 1.","suggerimento":"Che cosa succede a n a ogni giro?","id":"4.4"},
+{"tipo":"scelta","domanda":"Quante volte stampa Ciao?","codice":"for _ in 1...3 {\n    print(\"Ciao\")\n}","opzioni":["1","2","3","Nessuna: dà errore"],"corretta":2,"spiegazione":"Tre giri. Il trattino basso dice solo che il numero del giro non interessa.","suggerimento":"Conta i numeri dell'intervallo.","id":"4.5"}],"sfida":{"testo":"Stampa la tabellina del 7, da 7 x 1 = 7 fino a 7 x 10 = 70, con un ciclo solo.","partenza":"let numero = 7\n\n// Continua da qui\n","soluzione":"let numero = 7\nfor i in 1...10 {\n    print(\"\\(numero) x \\(i) = \\(numero * i)\")\n}"},"id":4},
+{"titolo":"Le funzioni","sottotitolo":"Le routine, con un nome","laboratorio":"funzioni","blocchi":[{"tipo":"testo","testo":"Le routine del BASIC si chiamavano con GOSUB e un numero di riga. In Swift hanno un nome e si chiamano funzioni. La graffa chiusa fa tornare indietro, come RETURN."},
+{"tipo":"confronto","basic":"10 GOSUB 100\n20 END\n100 PRINT \"CIAO\"\n110 RETURN","swift":"func saluta() {\n    print(\"Ciao\")\n}\n\nsaluta()"},
+{"tipo":"testo","testo":"Scrivere una funzione non la esegue: le istruzioni partono solo quando la chiami con saluta()."},
+{"tipo":"testo","testo":"La vera novità è che puoi passarle dei valori, i parametri. Nella chiamata si scrive anche il loro nome."},
+{"tipo":"codice","swift":"func saluta(nome: String) {\n    print(\"Ciao \\(nome)\")\n}\n\nsaluta(nome: \"Anna\")\nsaluta(nome: \"Luca\")"},
+{"tipo":"testo","testo":"E può restituirti un risultato. La freccia -> dice di che tipo sarà, return lo consegna."},
+{"tipo":"codice","swift":"func area(base: Int, altezza: Int) -> Int {\n    return base * altezza\n}\n\nlet a = area(base: 4, altezza: 5)\nprint(a)   // 20"},
+{"tipo":"nota","testo":"Quello che crei dentro una funzione vive solo lì dentro. In BASIC tutte le variabili erano di tutti; qui una funzione non può rovinare per sbaglio quelle delle altre."}],"esercizi":[{"tipo":"scelta","domanda":"Che cosa stampa?","codice":"func doppio(n: Int) -> Int {\n    return n * 2\n}\n\nprint(doppio(n: 6))","opzioni":["12","6","n * 2","62"],"corretta":0,"spiegazione":"6 entra nella funzione come n, e return consegna 12.","suggerimento":"Sostituisci 6 al posto di n.","id":"5.1"},
+{"tipo":"errore","domanda":"Una riga non viene accettata. Toccala.","codice":"func area(base: Int, altezza: Int) -> Int {\n    return base * altezza\n}\nlet a = area(4, 5)\nprint(a)","corretta":3,"spiegazione":"Nella chiamata mancano i nomi dei parametri: area(base: 4, altezza: 5).","suggerimento":"Confronta la chiamata con la prima riga.","id":"5.2"},
+{"tipo":"completa","domanda":"La funzione restituisce un Int. Quale simbolo manca?","codice":"func somma(a: Int, b: Int) ____ Int {\n    return a + b\n}","risposte":["->"],"spiegazione":"La freccia -> annuncia il tipo del risultato.","suggerimento":"Assomiglia a una freccia: due caratteri.","id":"5.3"},
+{"tipo":"scrivi","domanda":"Qual è la seconda parola stampata?","codice":"func saluta() {\n    print(\"Ciao\")\n}\n\nprint(\"Uno\")\nsaluta()\nprint(\"Due\")","risposte":["ciao"],"spiegazione":"La funzione è scritta per prima, ma si esegue solo quando viene chiamata, dopo Uno.","suggerimento":"La funzione parte solo quando la chiami.","id":"5.4"},
+{"tipo":"scelta","domanda":"Che cosa stampa, in ordine?","codice":"let x = 1\n\nfunc mostra() {\n    let x = 5\n    print(x)\n}\n\nmostra()\nprint(x)","opzioni":["5 e 5","1 e 1","1 e 5","5 e 1"],"corretta":3,"spiegazione":"La x dentro la funzione è un'altra scatola, che sparisce quando la funzione finisce.","suggerimento":"La x dentro le graffe è la stessa di fuori?","id":"5.5"}],"sfida":{"testo":"Scrivi una funzione durataBattito che riceve i BPM e restituisce quanti millisecondi dura un battito: 60000 diviso i BPM. Con 120 deve dare 500.","partenza":"// Scrivi qui la funzione\n\n\n// Poi provala\n// print(durataBattito(bpm: 120))\n","soluzione":"func durataBattito(bpm: Int) -> Int {\n    return 60000 / bpm\n}\n\nprint(durataBattito(bpm: 120))"},"id":5},
+{"titolo":"Le liste","sottotitolo":"Tanti valori sotto un nome","laboratorio":"liste","blocchi":[{"tipo":"testo","testo":"Una lista tiene più valori in fila sotto un nome solo. In Swift si chiama array e si scrive tra parentesi quadre. A differenza di DIM non devi dire prima quanto sarà lunga."},
+{"tipo":"confronto","basic":"10 DIM C$(3)\n20 C$(1) = \"VOCE\"\n30 C$(2) = \"BASSO\"\n40 PRINT C$(1)","swift":"var canali = [\"Voce\", \"Basso\"]\nprint(canali[0])   // Voce"},
+{"tipo":"nota","testo":"Si conta da zero: il primo elemento è canali[0], il secondo canali[1]. Se chiedi una posizione che non esiste, l'app si chiude di colpo."},
+{"tipo":"testo","testo":"Ecco le operazioni che incontrerai più spesso:"},
+{"tipo":"codice","swift":"canali.append(\"Batteria\")   // aggiunge in fondo\ncanali.remove(at: 0)         // toglie il primo\ncanali.count                 // quanti sono\ncanali.isEmpty               // è vuota?"},
+{"tipo":"testo","testo":"Quel punto vuol dire: chiedi a canali di fare questa cosa. Lo troverai in ogni riga delle app."},
+{"tipo":"testo","testo":"Per passare tutti gli elementi uno alla volta, il for non ha bisogno di numeri."},
+{"tipo":"codice","swift":"for canale in canali {\n    print(canale)\n}"}],"esercizi":[{"tipo":"scelta","domanda":"Che cosa stampa?","codice":"let note = [\"Do\", \"Re\", \"Mi\"]\nprint(note[1])","opzioni":["Do","Mi","Re","1"],"corretta":2,"spiegazione":"Si conta da zero: note[0] è Do, note[1] è Re.","suggerimento":"Il primo elemento ha numero zero.","id":"6.1"},
+{"tipo":"errore","domanda":"Una riga non viene accettata. Toccala.","codice":"let canali = [\"Voce\", \"Basso\"]\ncanali.append(\"Batteria\")\nprint(canali.count)","corretta":1,"spiegazione":"Con let anche la lista è bloccata. Per aggiungere elementi doveva nascere con var.","suggerimento":"La lista è una costante: che cosa non puoi fare?","id":"6.2"},
+{"tipo":"completa","domanda":"Deve stampare quanti brani ci sono. Che cosa manca?","codice":"let brani = [\"Uno\", \"Due\", \"Tre\"]\nprint(brani.____)   // 3","risposte":["count"],"spiegazione":"count dice quanti elementi ci sono.","suggerimento":"In inglese: conta.","id":"6.3"},
+{"tipo":"scrivi","domanda":"Che cosa stampa?","codice":"var n = [5, 8, 2]\nn.append(7)\nn.remove(at: 0)\nprint(n.count)","risposte":["3"],"spiegazione":"Erano 3, uno si aggiunge e uno si toglie: restano 8, 2 e 7.","suggerimento":"Conta gli elementi dopo ogni riga.","id":"6.4"},
+{"tipo":"scelta","domanda":"Che cosa succede?","codice":"let v = [10, 20, 30]\nprint(v[3])","opzioni":["Stampa 30","Stampa 0","Stampa 3","Il programma si ferma con un errore"],"corretta":3,"spiegazione":"Le posizioni sono 0, 1 e 2. La 3 non esiste e il programma si blocca.","suggerimento":"Scrivi le posizioni sotto ogni numero, partendo da zero.","id":"6.5"}],"sfida":{"testo":"Hai le durate di tre brani in secondi. Aggiungine uno da 200, poi con un ciclo calcola il totale e stampalo. Deve uscire 815.","partenza":"var durate = [180, 240, 195]\n\n// Continua da qui\n","soluzione":"var durate = [180, 240, 195]\ndurate.append(200)\nvar totale = 0\nfor durata in durate {\n    totale += durata\n}\nprint(totale)"},"id":6},
+{"titolo":"Il primo pulsante","sottotitolo":"Da programma a schermata","laboratorio":"pulsante","blocchi":[{"tipo":"testo","testo":"Finora il codice andava dall'alto in basso e finiva. Un'app invece resta lì e aspetta che tu tocchi qualcosa. Per le schermate si usa SwiftUI: tu descrivi che cosa si deve vedere, e lui lo disegna."},
+{"tipo":"codice","swift":"struct Contatore: View {\n    @State private var conta = 0\n\n    var body: some View {\n        VStack {\n            Text(\"Tocchi: \\(conta)\")\n            Button(\"Premi\") {\n                conta += 1\n            }\n        }\n    }\n}"},
+{"tipo":"testo","testo":"Leggiamolo a pezzi. struct Contatore: View vuol dire: ecco un pezzo di schermata che si chiama Contatore. Dentro body c'è quello che si vede."},
+{"tipo":"testo","testo":"VStack mette gli elementi uno sotto l'altro (HStack li mette di fianco). Text è una scritta. Button è un pulsante: tra le graffe c'è quello che fa quando lo tocchi."},
+{"tipo":"nota","testo":"@State è la parola chiave: dice a SwiftUI di tenere d'occhio quella variabile. Quando cambia, la schermata si ridisegna da sola. Non devi mai scrivere \"aggiorna la scritta\"."},
+{"tipo":"testo","testo":"L'aspetto si regola aggiungendo righe che cominciano con un punto. Si chiamano modificatori."},
+{"tipo":"codice","swift":"Text(\"Ciao\")\n    .font(.title)\n    .foregroundStyle(.orange)\n    .padding()"}],"esercizi":[{"tipo":"completa","domanda":"Toccando il pulsante la scritta deve aggiornarsi. Che cosa manca?","codice":"____ private var conta = 0","risposte":["@State"],"spiegazione":"@State fa ridisegnare la schermata quando conta cambia.","suggerimento":"Comincia con la chiocciola, e la S è maiuscola.","id":"7.1"},
+{"tipo":"scelta","domanda":"Quando si esegue conta += 1?","codice":"Button(\"Premi\") {\n    conta += 1\n}","opzioni":["Quando si apre la schermata","A ogni tocco del pulsante","Una volta al secondo","Solo al primo tocco"],"corretta":1,"spiegazione":"Le istruzioni nelle graffe di Button aspettano il tocco, e ripartono ogni volta.","suggerimento":"Le graffe contengono l'azione del pulsante.","id":"7.2"},
+{"tipo":"errore","domanda":"Non viene accettato: il pulsante non può cambiare conta. Quale riga va corretta?","codice":"struct Contatore: View {\n    private var conta = 0\n    var body: some View {\n        Button(\"Premi \\(conta)\") {\n            conta += 1\n        }\n    }\n}","corretta":1,"spiegazione":"Manca @State: senza, una View non può modificare le proprie variabili.","suggerimento":"Dove nasce conta, e che cosa ha in meno rispetto all'esempio?","id":"7.3"},
+{"tipo":"scelta","domanda":"Come appaiono le due scritte?","codice":"VStack {\n    Text(\"A\")\n    Text(\"B\")\n}","opzioni":["A e B di fianco","Solo B","A sopra, B sotto","B sopra, A sotto"],"corretta":2,"spiegazione":"La V sta per verticale: in colonna, nell'ordine in cui sono scritte.","suggerimento":"V come verticale.","id":"7.4"},
+{"tipo":"scrivi","domanda":"conta parte da 3. Tocchi il pulsante due volte: quanto vale?","codice":"@State private var conta = 3\n\nButton(\"Premi\") {\n    conta += 2\n}","risposte":["7"],"spiegazione":"3 + 2 + 2 = 7.","suggerimento":"Ogni tocco aggiunge 2.","id":"7.5"}],"sfida":{"testo":"Questa sfida cambia un pulsante vero. Nel progetto ARNOCODE, sul Mac, apri il file MioPulsante.swift e premi Play. Cambia la scritta, il colore e di quanto aumenta, poi premi ancora Play. Infine aggiungi un secondo pulsante che azzera il conto.","partenza":"Button(\"Azzera\") {\n    // che cosa scrivi qui?\n}","soluzione":"Button(\"Azzera\") {\n    conta = 0\n}"},"id":7}]}</script>
+<script>
+{
+const OFF=document.documentElement.dataset.offline!==undefined, ONLINE='https://claude.ai/artifact/4PC9zJiN7tZoadCQRTxrE6#unisci';
+const L=JSON.parse(document.getElementById('dati').textContent).lezioni, app=document.getElementById('app');
+const $=s=>app.querySelector(s), $$=s=>[...app.querySelectorAll(s)];
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KW=/^(var|let|if|else|for|in|while|func|return|true|false|struct|some|private|import)$/;
+// Colora il codice Swift
+const colora=t=>t.replace(/(\/\/[^\n]*)|("[^"\n]*"?)|(@?[A-Za-zÀ-ù_][\wÀ-ù]*)|(\d+)|([\s\S])/g,(m,c,s,w,n)=>{
+  const k=c?'c':s?'s':n?'n':w?(KW.test(w)||w[0]=='@'?'k':/^[A-Z]/.test(w)?'t':''):'';return k?`<span class="${k}">${esc(m)}</span>`:esc(m)});
+const swift=t=>`<div class="cod"><small>Swift</small><pre>${colora(t)}</pre></div>`;
+const basic=t=>`<div class="cod"><small>BASIC</small><pre class="bas">${esc(t)}</pre></div>`;
+const trova=id=>L.flatMap(l=>l.esercizi).find(e=>e.id==id), lezDi=e=>L[+e.id.split('.')[0]-1];
+
+/* ---- Memoria: database della pagina, con una copia locale ---- */
+let P={es:{},note:{},noteT:{},un:{ogni:'lezione',n:0,lez:0,d:0,dopo:0}},db=null,sample=null;
+try{P=Object.assign(P,JSON.parse(localStorage.getItem('arnocode')||'{}'))}catch(e){}
+const locale=()=>{try{localStorage.setItem('arnocode',JSON.stringify(P))}catch(e){}};
+const coda={};
+const manda=(path,dato)=>{locale();if(!db)return;coda[path]=(coda[path]||Promise.resolve()).then(()=>db.doc(path).set(dato())).catch(()=>avviso('Non riesco a salvare online: i progressi restano su questo dispositivo.'))};
+const salvaEs=id=>manda('progressi/e'+id.replace('.','-'),()=>({id,...JSON.parse(JSON.stringify(P.es[id]))}));
+const avviso=t=>{let a=document.getElementById('avv');if(!a){a=document.createElement('p');a.id='avv';a.className='dim';a.setAttribute('role','status');a.style.cssText='max-width:720px;margin:auto;padding:0 16px 24px';document.body.append(a)}a.textContent=t};
+const unisci=(id,r)=>{const m=P.es[id];if(!m){P.es[id]=r;return false}
+  const t=new Map([...m.t,...r.t].map(x=>[x.d,x])),u=[...t.values()].sort((a,b)=>a.d-b.d).slice(-40);
+  const fine=x=>x.t.length?x.t[x.t.length-1].d:0,n=fine(m)>fine(r)?m:r,diverso=u.length>r.t.length;
+  P.es[id]={t:u,v:n.v||0,dal:n.dal||0};return diverso};
+/* ---- Unire i progressi di due versioni con un codice da copiare ---- */
+const conta=()=>Object.values(P.es).reduce((s,x)=>s+x.t.length,0),lezFatte=()=>L.filter(l=>fatti(l)==l.esercizi.length).length;
+const codice=()=>{const b=new TextEncoder().encode(JSON.stringify({es:P.es,note:P.note,noteT:P.noteT}));let t='';b.forEach(x=>t+=String.fromCharCode(x));return 'ARNO1:'+btoa(t)};
+const leggi=t=>{const m=String(t).replace(/\s/g,'').match(/ARNO1:([A-Za-z0-9+/=]+)/);if(!m)return null;
+  try{const d=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1]),c=>c.charCodeAt(0)))),es={};
+    for(const id in d.es||{}){const x=d.es[id];if(trova(id)&&Array.isArray(x.t))es[id]={t:x.t.filter(a=>a&&Number.isFinite(a.d)).map(a=>({r:String(a.r).slice(0,200),g:a.g===true,d:a.d})),v:x.v|0,dal:+x.dal||0}}
+    return{es,note:d.note||{},noteT:d.noteT||{}}}catch(e){return null}};
+const nota=(k,testo,t)=>{if(typeof testo=='string'&&(P.note[k]===undefined||t>(P.noteT[k]||0))&&P.note[k]!==testo){P.note[k]=testo.slice(0,20000);P.noteT[k]=t||0;return true}return false};
+const salvaNota=k=>manda('soluzioni/l'+k,()=>({testo:P.note[k],t:P.noteT[k]||0}));
+const fondi=d=>{const prima=conta(),pf=lezFatte();for(const id in d.es){unisci(id,d.es[id]);salvaEs(id)}
+  L.forEach(l=>{const k=String(l.id);if(nota(k,d.note[k],+d.noteT[k]||0))salvaNota(k)});locale();return{es:conta()-prima,lez:lezFatte()-pf}};
+const segnaUnito=()=>{Object.assign(P.un,{n:conta(),lez:lezFatte(),d:Date.now(),dopo:0});locale()};
+const tappa=()=>{const u=P.un,nuovi=conta()-u.n;if(!OFF||nuovi<1||Date.now()<u.dopo||u.ogni=='mai')return '';
+  const lz=lezFatte()-u.lez,inizio=u.d||Math.min(...Object.values(P.es).flatMap(x=>x.t.map(t=>t.d)));
+  if(u.ogni=='lezione'&&lz>0)return lz==1?'Hai finito una lezione dall\'ultima unione.':`Hai finito ${lz} lezioni dall'ultima unione.`;
+  if(u.ogni=='giorni'&&Date.now()-inizio>=3*864e5)return 'Sono passati almeno tre giorni dall\'ultima unione.';return ''};
+const pagUnisci=()=>{const u=P.un,nu=conta()-u.n;
+  app.innerHTML=testa('Unisci i progressi')+`<div class="col"><p>${OFF?'Questa è la versione offline. Con un codice porti le risposte nella versione online, e viceversa.':'Questa è la versione online. Qui puoi aggiungere le risposte date nella versione offline.'} Unire non cancella nulla: le risposte si sommano.</p>
+   ${OFF?`<p class="nota" data-rete></p><h2>1. Porta le risposte online</h2><button class="p" data-cp>Copia il codice</button><a class="btn" href="${ONLINE}" target="_blank" rel="noopener">Apri ARNOCODE online</a><p class="dim">Là tocca «Unisci i progressi», incolla e poi copia il codice che ti restituisce.</p><h2>2. Riporta qui quelle online</h2>`:'<h2>1. Incolla il codice della versione offline</h2>'}
+   <textarea id="cod" rows="4" aria-label="Codice da incollare" placeholder="Incolla qui il codice che comincia con ARNO1" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><button ${OFF?'':'class="p"'} data-un>Unisci</button><p data-es role="status"></p>
+   ${OFF?`<h2>Quando ricordarmelo</h2><div data-og>${[['lezione','A ogni lezione finita'],['giorni','Ogni tre giorni'],['mai','Mai, decido io']].map(([k,t])=>`<label class="sp"><input type="radio" name="ogni" value="${k}" ${u.ogni==k?'checked':''}>${t}</label>`).join('')}</div><p class="dim">Il promemoria compare nell'elenco quando apri ARNOCODE. ${u.d?'Ultima unione: '+new Date(u.d).toLocaleDateString('it-IT',{day:'numeric',month:'long'})+'. ':'Non hai ancora unito. '}Risposte nuove da allora: ${nu}.</p><button data-fa>Ho portato le risposte online, segna come unito</button>`:`<h2>2. Riporta i progressi uniti nella versione offline</h2><button data-cp>Copia il codice aggiornato</button>`}</div>`;
+  const q=$,es=t=>q('[data-es]').textContent=t;
+  const rete=()=>{const p=q('[data-rete]');if(p){p.hidden=navigator.onLine;p.textContent='Ora sei senza rete. Puoi copiare il codice, ma per aprire la versione online serve internet.'}};rete();
+  q('[data-cp]').onclick=async e=>{try{await navigator.clipboard.writeText(codice());e.target.textContent='Codice copiato'}catch(x){q('#cod').value=codice();q('#cod').select();es('Non riesco a copiare da solo: il codice è nel riquadro, copialo da lì.')}};
+  q('[data-un]').onclick=()=>{const d=leggi(q('#cod').value);if(!d)return es('Questo codice non è completo. Copialo di nuovo e incollalo per intero.');
+    const n=fondi(d);q('#cod').value='';if(OFF)segnaUnito();es(n.es?`Fatto: ${n.es==1?'una risposta aggiunta':n.es+' risposte aggiunte'}.`:'Fatto: avevi già tutte le risposte.')};
+  if(OFF){q('[data-og]').onchange=e=>{P.un.ogni=e.target.value;locale()};q('[data-fa]').onclick=()=>{segnaUnito();pagUnisci()}}comune()};
+const giorno=n=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+n);return d.getTime()};
+const E=id=>P.es[id]||{t:[],v:0,dal:0}, risolto=id=>E(id).t.some(x=>x.g), fatti=l=>l.esercizi.filter(e=>risolto(e.id)).length;
+const primo=l=>l.esercizi.filter(e=>E(e.id).t[0]?.g).length, errori=l=>l.esercizi.reduce((s,e)=>s+E(e.id).t.filter(x=>!x.g).length,0);
+const ripasso=()=>Object.keys(P.es).filter(id=>P.es[id].v>0&&P.es[id].dal<=Date.now()&&trova(id)).sort();
+const registra=(e,r,g,rip)=>{const x=P.es[e.id]=E(e.id);x.t.push({r,g,d:Date.now()});
+  if(!g){x.v=2;x.dal=giorno(1)}else if(rip&&x.v>0){x.v--;x.dal=giorno(3)}salvaEs(e.id)};
+
+/* ---- Testi per Claude ---- */
+const giusta=e=>e.tipo=='scelta'?e.opzioni[e.corretta]:e.tipo=='errore'?'Riga '+(e.corretta+1):e.risposte[0];
+const storia=e=>E(e.id).t.map(x=>`${x.r} (${x.g?'giusta':'sbagliata'})`).join(', ')||'nessuna';
+const ctxEs=e=>`Esercizio ${e.id}, lezione ${lezDi(e).id*10} "${lezDi(e).titolo}".\nDomanda: ${e.domanda}\nCodice:\n${e.codice}\n${e.opzioni?'Opzioni: '+e.opzioni.join(' | ')+'\n':''}Le sue risposte finora: ${storia(e)}\nRisposta giusta: ${giusta(e)}`;
+const ctxLez=l=>`Lezione ${l.id*10} "${l.titolo}". Esercizi risolti ${fatti(l)} su ${l.esercizi.length}, al primo colpo ${primo(l)}.\n${l.esercizi.map(e=>`${e.id} ${e.domanda} Risposte: ${storia(e)}`).join('\n')}\nSfida: ${l.sfida.testo}\nPartenza:\n${l.sfida.partenza}\nUna soluzione possibile:\n${l.sfida.soluzione}`;
+const ctxTutto=()=>L.map(l=>`Lezione ${l.id*10} ${l.titolo}: risolti ${fatti(l)} su ${l.esercizi.length}, al primo colpo ${primo(l)}, errori ${errori(l)}`).join('\n')+'\nDa ripassare: '+(Object.keys(P.es).filter(i=>P.es[i].v>0).join(', ')||'niente');
+const REG=`Sei l'insegnante di Swift di un adulto italiano che conosce il BASIC e le basi della programmazione, e vuole capire il codice delle app. Rispondi in italiano semplice, in modo breve (al massimo 150 parole), con esempi di codice di poche righe tra \`\`\` e un confronto con il BASIC quando aiuta. Niente altro Markdown. Se non ha ancora risposto bene all'esercizio, guidalo con una domanda o un indizio, senza dare la soluzione, a meno che la chieda. Se valuti una sua soluzione, di' chiaramente se funziona e che cosa migliorare. Sii sincero sugli errori.`;
+
+/* ---- Riquadro "Chiedi a Claude" ---- */
+const chat={};
+const formatta=t=>t.split('```').map((x,i)=>i%2?`<pre>${colora(x.replace(/^[a-z]*\n/i,'').replace(/\n$/,''))}</pre>`:esc(x.trim())).join('');
+const chiedi=(dove,chiave,ctx,segna,rapide=[])=>{
+  const c=chat[chiave]=chat[chiave]||{m:[],bozza:''};let occupato=false;
+  dove.innerHTML=`<div class="col chat"><h2>Chiedi a Claude</h2><div class="col" data-m aria-live="polite"></div><div class="riga" data-r></div>
+   <textarea rows="3" aria-label="La tua domanda" placeholder="${esc(segna)}"></textarea><div class="riga"><button data-i ${OFF?'hidden':''}>Invia</button><button data-c>Copia per la chat</button></div><p class="dim" data-s role="status"></p></div>`;
+  const q=s=>dove.querySelector(s),area=q('textarea'),box=q('[data-m]');area.value=c.bozza;area.oninput=()=>c.bozza=area.value;
+  const mostra=()=>box.innerHTML=c.m.map(m=>`<div class="msg ${m.role=='user'?'io':''}">${m.role=='user'?esc(m.content):formatta(m.content)}</div>`).join('');mostra();
+  const invia=async testo=>{testo=testo.trim();if(!testo||occupato)return;
+    if(OFF){area.value=c.bozza=testo;q('[data-c]').click();return}
+    if(!sample){q('[data-s]').textContent='Qui Claude non risponde. Usa «Copia per la chat» e incolla nella conversazione.';return}
+    occupato=true;q('[data-i]').disabled=true;c.m.push({role:'user',content:testo});mostra();
+    const b=document.createElement('div');b.className='msg';b.textContent='Sto pensando…';box.append(b);q('[data-s]').textContent='';
+    const giri=c.m.slice(-9);while(giri[0].role!='user')giri.shift();
+    const msg=giri.map((m,i)=>i?m:{role:'user',content:REG+'\n\n'+ctx()+'\n\nMessaggio dello studente:\n'+m.content});
+    try{const r=await sample(msg,{cache:false,onText:({text})=>b.innerHTML=formatta(text)});c.m.push({role:'assistant',content:r.text});c.bozza=area.value=''}
+    catch(e){c.m.pop();area.value=c.bozza=testo;q('[data-s]').textContent=e&&e.code=='rate_limited'?'Troppe domande ravvicinate: riprova tra poco.':e&&e.code=='not_granted'?'Non hai dato il permesso a Claude su questa pagina. Puoi usare «Copia per la chat».':'La risposta non è arrivata. Riprova.'}
+    occupato=false;q('[data-i]').disabled=false;mostra()};
+  q('[data-i]').onclick=()=>invia(area.value);
+  q('[data-r]').innerHTML=rapide.map((r,i)=>`<button data-n="${i}">${esc(r)}</button>`).join('');
+  dove.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>invia(rapide[b.dataset.n]));
+  q('[data-c]').onclick=async()=>{try{await navigator.clipboard.writeText('Studio Swift con ARNOCODE.\n\n'+ctx()+'\n\nIl mio dubbio: '+area.value);q('[data-s]').textContent='Copiato: incollalo nella chat con Claude.'}catch(e){q('[data-s]').textContent='Non riesco a copiare da qui.'}};
+};
+
+/* ---- Esercizio ---- */
+const pulisci=t=>t.replace(/[“”]/g,'"').replace(/…/g,'...').replace(/—/g,'--').replace(/–/g,'-').replace(/→/g,'->').replace(/\s/g,'');
+const esercizio=(dove,e,{rip,titolo,avanti,dopo})=>{
+  let sel=null,esito=null,sbagli=0,finito=false;const libero=e.tipo=='completa'||e.tipo=='scrivi';
+  dove.innerHTML=`<div class="col"><h2>${esc(e.domanda)}</h2><div data-cod>${e.tipo=='errore'?`<div class="cod err">${e.codice.split('\n').map((r,i)=>`<button data-o="${i}" aria-pressed="false"><span class="c">${i+1}</span>${colora(r)}</button>`).join('')}</div>`:swift(e.codice)}</div>
+   ${e.tipo=='scelta'?`<div class="opz">${e.opzioni.map((o,i)=>`<button data-o="${i}" aria-pressed="false">${esc(o)}</button>`).join('')}</div>`:''}
+   ${libero?`<input type="text" id="risposta" aria-label="La tua risposta" placeholder="${e.tipo=='completa'?'Il pezzo che manca':'La tua risposta'}" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" style="font-family:'IBM Plex Mono',monospace">`:''}
+   ${e.tipo=='completa'?`<div class="tasti">${['\\','(',')','.','@','=','<','>','-','+'].map(t=>`<button data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>`:''}
+   <button class="p" data-v disabled>Controlla</button><div class="col" data-e aria-live="polite"></div><div data-q></div></div>`;
+  const q=s=>dove.querySelector(s),qq=s=>dove.querySelectorAll(s),inp=q('#risposta'),bv=q('[data-v]');
+  const agg=()=>{bv.disabled=esito!==null||(libero?!pulisci(inp.value):sel===null)};
+  const cambia=()=>{if(finito)return;esito=null;q('[data-e]').innerHTML='';if(e.tipo=='completa')q('[data-cod]').innerHTML=swift(e.codice.replace('____',()=>inp.value||'____'));agg()};
+  qq('[data-o]').forEach(b=>b.onclick=()=>{if(finito)return;sel=+b.dataset.o;qq('[data-o]').forEach(x=>{x.classList.toggle('on',x==b);x.setAttribute('aria-pressed',x==b)});cambia()});
+  if(inp){inp.oninput=cambia;inp.onkeydown=k=>{if(k.key=='Enter'&&!bv.disabled)bv.click()}}
+  qq('[data-t]').forEach(b=>b.onclick=()=>{if(!finito){inp.value+=b.dataset.t;cambia()}});
+  const chiudi=testa=>{finito=true;bv.remove();if(inp)inp.disabled=true;qq('[data-o],[data-t]').forEach(b=>b.disabled=true);
+    q('[data-e]').innerHTML=`<div class="esito"><p>${testa}</p><p>${esc(e.spiegazione)}</p></div><button class="p" data-a>${titolo}</button>`;q('[data-a]').onclick=avanti};
+  bv.onclick=()=>{const r=libero?inp.value.trim():e.tipo=='scelta'?e.opzioni[sel]:'Riga '+(sel+1);
+    const norm=x=>e.tipo=='scrivi'?pulisci(x).toLowerCase():pulisci(x);
+    esito=libero?e.risposte.some(x=>norm(x)==norm(r)):sel==e.corretta;
+    registra(e,r,esito,rip&&sbagli==0);dopo&&dopo();
+    if(esito)return chiudi('<span class="ok">Giusto</span>');
+    sbagli++;agg();q('[data-e]').innerHTML=`<div class="esito"><p class="no">Non ancora</p><p>${esc(e.suggerimento)}</p>${sbagli>1?'<button data-m style="margin-top:10px;background:var(--bg)">Mostra la risposta</button>':''}</div>`;
+    const m=q('[data-m]');if(m)m.onclick=()=>chiudi('<b>Risposta: '+esc(giusta(e))+'</b>')};
+  chiedi(q('[data-q]'),'e'+e.id,()=>ctxEs(e),'Che cosa non ti è chiaro?',['Dammi un indizio','Spiegamelo con il BASIC']);
+};
+
+/* ---- Laboratori: comandi sotto, risultato e codice sopra ---- */
+const R=(k,n,min,max,v)=>({k,n,min,max,v}),B=(k,n,v)=>({k,n,v,b:1});
+const LAB={
+ variabili:{c:[R('a','Valore di partenza',0,50,10),R('b','Quanto aggiungi',0,50,5)],o:s=>s.a+s.b,w:s=>`var punti = ${s.a}\npunti += ${s.b}\nprint(punti)`},
+ testo:{c:[{k:'n',n:'Nome',v:'Anna',x:1},R('m','Minuti',10,240,95)],o:s=>{const h=s.m/60;return `${s.n} suona ${s.m} minuti\nOre intere: ${Math.floor(h)}\nOre esatte: ${Number.isInteger(h)?h+'.0':h}`},w:s=>`let nome = "${s.n}"\nlet minuti = ${s.m}\nprint("\\(nome) suona \\(minuti) minuti")\nprint("Ore intere: \\(minuti / 60)")\nprint("Ore esatte: \\(Double(minuti) / 60)")`},
+ condizioni:{c:[R('t','Temperatura',-10,40,22)],o:s=>s.t>30?'Caldo':s.t>15?'Mite':'Freddo',w:s=>{const q='   // passa di qui';return `let t = ${s.t}\nif t > 30 {\n    print("Caldo")${s.t>30?q:''}\n} else if t > 15 {\n    print("Mite")${s.t>15&&s.t<=30?q:''}\n} else {\n    print("Freddo")${s.t<=15?q:''}\n}`}},
+ cicli:{c:[R('g','Fino a',1,12,5),B('i','Ultimo numero compreso',true)],o:s=>Array.from({length:s.i?s.g:s.g-1},(_,i)=>i+1).join('\n')||'(nessun giro)',w:s=>`for i in 1${s.i?'...':'..<'}${s.g} {\n    print(i)\n}`},
+ funzioni:{c:[R('b','base',1,10,4),R('a','altezza',1,10,5)],o:s=>s.b*s.a,e:s=>`<div style="height:100px"><div style="width:${s.b*10}%;height:${s.a*10}px;background:var(--pieno);border-radius:4px"></div></div>`,w:s=>`func area(base: Int, altezza: Int) -> Int {\n    return base * altezza\n}\n\nprint(area(base: ${s.b}, altezza: ${s.a}))`},
+ pulsante:{c:[R('p','Quanto aggiunge',1,10,1),B('g','Scritta grande',false),B('b','Scritta blu',false)],pre:1,w:s=>`@State private var conta = 0   // ora vale ${s.conta||0}\n\nVStack {\n    Text("Tocchi: \\(conta)")${s.g?'\n        .font(.largeTitle)':''}${s.b?'\n        .foregroundStyle(.blue)':''}\n    Button("Premi") {\n        conta += ${s.p}\n    }\n}`}
+};
+const laboratorio=(dove,tipo)=>{
+  if(tipo=='liste')return labListe(dove);
+  const d=LAB[tipo],s={conta:0};d.c.forEach(c=>s[c.k]=c.v);
+  dove.innerHTML=`<div class="col"><div data-x class="col"></div>${d.c.map(c=>c.b?`<label class="sp"><input type="checkbox" id="l-${c.k}" ${c.v?'checked':''}>${c.n}</label>`:c.x?`<label>${c.n}<input type="text" id="l-${c.k}" value="${c.v}" maxlength="30"></label>`:`<label><span data-n="${c.k}"></span><input type="range" id="l-${c.k}" min="${c.min}" max="${c.max}" value="${c.v}"></label>`).join('')}${d.pre?'<button data-z style="justify-self:start">Azzera</button>':''}</div>`;
+  const dis=()=>{d.c.forEach(c=>{const n=dove.querySelector(`[data-n="${c.k}"]`);if(n)n.textContent=c.n+': '+s[c.k]});
+    dove.querySelector('[data-x]').innerHTML=(d.pre?`<div class="out" style="text-align:center;display:grid;gap:12px;justify-items:center;min-height:130px"><span style="font-size:${s.g?32:17}px;${s.b?'color:light-dark(#1558d6,#82aaff)':''}">Tocchi: ${s.conta}</span><button data-tocca class="p" style="width:auto">Premi</button></div>`:`<div class="out"><small>Risultato</small><pre>${esc(d.o(s))}</pre></div>`)+(d.e?d.e(s):'')+swift(d.w(s));
+    const t=dove.querySelector('[data-tocca]');if(t)t.onclick=()=>{s.conta+=s.p;dis();dove.querySelector('[data-tocca]').focus()}};
+  d.c.forEach(c=>{const i=dove.querySelector('#l-'+c.k);i.oninput=()=>{s[c.k]=c.b?i.checked:c.x?i.value:+i.value;dis()}});
+  const z=dove.querySelector('[data-z]');if(z)z.onclick=()=>{s.conta=0;dis()};dis()};
+const labListe=dove=>{let a=['Voce','Basso','Batteria'],sel=-1,ult='print(canali.count)';
+  dove.innerHTML=`<div class="col"><div data-x class="col"></div><div class="riga" style="flex-wrap:nowrap"><input type="text" id="nuovo" aria-label="Nuovo canale" placeholder="Nuovo canale" maxlength="30"><button data-a>Aggiungi</button></div><button data-d style="justify-self:start">Togli quello scelto</button><p class="dim">Tocca un elemento per sceglierlo.</p></div>`;
+  const q=s=>dove.querySelector(s),dis=()=>{q('[data-x]').innerHTML=`<div class="out"><small>Risultato</small><pre>Elementi: ${a.length}</pre></div><div class="lista">${a.map((n,i)=>`<button data-i="${i}" class="${i==sel?'on':''}" aria-pressed="${i==sel}">[${i}] ${esc(n)}</button>`).join('')}</div>`+swift(`var canali = [${a.map(n=>`"${n}"`).join(', ')}]\n\n// ultima istruzione\n${ult}`);
+    dove.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{sel=sel==+b.dataset.i?-1:+b.dataset.i;dis();q(`[data-i="${b.dataset.i}"]`).focus()});q('[data-d]').disabled=sel<0};
+  const togli=()=>{if(sel<0)return;a.splice(sel,1);ult=`canali.remove(at: ${sel})`;sel=-1;dis()},metti=()=>{const n=q('#nuovo').value.trim();if(!n)return;a.push(n);ult=`canali.append("${n}")`;q('#nuovo').value='';dis()};
+  q('[data-a]').onclick=metti;q('#nuovo').onkeydown=e=>{if(e.key=='Enter')metti()};q('[data-d]').onclick=togli;
+  dove.onkeydown=e=>{if((e.key=='Backspace'||e.key=='Delete')&&e.target.tagName!='INPUT'&&sel>=0){e.preventDefault();togli()}};dis()};
+
+/* ---- Pagine ---- */
+let passo='leggi',ind=0,vista='';
+const testa=t=>`<div class="testa"><button data-casa aria-label="Torna all'elenco">Elenco</button><h1>${esc(t)}</h1></div>`;
+const casa=()=>{const ta=tappa(),og=L.find(l=>fatti(l)<l.esercizi.length),n=ripasso().length;
+  app.innerHTML=`<div class="col">${ta?`<div class="nota col" style="gap:10px"><p><b>${ta}</b> ${navigator.onLine?'Vuoi unire i progressi con la versione online?':'Quando hai rete, unisci i progressi con la versione online.'}</p><div class="riga"><button data-g="unisci">Unisci ora</button><button data-dopo>Ricordamelo domani</button></div></div>`:''}<nav class="lis" aria-label="Lezioni"><h1>ARNOCODE<span class="cur"></span></h1>${L.map(l=>`<button data-l="${l.id}" class="${l==og?'ora':''}"><span>${l.id*10}</span><b>${esc(l.titolo)}</b><i>${fatti(l)==l.esercizi.length?'fatta':fatti(l)+'/'+l.esercizi.length}</i></button>`).join('')}</nav>
+  ${og?`<button class="p" data-l="${og.id}">${fatti(og)?'Continua':'Comincia'}: ${esc(og.titolo)}</button>`:'<p>Hai finito tutte le lezioni. Chiedi a Claude le prossime.</p>'}
+  <div class="riga"><button data-g="ripasso">Ripasso${n?': '+n+' da fare':''}</button><button data-g="progressi">I miei progressi</button><button data-g="mappa">Mappa delle app</button><button data-g="unisci">Unisci i progressi</button></div></div>`;const dp=$('[data-dopo]');if(dp)dp.onclick=()=>{P.un.dopo=giorno(1);locale();casa()};
+  $$('[data-l]').forEach(b=>b.onclick=()=>vai('lezione-'+b.dataset.l*10));$$('[data-g]').forEach(b=>b.onclick=()=>vai(b.dataset.g))};
+const PASSI=['leggi','prova','esercizi','sfida'];
+const lezione=l=>{
+  app.innerHTML=testa(l.titolo)+`<div class="passi">${PASSI.map(p=>`<button data-p="${p}" class="${p==passo?'on':''}" aria-pressed="${p==passo}">${p[0].toUpperCase()+p.slice(1)}</button>`).join('')}</div><div id="corpo"></div>`;
+  const c=$('#corpo'),vaiP=p=>{passo=p;lezione(l);scrollTo(0,0)},av=(t,p)=>`<button class="p" data-av="${p}">${t}</button>`;
+  $$('[data-p]').forEach(b=>b.onclick=()=>{if(b.dataset.p=='esercizi')parti(l);vaiP(b.dataset.p)});
+  if(passo=='leggi')c.innerHTML=`<div class="col">${l.blocchi.map(b=>b.tipo=='testo'?`<p>${esc(b.testo)}</p>`:b.tipo=='nota'?`<p class="nota">${esc(b.testo)}</p>`:b.tipo=='codice'?swift(b.swift):`<div class="col" style="gap:8px">${basic(b.basic)}${swift(b.swift)}</div>`).join('')}${av('Prova dal vivo','prova')}</div>`;
+  else if(passo=='prova'){c.innerHTML=`<div class="col"><p class="dim">Muovi i comandi in basso e guarda come cambiano codice e risultato.</p><div id="lab"></div>${av('Vai agli esercizi','esercizi')}</div>`;laboratorio($('#lab'),l.laboratorio)}
+  else if(passo=='esercizi'){c.innerHTML='<div class="riga pal" style="margin-bottom:18px"></div><div id="es"></div>';
+    const pal=()=>{$('.pal').innerHTML=l.esercizi.map((e,i)=>`<button data-k="${i}" class="${i==ind?'on':''} ${risolto(e.id)?'fatto':''}" aria-label="Esercizio ${i+1}${risolto(e.id)?', risolto':''}">${risolto(e.id)?'✓':i+1}</button>`).join('');$$('[data-k]').forEach(b=>b.onclick=()=>{ind=+b.dataset.k;mostra()})};
+    const ult=()=>ind==l.esercizi.length-1,mostra=()=>{pal();esercizio($('#es'),l.esercizi[ind],{titolo:ult()?'Vai alla sfida':'Esercizio successivo',dopo:pal,avanti:()=>{if(ult())vaiP('sfida');else{ind++;mostra();scrollTo(0,0)}}})};mostra()}
+  else{const mac=l.laboratorio=='pulsante';c.innerHTML=`<div class="col"><p>${esc(l.sfida.testo)}</p><p class="dim">${mac?'Questa si fa sul Mac, nel progetto ARNOCODE. Da qui puoi scrivere la tua idea e farla valutare.':'Scrivi la soluzione qui sotto e falla valutare da Claude. Sul Mac puoi anche eseguirla nel progetto Palestra.'}</p>${swift(l.sfida.partenza)}
+    <label>La mia soluzione<textarea id="soluz" rows="8" autocapitalize="off" autocorrect="off" spellcheck="false" style="font:16px/1.5 'IBM Plex Mono',monospace;margin-top:6px"></textarea></label>
+    <div class="riga"><button data-sol aria-expanded="false">Mostra soluzione</button></div><div id="sol" hidden>${swift(l.sfida.soluzione)}<p class="dim">È una delle soluzioni possibili: se la tua dà lo stesso risultato, va bene.</p></div><div id="cq"></div></div>`;
+    const a=$('#soluz'),k=String(l.id);a.value=P.note[k]??l.sfida.partenza;let tm;a.oninput=()=>{P.note[k]=a.value;P.noteT[k]=Date.now();locale();clearTimeout(tm);tm=setTimeout(()=>salvaNota(k),900)};
+    $('[data-sol]').onclick=e=>{const s=$('#sol');s.hidden=!s.hidden;e.target.textContent=s.hidden?'Mostra soluzione':'Nascondi soluzione';e.target.setAttribute('aria-expanded',!s.hidden)};
+    chiedi($('#cq'),'l'+l.id,()=>ctxLez(l)+'\nLa sua soluzione attuale:\n'+a.value,'Un dubbio su questa lezione?',['Valuta la mia soluzione','Come sono andato in questa lezione?'])}
+  $$('[data-av]').forEach(b=>b.onclick=()=>{if(b.dataset.av=='esercizi')parti(l);vaiP(b.dataset.av)});comune()};
+const parti=l=>{ind=Math.max(0,l.esercizi.findIndex(e=>!risolto(e.id)))};
+const pagRipasso=()=>{const el=ripasso();let i=0;app.innerHTML=testa('Ripasso')+'<div id="es"></div>';comune();
+  const m=()=>{if(i<el.length)esercizio($('#es'),trova(el[i]),{rip:true,titolo:i+1<el.length?'Avanti':'Fine',avanti:()=>{i++;m();scrollTo(0,0)}});
+    else $('#es').innerHTML=`<div class="col"><h2>${el.length?'Ripasso finito':'Niente da ripassare oggi'}</h2><p>Gli esercizi che sbagli tornano qui dal giorno dopo, finché non rispondi bene due volte.</p></div>`};m()};
+const pagProgressi=()=>{const g=new Set(Object.values(P.es).flatMap(x=>x.t.map(t=>new Date(t.d).toDateString()))).size;
+  app.innerHTML=testa('I miei progressi')+`<div class="col"><h2>Giorni di studio: ${g}</h2>${L.map(l=>`<div><div style="display:flex;justify-content:space-between;gap:8px"><span>${esc(l.titolo)}</span><span class="dim">${fatti(l)} su ${l.esercizi.length}</span></div><div class="bar"><i style="width:${fatti(l)/l.esercizi.length*100}%"></i></div>${errori(l)?`<p class="dim">Al primo colpo: ${primo(l)}. Errori: ${errori(l)}.</p>`:''}</div>`).join('')}<div id="cq"></div></div>`;
+  chiedi($('#cq'),'tutto',ctxTutto,'Una domanda sul programma di studio?',['Come sto andando?','Che cosa devo ripassare?']);comune()};
+/* ---- Mappa dei percorsi ---- */
+const COL={v:'var(--mv)',g:'var(--mg)',r:'var(--mr)',n:'var(--dim)'};
+// Blocchi: x, y, larghezza, altezza, righe di testo, colore
+const N={idea:[110,4,140,38,['La tua idea'],'n'],
+ web:[2,86,84,56,['HTML, CSS','JavaScript'],'n'],inv:[93,86,84,56,['HTML in','app Swift'],'n'],sw:[184,86,84,56,['Swift','SwiftUI'],'n'],alt:[275,86,84,56,['Flutter','React Native'],'n'],
+ ed:[2,186,84,56,['Editor','e sito web'],'n'],xc:[93,186,266,56,['Xcode','su un Mac, anche a noleggio online'],'n'],
+ no:[2,286,84,56,['Nessuna','firma'],'v'],loc:[93,286,84,56,['Firma','locale'],'v'],gra:[184,286,84,56,['Account','gratuito'],'g'],pag:[275,286,84,56,['Programma','99 USD'],'r'],
+ dweb:[2,386,84,56,['Safari e','icona Home'],'v'],dmac:[93,386,84,56,['Il tuo','Mac'],'v'],dio:[184,386,84,56,['I tuoi iPhone','7 giorni'],'g'],
+ s1:[38,490,142,48,['Registri gli iPhone'],'r'],d1:[210,490,149,48,['iPhone scelti','fino a 100'],'r'],
+ s2:[38,552,142,48,['TestFlight'],'r'],d2:[210,552,149,48,['Chi prova l\'app','90 giorni'],'r'],
+ s3:[38,614,142,48,['◆ Autenticazione'],'r'],d3:[210,614,149,48,['Mac di chiunque','fuori dallo Store'],'r'],
+ s4:[38,676,142,48,['◆ Verifica completa'],'r'],d4:[210,676,149,48,['App Store','nel mondo'],'r'],
+ s5:[38,738,142,48,['◆ Autorizzazione'],'r'],d5:[210,738,149,48,['iPhone nell\'UE','fuori dallo Store'],'r']};
+const nat=['idea','inv','sw','alt','xc'];
+const VIE=[
+ {id:'web',c:'v',n:'Pagina web',v:['idea','web','ed','no','dweb'],ap:'Non serve mai.',co:'Niente verso Apple.',li:'HTML per la struttura, CSS per l\'aspetto, JavaScript per le azioni.',pa:['Scrivi la pagina.','La metti su un sito, per esempio GitHub Pages.','Chi vuole la apre in Safari e la aggiunge alla schermata Home.'],li2:'Non sta sull\'App Store e non raggiunge tutte le funzioni dell\'iPhone. È il percorso di questa pagina.'},
+ {id:'mac',c:'v',n:'Il tuo Mac',v:[...nat,'loc','dmac'],ap:'Solo per scaricare Xcode. L\'app non passa da Apple.',co:'Gratis.',li:'Swift e SwiftUI. Vanno bene anche HTML dentro un contenitore Swift, o Flutter.',pa:['Costruisci l\'app in Xcode.','Scegli «Sign to Run Locally».','La copi in Applicazioni.'],li2:'Se la dai a un altro, il suo Mac la blocca al primo avvio: deve autorizzarla in Impostazioni, Privacy e sicurezza.'},
+ {id:'mio',c:'g',n:'Il tuo iPhone, gratis',v:[...nat,'gra','dio'],ap:'Serve un account Apple gratuito, per la firma.',co:'Gratis.',li:'Swift e SwiftUI, HTML dentro Swift, Flutter o React Native.',pa:['Aggiungi l\'account in Xcode: compare come «Personal Team».','Colleghi l\'iPhone con il cavo.','Premi Play.'],li2:'Dopo 7 giorni l\'app non si apre più e va reinstallata. Massimo 3 app per iPhone e 3 dispositivi.'},
+ {id:'fam',c:'r',n:'iPhone di familiari',v:[...nat,'pag','s1','d1'],ap:'Serve il programma a pagamento. Nessuno esamina l\'app.',co:'99 USD l\'anno.',li:'Gli stessi linguaggi delle app native.',pa:['Registri il codice di ogni iPhone sul tuo account.','Crei l\'app firmata per quei dispositivi («ad hoc»).','La installi su ciascuno.'],li2:'Fino a 100 dispositivi per tipo. Dura al massimo un anno, poi va rifirmata.'},
+ {id:'tf',c:'r',n:'TestFlight',v:[...nat,'pag','s2','d2'],ap:'Serve il programma a pagamento. Apple esamina l\'app se inviti persone esterne.',co:'99 USD l\'anno.',li:'Gli stessi linguaggi delle app native.',pa:['Carichi l\'app su App Store Connect.','Inviti chi la prova.','Loro la installano dall\'app TestFlight.'],li2:'Ogni versione dura 90 giorni. Fino a 100 persone interne e 10.000 esterne.'},
+ {id:'altri',c:'r',n:'Mac di chiunque',v:[...nat,'pag','s3','d3'],ap:'Serve il programma a pagamento. Apple fa un controllo automatico («notarization»), non una verifica dei contenuti.',co:'99 USD l\'anno.',li:'Swift e SwiftUI, HTML dentro Swift, Flutter.',pa:['Firmi con il certificato «Developer ID».','Invii l\'app ad Apple per l\'autenticazione.','La distribuisci dal tuo sito, di solito come .dmg.'],li2:'È la via per dare un\'app Mac ad altri senza avvisi di blocco e senza App Store.'},
+ {id:'store',c:'r',n:'App Store',v:[...nat,'pag','s4','d4'],ap:'Apple è indispensabile dall\'inizio alla fine.',co:'99 USD l\'anno, più una commissione sulle vendite.',li:'Gli stessi linguaggi delle app native. Una semplice pagina web impacchettata rischia il rifiuto.',pa:['Prepari scheda, immagini e informazioni sulla privacy.','Carichi l\'app su App Store Connect.','Apple la verifica e poi la pubblichi.'],li2:'Anche ogni aggiornamento va verificato, e l\'app non deve cambiare funzioni di nascosto dopo la verifica.'},
+ {id:'ue',c:'r',n:'UE fuori dallo Store',v:[...nat,'pag','s5','d5'],ap:'Serve comunque Apple: programma a pagamento, autorizzazione e autenticazione dell\'app.',co:'99 USD l\'anno, più eventuali commissioni.',li:'Gli stessi linguaggi delle app native.',pa:['Accetti le condizioni per l\'Unione Europea.','Apple autentica l\'app.','La offri su un negozio alternativo o, se autorizzato, sul tuo sito.'],li2:'Solo per iPhone e iPad nell\'UE. Le regole cambiano spesso: vanno ricontrollate prima di partire.'}];
+const LING=[['Swift e SwiftUI','Il linguaggio di Apple per iPhone, iPad e Mac. È quello che stai studiando.','Tutti i percorsi nativi'],['HTML, CSS, JavaScript','Per pagine che si aprono in un browser.','Web'],['HTML dentro Swift','Una pagina web chiusa in una piccola app Swift.','Tutti i percorsi nativi'],['Dart (Flutter)','Un solo codice per iPhone e Android.','Tutti i percorsi nativi'],['JavaScript (React Native)','Come Flutter, per chi viene dal web.','iPhone e iPad'],['Objective-C','Il predecessore di Swift: lo trovi nel codice più vecchio.','Tutti i percorsi nativi'],['C e C++','Motori audio, video e calcoli veloci, richiamati da Swift.','Una parte dell\'app']];
+let via='';
+const pagMappa=()=>{
+  const cx=k=>N[k][0]+N[k][2]/2,giu=k=>N[k][1]+N[k][3];
+  // Collegamenti: da, a, tracciato
+  const A=[];const fra=(a,b,x1,x2)=>{const y1=giu(a),y2=N[b][1],m=(y1+y2)/2;x1??=cx(a);x2??=cx(b);A.push([a,b,`M${x1} ${y1}V${m}H${x2}V${y2-5}`])};
+  ['web','inv','sw','alt'].forEach(k=>fra('idea',k));fra('web','ed');['inv','sw','alt'].forEach(k=>fra(k,'xc',cx(k),cx(k)));
+  fra('ed','no');['loc','gra','pag'].forEach(k=>fra('xc',k,cx(k),cx(k)));fra('no','dweb');fra('loc','dmac');fra('gra','dio');
+  [1,2,3,4,5].forEach(i=>{const y=N['s'+i][1]+24;A.push(['pag','s'+i,`M${cx('pag')} ${giu('pag')}V466H14V${y}H33`]);A.push(['s'+i,'d'+i,`M180 ${y}H205`])});
+  app.innerHTML=testa('Mappa delle app')+`<div class="col"><p>Parti dall'alto e scendi fino a dove vuoi portare l'app. Il colore dice quanto serve Apple.</p>
+   <ul class="leg"><li><i style="background:var(--mv)"></i>Senza account Apple</li><li><i style="background:var(--mg)"></i>Account Apple gratuito</li><li><i style="background:var(--mr)"></i>Programma Apple a pagamento</li><li><b>◆</b>Apple controlla l'app</li></ul>
+   <div id="mp"></div><h2>Dove vuoi portarla?</h2><div class="vie">${VIE.map(v=>`<button data-w="${v.id}" style="--c:${COL[v.c]}">${esc(v.n)}</button>`).join('')}</div><div id="vd" aria-live="polite"></div>
+   <h2>I linguaggi</h2><div class="lin">${LING.map(([a,b,c])=>`<div><b>${a}</b><p>${b}</p><p class="dim">Porta a: ${c}</p></div>`).join('')}</div>
+   <p class="nota">Per le app native serve sempre Xcode, qualunque linguaggio usi. Senza un Mac recente si può usarne uno online, come quelli di GitHub Actions.</p>
+   <p class="dim">Regole verificate il 19 dicembre 2026 sul sito di Apple: <a href="https://developer.apple.com/support/compare-memberships/">account gratuito e a pagamento</a>, <a href="https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview">TestFlight</a>, <a href="https://developer.apple.com/support/dma-and-apps-in-the-eu/">Unione Europea</a>.</p><div id="cq"></div></div>`;
+  const dis=()=>{const v=VIE.find(x=>x.id==via),on=k=>!v||v.v.includes(k);
+   const T={v:'mv',g:'mg',r:'mr',n:'dim'},colA=(a,b)=>v?v.c:N[b][5];
+   const linee=A.map(([a,b,p])=>({a,b,p,s:on(a)&&on(b)})).sort((x,y)=>x.s-y.s);
+   $('#mp').innerHTML=`<svg viewBox="0 0 361 790" role="img" aria-label="Schema a blocchi: dall'idea ai linguaggi, agli strumenti, alla firma e alla destinazione">
+    <defs>${Object.keys(T).map(k=>`<marker id="f${k}" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" style="fill:${COL[k]}"/></marker>`).join('')}</defs>
+    ${linee.map(l=>{const k=colA(l.a,l.b);return `<path d="${l.p}" fill="none" style="stroke:${COL[k]}" stroke-width="${v&&l.s?3.5:2}" marker-end="url(#f${k})" opacity="${l.s?1:.15}"/>`}).join('')}
+    ${Object.entries(N).map(([k,[x,y,w,h,t,c]])=>{const s=on(k),pieno=k[0]=='d',col=v&&s?v.c:c,id=VIE.find(z=>z.v[z.v.length-1]==k);
+     return `<g opacity="${s?1:.28}" ${id?`data-w="${id.id}" style="cursor:pointer"`:''}><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" style="fill:${pieno?COL[c]:'var(--bg)'};stroke:${COL[col]}" stroke-width="2"/>${t.map((r,i)=>`<text x="${x+w/2}" y="${y+h/2+(i-(t.length-1)/2)*16+4.5}" text-anchor="middle" font-size="${k=='xc'&&i?12.5:13}" font-weight="${i==0?600:400}" style="fill:${pieno?'var(--msu)':'var(--ink)'}">${esc(r)}</text>`).join('')}</g>`}).join('')}</svg>`;
+   $('#vd').innerHTML=v?`<div class="det" style="--c:${COL[v.c]}"><h2>${esc(v.n)}</h2><dl><dt>Serve Apple?</dt><dd>${esc(v.ap)}</dd><dt>Costo</dt><dd>${esc(v.co)}</dd><dt>Linguaggi</dt><dd>${esc(v.li)}</dd><dt>Passaggi</dt><dd><ol>${v.pa.map(p=>`<li>${esc(p)}</li>`).join('')}</ol></dd><dt>Da sapere</dt><dd>${esc(v.li2)}</dd></dl></div>`:'<p class="dim">Tocca una destinazione per vedere il suo percorso.</p>';
+   $$('.vie button').forEach(b=>{const s=b.dataset.w==via;b.classList.toggle('on',s);b.setAttribute('aria-pressed',s)});
+   $$('#mp [data-w]').forEach(g=>g.onclick=()=>scegli(g.dataset.w))};
+  const scegli=id=>{via=via==id?'':id;dis()};
+  $$('.vie button').forEach(b=>b.onclick=()=>scegli(b.dataset.w));dis();
+  chiedi($('#cq'),'mappa',()=>'Sta guardando la mappa dei percorsi per costruire app Apple (regole verificate il 19/12/2026):\n'+VIE.map(v=>`${v.n}: ${v.ap} ${v.co} ${v.li} ${v.li2}`).join('\n')+'\nPercorso scelto ora: '+(VIE.find(x=>x.id==via)?.n||'nessuno')+'\nSe chiede regole non elencate qui, avvisa che vanno controllate sul sito di Apple.','Quale percorso va bene per la tua app?',['Come scelgo il percorso?','Che differenza c\'è tra firma e verifica?']);comune()};
+const comune=()=>{const b=$('[data-casa]');if(b)b.onclick=()=>vai('')};
+const vai=h=>{if(location.hash.slice(1)!=h)location.hash=h;else mostraVista(true)};
+const mostraVista=su=>{const h=location.hash.slice(1),m=h.match(/^lezione-(\d+)$/),l=m&&L[m[1]/10-1];
+  if(h!=vista){passo='leggi';ind=0}vista=h;l?lezione(l):h=='ripasso'?pagRipasso():h=='progressi'?pagProgressi():h=='mappa'?pagMappa():h=='unisci'?pagUnisci():casa();if(su)scrollTo(0,0)};
+addEventListener('hashchange',()=>mostraVista(true));
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({passo,ind,vista,chat,via}));
+const avvia=d=>{mostraVista();if(d&&d.vista==vista&&d.passo){passo=d.passo;ind=d.ind|0;via=d.via||'';Object.assign(chat,d.chat||{});mostraVista()}};
+hot?.ready?hot.ready(avvia):avvia(hot?.data);
+
+/* ---- Collegamenti con Claude e con il database ---- */
+if(window.claude?.use){
+ claude.use('sample').then(s=>sample=s).catch(()=>{});
+ claude.use('db').then(d=>{if(!d){avviso('Progressi salvati solo su questo dispositivo: entra nel tuo account Claude per averli ovunque.');return}db=d;let prima=true;
+  const tm=setTimeout(()=>avviso('I progressi online tardano ad arrivare. Puoi studiare lo stesso.'),10000);
+  d.collection('progressi').onSnapshot(s=>{clearTimeout(tm);avviso('');const visti=new Set();
+    s.docs.forEach(x=>{const v=x.data();if(!v||!trova(v.id)||!Array.isArray(v.t))return;visti.add(v.id);if(unisci(v.id,{t:[...v.t],v:v.v||0,dal:v.dal||0})&&prima)salvaEs(v.id)});
+    if(prima&&!s.metadata?.fromCache){prima=false;Object.keys(P.es).forEach(id=>{if(!visti.has(id))salvaEs(id)})}
+    locale();if(!/^(lezione|ripasso|mappa|unisci)/.test(vista)&&!(document.activeElement?.tagName=='TEXTAREA')&&!(vista=='progressi'&&chat.tutto?.m.length))mostraVista()},()=>{clearTimeout(tm);avviso('Non riesco a leggere i progressi online.')});
+  d.collection('soluzioni').get().then(s=>s.docs.forEach(x=>{const v=x.data()||{};nota(x.id.slice(1),v.testo,+v.t||0)})).catch(()=>{});
+ }).catch(()=>{});
+}
+}
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+navigator.storage?.persist?.().catch(()=>{});
+</script></body></html>

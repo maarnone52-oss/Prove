@@ -15,6 +15,9 @@ provata sull'iPhone o sul Mac, e solo dopo la conferma passa all'app definitiva.
 | `arnoshow/` | ARNOSHOW (riproduttore video, foto e audio con uscita HDMI) | /Prove/arnoshow/ |
 | `arnostage/` | ARNOSTAGE (basi multitraccia + click, video in sync, mixer, uscite separate; app iPhone in `arnostage-ios/`) | /Prove/arnostage/ |
 
+**ARNOCODE offline:** `arnocode/` (/Prove/arnocode/) è la versione senza rete del corso di Swift.
+Non è una prova: viene copiata così com'è, con la sua copia offline.
+
 Al momento della pubblicazione `tools/prepara.py` marca ogni copia come **PROVA**:
 striscia rossa in alto, icona con la scritta PROVA, nome «… PROVA» sulla Home,
 dati separati da quelli dell'app definitiva e nessuna copia offline.

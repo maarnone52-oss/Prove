@@ -48,6 +48,10 @@ for a in APPS:
 if os.path.isdir(os.path.join(ROOT, 'privacy')):
     shutil.copytree(os.path.join(ROOT, 'privacy'), os.path.join(OUT, 'privacy'))
 
+# ARNOCODE offline: copiata senza modifiche, perché deve funzionare senza rete (niente marchio PROVA)
+if os.path.isdir(os.path.join(ROOT, 'arnocode')):
+    shutil.copytree(os.path.join(ROOT, 'arnocode'), os.path.join(OUT, 'arnocode'))
+
 righe = ''.join('<a class="app" href="%s/"><b>%s</b><span>%s</span></a>' % (a['cartella'], a['nome'], a.get('stato', '')) for a in APPS)
 open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8').write('''<!DOCTYPE html><html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Versioni di prova</title>
