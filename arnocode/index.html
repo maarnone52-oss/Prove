@@ -42,7 +42,7 @@ pre{margin:4px 0 0;overflow-x:auto;font:15px/1.6 "IBM Plex Mono",ui-monospace,mo
 .kr .sy{background:var(--sch);color:var(--fos);min-height:38px;font-weight:600}.kr .az:active{background:var(--pieno);color:#fff}.k9{grid-template-columns:repeat(9,minmax(0,1fr));padding:0 5%}
 .k7{grid-template-columns:1.4fr repeat(7,minmax(0,1fr)) 1.4fr}.kf{display:flex}.kf button{flex:1}.kf .sp{flex:2.4;font-size:15px}.kf .inv{flex:2;font:600 15px "IBM Plex Sans",system-ui,sans-serif;background:var(--pieno);color:#fff}.kr .az{background:light-dark(#d5d9de,#2c333b)}.kr .inv{background:var(--pieno)}.kr .su{background:var(--ink);color:var(--bg)}
 .esito{background:var(--box);border-radius:10px;padding:13px 14px}.ok{color:var(--ok);font-weight:700}.no{color:var(--no);font-weight:700}
-.msg{border-radius:10px;padding:12px 14px;background:var(--box);white-space:pre-wrap;overflow-wrap:anywhere}.msg.io{background:var(--tinta);margin-left:32px}.msg pre{background:var(--sch);color:#fff;border-radius:8px;padding:10px;white-space:pre}
+.msg{border-radius:10px;padding:12px 14px;background:var(--box);white-space:pre-wrap;overflow-wrap:anywhere}.msg small{display:block;color:var(--dim);font-size:14px;margin-top:4px}.msg.io{background:var(--tinta);margin-left:32px}.msg pre{background:var(--sch);color:#fff;border-radius:8px;padding:10px;white-space:pre}
 .bar{height:8px;border-radius:4px;background:var(--box);margin-top:4px}.bar i{display:block;height:100%;border-radius:4px;background:var(--pieno)}
 .lista button{display:block;width:100%;text-align:left;font-family:"IBM Plex Mono",monospace;margin-bottom:4px}.lista .on{background:var(--tinta)}
 .chat{border-top:1px solid var(--box);padding-top:18px}
@@ -280,10 +280,11 @@ const registra=(e,r,g,rip)=>{const x=P.es[e.id]=E(e.id);x.t.push({r,g,d:Date.now
 /* ---- Testi per Claude ---- */
 const giusta=e=>e.tipo=='scelta'?e.opzioni[e.corretta]:e.tipo=='errore'?'Riga '+(e.corretta+1):e.risposte[0];
 const storia=e=>E(e.id).t.map(x=>`${x.r} (${x.g?'giusta':'sbagliata'})`).join(', ')||'nessuna';
-const ctxEs=e=>`Esercizio ${e.id}, lezione ${lezDi(e).num} "${lezDi(e).titolo}".\nDomanda: ${e.domanda}\nCodice:\n${e.codice}\n${e.opzioni?'Opzioni: '+e.opzioni.join(' | ')+'\n':''}Le sue risposte finora: ${storia(e)}\nRisposta giusta: ${giusta(e)}`;
+const ctxEs=e=>`Esercizio ${e.id}, lezione ${lezDi(e).num} "${lezDi(e).titolo}".\nDomanda: ${e.domanda}\nCodice:\n${e.codice}\n${e.opzioni?'Opzioni: '+e.opzioni.join(' | ')+'\n':''}Risposta giusta: ${giusta(e)}`;
 const ctxLez=l=>`Lezione ${l.num} "${l.titolo}". Esercizi risolti ${fatti(l)} su ${l.esercizi.length}, al primo colpo ${primo(l)}.\n${l.esercizi.map(e=>`${e.id} ${e.domanda} Risposte: ${storia(e)}`).join('\n')}\nSfida: ${l.sfida.testo}\nPartenza:\n${l.sfida.partenza}\nUna soluzione possibile:\n${l.sfida.soluzione}`;
 const ctxTutto=()=>L.map(l=>`Lezione ${l.num} ${l.titolo}: risolti ${fatti(l)} su ${l.esercizi.length}, al primo colpo ${primo(l)}, errori ${errori(l)}`).join('\n')+'\nDa ripassare: '+(Object.keys(P.es).filter(i=>P.es[i].v>0).join(', ')||'niente');
-const REG=`Sei l'insegnante di Swift di un adulto italiano che conosce il BASIC e le basi della programmazione, e vuole capire il codice delle app. Rispondi in italiano semplice, in modo breve (al massimo 150 parole), con esempi di codice di poche righe tra \`\`\` e un confronto con il BASIC quando aiuta. Niente altro Markdown. Se non ha ancora risposto bene all'esercizio, guidalo con una domanda o un indizio, senza dare la soluzione, a meno che la chieda. Se valuti una sua soluzione, di' chiaramente se funziona e che cosa migliorare. Sii sincero sugli errori.`;
+const REG=`Sei l'insegnante di Swift di un adulto italiano che conosce il BASIC e le basi della programmazione, e vuole capire il codice delle app. Rispondi in italiano semplice, in modo breve (al massimo 150 parole), con esempi di codice di poche righe tra \`\`\` e un confronto con il BASIC quando aiuta. Niente altro Markdown. Se non ha ancora risposto bene all'esercizio, guidalo con una domanda o un indizio, senza dare la soluzione, a meno che la chieda. Se valuti una sua soluzione, di' chiaramente se funziona e che cosa migliorare. Sii sincero sugli errori.
+Lo studente corregge il suo lavoro man mano. Ogni suo messaggio porta, tra parentesi quadre, la versione che aveva in quel momento: le tue risposte precedenti riguardavano le versioni di allora, non quella di adesso. Quando arriva una versione nuova, trattala come una correzione fatta dopo la tua valutazione: confrontala con la precedente, di' che cosa ha sistemato e che cosa resta da sistemare. Se ora è giusta perché l'ha corretta, il merito è suo: non dire che ti eri sbagliato. Ammetti un tuo errore solo se la valutazione di prima era sbagliata anche per la versione di allora. Se la versione è invariata, dillo e non cambiare giudizio senza motivo.`;
 
 /* ---- Tastiera per il codice: simboli, numeri e lettere tutti in vista ---- */
 const TOCCO=matchMedia('(pointer:coarse)').matches;
@@ -347,27 +348,42 @@ const attacca=(f,codice,dopo=f)=>{const b=document.createElement('button');b.typ
 
 /* ---- Riquadro "Chiedi a Claude" ---- */
 const chat={};
+try{Object.assign(chat,JSON.parse(localStorage.getItem('arnocode-chat')||'{}'))}catch(e){}
+const salvaChat=()=>{try{const o={};for(const k in chat)if(chat[k].m.length||chat[k].cop)o[k]={m:chat[k].m.slice(-16),bozza:'',cop:chat[k].cop};localStorage.setItem('arnocode-chat',JSON.stringify(o))}catch(e){}};
+/* Ogni domanda ricorda la versione del lavoro che l'accompagnava: così una correzione non sembra un errore di Claude */
+const conVersione=(m,prima,ultimo,nome)=>{if(m.cod===undefined)return m.content;
+  const testo='\n```\n'+m.cod+'\n```\n';
+  return (!prima?`[${nome}, versione ${m.v}]${testo}`:prima.cod===m.cod?`[${nome}: invariato, è sempre la versione ${m.v}]\n`:`[${nome}, versione ${m.v}: lo studente lo ha modificato dopo la tua risposta alla versione ${prima.v}, che non vale più]${testo}`)
+   +(ultimo&&prima&&prima.cod!==m.cod?`[Rispondi sulla versione ${m.v}, tenendo conto di che cosa è cambiato dalla versione ${prima.v}]\n`:'')+'Messaggio: '+m.content};
 const formatta=t=>t.split('```').map((x,i)=>i%2?`<pre>${colora(x.replace(/^[a-z]*\n/i,'').replace(/\n$/,''))}</pre>`:esc(x.trim())).join('');
-const chiedi=(dove,chiave,ctx,segna,rapide=[])=>{
+const chiedi=(dove,chiave,ctx,segna,rapide=[],stato=null,nome='')=>{
   const c=chat[chiave]=chat[chiave]||{m:[],bozza:''};let occupato=false;
   dove.innerHTML=`<div class="col chat"><h2>Chiedi a Claude</h2><div class="col" data-m aria-live="polite"></div><div class="riga" data-r></div>
-   <textarea rows="3" aria-label="La tua domanda" placeholder="${esc(segna)}"></textarea><div class="riga"><button data-i ${OFF?'hidden':''}>Invia</button><button data-c>Copia per la chat</button></div><p class="dim" data-s role="status"></p></div>`;
+   <textarea rows="3" aria-label="La tua domanda" placeholder="${esc(segna)}"></textarea><div class="riga"><button data-i ${OFF?'hidden':''}>Invia</button><button data-c>Copia per la chat</button><button data-nu hidden>Nuova conversazione</button></div><p class="dim" data-s role="status"></p></div>`;
   const q=s=>dove.querySelector(s),area=q('textarea'),box=q('[data-m]');area.value=c.bozza;area.oninput=()=>c.bozza=area.value;attacca(area,false);
-  const mostra=()=>box.innerHTML=c.m.map(m=>`<div class="msg ${m.role=='user'?'io':''}">${m.role=='user'?esc(m.content):formatta(m.content)}</div>`).join('');mostra();
+  const ultima=()=>c.m.filter(m=>m.cod!==undefined).pop(),corretto=()=>{const u=ultima();return !!(stato&&u&&u.cod!==stato().trim())};
+  const aggiorna=()=>{const b=q('[data-n="0"]');if(b&&nome=='Codice dello studente')b.textContent=corretto()?'Valuta la mia correzione':rapide[0];q('[data-nu]').hidden=!c.m.length};
+  const mostra=()=>{box.innerHTML=c.m.map(m=>`<div class="msg ${m.role=='user'?'io':''}">${m.role=='user'?esc(m.content)+(m.cod!==undefined&&nome=='Codice dello studente'?`<small>Versione ${m.v} del tuo codice</small>`:''):formatta(m.content)}</div>`).join('');aggiorna()};
   const invia=async testo=>{testo=testo.trim();if(!testo||occupato)return;
     if(OFF){area.value=c.bozza=testo;q('[data-c]').click();return}
     if(!sample){q('[data-s]').textContent='Qui Claude non risponde. Usa «Copia per la chat» e incolla nella conversazione.';return}
-    occupato=true;q('[data-i]').disabled=true;c.m.push({role:'user',content:testo});mostra();
+    occupato=true;q('[data-i]').disabled=true;const u=ultima(),io={role:'user',content:testo};if(stato){io.cod=stato().trim();io.v=!u?1:u.cod===io.cod?u.v:u.v+1}c.m.push(io);mostra();
     const b=document.createElement('div');b.className='msg';b.textContent='Sto pensando…';box.append(b);q('[data-s]').textContent='';
     const giri=c.m.slice(-9);while(giri[0].role!='user')giri.shift();
-    const msg=giri.map((m,i)=>i?m:{role:'user',content:REG+'\n\n'+ctx()+'\n\nMessaggio dello studente:\n'+m.content});
-    try{const r=await sample(msg,{cache:false,onText:({text})=>b.innerHTML=formatta(text)});c.m.push({role:'assistant',content:r.text});c.bozza=area.value=''}
+    let pre=null;const msg=giri.map((m,i)=>{if(m.role!='user')return{role:m.role,content:m.content};const t=conVersione(m,pre,i==giri.length-1,nome);if(m.cod!==undefined)pre=m;
+      return{role:'user',content:i?t:REG+'\n\n'+ctx()+'\n\nMessaggio dello studente:\n'+t}});
+    try{const r=await sample(msg,{cache:false,onText:({text})=>b.innerHTML=formatta(text)});c.m.push({role:'assistant',content:r.text});c.bozza=area.value='';salvaChat()}
     catch(e){c.m.pop();area.value=c.bozza=testo;q('[data-s]').textContent=e&&e.code=='rate_limited'?'Troppe domande ravvicinate: riprova tra poco.':e&&e.code=='not_granted'?'Non hai dato il permesso a Claude su questa pagina. Puoi usare «Copia per la chat».':'La risposta non è arrivata. Riprova.'}
     occupato=false;q('[data-i]').disabled=false;mostra()};
   q('[data-i]').onclick=()=>invia(area.value);
   q('[data-r]').innerHTML=rapide.map((r,i)=>`<button data-n="${i}">${esc(r)}</button>`).join('');
-  dove.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>invia(rapide[b.dataset.n]));
-  q('[data-c]').onclick=async()=>{try{await navigator.clipboard.writeText('Studio Swift con ARNOCODE.\n\n'+ctx()+'\n\nIl mio dubbio: '+area.value);q('[data-s]').textContent='Copiato: incollalo nella chat con Claude.'}catch(e){q('[data-s]').textContent='Non riesco a copiare da qui.'}};
+  dove.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>invia(b.textContent));
+  q('[data-nu]').onclick=()=>{if(occupato)return;c.m=[];delete c.cop;salvaChat();mostra()};mostra();
+  q('[data-c]').onclick=async()=>{const cod=stato?stato().trim():null,u=ultima(),vec=[u,c.cop].filter(x=>x&&x.cod!==cod).sort((a,b)=>b.v-a.v)[0],ug=[u,c.cop].find(x=>x&&x.cod===cod),v=ug?ug.v:vec?vec.v+1:1;
+    const risp=u&&vec===u?c.m[c.m.lastIndexOf(u)+1]:null;
+    const t='Studio Swift con ARNOCODE.\n\n'+ctx()+(stato?(vec?`\n\n${nome}, versione ${vec.v}, già valutata:\n${vec.cod}`+(risp?`\n\nLa valutazione ricevuta:\n${risp.content}`:'')+`\n\n${nome}, versione ${v}, corretta dopo quella valutazione (valuta questa, dicendomi che cosa ho sistemato):\n${cod}`:`\n\n${nome}, versione ${v}:\n${cod}`):'')+'\n\nIl mio messaggio: '+area.value;
+    try{await navigator.clipboard.writeText(t);if(stato){c.cop={cod,v};salvaChat()}q('[data-s]').textContent='Copiato: incollalo nella chat con Claude.'}catch(e){q('[data-s]').textContent='Non riesco a copiare da qui.'}};
+  return aggiorna;
 };
 
 /* ---- Esercizio ---- */
@@ -392,7 +408,7 @@ const esercizio=(dove,e,{rip,titolo,avanti,dopo})=>{
     if(esito)return chiudi('<span class="ok">Giusto</span>');
     sbagli++;agg();q('[data-e]').innerHTML=`<div class="esito"><p class="no">Non ancora</p><p>${esc(e.suggerimento)}</p>${sbagli>1?'<button data-m style="margin-top:10px;background:var(--bg)">Mostra la risposta</button>':''}</div>`;
     const m=q('[data-m]');if(m)m.onclick=()=>chiudi('<b>Risposta: '+esc(giusta(e))+'</b>')};
-  chiedi(q('[data-q]'),'e'+e.id,()=>ctxEs(e),'Che cosa non ti è chiaro?',['Dammi un indizio','Spiegamelo con il BASIC']);
+  chiedi(q('[data-q]'),'e'+e.id,()=>ctxEs(e),'Che cosa non ti è chiaro?',['Dammi un indizio','Spiegamelo con il BASIC'],()=>storia(e),'Risposte date finora');
 };
 
 /* ---- Laboratori: comandi sotto, risultato e codice sopra ---- */
@@ -455,7 +471,7 @@ const lezione=l=>{
     <div class="riga"><button data-sol aria-expanded="false">Mostra soluzione</button></div><div id="sol" hidden>${swift(l.sfida.soluzione)}<p class="dim">È una delle soluzioni possibili: se la tua dà lo stesso risultato, va bene.</p></div><div id="cq"></div></div>`;
     const a=$('#soluz'),k=String(l.id);a.value=P.note[k]??l.sfida.partenza;let tm;a.oninput=()=>{P.note[k]=a.value;P.noteT[k]=Date.now();locale();clearTimeout(tm);tm=setTimeout(()=>salvaNota(k),900)};attacca(a,true,a.closest('label'));
     $('[data-sol]').onclick=e=>{const s=$('#sol');s.hidden=!s.hidden;e.target.textContent=s.hidden?'Mostra soluzione':'Nascondi soluzione';e.target.setAttribute('aria-expanded',!s.hidden)};
-    chiedi($('#cq'),'l'+l.id,()=>ctxLez(l)+'\nLa sua soluzione attuale:\n'+a.value,'Un dubbio su questa lezione?',['Valuta la mia soluzione','Come sono andato in questa lezione?'])}
+    const agg=chiedi($('#cq'),'l'+l.id,()=>ctxLez(l),'Un dubbio su questa lezione?',['Valuta la mia soluzione','Come sono andato in questa lezione?'],()=>a.value,'Codice dello studente');a.addEventListener('input',agg)}
   $$('[data-av]').forEach(b=>b.onclick=()=>{if(b.dataset.av=='esercizi')parti(l);vaiP(b.dataset.av)});comune()};
 const parti=l=>{ind=Math.max(0,l.esercizi.findIndex(e=>!risolto(e.id)))};
 const pagRipasso=()=>{const el=ripasso();let i=0;app.innerHTML=testa('Ripasso')+'<div id="es"></div>';comune();
@@ -463,7 +479,7 @@ const pagRipasso=()=>{const el=ripasso();let i=0;app.innerHTML=testa('Ripasso')+
     else $('#es').innerHTML=`<div class="col"><h2>${el.length?'Ripasso finito':'Niente da ripassare oggi'}</h2><p>Gli esercizi che sbagli tornano qui dal giorno dopo, finché non rispondi bene due volte.</p></div>`};m()};
 const pagProgressi=()=>{const g=new Set(Object.values(P.es).flatMap(x=>x.t.map(t=>new Date(t.d).toDateString()))).size;
   app.innerHTML=testa('I miei progressi')+`<div class="col"><h2>Giorni di studio: ${g}</h2>${L.map(l=>`<div><div style="display:flex;justify-content:space-between;gap:8px"><span>${esc(l.titolo)}</span><span class="dim">${fatti(l)} su ${l.esercizi.length}</span></div><div class="bar"><i style="width:${fatti(l)/l.esercizi.length*100}%"></i></div>${errori(l)?`<p class="dim">Al primo colpo: ${primo(l)}. Errori: ${errori(l)}.</p>`:''}</div>`).join('')}<div id="cq"></div></div>`;
-  chiedi($('#cq'),'tutto',ctxTutto,'Una domanda sul programma di studio?',['Come sto andando?','Che cosa devo ripassare?']);comune()};
+  chiedi($('#cq'),'tutto',()=>'Programma di studio: '+L.map(l=>l.num+' '+l.titolo).join(', ')+'.','Una domanda sul programma di studio?',['Come sto andando?','Che cosa devo ripassare?'],ctxTutto,'Progressi');comune()};
 /* ---- Mappa dei percorsi ---- */
 const COL={v:'var(--mv)',g:'var(--mg)',r:'var(--mr)',n:'var(--dim)'};
 // Blocchi: x, y, larghezza, altezza, righe di testo, colore
