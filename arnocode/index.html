@@ -34,7 +34,12 @@ pre{margin:4px 0 0;overflow-x:auto;font:15px/1.6 "IBM Plex Mono",ui-monospace,mo
 .pal button{width:46px;padding:0;border-radius:50%;background:none;border:1px solid var(--dim)}.pal .on{background:var(--tinta);border:2px solid var(--ar)}.pal .fatto{color:var(--ok);font-weight:700}
 .opz button{display:block;width:100%;text-align:left;font-family:"IBM Plex Mono",monospace;margin-bottom:8px;border:2px solid transparent}.opz .on{background:var(--tinta);border-color:var(--ar)}
 .err{overflow-x:auto;padding:8px}.err button{display:block;min-width:100%;width:max-content;background:none;color:#fff;text-align:left;white-space:pre;font:15px/1.4 "IBM Plex Mono",monospace;padding:8px;min-height:44px}.err .on{background:#8f3a12}.err span.c{margin-right:12px}
-.tasti{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.tasti button{font:19px "IBM Plex Mono",monospace;padding:0}
+.tk{justify-self:start;min-height:44px;padding:8px 14px;font-size:15px}.tk b{font-family:"IBM Plex Mono",ui-monospace,monospace;color:var(--ar)}
+#kb{position:fixed;inset:auto 0 0;z-index:9;background:var(--box);border-top:1px solid var(--dim);padding:2px 4px max(8px,env(safe-area-inset-bottom));touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#kb>div{max-width:720px;margin:0 auto}.kt{display:flex;justify-content:space-between}.kt button{min-height:38px;padding:4px 10px;font-size:15px;background:none;color:var(--ar);font-weight:600}
+.kr{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin-top:5px!important}.kr button{min-height:40px;padding:0;border-radius:7px;background:light-dark(#fff,#39414b);font:19px "IBM Plex Mono",ui-monospace,monospace;touch-action:manipulation}
+.kr .sy{background:var(--sch);color:var(--fos);min-height:38px;font-weight:600}.kr button:active{background:var(--pieno);color:#fff}.k9{grid-template-columns:repeat(9,minmax(0,1fr));padding:0 5%}
+.k7{grid-template-columns:1.4fr repeat(7,minmax(0,1fr)) 1.4fr}.kf{display:flex}.kf button{flex:1}.kf .sp{flex:2.4;font-size:15px}.kf .inv{flex:2;font:600 15px "IBM Plex Sans",system-ui,sans-serif;background:var(--pieno);color:#fff}.kr .az{background:light-dark(#d5d9de,#2c333b)}.kr .inv{background:var(--pieno)}.kr .su{background:var(--ink);color:var(--bg)}
 .esito{background:var(--box);border-radius:10px;padding:13px 14px}.ok{color:var(--ok);font-weight:700}.no{color:var(--no);font-weight:700}
 .msg{border-radius:10px;padding:12px 14px;background:var(--box);white-space:pre-wrap;overflow-wrap:anywhere}.msg.io{background:var(--tinta);margin-left:32px}.msg pre{background:var(--sch);color:#fff;border-radius:8px;padding:10px;white-space:pre}
 .bar{height:8px;border-radius:4px;background:var(--box);margin-top:4px}.bar i{display:block;height:100%;border-radius:4px;background:var(--pieno)}
@@ -279,6 +284,55 @@ const ctxLez=l=>`Lezione ${l.num} "${l.titolo}". Esercizi risolti ${fatti(l)} su
 const ctxTutto=()=>L.map(l=>`Lezione ${l.num} ${l.titolo}: risolti ${fatti(l)} su ${l.esercizi.length}, al primo colpo ${primo(l)}, errori ${errori(l)}`).join('\n')+'\nDa ripassare: '+(Object.keys(P.es).filter(i=>P.es[i].v>0).join(', ')||'niente');
 const REG=`Sei l'insegnante di Swift di un adulto italiano che conosce il BASIC e le basi della programmazione, e vuole capire il codice delle app. Rispondi in italiano semplice, in modo breve (al massimo 150 parole), con esempi di codice di poche righe tra \`\`\` e un confronto con il BASIC quando aiuta. Niente altro Markdown. Se non ha ancora risposto bene all'esercizio, guidalo con una domanda o un indizio, senza dare la soluzione, a meno che la chieda. Se valuti una sua soluzione, di' chiaramente se funziona e che cosa migliorare. Sii sincero sugli errori.`;
 
+/* ---- Tastiera per il codice: simboli, numeri e lettere tutti in vista ---- */
+const TOCCO=matchMedia('(pointer:coarse)').matches;
+const kb={el:null,campo:null,maius:0,acc:false};
+const RIGHE=[['{','}','(',')','[',']','<','>','"','\\'],['=','+','-','*','/','%','&','|','!','?'],['.',',',':',';','_','@','$','#',"'",'->']];
+const NOMI={'{':'graffa aperta','}':'graffa chiusa','(':'tonda aperta',')':'tonda chiusa','[':'quadra aperta',']':'quadra chiusa','<':'minore','>':'maggiore','"':'virgolette','\\':'barra rovesciata','->':'freccia','_':'trattino basso','@':'chiocciola','$':'dollaro','|':'barra verticale','&':'e commerciale','#':'cancelletto',"'":'apostrofo','.':'punto',',':'virgola',':':'due punti',';':'punto e virgola','!':'punto esclamativo','?':'punto interrogativo','/':'barra','%':'percento','*':'asterisco','=':'uguale','+':'più','-':'meno'};
+const kbAvvisa=f=>f.dispatchEvent(new Event('input',{bubbles:true}));
+const kbMetti=t=>{const f=kb.campo;if(!f||f.disabled)return;f.setRangeText(t,f.selectionStart,f.selectionEnd,'end');kbAvvisa(f);kbVedi()};
+const kbAzione={
+ canc(){const f=kb.campo;let a=f.selectionStart,b=f.selectionEnd;if(a==b){if(!a)return;a-=/[\uDC00-\uDFFF]/.test(f.value[a-1])&&a>1?2:1}f.setRangeText('',a,b,'end');kbAvvisa(f);kbVedi()},
+ sx(){const f=kb.campo,a=f.selectionStart;f.setSelectionRange(Math.max(0,a-1),Math.max(0,a-1));kbVedi()},
+ dx(){const f=kb.campo,a=f.selectionEnd;f.setSelectionRange(a+1,a+1);kbVedi()},
+ rientro(){kbMetti('    ')},
+ invio(){const f=kb.campo;if(f.tagName=='TEXTAREA'){const r=f.value.slice(0,f.selectionStart).split('\n').pop();kbMetti('\n'+r.match(/^ */)[0]+(/\{\s*$/.test(r)?'    ':''))}
+  else if(f.id=='risposta')f.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));else kbChiudi()},
+ maiusc(){kb.maius=(kb.maius+1)%3;kbDisegna()},
+ accenti(){kb.acc=!kb.acc;kbDisegna()},
+ sistema(){const f=kb.campo;P.kb='sistema';locale();kbChiudi();f.removeAttribute('inputmode');f.blur();f.focus()},
+ fine(){const f=kb.campo;kbChiudi();f.blur()}};
+const kbVedi=()=>{const f=kb.campo;if(!f)return;if(f.tagName!='TEXTAREA')f.scrollLeft=f.selectionStart>=f.value.length?f.scrollWidth:f.scrollLeft};
+const kbTasto=(t,c='')=>`<button type="button" data-ins="${esc(t)}" class="${c}" ${NOMI[t]?`aria-label="${NOMI[t]}"`:''}>${esc(t)}</button>`;
+const kbDisegna=()=>{const A=kb.maius?x=>x.toUpperCase():x=>x,riga=(k,c='')=>`<div class="kr ${c}">${k}</div>`,az=(n,t,e,c='')=>`<button type="button" data-az="${n}" aria-label="${e}" class="az ${c}">${t}</button>`;
+ const f=kb.campo,inv=f.tagName=='TEXTAREA'?['A capo','Vai a capo']:f.id=='risposta'?['Controlla','Controlla la risposta']:['Fine','Chiudi la tastiera'];
+ kb.el.innerHTML=`<div class="kt"><button type="button" data-az="sistema">Tastiera di sistema</button><button type="button" data-az="fine">Chiudi</button></div>`
+  +RIGHE.map(r=>riga(r.map(t=>kbTasto(t,'sy')).join(''))).join('')
+  +(TOCCO?riga((kb.acc?['à','è','é','ì','ò','ù','È','°','€','~']:[...'1234567890']).map(t=>kbTasto(t)).join(''))
+   +riga([...'qwertyuiop'].map(t=>kbTasto(A(t))).join(''))+riga([...'asdfghjkl'].map(t=>kbTasto(A(t))).join(''),'k9')
+   +riga(az('maiusc',kb.maius==2?'⇪':'⇧',kb.maius==2?'Maiuscole bloccate':'Maiuscola',kb.maius?'su':'')+[...'zxcvbnm'].map(t=>kbTasto(A(t))).join('')+az('canc','⌫','Cancella'),'k7'):'')
+  +riga((TOCCO?az('accenti',kb.acc?'123':'àè',kb.acc?'Numeri':'Lettere accentate'):'')+az('rientro','⇥','Rientro di quattro spazi')+(TOCCO?`<button type="button" data-ins=" " class="sp">spazio</button>`:'')+az('sx','◀','Cursore a sinistra')+az('dx','▶','Cursore a destra')+(TOCCO?'':az('canc','⌫','Cancella'))+az('invio',inv[0],inv[1],'inv'),'kf')};
+const kbChiudi=()=>{if(!kb.el||!kb.campo)return;kb.el.hidden=true;kb.campo=null;document.body.style.paddingBottom=''};
+const kbApri=f=>{if(f.disabled)return;f.setAttribute('inputmode','none');
+ if(!kb.el){const el=kb.el=document.createElement('div');el.id='kb';el.setAttribute('role','group');el.setAttribute('aria-label','Tastiera per il codice');document.body.append(el);let rip;
+  const usa=b=>{if(b.dataset.ins!==undefined){kbMetti(b.dataset.ins);if(kb.maius==1&&/^[A-Z]$/.test(b.dataset.ins)){kb.maius=0;kbDisegna()}}else kbAzione[b.dataset.az]()};
+  const basta=()=>{clearTimeout(rip);clearInterval(rip)};
+  // Il tasto agisce appena lo tocchi e il cursore resta nel campo
+  el.addEventListener('pointerdown',e=>{const b=e.target.closest('button');e.preventDefault();if(!b||b.dataset.az=='sistema'||b.dataset.az=='fine')return;usa(b);
+   if(b.dataset.az=='canc')rip=setTimeout(()=>{rip=setInterval(()=>kb.campo?kbAzione.canc():basta(),70)},450)});
+  ['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,basta));
+  el.addEventListener('mousedown',e=>e.preventDefault());
+  el.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&(e.detail==0||b.dataset.az=='sistema'||b.dataset.az=='fine'))usa(b)});
+  new MutationObserver(()=>{if(kb.campo&&(!kb.campo.isConnected||kb.campo.disabled))kbChiudi()}).observe(app,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled']})}
+ const nuova=kb.campo!=f;kb.campo=f;kb.el.hidden=false;if(nuova)kbDisegna();const h=kb.el.offsetHeight;document.body.style.paddingBottom=h+'px';
+ const r=f.getBoundingClientRect(),vis=innerHeight-h,fondo=Math.min(r.bottom,r.top+vis-90)+14;if(fondo>vis)scrollBy(0,fondo-vis);else if(r.top<8)scrollBy(0,r.top-60)};
+// codice=true: si apre da sola quando tocchi il campo. Altrimenti si apre dal pulsante.
+const attacca=(f,codice,dopo=f)=>{const b=document.createElement('button');b.type='button';b.className='tk';b.innerHTML='<b>{ }</b> Tastiera per il codice';dopo.after(b);let voluta=false;
+ const auto=()=>codice&&P.kb!='sistema';if(auto())f.setAttribute('inputmode','none');
+ f.addEventListener('focus',()=>{if(voluta||auto())kbApri(f);else{f.removeAttribute('inputmode');if(kb.campo)kbChiudi()}});
+ f.addEventListener('blur',()=>{voluta=false;setTimeout(()=>{if(kb.campo==f&&document.activeElement!=f)kbChiudi()},0)});
+ b.onclick=()=>{if(codice){P.kb='codice';locale()}f.blur();voluta=true;f.setAttribute('inputmode','none');f.focus();kbApri(f)}};
+
 /* ---- Riquadro "Chiedi a Claude" ---- */
 const chat={};
 const formatta=t=>t.split('```').map((x,i)=>i%2?`<pre>${colora(x.replace(/^[a-z]*\n/i,'').replace(/\n$/,''))}</pre>`:esc(x.trim())).join('');
@@ -286,7 +340,7 @@ const chiedi=(dove,chiave,ctx,segna,rapide=[])=>{
   const c=chat[chiave]=chat[chiave]||{m:[],bozza:''};let occupato=false;
   dove.innerHTML=`<div class="col chat"><h2>Chiedi a Claude</h2><div class="col" data-m aria-live="polite"></div><div class="riga" data-r></div>
    <textarea rows="3" aria-label="La tua domanda" placeholder="${esc(segna)}"></textarea><div class="riga"><button data-i ${OFF?'hidden':''}>Invia</button><button data-c>Copia per la chat</button></div><p class="dim" data-s role="status"></p></div>`;
-  const q=s=>dove.querySelector(s),area=q('textarea'),box=q('[data-m]');area.value=c.bozza;area.oninput=()=>c.bozza=area.value;
+  const q=s=>dove.querySelector(s),area=q('textarea'),box=q('[data-m]');area.value=c.bozza;area.oninput=()=>c.bozza=area.value;attacca(area,false);
   const mostra=()=>box.innerHTML=c.m.map(m=>`<div class="msg ${m.role=='user'?'io':''}">${m.role=='user'?esc(m.content):formatta(m.content)}</div>`).join('');mostra();
   const invia=async testo=>{testo=testo.trim();if(!testo||occupato)return;
     if(OFF){area.value=c.bozza=testo;q('[data-c]').click();return}
@@ -306,21 +360,18 @@ const chiedi=(dove,chiave,ctx,segna,rapide=[])=>{
 
 /* ---- Esercizio ---- */
 const pulisci=t=>t.replace(/[“”]/g,'"').replace(/…/g,'...').replace(/—/g,'--').replace(/–/g,'-').replace(/→/g,'->').replace(/\s/g,'');
-const ORD='\\().[]{}:,?!$@_/=<>-+',tasti=e=>{const k=new Set([...e.risposte.join('')].filter(c=>ORD.includes(c)));for(const c of '\\().@=<>-+:/?$'){if(k.size>=10)break;k.add(c)}return [...ORD].filter(c=>k.has(c))};
 const esercizio=(dove,e,{rip,titolo,avanti,dopo})=>{
   let sel=null,esito=null,sbagli=0,finito=false;const libero=e.tipo=='completa'||e.tipo=='scrivi';
   dove.innerHTML=`<div class="col"><h2>${esc(e.domanda)}</h2><div data-cod>${e.tipo=='errore'?`<div class="cod err">${e.codice.split('\n').map((r,i)=>`<button data-o="${i}" aria-pressed="false"><span class="c">${i+1}</span>${colora(r)}</button>`).join('')}</div>`:swift(e.codice)}</div>
    ${e.tipo=='scelta'?`<div class="opz">${e.opzioni.map((o,i)=>`<button data-o="${i}" aria-pressed="false">${esc(o)}</button>`).join('')}</div>`:''}
    ${libero?`<input type="text" id="risposta" aria-label="La tua risposta" placeholder="${e.tipo=='completa'?'Il pezzo che manca':'La tua risposta'}" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" style="font-family:'IBM Plex Mono',monospace">`:''}
-   ${e.tipo=='completa'?`<div class="tasti">${tasti(e).map(t=>`<button data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>`:''}
    <button class="p" data-v disabled>Controlla</button><div class="col" data-e aria-live="polite"></div><div data-q></div></div>`;
   const q=s=>dove.querySelector(s),qq=s=>dove.querySelectorAll(s),inp=q('#risposta'),bv=q('[data-v]');
   const agg=()=>{bv.disabled=esito!==null||(libero?!pulisci(inp.value):sel===null)};
   const cambia=()=>{if(finito)return;esito=null;q('[data-e]').innerHTML='';if(e.tipo=='completa')q('[data-cod]').innerHTML=swift(e.codice.replace('____',()=>inp.value||'____'));agg()};
   qq('[data-o]').forEach(b=>b.onclick=()=>{if(finito)return;sel=+b.dataset.o;qq('[data-o]').forEach(x=>{x.classList.toggle('on',x==b);x.setAttribute('aria-pressed',x==b)});cambia()});
-  if(inp){inp.oninput=cambia;inp.onkeydown=k=>{if(k.key=='Enter'&&!bv.disabled)bv.click()}}
-  qq('[data-t]').forEach(b=>b.onclick=()=>{if(!finito){inp.value+=b.dataset.t;cambia()}});
-  const chiudi=testa=>{finito=true;bv.remove();if(inp)inp.disabled=true;qq('[data-o],[data-t]').forEach(b=>b.disabled=true);
+  if(inp){attacca(inp,true);inp.oninput=cambia;inp.onkeydown=k=>{if(k.key=='Enter'&&!bv.disabled)bv.click()}}
+  const chiudi=testa=>{finito=true;bv.remove();if(inp)inp.disabled=true;qq('[data-o]').forEach(b=>b.disabled=true);
     q('[data-e]').innerHTML=`<div class="esito"><p>${testa}</p><p>${esc(e.spiegazione)}</p></div><button class="p" data-a>${titolo}</button>`;q('[data-a]').onclick=avanti};
   bv.onclick=()=>{const r=libero?inp.value.trim():e.tipo=='scelta'?e.opzioni[sel]:'Riga '+(sel+1);
     const norm=x=>e.tipo=='scrivi'?pulisci(x).toLowerCase():pulisci(x);
@@ -360,7 +411,7 @@ const anatomia=(dove,a)=>{const pz=a.filter(x=>Array.isArray(x));let i=0,n=-1;
 const pagSimboli=()=>{app.innerHTML=testa('I simboli')+`<div class="col"><p>Quando apri un codice e trovi un segno che non ricordi, cercalo qui.</p><input type="text" id="cerca" aria-label="Cerca un simbolo" placeholder="Cerca: un simbolo o una parola" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false"><div id="sim"></div><div id="cq"></div></div>`;
   const dis=()=>{const t=$('#cerca').value.trim().toLowerCase(),v=SIMB.filter(x=>!t||x[0].replace(/ /g,'').includes(t.replace(/ /g,''))||(x[1]+' '+x[2]+' '+x[4]).toLowerCase().includes(t));
     $('#sim').innerHTML=v.map(x=>`<div class="sim"><b>${esc(x[0])}</b><div><strong>${esc(x[1])}</strong><p>${esc(x[2])}</p><code>${colora(x[3])}</code>${x[4]?`<p class="dim">Nel BASIC: ${esc(x[4])}</p>`:''}</div></div>`).join('')||'<p class="dim">Nessun simbolo trovato. Prova a chiedere a Claude qui sotto.</p>'};
-  $('#cerca').oninput=dis;dis();chiedi($('#cq'),'simboli',()=>'Sta consultando il dizionario dei simboli di Swift. Può incollare righe di codice da farsi spiegare pezzo per pezzo.','Incolla una riga di codice che non capisci',[]);comune()};
+  $('#cerca').oninput=dis;attacca($('#cerca'),false);dis();chiedi($('#cq'),'simboli',()=>'Sta consultando il dizionario dei simboli di Swift. Può incollare righe di codice da farsi spiegare pezzo per pezzo.','Incolla una riga di codice che non capisci',[]);comune()};
 const labListe=dove=>{let a=['Voce','Basso','Batteria'],sel=-1,ult='print(canali.count)';
   dove.innerHTML=`<div class="col"><div data-x class="col"></div><div class="riga" style="flex-wrap:nowrap"><input type="text" id="nuovo" aria-label="Nuovo canale" placeholder="Nuovo canale" maxlength="30"><button data-a>Aggiungi</button></div><button data-d style="justify-self:start">Togli quello scelto</button><p class="dim">Tocca un elemento per sceglierlo.</p></div>`;
   const q=s=>dove.querySelector(s),dis=()=>{q('[data-x]').innerHTML=`<div class="out"><small>Risultato</small><pre>Elementi: ${a.length}</pre></div><div class="lista">${a.map((n,i)=>`<button data-i="${i}" class="${i==sel?'on':''}" aria-pressed="${i==sel}">[${i}] ${esc(n)}</button>`).join('')}</div>`+swift(`var canali = [${a.map(n=>`"${n}"`).join(', ')}]\n\n// ultima istruzione\n${ult}`);
@@ -390,7 +441,7 @@ const lezione=l=>{
   else{const mac=l.laboratorio=='pulsante';c.innerHTML=`<div class="col"><p>${esc(l.sfida.testo)}</p><p class="dim">${mac?'Questa si fa sul Mac, nel progetto ARNOCODE. Da qui puoi scrivere la tua idea e farla valutare.':'Scrivi la soluzione qui sotto e falla valutare da Claude. Sul Mac puoi anche eseguirla nel progetto Palestra.'}</p>${swift(l.sfida.partenza)}
     <label>La mia soluzione<textarea id="soluz" rows="8" autocapitalize="off" autocorrect="off" spellcheck="false" style="font:16px/1.5 'IBM Plex Mono',monospace;margin-top:6px"></textarea></label>
     <div class="riga"><button data-sol aria-expanded="false">Mostra soluzione</button></div><div id="sol" hidden>${swift(l.sfida.soluzione)}<p class="dim">È una delle soluzioni possibili: se la tua dà lo stesso risultato, va bene.</p></div><div id="cq"></div></div>`;
-    const a=$('#soluz'),k=String(l.id);a.value=P.note[k]??l.sfida.partenza;let tm;a.oninput=()=>{P.note[k]=a.value;P.noteT[k]=Date.now();locale();clearTimeout(tm);tm=setTimeout(()=>salvaNota(k),900)};
+    const a=$('#soluz'),k=String(l.id);a.value=P.note[k]??l.sfida.partenza;let tm;a.oninput=()=>{P.note[k]=a.value;P.noteT[k]=Date.now();locale();clearTimeout(tm);tm=setTimeout(()=>salvaNota(k),900)};attacca(a,true,a.closest('label'));
     $('[data-sol]').onclick=e=>{const s=$('#sol');s.hidden=!s.hidden;e.target.textContent=s.hidden?'Mostra soluzione':'Nascondi soluzione';e.target.setAttribute('aria-expanded',!s.hidden)};
     chiedi($('#cq'),'l'+l.id,()=>ctxLez(l)+'\nLa sua soluzione attuale:\n'+a.value,'Un dubbio su questa lezione?',['Valuta la mia soluzione','Come sono andato in questa lezione?'])}
   $$('[data-av]').forEach(b=>b.onclick=()=>{if(b.dataset.av=='esercizi')parti(l);vaiP(b.dataset.av)});comune()};

@@ -1,5 +1,5 @@
 // Tiene una copia di ARNOCODE sul telefono, per aprirla senza internet.
-const COPIA='arnocode-b5d8a8d3', FILE=['./','index.html','manifest.webmanifest','icona-180.png','icona-512.png'];
+const COPIA='arnocode-1c3eae13', FILE=['./','index.html','manifest.webmanifest','icona-180.png','icona-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(COPIA).then(c=>c.addAll(FILE)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('arnocode-')&&n!=COPIA).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
