@@ -35,10 +35,11 @@ pre{margin:4px 0 0;overflow-x:auto;font:15px/1.6 "IBM Plex Mono",ui-monospace,mo
 .opz button{display:block;width:100%;text-align:left;font-family:"IBM Plex Mono",monospace;margin-bottom:8px;border:2px solid transparent}.opz .on{background:var(--tinta);border-color:var(--ar)}
 .err{overflow-x:auto;padding:8px}.err button{display:block;min-width:100%;width:max-content;background:none;color:#fff;text-align:left;white-space:pre;font:15px/1.4 "IBM Plex Mono",monospace;padding:8px;min-height:44px}.err .on{background:#8f3a12}.err span.c{margin-right:12px}
 .tk{justify-self:start;min-height:44px;padding:8px 14px;font-size:15px}.tk b{font-family:"IBM Plex Mono",ui-monospace,monospace;color:var(--ar)}
-#kb{position:fixed;inset:auto 0 0;z-index:9;background:var(--box);border-top:1px solid var(--dim);padding:2px 4px max(8px,env(safe-area-inset-bottom));touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#kb{position:fixed;inset:auto 0 0;z-index:9;background:var(--box);border-top:1px solid var(--dim);padding:2px 4px max(8px,env(safe-area-inset-bottom));touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #kb>div{max-width:720px;margin:0 auto}.kt{display:flex;justify-content:space-between}.kt button{min-height:38px;padding:4px 10px;font-size:15px;background:none;color:var(--ar);font-weight:600}
-.kr{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin-top:5px!important}.kr button{min-height:40px;padding:0;border-radius:7px;background:light-dark(#fff,#39414b);font:19px "IBM Plex Mono",ui-monospace,monospace;touch-action:manipulation}
-.kr .sy{background:var(--sch);color:var(--fos);min-height:38px;font-weight:600}.kr button:active{background:var(--pieno);color:#fff}.k9{grid-template-columns:repeat(9,minmax(0,1fr));padding:0 5%}
+.kr{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin-top:5px!important}.kr button{min-height:40px;padding:0;border-radius:7px;background:light-dark(#fff,#39414b);font:19px "IBM Plex Mono",ui-monospace,monospace;touch-action:none}
+#lente{position:fixed;z-index:10;height:60px;border-radius:12px;background:var(--pieno);color:#fff;font:600 36px/60px "IBM Plex Mono",ui-monospace,monospace;text-align:center;pointer-events:none;box-shadow:0 4px 14px #0007}.kr .giu,.kr .sy.giu{background:var(--pieno);color:#fff}
+.kr .sy{background:var(--sch);color:var(--fos);min-height:38px;font-weight:600}.kr .az:active{background:var(--pieno);color:#fff}.k9{grid-template-columns:repeat(9,minmax(0,1fr));padding:0 5%}
 .k7{grid-template-columns:1.4fr repeat(7,minmax(0,1fr)) 1.4fr}.kf{display:flex}.kf button{flex:1}.kf .sp{flex:2.4;font-size:15px}.kf .inv{flex:2;font:600 15px "IBM Plex Sans",system-ui,sans-serif;background:var(--pieno);color:#fff}.kr .az{background:light-dark(#d5d9de,#2c333b)}.kr .inv{background:var(--pieno)}.kr .su{background:var(--ink);color:var(--bg)}
 .esito{background:var(--box);border-radius:10px;padding:13px 14px}.ok{color:var(--ok);font-weight:700}.no{color:var(--no);font-weight:700}
 .msg{border-radius:10px;padding:12px 14px;background:var(--box);white-space:pre-wrap;overflow-wrap:anywhere}.msg.io{background:var(--tinta);margin-left:32px}.msg pre{background:var(--sch);color:#fff;border-radius:8px;padding:10px;white-space:pre}
@@ -312,15 +313,26 @@ const kbDisegna=()=>{const A=kb.maius?x=>x.toUpperCase():x=>x,riga=(k,c='')=>`<d
    +riga([...'qwertyuiop'].map(t=>kbTasto(A(t))).join(''))+riga([...'asdfghjkl'].map(t=>kbTasto(A(t))).join(''),'k9')
    +riga(az('maiusc',kb.maius==2?'⇪':'⇧',kb.maius==2?'Maiuscole bloccate':'Maiuscola',kb.maius?'su':'')+[...'zxcvbnm'].map(t=>kbTasto(A(t))).join('')+az('canc','⌫','Cancella'),'k7'):'')
   +riga((TOCCO?az('accenti',kb.acc?'123':'àè',kb.acc?'Numeri':'Lettere accentate'):'')+az('rientro','⇥','Rientro di quattro spazi')+(TOCCO?`<button type="button" data-ins=" " class="sp">spazio</button>`:'')+az('sx','◀','Cursore a sinistra')+az('dx','▶','Cursore a destra')+(TOCCO?'':az('canc','⌫','Cancella'))+az('invio',inv[0],inv[1],'inv'),'kf')};
-const kbChiudi=()=>{if(!kb.el||!kb.campo)return;kb.el.hidden=true;kb.campo=null;document.body.style.paddingBottom=''};
+const kbChiudi=()=>{if(!kb.el||!kb.campo)return;document.getElementById('lente').hidden=true;kb.el.hidden=true;kb.campo=null;document.body.style.paddingBottom=''};
 const kbApri=f=>{if(f.disabled)return;f.setAttribute('inputmode','none');
  if(!kb.el){const el=kb.el=document.createElement('div');el.id='kb';el.setAttribute('role','group');el.setAttribute('aria-label','Tastiera per il codice');document.body.append(el);let rip;
   const usa=b=>{if(b.dataset.ins!==undefined){kbMetti(b.dataset.ins);if(kb.maius==1&&/^[A-Z]$/.test(b.dataset.ins)){kb.maius=0;kbDisegna()}}else kbAzione[b.dataset.az]()};
   const basta=()=>{clearTimeout(rip);clearInterval(rip)};
-  // Il tasto agisce appena lo tocchi e il cursore resta nel campo
-  el.addEventListener('pointerdown',e=>{const b=e.target.closest('button');e.preventDefault();if(!b||b.dataset.az=='sistema'||b.dataset.az=='fine')return;usa(b);
-   if(b.dataset.az=='canc')rip=setTimeout(()=>{rip=setInterval(()=>kb.campo?kbAzione.canc():basta(),70)},450)});
-  ['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,basta));
+  // Il carattere si ingrandisce sotto il dito e si scrive quando lo alzi: se sbagli, scivola sul tasto giusto
+  const lente=document.createElement('div');lente.id='lente';lente.hidden=true;lente.setAttribute('aria-hidden','true');document.body.append(lente);
+  let dito=null,tasto=null;
+  const mostra=b=>{tasto?.classList.remove('giu');tasto=b;if(!b||b.dataset.ins==' '){lente.hidden=true;b?.classList.add('giu');return}
+   b.classList.add('giu');const k=b.getBoundingClientRect(),w=Math.max(58,k.width+22);lente.textContent=b.dataset.ins;lente.hidden=false;
+   lente.style.width=w+'px';lente.style.left=Math.min(Math.max(2,k.left+k.width/2-w/2),document.documentElement.clientWidth-w-2)+'px';lente.style.top=k.top-64+'px'};
+  const sotto=e=>{const b=document.elementFromPoint(e.clientX,e.clientY)?.closest('#kb button');return b&&b.dataset.ins!==undefined?b:null};
+  const lascia=scrivi=>{const b=tasto;dito=null;mostra(null);if(scrivi&&b&&kb.campo)usa(b)};
+  el.addEventListener('pointerdown',e=>{const b=e.target.closest('button');e.preventDefault();if(dito!==null)lascia(true);
+   if(!b||e.button>0||b.dataset.az=='sistema'||b.dataset.az=='fine')return;
+   if(b.dataset.ins!==undefined){dito=e.pointerId;mostra(b.isConnected?b:sotto(e));return}
+   usa(b);if(b.dataset.az=='canc')rip=setTimeout(()=>{rip=setInterval(()=>kb.campo?kbAzione.canc():basta(),70)},450)});
+  addEventListener('pointermove',e=>{if(e.pointerId===dito){const b=sotto(e);if(b!==tasto)mostra(b)}});
+  addEventListener('pointerup',e=>{basta();if(e.pointerId===dito)lascia(true)});
+  addEventListener('pointercancel',e=>{basta();if(e.pointerId===dito)lascia(false)});
   el.addEventListener('mousedown',e=>e.preventDefault());
   el.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&(e.detail==0||b.dataset.az=='sistema'||b.dataset.az=='fine'))usa(b)});
   new MutationObserver(()=>{if(kb.campo&&(!kb.campo.isConnected||kb.campo.disabled))kbChiudi()}).observe(app,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled']})}
