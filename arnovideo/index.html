@@ -1403,7 +1403,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.23.0';
+const VERSION='2.23.1';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -4564,7 +4564,7 @@ const xpt=(function(){if(!PAG||!snd||!film)return null;const TS=120000,U=s=>1e-6
     const x=cv.getContext('2d',{alpha:false});x.imageSmoothingQuality='high';let last=null,way=null;
     const ix=m._vf===m.file?m._vx:(m._vf=m.file,m._vx=await film.vIndex(m).catch(()=>null));
     if(ix&&!ix.ord){ix.ord=Float64Array.from(ix.pts).sort();ix.gap=ix.n>1?(ix.ord[ix.n-1]-ix.ord[0])/(ix.n-1):.04;}
-    const at=t=>{const o=ix.ord;let a=0,b=o.length-1;t+=.4*ix.gap;while(a<b){const q=(a+b+1)>>1;if(o[q]<=t)a=q;else b=q-1;}return o[a];};   // l'istante esatto del fotogramma da mostrare in t
+    const at=t=>{const o=ix.ord;let a=0,b=o.length-1;t+=.3*ix.gap;while(a<b){const q=(a+b+1)>>1;if(o[q]<=t)a=q;else b=q-1;}return o[a];};   // l'istante esatto del fotogramma da mostrare in t
     const paint=(s,rot)=>{const W=cv.width,H=cv.height;if(rot){x.save();x.translate(W/2,H/2);x.rotate(rot*Math.PI/180);const a=rot%180?H:W,b=rot%180?W:H;x.drawImage(s,-a/2,-b/2,a,b);x.restore();}else x.drawImage(s,0,0,W,H);};
     function direct(){let dec=null,i=0,q=[],out=0,fed=0,lim=4,err=null,end=false,wake=null,buf=null,b0=0,b1=0;
       const rd=async i=>{const p=ix.pos[i],z=ix.size[i];if(!buf||p<b0||p+z>b1){b0=p;b1=Math.min(m.file.size,p+Math.max(z,3e6));buf=new Uint8Array(await m.file.slice(b0,b1).arrayBuffer());}return buf.subarray(p-b0,p-b0+z);};
