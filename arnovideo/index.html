@@ -1395,7 +1395,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.21.0';
+const VERSION='2.22.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -3754,7 +3754,7 @@ const snd=(function(){if(!PAG)return null;const PRE=3,SEC=10,MAXP=14,XF=.008;con
       let x0=Math.max(p.from,tin),x1=Math.min(p.to+XF,tin+c.dur);const late=actx.currentTime+.005-w(x0);if(late>0)x0+=late;if(x1-x0<.004)return;
       const src=actx.createBufferSource(),f=actx.createGain();src.buffer=p.ab;src.connect(f);f.connect(o.e);
       const t0=w(x0),t1=w(x1),joinA=p.from>tin&&late<=0,joinB=p.to+XF<=tin+c.dur;
-      if(joinA||late>0){f.gain.setValueAtTime(0,t0);f.gain.linearRampToValueAtTime(1,t0+XF);}if(joinB){f.gain.setValueAtTime(1,Math.max(t0+XF,t1-XF));f.gain.linearRampToValueAtTime(0,t1);}
+      if(joinA||late>0){f.gain.value=0;f.gain.setValueAtTime(0,t0);f.gain.linearRampToValueAtTime(1,t0+XF);}if(joinB){f.gain.setValueAtTime(1,Math.max(t0+XF,t1-XF));f.gain.linearRampToValueAtTime(0,t1);}
       const off=x0-p.at;if(off<0){src.start(t0-off,0,Math.max(0,x1-p.at));}else src.start(t0,off,x1-x0);live.push(src);src.onended=()=>{const q=live.indexOf(src);if(q>=0)live.splice(q,1);try{f.disconnect();}catch(e){}};}
     // mette in coda tutto quello che serve da T a T+ahead
     function pump(T,ahead){const js=[];for(let i=0;i<items.length;i++){const c=items[i],S=startOf(i);if(S>T+ahead)break;if(c.type!=='vid'||S+c.dur<T||!c.media._ai)continue;
@@ -3768,7 +3768,7 @@ const snd=(function(){if(!PAG)return null;const PRE=3,SEC=10,MAXP=14,XF=.008;con
         const L=musLen(mc),a=mFi(mc),b=mFo(mc);if(a||b){const n=actx.currentTime,t0=Math.max(0,T-mc.start),w0=Math.max(n,clock(mc.start+t0)),x=t0+(w0-clock(mc.start+t0));e.gain.setValueAtTime(musEnv(mc,x),w0);[a,L-b,L].forEach(t=>{const w=clock(mc.start+t);if(t>x&&w>w0)e.gain.linearRampToValueAtTime(musEnv(mc,t),w);});}}return g._in;};
     async function putM(q,n,T){const {mc,x0,x1}=q,m=mc.media,a=m._mx,k=mc.id+'/'+n;if(mdone.has(k))return;mdone.add(k);const gen=mgen;let p;try{p=a.whole?a.whole.r:await piece(m,a,n);}catch(e){m._mx=null;return;}if(dead||ice||gen!==mgen||!p)return;
       const w=t=>clock(mc.start+t-mc.tin),lo=x0-mc.start+mc.tin,hi=x1-mc.start+mc.tin;let t0=Math.max(p.from,lo,p.at),t1=Math.min(p.to+XF,hi,p.at+p.ab.duration);const late=actx.currentTime+.005-w(t0);if(late>0)t0+=late;if(t1-t0<.02)return;
-      const src=actx.createBufferSource(),f=actx.createGain(),A=w(t0),Z=w(t1);src.buffer=p.ab;src.connect(f);f.connect(mgain(mc,T));f.gain.setValueAtTime(0,A);f.gain.linearRampToValueAtTime(1,A+XF);f.gain.setValueAtTime(1,Math.max(A+XF,Z-XF));f.gain.linearRampToValueAtTime(0,Z);
+      const src=actx.createBufferSource(),f=actx.createGain(),A=w(t0),Z=w(t1);src.buffer=p.ab;src.connect(f);f.connect(mgain(mc,T));f.gain.value=0;f.gain.setValueAtTime(0,A);f.gain.linearRampToValueAtTime(1,A+XF);f.gain.setValueAtTime(1,Math.max(A+XF,Z-XF));f.gain.linearRampToValueAtTime(0,Z);
       src.start(A,t0-p.at,t1-t0);const e=[src,f];mlive.push(e);src.onended=()=>{const i=mlive.indexOf(e);if(i>=0)mlive.splice(i,1);try{f.disconnect();}catch(_){}};}
     function pumpM(T,ahead,only){const z=sigM();if(z!==msig){if(msig)mcut();msig=z;MS=segs();}const js=[];
       for(const q of MS){if(q.x0>T+ahead||q.x1<T)continue;const mc=q.mc,m=mc.media,a=m._mx;if(a===undefined){js.push(musOf(m));continue;}if(!a)continue;const L=a.P*a.frameDur,at=t=>t-mc.start+mc.tin+a.shift;
@@ -3777,7 +3777,7 @@ const snd=(function(){if(!PAG)return null;const PRE=3,SEC=10,MAXP=14,XF=.008;con
     // prima di partire: decodifica soltanto, senza mettere in coda
     async function primeM(T){await pumpM(T,1,true);await pumpM(T,1,true);}   // al primo giro legge i file, al secondo prepara i pezzi
     function prime(T,ahead){const js=[primeM(T).catch(()=>{})];for(let i=0;i<items.length;i++){const c=items[i],S=startOf(i);if(S>T+ahead)break;if(c.type!=='vid'||S+c.dur<T||!c.media._ai)continue;const a=c.media._ai,L=a.P*a.frameDur,x=Math.max(T-S,0)+(c.tin||0)+a.shift;js.push(piece(c.media,a,Math.max(0,Math.floor(x/L))).catch(()=>{fail=true;}));}return Promise.all(js);}
-    return {pump(T,ahead){pumpM(T,ahead);return pump(T,ahead);},prime,ice(){ice=true;},get fail(){return fail;},vol(){MG.forEach((g,mc)=>g.gain.setTargetAtTime(Math.max(0,Math.min(1,mc.vol)),actx.currentTime,.012));G.forEach(o=>{o.v.gain.setTargetAtTime(clipGain(o.c),actx.currentTime,.012);});},
+    return {pump(T,ahead){pumpM(T,ahead);return pump(T,ahead);},async full(T,ahead){await pumpM(T,ahead);await pump(T,ahead);},prime,ice(){ice=true;},get fail(){return fail;},vol(){MG.forEach((g,mc)=>g.gain.setTargetAtTime(Math.max(0,Math.min(1,mc.vol)),actx.currentTime,.012));G.forEach(o=>{o.v.gain.setTargetAtTime(clipGain(o.c),actx.currentTime,.012);});},
       stop(){dead=true;mcut();setTimeout(()=>MG.forEach(g=>{try{g.disconnect();}catch(e){}}),80);G.forEach(o=>{try{o.v.gain.setTargetAtTime(0,actx.currentTime,.006);}catch(e){}});setTimeout(()=>{live.slice().forEach(s=>{try{s.stop();}catch(e){}});G.forEach(o=>{try{o.v.disconnect();}catch(e){}});},40);}};}
   async function ready(){if(navigator.audioSession)sessPlay();else if(/iPhone|iPad|iPod/.test(navigator.userAgent)&&!window.__sndTest)return false;   // senza questo comando l'interruttore del silenzioso zittirebbe l'app
     const ms=[...new Set(items.filter(c=>c.type==='vid').map(c=>c.media))];if(!ms.length)return true;   // solo foto: basta l'orologio audio
@@ -4354,7 +4354,7 @@ const ovE=(function(){if(!PAG)return null;
     rel=performance.now()+3000;
     if(run&&!was){P.forEach(p=>{p.tok++;p.c=null;p.run=false;p.ready=false;});W[0]=W[1]=null;}
     if(!run&&was){ovAct(T).forEach((c,n)=>{const p=P.find(o=>o.c===c&&o.ready);if(p&&p.v.readyState>=2){copy(p.v,n);SK[n]=c.id;fb[n]=null;}});P.forEach(p=>{p.tok++;p.run=false;p.c=null;if(p.v)try{p.v.pause();p.v.playbackRate=1;}catch(e){}});stKey[0]=stKey[1]='';ver++;}
-    was=run;if(run)live(T);else idle(T);
+    was=run;if(xptOn)return;if(run)live(T);else idle(T);
     const show=!exporting&&!cutWin.open&&window.arnoPag&&(window.arnoPag.cur==='Timeline'||window.arnoPag.cur==='Mix'||window.arnoPag.cur==='Effetti'),A=show?ovAct(T):[],c=A[0],sc=A.find(q=>q.id===selOvl),d=Math.min(3,window.devicePixelRatio||1),w=Math.round(cv.clientWidth*d),h=Math.round(cv.clientHeight*d),x=sc&&!run&&(window.arnoPag.cur==='Timeline'||window.arnoPag.cur==='Effetti'&&fxByOn());if(fxBy&&!exporting&&!fxByOn())fxBySet(0);if(mSel!==selOvl){mSel=selOvl;if(ovM){ovM='';barUI();}}const xh=x&&!!ovM;
     cv.classList.toggle('on',!!x);{const M=$('mirrorBox').classList,W=w/d,H=h/d,hs=xh?handles(sc,W,H):[],at=(k,f)=>hs.some(q=>q.k===k&&q.y>H-48&&f(q.x)),a=at('lb',v=>v<86),b=at('rb',v=>v>W-60);if(M.contains('ovL')!==a)M.toggle('ovL',a);if(M.contains('ovR')!==b)M.toggle('ovR',b);}const k=c?[ver,A.map(q=>[q.id,ovAlpha(q,T).toFixed(3),q.size,q.px,q.py,fxOn(q)?T.toFixed(3):0]).join(),w,h,xh?ovM:'',$('fit').value,fxBgOn(),fxByOn()?1:0].join():'-';if(k===k1||w<2)return;k1=k;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}else g.clearRect(0,0,w,h);
     if(!c)return;const bg=fxBgOn();if(bg)fxBgFill(g,bg,w,h);drawOvl(g,T,w,h);if(xh){const b=ovBox(sc,sc.w||16,sc.h||9,w,h),cr=ovM==='crop',col=cr?'#ffe14d':'#38c6ff',fr=(q,o)=>{g.strokeStyle='rgba(0,0,0,.6)';g.lineWidth=3*d;g.strokeRect(q.l,q.t,q.w,q.h);g.strokeStyle=o;g.lineWidth=1.5*d;g.setLineDash([6*d,4*d]);g.strokeRect(q.l,q.t,q.w,q.h);g.setLineDash([]);};if(cr&&(sc.cl||sc.cr||sc.ct||sc.cb))fr(b.F,'rgba(255,255,255,.7)');fr(b,col);
@@ -4542,8 +4542,151 @@ async function exportNative(nr){
   setBusy(false);setT(0);showFrame(0);setStatus(msg,err);
 }
 
+/* ---------- esportazione a fotogrammi esatti (iPhone, iPad e Mac) ----------
+   Non registra lo schermo: per ogni fotogramma del video finale prende dai file l'immagine di quell'istante, la disegna con sovrapposizioni e titoli
+   e la passa al codificatore. Se il dispositivo è lento ci mette di più, ma i fotogrammi sono sempre tutti, alla stessa distanza. Anche l'audio si calcola, al campione. */
+var xptOn=false;
+const xpt=(function(){if(!PAG||!snd||!film)return null;const TS=120000,U=s=>1e-6*s;
+  const bytes=a=>a instanceof Uint8Array?a:new Uint8Array(a),cat=l=>{l=l.map(bytes);let n=0;for(const a of l)n+=a.length;const o=new Uint8Array(n);n=0;for(const a of l){o.set(a,n);n+=a.length;}return o;};
+  const u16=v=>[v>>8&255,v&255],u32=v=>[v>>>24&255,v>>>16&255,v>>>8&255,v&255],str=t=>[...t].map(c=>c.charCodeAt(0)),tab=a=>{const o=new Uint8Array(a.length*4),d=new DataView(o.buffer);a.forEach((v,i)=>d.setUint32(i*4,v>>>0));return o;};
+  const box=(t,...p)=>{const b=cat(p);return cat([u32(b.length+8),str(t),b]);},full=(t,vf,...p)=>box(t,u32(vf),...p);
+  const stop=()=>{if(stopReq)throw new Error('annullata');};
+  /* ----- immagini: dal file al fotogramma. Due modi: decodificatore diretto, oppure (se non va) il lettore spostato fotogramma per fotogramma */
+  async function source(c,fit){const m=c.media,cw=c.w||16,ch=c.h||9,cv=document.createElement('canvas'),k=Math.min(1,fit(cw,ch));cv.width=Math.max(2,Math.round(cw*k));cv.height=Math.max(2,Math.round(ch*k));
+    const x=cv.getContext('2d',{alpha:false});x.imageSmoothingQuality='high';let last=null,way=null;
+    const ix=m._vf===m.file?m._vx:(m._vf=m.file,m._vx=await film.vIndex(m).catch(()=>null));
+    if(ix&&!ix.ord){ix.ord=Float64Array.from(ix.pts).sort();ix.gap=ix.n>1?(ix.ord[ix.n-1]-ix.ord[0])/(ix.n-1):.04;}
+    const at=t=>{const o=ix.ord;let a=0,b=o.length-1;t+=.4*ix.gap;while(a<b){const q=(a+b+1)>>1;if(o[q]<=t)a=q;else b=q-1;}return o[a];};   // l'istante esatto del fotogramma da mostrare in t
+    const paint=(s,rot)=>{const W=cv.width,H=cv.height;if(rot){x.save();x.translate(W/2,H/2);x.rotate(rot*Math.PI/180);const a=rot%180?H:W,b=rot%180?W:H;x.drawImage(s,-a/2,-b/2,a,b);x.restore();}else x.drawImage(s,0,0,W,H);};
+    function direct(){let dec=null,i=0,q=[],out=0,fed=0,lim=4,err=null,end=false,wake=null,buf=null,b0=0,b1=0;
+      const rd=async i=>{const p=ix.pos[i],z=ix.size[i];if(!buf||p<b0||p+z>b1){b0=p;b1=Math.min(m.file.size,p+Math.max(z,3e6));buf=new Uint8Array(await m.file.slice(b0,b1).arrayBuffer());}return buf.subarray(p-b0,p-b0+z);};
+      const nap=ms=>new Promise(r=>{const t=setTimeout(r,ms);wake=()=>{clearTimeout(t);r();};});
+      return {async get(t){if(!dec){let a=0;for(const z of ix.key)if(ix.pts[z]<=t+1e-4)a=z;else break;i=a;dec=new VideoDecoder({output:f=>{out++;q.push(f);if(wake)wake();},error:e=>{err=e;if(wake)wake();}});dec.configure({codec:ix.codec,description:ix.desc,codedWidth:ix.w,codedHeight:ix.h});}
+          let t0=performance.now(),o0=out;const lo=f=>U(f.timestamp)<=t+1e-4;
+          for(;;){if(err)throw err;while(q.length>1&&lo(q[1]))q.shift().close();
+            if(q.length&&(q.length>1||end||Math.abs(U(q[0].timestamp)-t)<1e-4))return q[0];if(end)throw new Error('fotogramma assente');stop();
+            if(i<ix.n&&fed-out<lim&&dec.decodeQueueSize<4){const d=await rd(i);dec.decode(new EncodedVideoChunk({type:fed?'delta':'key',timestamp:Math.round(ix.pts[i]*1e6),data:d}));i++;fed++;continue;}
+            if(i>=ix.n){await dec.flush();end=true;continue;}
+            await nap(25);const n=performance.now();if(out!==o0){o0=out;t0=n;}else if(n-t0>30&&dec.decodeQueueSize===0&&lim<40){lim+=2;t0=Math.max(t0,n-30);}if(n-t0>8000)throw new Error('decodificatore fermo');}},
+        draw(f){paint(f,ix.rot);},close(){q.forEach(f=>f.close());q=[];try{dec&&dec.close();}catch(e){}dec=buf=null;}};}
+    function seek(){let v=null;return {async get(t){if(!v){v=makeVideo();v.muted=true;v.src=m.url;if(v.readyState<1)await once(v,'loadedmetadata',15000);await primeVideo(v);}
+          const z=Math.max(0,Math.min((v.duration||1e9)-.001,t+(ix?.35*ix.gap:.002)));for(let k=0;k<4;k++){let mt=null;const f=v.requestVideoFrameCallback?new Promise(r=>v.requestVideoFrameCallback((_,d)=>{mt=d&&d.mediaTime;r();})):null;v.currentTime=Math.max(0,z+(k?(k%2?-1e-3:1e-3)*k:0));try{await once(v,'seeked',3000);}catch(e){}
+            if(f)await Promise.race([f,sleep(k?400:200)]);else await sleep(30);if(!ix||!f||mt!=null&&Math.abs(mt-t)<.75*ix.gap)break;if(mt==null&&k>1)break;}return v;},
+        draw(v){paint(v,0);},close(){if(v){try{v.pause();v.removeAttribute('src');v.load();v.remove();}catch(e){}}v=null;}};}
+    // i colori del decodificatore diretto devono essere quelli che si vedono nell'app (conta per i video HDR dell'iPhone)
+    async function same(t){const s=seek();try{const a=probe(cv).slice(),v=await s.get(t);paint(v,0);const b=probe(cv);let d=0;for(let i=0;i<a.length;i++)if(i%4<3)d+=Math.abs(a[i]-b[i]);d/=a.length*.75;m._xd=+d.toFixed(1);return d<9;}catch(e){return true;}finally{s.close();}}
+    return {cv,async at(lt){const t=ix?at(Math.max(0,lt)):lt;if(last===t)return;
+        if(!way){if(m._xf!==m.file){m._xf=m.file;m._xw=ix&&typeof VideoDecoder!=='undefined'?'':'s';}way=m._xw==='s'?seek():direct();}
+        try{const f=await way.get(t);way.draw(f);if(!m._xw){m._xw=await same(t)?'d':'s';if(m._xw==='s'){way.close();way=seek();way.draw(await way.get(t));}else way.draw(f);}}
+        catch(e){if(e.message==='annullata'||m._xw==='s')throw e;console.log('ARNOCUT esportazione: passo alla ricerca',m.name,e);way.close();m._xw='s';m._xe=String(e.message||e).slice(0,60);way=seek();way.draw(await way.get(t));}
+        last=t;},close(){if(way)way.close();way=null;cv.width=cv.height=1;}};}
+  /* ----- audio: stesse clip, musica, mixer e mix a mano dell'ascolto, calcolati a tratti */
+  async function mixSeg(a,len,SR){const PR=.1,D=.02,t0=a-PR,off=new OfflineAudioContext(2,Math.ceil((len+PR+D)*SR),SR),old=[actx,busC,busM,busN,auC,auM];
+    const G=(v,d)=>{const g=off.createGain();g.gain.value=v;g.connect(d);return g;};
+    try{actx=off;auC=G(1,off.destination);auM=G(1,off.destination);busC=G(mixLevel('c'),auC);busM=G(mixLevel('m'),auM);busN=G(mixLevel('n'),auM);
+      if(mixA.length){const n=Math.ceil((len+PR)/.02);for(let i=0;i<=n;i++){const t=i*.02,v=mixAt(t0+t);[[auC,mixGC(v)],[auM,mixGM(v)]].forEach(([g,q])=>i?g.gain.linearRampToValueAtTime(q,t+D):g.gain.setValueAtTime(q,0));}}
+      const ses=snd.session(t=>t-t0+D);await ses.full(t0,len+PR);if(ses.fail)throw new Error('audio');}
+    finally{[actx,busC,busM,busN,auC,auM]=old;}
+    const b=await off.startRendering(),s=Math.round((PR+D)*SR),n=Math.round(len*SR);return [0,1].map(c=>b.getChannelData(c).subarray(s,s+n));}
+  const RATES=[96000,88200,64000,48000,44100,32000,24000,22050,16000,12000,11025,8000,7350],ascOf=(sr,ch)=>{const i=RATES.indexOf(sr);return new Uint8Array([2<<3|i>>1,(i&1)<<7|ch<<3]);};
+  const unADTS=b=>b.length>7&&b[0]===0xFF&&(b[1]&0xF6)===0xF0?b.subarray((b[1]&1)?7:9):b,buf2=d=>new Uint8Array(d.buffer?d.buffer.slice(d.byteOffset,d.byteOffset+d.byteLength):d.slice(0));
+  const decode=(sr,ch,asc,fr)=>m4aFile(sr,ch,asc,fr).arrayBuffer().then(b=>new OfflineAudioContext(ch,1024,sr).decodeAudioData(b));
+  // dove comincia davvero il suono nei pacchetti: si cerca un segnale di prova messo in un punto noto
+  async function onset(sr,ch,asc,fr){const ab=await decode(sr,ch,asc,fr),d=ab.getChannelData(0);let i=0;while(i<d.length&&Math.abs(d[i])<.2)i++;if(i>=d.length)return null;return i+Math.max(0,fr.length*1024-ab.length);}
+  const AC=sr=>({codec:'mp4a.40.2',sampleRate:sr,numberOfChannels:2,bitrate:192000,aac:{format:'aac'}});
+  function aacEnc(sr){const fr=[];let err=null,pos=0;const e=new AudioEncoder({output:c=>{const b=new Uint8Array(c.byteLength);c.copyTo(b);fr.push(unADTS(b));},error:x=>{err=x;}});e.configure(AC(sr));
+    return {fr,get asc(){return ascOf(sr,2);},async put(ch){const L=ch[0].length;for(let i=0;i<L;i+=4096){if(err)throw err;const n=Math.min(4096,L-i),d=new Float32Array(n*2);d.set(ch[0].subarray(i,i+n),0);d.set(ch[1].subarray(i,i+n),n);const a=new AudioData({format:'f32-planar',sampleRate:sr,numberOfFrames:n,numberOfChannels:2,timestamp:Math.round(pos/sr*1e6),data:d});e.encode(a);a.close();pos+=n;while(e.encodeQueueSize>24&&!err)await sleep(2);}},
+      async end(){await e.flush();try{e.close();}catch(x){}if(err)throw err;}};}
+  const tone=(a,at,n,sr)=>{for(let i=0;i<n;i++)a[at+i]=.8*Math.sin(2*Math.PI*1000*i/sr);};
+  async function audioFast(total,prog){const sr=48000,e=aacEnc(sr);for(let a=0;a<total;a+=20){stop();await e.put(await mixSeg(a,Math.min(20,total-a),sr));prog(Math.min(1,(a+20)/total));}await e.end();
+    let skip=0;try{const t=aacEnc(sr),z=new Float32Array(24000);tone(z,9600,4800,sr);await t.put([z,z]);await t.end();const o=await onset(sr,2,t.asc,t.fr);if(o!=null)skip=Math.max(0,Math.min(5000,o-9600));}catch(x){console.log('ARNOCUT ritardo audio',x);}
+    return {sr,ch:2,asc:e.asc,fr:e.fr,skip};}
+  // pacchetti audio dentro il file prodotto dal registratore di sistema (a frammenti)
+  async function packets(blob){const u=new Uint8Array(await blob.arrayBuffer()),d=new DataView(u.buffer),cc=o=>String.fromCharCode(u[o],u[o+1],u[o+2],u[o+3]),kids=(a,b)=>{const o=[];while(a+8<=b){let z=d.getUint32(a),h=8;const t=cc(a+4);if(z===1){z=Number(d.getBigUint64(a+8));h=16;}else if(!z)z=b-a;if(z<8)break;o.push({t,a,s:a+h,e:Math.min(b,a+z)});a+=z;}return o;};
+    const ix=await aacIndex({file:blob}).catch(()=>null),top=kids(0,u.length),mv=top.find(x=>x.t==='moov');if(!mv)return null;let id=0,asc=null,sr=0,ch=2;
+    for(const t of kids(mv.s,mv.e).filter(x=>x.t==='trak')){const K=kids(t.s,t.e),h=K.find(x=>x.t==='tkhd'),md=K.find(x=>x.t==='mdia'),hd=md&&kids(md.s,md.e).find(x=>x.t==='hdlr');if(!hd||cc(hd.s+8)!=='soun')continue;id=d.getUint32(h.s+(u[h.s]===1?20:12));
+      for(let o=md.s;o<md.e-4;o++)if(cc(o)==='esds'){let p=o+8;const e=o-4+d.getUint32(o-4);while(p<e-2){const g=u[p++];let n=0,b;do{b=u[p++];n=n<<7|b&127;}while(b&128&&p<e);if(g===3){p+=3;continue;}if(g===4){p+=13;continue;}if(g===5){asc=u.slice(p,p+n);break;}p+=n;}break;}break;}
+    if(!asc)return null;sr=RATES[(asc[0]&7)<<1|asc[1]>>7];ch=asc[1]>>3&15;const fr=[];
+    for(const mf of top.filter(x=>x.t==='moof'))for(const tf of kids(mf.s,mf.e).filter(x=>x.t==='traf')){const K=kids(tf.s,tf.e),h=K.find(x=>x.t==='tfhd');if(d.getUint32(h.s+4)!==id)continue;const f=d.getUint32(h.s)&0xFFFFFF;let p=h.s+8,base=mf.a,ds=0;if(f&1){base=Number(d.getBigUint64(p));p+=8;}if(f&2)p+=4;if(f&8)p+=4;if(f&16)ds=d.getUint32(p);let pos=base;
+      for(const r of K.filter(x=>x.t==='trun')){const g=d.getUint32(r.s)&0xFFFFFF,n=d.getUint32(r.s+4);let q=r.s+8;if(g&1){pos=base+d.getInt32(q);q+=4;}if(g&4)q+=4;for(let i=0;i<n;i++){if(g&256)q+=4;let z=ds;if(g&512){z=d.getUint32(q);q+=4;}if(g&1024)q+=4;if(g&2048)q+=4;fr.push(u.slice(pos,pos+z));pos+=z;}}}
+    if(!fr.length&&ix&&ix.where)for(const [o,z] of ix.where)fr.push(u.slice(o,o+z));return fr.length?{sr,ch,asc:asc.slice(0,2),fr}:null;}
+  // senza codificatore audio diretto (iPadOS e iOS meno recenti): il mix già calcolato passa dal registratore di sistema, mentre si preparano le immagini
+  async function audioReal(total,prog){if(!await AU.ready())throw new Error('l’audio è bloccato. Chiudi e riapri l’app, poi esporta di nuovo');const ac=actx,sr=ac.sampleRate,d=ac.createMediaStreamDestination(),rec=new MediaRecorder(d.stream,{mimeType:'audio/mp4',audioBitsPerSecond:192000}),parts=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data);};const fin=new Promise(r=>rec.onstop=r);
+    const play=(ch,t)=>{const b=ac.createBuffer(2,ch[0].length,sr);b.copyToChannel(ch[0],0);b.copyToChannel(ch[1],1);const s=ac.createBufferSource();s.buffer=b;s.connect(d);s.start(t);};
+    const first=await mixSeg(0,Math.min(20,total),sr),z=new Float32Array(Math.round(.1*sr));tone(z,0,z.length,sr);rec.start(1000);const q=x=>Math.round(x*sr)/sr,B=q(ac.currentTime+.5),A=B+q(.5);play([z,z],B);play(first,A);
+    try{for(let a=20;a<total;a+=20){while(ac.currentTime<A+a-12){stop();await sleep(200);prog((ac.currentTime-A)/total);}play(await mixSeg(a,Math.min(20,total-a),sr),A+q(a));}while(ac.currentTime<A+total+.3){stop();await sleep(100);prog(Math.min(1,(ac.currentTime-A)/total));}}
+    finally{rec.stop();}await fin;const p=await packets(new Blob(parts,{type:'audio/mp4'}));if(!p)throw new Error('audio non registrato');const o=await onset(p.sr,p.ch,p.asc,p.fr.slice(0,Math.ceil(2.5*p.sr/1024)));if(o==null)throw new Error('audio non allineato');return Object.assign(p,{skip:Math.round(o+.5*p.sr)});}
+  /* ----- file MP4: indice in testa, immagini e suono alternati ogni secondo */
+  const MTX=[0x10000,0,0,0,0x10000,0,0,0,0x40000000];
+  function mp4(V,A,w,h,fps,total){const D=Math.round(TS/fps),nV=V.length,shift=Math.max(0,...(()=>{let m=0;V.forEach((s,i)=>{m=Math.max(m,i-s.n);});return [m];})()),per=Math.round(fps),md=nV*D,mvd=Math.round(md/TS*1000),parts=[],vc=[],ac=[],vp=[],ap=[];let o=0,j=0;
+    for(let i=0;i<nV;i+=per){const L=V.slice(i,i+per);vc.push(o);vp.push(L.length);L.forEach(s=>{parts.push(s.b);o+=s.z;});if(A){const e=i+per>=nV?A.fr.length:Math.min(A.fr.length,Math.ceil(((i+per)/fps*A.sr+A.skip)/1024));if(e>j){ac.push(o);ap.push(e-j);for(;j<e;j++){parts.push(A.fr[j]);o+=A.fr[j].length;}}}}
+    const runs=(p,id)=>{const r=[];p.forEach((n,i)=>{if(!i||p[i-1]!==n)r.push(i+1,n,1);});return full('stsc',0,u32(r.length/3),tab(r));};
+    const ct=[];V.forEach((s,i)=>{const c=(s.n-i+shift)*D;if(ct.length&&ct[ct.length-1]===c)ct[ct.length-2]++;else ct.push(1,c);});
+    const trak=(id,vid,dur,media,ts,tdur,hd,mhd,stsd,st)=>box('trak',full('tkhd',3,u32(0),u32(0),u32(id),u32(0),u32(dur),new Uint8Array(8),u16(0),u16(0),u16(vid?0:0x100),u16(0),tab(MTX),u32(vid?w*65536:0),u32(vid?h*65536:0)),
+      box('edts',full('elst',0,u32(1),u32(dur),u32(media),u32(0x10000))),box('mdia',full('mdhd',0,u32(0),u32(0),u32(ts),u32(tdur),u16(0x55c4),u16(0)),full('hdlr',0,u32(0),str(hd),new Uint8Array(12),str(vid?'VideoHandler':'SoundHandler'),[0]),box('minf',mhd,box('dinf',full('dref',0,u32(1),full('url ',1))),box('stbl',full('stsd',0,u32(1),stsd),...st))));
+    const cs=V.color,P={bt709:1,bt470bg:5,smpte170m:6},M={bt709:1,bt470bg:5,smpte170m:6},R={bt709:1,smpte170m:6,'iec61966-2-1':13},colr=cs&&P[cs.primaries]&&(cm||M[cs.matrix])?box('colr',str('nclx'),u16(P[cs.primaries]),u16(R[cs.transfer]||1),u16(cm||M[cs.matrix]),[0]):[];
+    const avc1=box('avc1',new Uint8Array(6),u16(1),new Uint8Array(16),u16(w),u16(h),u32(0x480000),u32(0x480000),u32(0),u16(1),new Uint8Array(32),u16(24),[255,255],box('avcC',V.desc),colr,box('pasp',u32(1),u32(1)));
+    const dsc=(t,b)=>cat([[t,0x80,0x80,0x80,b.length],b]),mp4a=A&&box('mp4a',new Uint8Array(6),u16(1),new Uint8Array(8),u16(A.ch),u16(16),u32(0),u32(A.sr*65536),full('esds',0,dsc(3,cat([[0,0,0],dsc(4,cat([[0x40,0x15,0,0,0],u32(192000),u32(192000),dsc(5,A.asc)])),dsc(6,[2])]))));
+    const head=at=>box('moov',full('mvhd',0,u32(0),u32(0),u32(1000),u32(mvd),u32(0x10000),u16(0x100),new Uint8Array(10),tab(MTX),new Uint8Array(24),u32(3)),
+      trak(1,true,mvd,shift*D,TS,md,'vide',full('vmhd',1,new Uint8Array(8)),avc1,[full('stts',0,u32(1),u32(nV),u32(D)),shift||ct.length>2?full('ctts',0,u32(ct.length/2),tab(ct)):[],(k=>full('stss',0,u32(k.length),tab(k)))(V.map((s,i)=>s.k?i+1:0).filter(Boolean)),runs(vp),full('stsz',0,u32(0),u32(nV),tab(V.map(s=>s.z))),full('stco',0,u32(vc.length),tab(vc.map(x=>x+at)))]),
+      A?trak(2,false,Math.min(mvd,Math.floor((A.fr.length*1024-A.skip)/A.sr*1000)),A.skip,A.sr,A.fr.length*1024,'soun',full('smhd',0,u32(0)),mp4a,[full('stts',0,u32(1),u32(A.fr.length),u32(1024)),runs(ap),full('stsz',0,u32(0),u32(A.fr.length),tab(A.fr.map(f=>f.length))),full('stco',0,u32(ac.length),tab(ac.map(x=>x+at)))]):[]);
+    const ft=box('ftyp',str('isom'),u32(512),str('isomiso2avc1mp41')),H=head(0),at=ft.length+H.length+8;return new Blob([ft,head(at),cat([u32(o+8),str('mdat')]),...parts],{type:'video/mp4'});}
+  /* ----- codificatore video */
+  // si rilegge il verde appena codificato: la sua luminosità dice quale formula è stata usata (139 oppure 117)
+  async function formula(c,ds,b){let d=null,f=null;try{const g=new Promise((ok,ko)=>{d=new VideoDecoder({output:ok,error:ko});});d.configure({codec:c.codec,description:ds,codedWidth:c.width,codedHeight:c.height});d.decode(new EncodedVideoChunk({type:'key',timestamp:0,data:b}));d.flush().catch(()=>{});
+      f=await Promise.race([g,sleep(2500)]);if(!f||!/^(NV12|I420)/.test(f.format||''))return 0;const a=new Uint8Array(f.allocationSize()),l=await f.copyTo(a),y=a[l[0].offset+l[0].stride*(f.codedHeight>>1)+(f.codedWidth>>1)];return y>128?1:y>90?6:0;}catch(e){return 0;}finally{try{f&&f.close();d&&d.close();}catch(e){}}}
+  let cm=0;   // formula di colore usata davvero dal codificatore: 1 = bt709, 6 = bt601
+  async function proof(c){let n=0,bad=false,e=null,ds=null,k0=null;const k=document.createElement('canvas');k.width=c.width;k.height=c.height;const x=k.getContext('2d');try{e=new VideoEncoder({output:(q,md)=>{if(!n){k0=new Uint8Array(q.byteLength);q.copyTo(k0);ds=md&&md.decoderConfig&&md.decoderConfig.description&&buf2(md.decoderConfig.description);}n++;},error:()=>{bad=true;}});e.configure(c);
+      for(let i=0;i<6;i++){x.fillStyle='#00c800';x.fillRect(0,0,c.width,c.height);const f=await frame(k,x,{timestamp:Math.round(i*1e6/c.framerate),duration:Math.round(1e6/c.framerate)});e.encode(f,{keyFrame:!i});f.close();}
+      await Promise.race([e.flush().catch(()=>{bad=true;}),sleep(3000)]);}catch(q){bad=true;}finally{try{e&&e.close();}catch(q){}k.width=k.height=1;}if(!bad&&n>=6&&ds&&k0)cm=await formula(c,ds,k0);if(bad||n<6)console.log('ARNOCUT codificatore scartato',c.codec,c.hardwareAcceleration,n);return !bad&&n>=6;}
+  async function vCfg(w,h,fps,bitrate){if(typeof VideoEncoder==='undefined'||typeof VideoFrame==='undefined')return null;const r=Math.ceil(w/16)*Math.ceil(h/16)*fps,l=r<=245760?['28','2a']:r<=522240?['2a','33']:['33','34'];
+    const L=[],K='arnocut-codificatore-'+[w,h,fps];for(const hw of ['no-preference','prefer-software','prefer-hardware'])for(const v of l)for(const p of ['6400','42e0','4d00'])L.push(['avc1.'+p+v,hw]);
+    let z=null;try{z=JSON.parse(localStorage.getItem(K));}catch(e){}if(z)L.unshift(z);   // quello che ha funzionato l'ultima volta si prova per primo
+    for(const [codec,hardwareAcceleration] of L){const c={codec,width:w,height:h,bitrate,framerate:fps,latencyMode:'quality',avc:{format:'avc'},hardwareAcceleration};try{if((await VideoEncoder.isConfigSupported(c)).supported&&await proof(c)){try{localStorage.setItem(K,JSON.stringify([codec,hardwareAcceleration]));}catch(e){}return c;}}catch(e){}stop();}return null;}
+  // Safari a volte non accetta il foglio di disegno: si passa dall'immagine, e se serve dai punti
+  let fm=0;async function frame(cv,x,o){for(;;)try{if(fm===0)return new VideoFrame(cv,o);if(fm===1){const b=await createImageBitmap(cv);try{return new VideoFrame(b,o);}finally{b.close();}}
+      const d=x.getImageData(0,0,cv.width,cv.height);return new VideoFrame(d.data,Object.assign({format:'RGBX',codedWidth:cv.width,codedHeight:cv.height},o));}catch(e){if(fm>1)throw e;console.log('ARNOCUT fotogramma, modo',fm,e);fm++;}}
+  async function go(){const {w,h}=outSize(),fps=FPS,total=totalDur(),q=+$('quality').value,bps=Math.max(2e6,Math.round(q*1e6*(w*h)/(1920*1080)*(fps>30?1.5:1))),cfg=(setStatus('Esporto · preparo il codificatore…'),await vCfg(w,h,fps,bps));if(!cfg)return 'vecchio';
+    const ms=[...new Set(items.filter(c=>c.type==='vid'&&!c.media.noAudio).map(c=>c.media))],mus=[...new Set(music.filter(m=>m.start<total).map(m=>m.media))];
+    setStatus('Esporto · leggo i file…');await Promise.all(ms.map(m=>aacOf(m)));if(ms.some(m=>m._ai===undefined))return 'vecchio';audioInit();await Promise.all(mus.map(musOf));if(mus.some(m=>!m._mx))return 'vecchio';
+    const suono=ms.some(m=>m._ai)||mus.length>0;let rapido=false;if(suono){try{rapido=typeof AudioEncoder!=='undefined'&&(await AudioEncoder.isConfigSupported(AC(48000))).supported;}catch(e){}if(!rapido&&!window.__xPCM&&!(window.MediaRecorder&&MediaRecorder.isTypeSupported('audio/mp4')))return 'vecchio';}
+    const T0=performance.now(),cv=$('cv');cv.width=w;cv.height=h;fitCv();const x=cv.getContext('2d'),mode=$('fit').value,N=Math.max(1,Math.round(total*fps)),S=items.map((c,i)=>startOf(i)),V=[],src=new Map();let err=null,pv=0,pa=suono?0:1,A=null,aErr=null;
+    const fitM=(a,b)=>mode==='cover'?Math.max(w/a,h/b):Math.min(w/a,h/b),fitO=(a,b)=>1.5*Math.max(w,h)/Math.max(a,b),prog=()=>{natP=suono&&!rapido?Math.min(pv,pa):pv;};
+    const getS=async(c,f)=>{let s=src.get(c);if(!s){s=await source(c,f);src.set(c,s);}return s;};
+    // audio: diretto = subito, in pochi secondi; altrimenti corre in parallelo
+    let pA=null;if(suono){if(window.__xPCM){const L=[];for(let a=0;a<total;a+=20)L.push(await mixSeg(a,Math.min(20,total-a),48000));window.__xPCM=L;}else if(rapido){setStatus('Esporto · preparo l’audio…');A=await audioFast(total,p=>{pa=p;});}else pA=audioReal(total,p=>{pa=p;prog();}).then(a=>{A=a;},e=>{aErr=e;});}
+    const enc=new VideoEncoder({output:(c,md)=>{const b=new Uint8Array(c.byteLength);c.copyTo(b);const dc=md&&md.decoderConfig;if(dc&&dc.description&&!V.desc){V.desc=buf2(dc.description);V.color=dc.colorSpace;}V.push({b,z:b.length,k:c.type==='key',n:Math.round(c.timestamp*fps/1e6)});},error:e=>{err=e;}});enc.configure(cfg);
+    const put=async(i,T)=>{const c=items[i];if(c.type==='img'){drawFit(x,c.el,c.w,c.h,w,h,mode);return;}const s=await getS(c,fitM);await s.at((c.tin||0)+Math.max(0,Math.min(T-S[i],c.dur-.5/fps)));drawFit(x,s.cv,s.cv.width,s.cv.height,w,h,mode);};
+    let ui=0,packed=0;const vd=vidDur();
+    try{for(let n=0;n<N;n++){stop();if(err)throw err;if(aErr)throw aErr;const T=n/fps;
+        x.globalAlpha=1;x.globalCompositeOperation='source-over';x.imageSmoothingQuality='high';x.fillStyle='#000';x.fillRect(0,0,w,h);
+        if(T<vd-1e-4){const M=locate(T),i=M.i,xf=xfOf(i+1),inX=xf>0&&T>=S[i+1]-1e-6;await put(i,T);if(inX){const a=Math.max(0,Math.min(1,(T-S[i+1])/xf));if(items[i+1].type==='vid')await (await getS(items[i+1],fitM)).at((items[i+1].tin||0)+Math.max(0,T-S[i+1]));x.globalAlpha=a;await put(i+1,T);x.globalAlpha=1;}}
+        const O=ovAct(T);for(const c of O)if(c.type==='vid')await (await getS(c,fitO)).at((c.tin||0)+Math.max(0,Math.min(T-c.start,c.dur-.5/fps)));
+        if(O.length)drawOvl(x,T,w,h,c=>{if(c.type==='img')return {el:c.el,w:c.w,h:c.h};const s=src.get(c);return s&&{el:s.cv,w:s.cv.width,h:s.cv.height};});
+        x.globalAlpha=1;x.globalCompositeOperation='source-over';drawTitles(x,T,w,h);
+        const f=await frame(cv,x,{timestamp:Math.round(n*1e6/fps),duration:Math.round(1e6/fps)});enc.encode(f,{keyFrame:n%Math.round(fps*2)===0});f.close();{const t0=performance.now();let v0=V.length;while(enc.encodeQueueSize>3&&!err){await sleep(1);stop();if(V.length!==v0){v0=V.length;}else if(performance.now()-t0>15000)throw new Error('codificatore video fermo');}}
+        for(const [c,s] of src){const e=ovl.includes(c)?ovEnd(c):S[items.indexOf(c)]+c.dur;if(T>e+.05){s.close();src.delete(c);}}
+        // i byte già pronti si raccolgono in blocchi, così la memoria del telefono resta libera
+        if(V.length-packed>fps*4){for(;packed<V.length-fps;packed++)V[packed].b=new Blob([V[packed].b]);}
+        const t=performance.now();if(t-ui>200){ui=t;pv=(n+1)/N;prog();cvVer++;setT(T);setStatus('Esporto · fotogramma '+(n+1)+' di '+N);await sleep(0);}}
+      pv=1;prog();if(await Promise.race([enc.flush().then(()=>1),sleep(30000)])!==1)throw new Error('codificatore video fermo alla fine');if(err)throw err;if(pA){setStatus('Esporto · finisco l’audio…');await pA;if(aErr)throw aErr;}
+      if(!V.desc||V.length<N-2)throw new Error('codificatore video');
+      const way=[...new Set([...items,...ovl].filter(c=>c.type==='vid').map(c=>c.media))],s=way.filter(m=>m._xw==='s').length;
+      const info={n:V.length,fps,ms:Math.round(performance.now()-T0),skip:A&&A.skip,audio:!suono?'nessuno':rapido?'diretto':'registrato',codec:cfg.codec+' '+cfg.hardwareAcceleration,formula:cm,foglio:fm,ways:way.map(m=>[m.name,m._xw,m._xd,m._xe||''])};window.__xInfo=info;console.log('ARNOCUT esportazione',JSON.stringify(info));
+      return {blob:mp4(V,A,w,h,fps,total),w,h,nota:fps+' fotogrammi/s esatti'+(s?' · '+s+' file letti con il lettore':'')+(suono&&!rapido?' · audio registrato':'')};}
+    finally{src.forEach(s=>s.close());try{enc.close();}catch(e){}if(pA&&!A)await Promise.race([pA,sleep(1500)]);}}
+  return {go,packets,mixSeg};})();
+
 $('expBtn').onclick=async()=>{if(exporting){$('stopBtn').onclick();return;}await stopPlay();if(busy||!items.length)return;
   const nr=nativeRender();if(nr)return exportNative(nr);
+  let nota='';
+  if(xpt&&!window.__xOld){stopReq=false;setBusy(true,true);$('result').hidden=true;xptOn=true;let m='',bad=false,k='vecchio';
+    try{k=await xpt.go();if(k!=='vecchio'){lastBlob=k.blob;const d=new Date(),p2=n=>String(n).padStart(2,'0');lastName='ARNOCUT-'+d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+'-'+p2(d.getHours())+p2(d.getMinutes())+'.mp4';
+        $('resInfo').textContent=lastName+' · '+(lastBlob.size/1048576).toFixed(1)+' MB · '+k.w+'×'+k.h+' · '+k.nota;$('result').hidden=false;m='Video pronto. Tocca «Salva il video».';}}
+    catch(e){if(e.message==='annullata'){m='Esportazione annullata.';k='';}else{console.log('ARNOCUT esportazione esatta',e);nota=e.message;k='vecchio';}}
+    finally{xptOn=false;natP=null;if(ovE)ovE.bump();}
+    if(k!=='vecchio'){setBusy(false);setT(0);showFrame(0);setStatus(m,bad);return;}
+    console.log('ARNOCUT esportazione: registrazione in tempo reale',nota);setBusy(false);}
   const mime=pickMime(),cv=$('cv');
   if(mime===null||!cv.captureStream){setStatus('Questo browser non sa registrare video. Usa Safari su iPhone o Chrome aggiornato.',true);return;}
   stopReq=false;setBusy(true,true);$('result').hidden=true;
@@ -4565,7 +4708,7 @@ $('expBtn').onclick=async()=>{if(exporting){$('stopBtn').onclick();return;}await
       lastBlob=new Blob(chunks,{type});
       const d=new Date(),p2=n=>String(n).padStart(2,'0');
       lastName='ARNOCUT-'+d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+'-'+p2(d.getHours())+p2(d.getMinutes())+(isMp4?'.mp4':'.webm');
-      $('resInfo').textContent=lastName+' · '+(lastBlob.size/1048576).toFixed(1)+' MB · '+w+'×'+h;
+      $('resInfo').textContent=lastName+' · '+(lastBlob.size/1048576).toFixed(1)+' MB · '+w+'×'+h+(xpt?' · registrato in tempo reale'+(nota?' ('+nota.slice(0,80)+')':''):'');
       $('result').hidden=false;
       setStatus(isMp4?'Video pronto. Tocca «Salva il video».':'Pronto, ma questo browser registra solo in WebM, non MP4.',!isMp4);
     }
@@ -5014,7 +5157,7 @@ if(PAG&&ovE)(function(){const root=document.documentElement,on=()=>root.classLis
   const sorted=()=>titles.slice().sort((a,b)=>a.t-b.t);
   const inside=x=>playT>=x.t-.001&&playT<x.t+x.d;
   // con la velocità scelta, la durata segue la lunghezza del testo; cambiando il tempo a mano comanda il tempo
-  function pace(x){if(!x||!x.mv||!x.sp)return;const o=outSize(),b=titLay(x,o.w,o.h),k=x.mv==='roll'?(o.h+b.bh)/o.h:(o.w+b.bw)/o.w;x.d=T1(Math.max(1,k/TIT_V[x.mv][x.sp]));}
+  function pace(x){if(!x||!x.mv||!x.sp)return;const o=outSize(),b=titLay(x,o.w,o.h),k=x.mv==='roll'?(o.h+b.bh)/o.h:(o.w+b.bw)/o.w;const s=x.mv==='roll'?o.h:o.w,n=Math.max(1,Math.round(TIT_V[x.mv][x.sp]*s/FPS));x.d=T1(Math.max(1,Math.round(k*s/n)/FPS));}
   function changed(){pace(cur());titRev++;scheduleSave();sync();}
   function move(v){const x=cur();if(!x||exporting||(x.mv||'')===v)return;pushUndo('movimento del titolo');if(!x.mv)x.d0=x.d;if(v){x.mv=v;x.dir=1;if(!x.sp)x.sp='m';}else{delete x.mv;delete x.dir;if(x.sp)x.d=x.d0||4;delete x.sp;delete x.d0;}changed();goTo(x);}
   function set(k,v,tag){const x=cur();if(!x||exporting||x[k]===v)return;pushUndo('titolo «'+x.text.slice(0,18).replace(/\n/g,' ')+'»',tag===false?'':'tit'+x.id+k);x[k]=v;if(k==='d')delete x.sp;changed();}
