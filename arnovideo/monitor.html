@@ -21,10 +21,10 @@ const MON={relay:window.__monRelay||'https://ntfy.sh/',topic:c=>'arnocut-mon-'+c
   code(){const a=new Uint8Array(8);crypto.getRandomValues(a);return Array.from(a,v=>this.abc[v%32]).join('');},
   async pack(s){try{if(window.CompressionStream){const b=new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());let t='';for(let i=0;i<b.length;i+=8192)t+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return 'z'+btoa(t);}}catch(e){}return 'p'+s;},
   async unpack(s){if(s[0]==='p')return s.slice(1);const b=Uint8Array.from(atob(s.slice(1)),c=>c.charCodeAt(0));return await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();},
-  send(code,o){return fetch(this.relay+this.topic(code),{method:'POST',body:JSON.stringify(o)}).then(r=>r.ok).catch(()=>false);},
+  last:'',got:0,send(code,o){return fetch(this.relay+this.topic(code),{method:'POST',body:JSON.stringify(o)}).then(r=>{this.last=r.ok?'inviato':'errore '+r.status;return r.ok;}).catch(e=>{this.last='invio non riuscito ('+((e&&e.message)||e)+')';return false;});},
   async sendBig(code,o,data){const N=Math.max(1,Math.ceil(data.length/3000));let ok=true;for(let i=0;i<N;i++)ok=await this.send(code,Object.assign({},o,{p:i,n:N,d:data.slice(i*3000,(i+1)*3000)}))&&ok;return ok;},
   listen(code,fn,st){const es=new EventSource(this.relay+this.topic(code)+'/sse'),parts=new Map();if(st){es.onopen=()=>st(true);es.onerror=()=>st(false);}
-    es.onmessage=e=>{let m;try{const o=JSON.parse(e.data);if(o.event&&o.event!=='message')return;m=JSON.parse(o.message);}catch(_){return;}
+    es.onmessage=e=>{let m;try{const o=JSON.parse(e.data);if(o.event&&o.event!=='message')return;m=JSON.parse(o.message);}catch(_){return;}MON.got++;
       if(m.n){const k=m.k+'|'+m.r;let a=parts.get(k);if(!a||a.n!==m.n){a={n:m.n,d:[]};parts.set(k,a);}a.d[m.p]=m.d;for(let i=0;i<m.n;i++)if(a.d[i]==null)return;parts.delete(k);m.d=a.d.join('');}fn(m);};return es;},
   ice(pc){return new Promise(r=>{if(pc.iceGatheringState==='complete')return r();const t=setTimeout(r,3000);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);r();}});});},
   cfg:{iceServers:[{urls:'stun:stun.l.google.com:19302'}]}};
@@ -36,7 +36,7 @@ async function awake(){try{if(navigator.wakeLock&&!lock){lock=await navigator.wa
 function start(c){code=clean(c);if(code.length!==8){$('ask').hidden=false;say('Scrivi il codice che vedi in ARNOCUT');return;}$('ask').hidden=true;try{history.replaceState(null,'','#'+code);}catch(e){}
   $('cd').textContent=code.slice(0,4)+' '+code.slice(4);rid=Math.random().toString(36).slice(2,10);if(es)es.close();say('Collegamento…');
   es=MON.listen(code,onMsg,v=>{if(v)hello();else say('In attesa della rete…');});}
-function hello(){clearTimeout(hiT);if(pc&&pc.connectionState==='connected')return;MON.send(code,{k:'ciao',r:rid});say('In attesa di ARNOCUT… (lascialo aperto con il Monitor wireless acceso)');hiT=setTimeout(()=>{if(!pc||pc.connectionState!=='connected'){tries++;hello();}},tries<4?6000:15000);}
+function hello(){clearTimeout(hiT);if(pc&&pc.connectionState==='connected')return;MON.send(code,{k:'ciao',r:rid}).then(()=>{if(!pc||pc.connectionState!=='connected')say('In attesa di ARNOCUT… (richiesta: '+MON.last+' · messaggi: '+MON.got+' · tentativo '+(tries+1)+')');});say('Mando la richiesta ad ARNOCUT…');hiT=setTimeout(()=>{if(!pc||pc.connectionState!=='connected'){tries++;hello();}},tries<4?6000:15000);}
 async function onMsg(m){if(m.k==='fine'){say('ARNOCUT ha spento il monitor.');if(pc){pc.close();pc=null;}V.srcObject=null;show();return;}
   if(m.k!=='of'||m.r!==rid)return;clearTimeout(hiT);try{if(pc)pc.close();}catch(e){}pc=new RTCPeerConnection(MON.cfg);
   pc.ontrack=e=>{if(e.track.kind==='video'){V.srcObject=new MediaStream([e.track]);V.play().catch(()=>{});}else{A.srcObject=new MediaStream([e.track]);A.muted=V.muted;A.play().catch(()=>{});}};
