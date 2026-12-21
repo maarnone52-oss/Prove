@@ -1856,7 +1856,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.86.0';
+const VERSION='2.87.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -7960,7 +7960,13 @@ pvSet(!!pvs.float);
 if(nativeRender()){$('expNoteMac').hidden=false;$('expNote').hidden=true;}
 (async()=>{try{db=await dbOpen();if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   await splashDone;   // durante la sigla il telefono non lavora al progetto: l'animazione resta fluida
-  const last=localStorage.getItem('arnovideo-last');if(last&&!items.length)await openProject(last);gcFiles();}
+  /* apertura sicura: se l'ultima volta l'app si è chiusa o bloccata mentre apriva il progetto, questa volta non lo riapre da sola */
+  let crash=false;try{const k=+localStorage.getItem('arnocut-avvio')||0;crash=k>0&&Date.now()-k<10*60e3;}catch(e){}
+  const last=localStorage.getItem('arnovideo-last');
+  if(last&&!items.length){if(crash||/[?&]sicuro/.test(location.search)){let nm='';try{const r=await new Promise(ok=>{const q=db.transaction('projects').objectStore('projects').get(last);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null);});nm=r&&r.name||'';}catch(e){}
+      try{localStorage.removeItem('arnocut-avvio');}catch(e){}setStatus('L’ultima apertura non è riuscita, quindi il progetto'+(nm?' «'+nm+'»':'')+' questa volta non è stato riaperto da solo. Puoi aprirlo dall’elenco dei progetti.',true);}
+    else{try{localStorage.setItem('arnocut-avvio',String(Date.now()));}catch(e){}await openProject(last);setTimeout(()=>{try{localStorage.removeItem('arnocut-avvio');}catch(e){}},25000);}}
+  gcFiles();}
   catch(e){$('saved').textContent='salvataggio non disponibile';}})();
 // copia sul dispositivo per usarla anche senza internet (solo come pagina web, non nell'app)
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
