@@ -1850,7 +1850,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.79.0';
+const VERSION='2.80.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -4463,6 +4463,14 @@ function titDone(){titRev++;scheduleSave();renderTit();if(window.arnoTit)window.
   // doppio clic (o doppio tocco): su un titolo si apre la scrittura del suo testo, sul vuoto ne nasce uno nuovo in quel punto. I due clic si contano qui, perché dopo il primo la riga si ridisegna
   let L2=null;l.addEventListener('pointerdown',e=>{const el=e.target.closest('.tlc'),k=el?el.dataset.tit:'',n=performance.now(),two=L2&&L2.k===k&&n-L2.n<420&&Math.hypot(e.clientX-L2.x,e.clientY-L2.y)<14;L2=two?null:{k,n,x:e.clientX,y:e.clientY};
     if(!two||exporting||bz()||!items.length)return;e.preventDefault();const X=(e.clientX-tr.getBoundingClientRect().left)/trK()+tr.scrollLeft;const f=ev=>{if(ev.pointerId!==e.pointerId)return;window.removeEventListener('pointerup',f);setTimeout(()=>k?window.arnoTit.apri(k):window.arnoTit.nuovo(qF(Math.max(0,Math.min(totalDur()-.5,xToTe(X))))),0);};window.addEventListener('pointerup',f);});})();
+
+/* doppio clic (o doppio tocco) su un elemento delle tracce sopra: si apre la sua pagina Effetti */
+(function(){const vl=$('vlane');if(!vl)return;let L=null;
+  vl.addEventListener('pointerdown',e=>{if(e.button>0)return;const el=e.target.closest&&e.target.closest('.oclip');if(!el||e.target.closest('.trim,.opt,.oxf,.oxo,.oxq')){L=null;return;}
+    const id=+el.dataset.oid,n=performance.now(),two=L&&L.id===id&&n-L.n<450&&Math.hypot(e.clientX-L.x,e.clientY-L.y)<14;L=two?null:{id,n,x:e.clientX,y:e.clientY};if(!two||exporting)return;
+    const x0=e.clientX,y0=e.clientY,f=ev=>{if(ev.pointerId!==e.pointerId)return;window.removeEventListener('pointerup',f,true);if(Math.hypot(ev.clientX-x0,ev.clientY-y0)>8)return;
+      setTimeout(()=>{const c=ovl.find(q=>q.id===id);if(!c||exporting)return;if(selOvl!==id){selOvl=id;selId=selMusic=null;if(typeof render==='function')render();}if(window.arnoFx)window.arnoFx.open();},0);};
+    window.addEventListener('pointerup',f,true);},true);})();
 
 /* ---------- linea verde delle clip del montaggio: i due punti (livello e dissolvenza) e la linea intera (livello) ---------- */
 (function(){const ln=$('lane');if(!ln)return;let Z=null,N=null;const cl=el=>items.find(x=>x.id===+el.dataset.id);
