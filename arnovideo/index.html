@@ -1856,7 +1856,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.87.0';
+const VERSION='2.88.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -3972,10 +3972,11 @@ let rollTok=0,mirSoft=0,filmOn=false,mirrorNow=()=>{};
   const s=$('status');if(s)st.appendChild(s);const res=$('result');if(res)st.appendChild(res);})();
 (function(){const c2=$('cv2'),x2=c2.getContext('2d');let last=0;
   let ver=-1;
-  mirrorNow=()=>{const cv=$('cv'),w=Math.min(hdOn?1920:trHi?1280:640,cv.width),h=Math.round(w*cv.height/cv.width);if(c2.width!==w||c2.height!==h){c2.width=w;c2.height=h;}x2.globalAlpha=1;try{x2.drawImage(cv,0,0,w,h);ver=cvVer;}catch(e){}};
+  const mirW=()=>hdOn?1920:document.documentElement.classList.contains('mac')?Math.max(trHi?1280:640,pvCap()):trHi?1280:640;
+  mirrorNow=()=>{const cv=$('cv'),w=Math.min(mirW(),cv.width),h=Math.round(w*cv.height/cv.width);if(c2.width!==w||c2.height!==h){c2.width=w;c2.height=h;}x2.globalAlpha=1;try{x2.drawImage(cv,0,0,w,h);ver=cvVer;}catch(e){}};
   function loop(t){requestAnimationFrame(loop);if(PAG&&playing&&!document.hidden&&ver!==cvVer)mirrorNow();   /* in play la copia segue il filmato: a tempo fisso si perdeva un fotogramma ogni tanto */
     const soft=performance.now()<mirSoft&&!playing;if(document.hidden||t-last<(headDrag||soft?10:33))return;last=t;
-    const cv=$('cv');const w=Math.min(hdOn?1920:640,cv.width),h=Math.round(w*cv.height/cv.width);
+    const cv=$('cv');const w=Math.min(hdOn?1920:document.documentElement.classList.contains('mac')?pvCap():640,cv.width),h=Math.round(w*cv.height/cv.width);
     if(c2.width!==w||c2.height!==h){c2.width=w;c2.height=h;ver=-1;}
     if(ver!==cvVer||!(playing||exporting)){ver=cvVer;x2.globalAlpha=soft?.35:1;try{x2.drawImage(cv,0,0,w,h);}catch(e){}x2.globalAlpha=1;}   // copia solo i fotogrammi nuovi
     // si cambia la pagina solo quando serve: riscrivere i pulsanti 30 volte al secondo fa perdere i clic su Safari (Mac)
@@ -5287,7 +5288,15 @@ function outSize(){
 }
 
 // anteprima più leggera: il riquadro è piccolo, basta al massimo 960 punti (l'esportazione resta a piena risoluzione)
-let hdOn=false;function pvSize(){const o=outSize(),k=Math.min(1,(hdOn?1920:960)/Math.max(o.w,o.h));return {w:Math.round(o.w*k/2)*2,h:Math.round(o.h*k/2)*2};}
+let hdOn=false;
+/* sul Mac lo schermo è grande: il fotogramma da fermo si disegna alla grandezza con cui si vede davvero (fino a 1920), così in pausa è nitido come in play */
+let pvCapV=960,pvCapT=0;function pvCap(){if(hdOn)return 1920;if(!document.documentElement.classList.contains('mac'))return 960;const n=performance.now();if(n-pvCapT<400)return pvCapV;pvCapT=n;
+  let need=0,o=null;try{o=outSize();}catch(e){}if(!o||!o.w)o={w:16,h:9};const d=window.devicePixelRatio||1,ar=o.w/Math.max(1,o.h),side=(w,h)=>Math.max(w,h*ar)*(ar>=1?1:1/ar);
+  try{const r=$('mirrorBox').getBoundingClientRect();need=side(r.width,r.height)*d;}catch(e){}
+  try{if(typeof vfOn==='function'&&vfOn()){const r=VF.el.getBoundingClientRect();need=Math.max(need,side(r.width,r.height)*d);}}catch(e){}
+  try{if(typeof MW!=='undefined'&&MW.code)need=Math.max(need,1280);}catch(e){}
+  pvCapV=Math.max(960,Math.min(1920,Math.ceil(need/160)*160));return pvCapV;}
+function pvSize(){const o=outSize(),k=Math.min(1,pvCap()/Math.max(o.w,o.h));return {w:Math.round(o.w*k/2)*2,h:Math.round(o.h*k/2)*2};}
 let cvVer=0;   // cresce a ogni nuovo disegno dell'anteprima: la seconda finestra copia solo quando serve
 /* ---------- motore di riproduzione (anteprima ed esportazione) ---------- */
 let actx=null,dest=null,mon=null;
