@@ -1856,7 +1856,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.82.0';
+const VERSION='2.83.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -3317,11 +3317,11 @@ const MW={code:null,es:null,peers:new Map(),cv:null,st:null,raf:0,lt:0,la:0,w:12
 function monUrl(){const h=location.href;if(/^https?:/.test(location.protocol)&&!/127\.0\.0\.1|localhost/.test(location.hostname)||window.__monLocal)return new URL('monitor.html',h.split('#')[0].split('?')[0]).href;return 'https://maarnone52-oss.github.io/Arnovideo/monitor.html';}
 function monLink(){return monUrl()+'#'+MW.code;}
 function monStart(){if(MW.code)return;if(!window.RTCPeerConnection||!HTMLCanvasElement.prototype.captureStream){setStatus('Questo browser non può mandare il video a un altro dispositivo.',true);return false;}
-  MW.code=MON.code();const c=MW.cv=document.createElement('canvas');c.width=MW.w;c.height=Math.round(MW.w/vfAr()/2)*2;c.style.cssText='position:fixed;left:-99999px;top:0;width:4px;height:4px;pointer-events:none';document.body.appendChild(c);
+  MW.code=MON.code();const c=MW.cv=document.createElement('canvas');c.width=MW.w;c.height=Math.round(MW.w/vfAr()/2)*2;c.style.cssText='position:fixed;right:0;bottom:0;width:2px;height:2px;opacity:.02;pointer-events:none;z-index:1';document.body.appendChild(c);
   try{c.getContext('2d').fillStyle='#000';c.getContext('2d').fillRect(0,0,c.width,c.height);}catch(e){}
-  MW.st=c.captureStream(30);MW.es=MON.listen(MW.code,monMsg,v=>{MW.net=v;monUI();});monLoop();monUI();return true;}
+  MW.st=c.captureStream(0);MW.tk=MW.st.getVideoTracks()[0];if(!MW.tk||!MW.tk.requestFrame){MW.st=c.captureStream(30);MW.tk=null;}MW.es=MON.listen(MW.code,monMsg,v=>{MW.net=v;monUI();});monLoop();monUI();return true;}
 function monStop(){[...MW.peers.keys()].forEach(r=>monDrop(r,true));if(MW.code)MON.send(MW.code,{k:'fine'});try{MW.es&&MW.es.close();}catch(e){}cancelAnimationFrame(MW.raf);MW.raf=0;
-  try{MW.st&&MW.st.getTracks().forEach(t=>t.stop());}catch(e){}if(MW.cv)MW.cv.remove();MW.code=MW.es=MW.cv=MW.st=null;MW.net=null;monUI();}
+  try{MW.st&&MW.st.getTracks().forEach(t=>t.stop());}catch(e){}if(MW.cv)MW.cv.remove();MW.code=MW.es=MW.cv=MW.st=MW.tk=null;MW.net=null;monUI();}
 function monDrop(r,q){const P=MW.peers.get(r);if(!P)return;MW.peers.delete(r);try{P.pc.close();}catch(e){}if(!q)monUI();}
 function monAudio(P){let t=null;try{t=dest&&dest.stream&&dest.stream.getAudioTracks()[0]||null;}catch(e){}if(P.at!==t){P.at=t;try{P.as.replaceTrack(t).catch(()=>{});}catch(e){}}}
 async function monMsg(m){if(!MW.code||!m||!m.r)return;
@@ -3329,15 +3329,15 @@ async function monMsg(m){if(!MW.code||!m||!m.r)return;
   else if(m.k==='an'){const P=MW.peers.get(m.r);if(P&&P.pc.signalingState==='have-local-offer'){try{await P.pc.setRemoteDescription({type:'answer',sdp:await MON.unpack(m.d)});}catch(e){monDrop(m.r);}}}
   else if(m.k==='via')monDrop(m.r);}
 async function monPeer(r){monDrop(r,true);const pc=new RTCPeerConnection(MON.cfg),P={pc,r,at:undefined};MW.peers.set(r,P);
-  try{const vt=MW.st.getVideoTracks()[0];P.vs=pc.addTransceiver(vt,{direction:'sendonly',streams:[MW.st]}).sender;P.as=pc.addTransceiver('audio',{direction:'sendonly'}).sender;monAudio(P);
+  try{const vt=MW.st.getVideoTracks()[0];P.vs=pc.addTransceiver(vt,{direction:'sendonly',streams:[MW.st]}).sender;P.as=pc.addTransceiver('audio',{direction:'sendonly',streams:[MW.st]}).sender;monAudio(P);
     pc.onconnectionstatechange=()=>{const s=pc.connectionState;if(s==='failed'||s==='closed')monDrop(r);else monUI();if(s==='connected')setStatus('Monitor wireless: collegato un dispositivo.');};
     await pc.setLocalDescription(await pc.createOffer());await MON.ice(pc);
     try{const p=P.vs.getParameters();if(!p.encodings||!p.encodings.length)p.encodings=[{}];p.encodings[0].maxBitrate=6e6;p.degradationPreference='maintain-framerate';await P.vs.setParameters(p);}catch(e){}
     if(MW.peers.get(r)!==P)return;await MON.sendBig(MW.code,{k:'of',r},await MON.pack(pc.localDescription.sdp));}catch(e){monDrop(r);}monUI();}
 function monLive(){let n=0;MW.peers.forEach(P=>{if(P.pc.connectionState==='connected')n++;});return n;}
-function monLoop(){MW.raf=requestAnimationFrame(monLoop);const n=performance.now(),live=monLive();if(!live&&n-MW.lt<400)return;MW.lt=n;
-  const c=MW.cv,el=$('cv2');if(!c||!el)return;const R=el.getBoundingClientRect();if(!R.width||!R.height)return;const h=Math.round(MW.w/vfAr()/2)*2;if(c.width!==MW.w||c.height!==h){c.width=MW.w;c.height=h;}
-  try{vfComp(c.getContext('2d'),c.width,c.height,R,$('cv'));}catch(e){}if(n-MW.la>1000){MW.la=n;MW.peers.forEach(monAudio);}}
+function monLoop(){MW.raf=requestAnimationFrame(monLoop);const n=performance.now(),live=monLive();if(n-MW.lt<(live?30:400))return;MW.lt=n;
+  const c=MW.cv,el=$('cv2'),mc=$('cv');if(!c)return;const h=Math.round(MW.w/vfAr()/2)*2;if(c.width!==MW.w||c.height!==h){c.width=MW.w;c.height=h;}const g=c.getContext('2d'),R=el&&el.getBoundingClientRect();
+  try{if(R&&R.width>2&&R.height>2)vfComp(g,c.width,c.height,R,mc);else if(mc&&mc.width>2){g.fillStyle='#000';g.fillRect(0,0,c.width,c.height);g.drawImage(mc,0,0,c.width,c.height);}}catch(e){}try{MW.tk&&MW.tk.requestFrame();}catch(e){}if(n-MW.la>1000){MW.la=n;MW.peers.forEach(monAudio);}}
 function monUI(){const b=$('monW');if(b&&!b.hidden){const n=monLive(),s=b.querySelector('[data-m=st]');s.textContent=!MW.code?'Spento':MW.net===false?'In attesa della rete… (serve internet solo per collegarsi)':n?'Collegati: '+n+(n>1?' dispositivi':' dispositivo'):MW.peers.size?'Collegamento in corso…':'Pronto: apri il monitor sull’altro dispositivo';s.classList.toggle('on',n>0);}
   const t=$('monBtn');if(t)t.classList.toggle('on',!!MW.code);}
 function monQR(cv,txt){const q=QRG(0,'M');q.addData(txt);q.make();const n=q.getModuleCount(),k=Math.floor(cv.width/(n+8)),o=Math.floor((cv.width-k*n)/2),g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.fillStyle='#000';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))g.fillRect(o+x*k,o+y*k,k,k);}

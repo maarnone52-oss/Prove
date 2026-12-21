@@ -12,7 +12,7 @@ button{font:600 14px -apple-system,system-ui,sans-serif;padding:8px 12px;border:
 #ask[hidden]{display:none}#ask input{font:700 24px "SF Mono",Menlo,monospace;letter-spacing:3px;text-align:center;text-transform:uppercase;padding:8px;border-radius:9px;border:1px solid #555;background:#000;color:#fff;-webkit-user-select:text;user-select:text}
 #ask button{background:#ffb21e;color:#1a1200}
 </style></head><body>
-<video id="v" playsinline autoplay muted></video>
+<video id="v" playsinline autoplay muted></video><audio id="a" autoplay muted></audio>
 <div id="ask" hidden><b>📡 Monitor di ARNOCUT</b><span style="font-size:13px;opacity:.8">In ARNOCUT apri Vista › Monitor wireless e scrivi qui il codice.</span><input id="in" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD 1234"><button id="go">Collega</button></div>
 <div id="ui" class="on"><b>ARNOCUT · Monitor</b><span id="cd"></span><span id="st">…</span><button id="au">🔇 Audio spento</button><button id="fs">⛶ Schermo intero</button></div>
 <script>
@@ -28,7 +28,7 @@ const MON={relay:window.__monRelay||'https://ntfy.sh/',topic:c=>'arnocut-mon-'+c
       if(m.n){const k=m.k+'|'+m.r;let a=parts.get(k);if(!a||a.n!==m.n){a={n:m.n,d:[]};parts.set(k,a);}a.d[m.p]=m.d;for(let i=0;i<m.n;i++)if(a.d[i]==null)return;parts.delete(k);m.d=a.d.join('');}fn(m);};return es;},
   ice(pc){return new Promise(r=>{if(pc.iceGatheringState==='complete')return r();const t=setTimeout(r,3000);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);r();}});});},
   cfg:{iceServers:[{urls:'stun:stun.l.google.com:19302'}]}};
-const $=id=>document.getElementById(id),V=$('v'),ST=$('st'),UI=$('ui');let code='',es=null,pc=null,rid='',tm=0,lock=null,tries=0,hiT=0;
+const $=id=>document.getElementById(id),V=$('v'),A=$('a'),ST=$('st'),UI=$('ui');let code='',es=null,pc=null,rid='',tm=0,lock=null,tries=0,hiT=0;
 const say=(t,ok)=>{ST.textContent=t;ST.classList.toggle('ok',!!ok);};
 function show(ms){UI.classList.add('on');clearTimeout(tm);if(pc&&pc.connectionState==='connected')tm=setTimeout(()=>UI.classList.remove('on'),ms||3000);}
 function clean(s){return (s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);}
@@ -38,15 +38,21 @@ function start(c){code=clean(c);if(code.length!==8){$('ask').hidden=false;say('S
   es=MON.listen(code,onMsg,v=>{if(v)hello();else say('In attesa della rete…');});}
 function hello(){clearTimeout(hiT);if(pc&&pc.connectionState==='connected')return;MON.send(code,{k:'ciao',r:rid});say('In attesa di ARNOCUT… (lascialo aperto con il Monitor wireless acceso)');hiT=setTimeout(()=>{if(!pc||pc.connectionState!=='connected'){tries++;hello();}},tries<4?6000:15000);}
 async function onMsg(m){if(m.k==='fine'){say('ARNOCUT ha spento il monitor.');if(pc){pc.close();pc=null;}V.srcObject=null;show();return;}
-  if(m.k!=='of'||m.r!==rid)return;clearTimeout(hiT);try{if(pc)pc.close();}catch(e){}pc=new RTCPeerConnection(MON.cfg);const ms=new MediaStream();
-  pc.ontrack=e=>{ms.addTrack(e.track);V.srcObject=ms;V.play().catch(()=>{});};
-  pc.onconnectionstatechange=()=>{const s=pc&&pc.connectionState;if(s==='connected'){say('Collegato',true);tries=0;show(2000);awake();}else if(s==='failed'||s==='disconnected'){say('Collegamento perso: riprovo…');setTimeout(()=>{if(pc&&pc.connectionState!=='connected')hello();},1500);}};
+  if(m.k!=='of'||m.r!==rid)return;clearTimeout(hiT);try{if(pc)pc.close();}catch(e){}pc=new RTCPeerConnection(MON.cfg);
+  pc.ontrack=e=>{if(e.track.kind==='video'){V.srcObject=new MediaStream([e.track]);V.play().catch(()=>{});}else{A.srcObject=new MediaStream([e.track]);A.muted=V.muted;A.play().catch(()=>{});}};
+  pc.onconnectionstatechange=()=>{const s=pc&&pc.connectionState;if(s==='connected'){say('Collegato',true);tries=0;show(2000);awake();diag();}else if(s==='failed'||s==='disconnected'){say('Collegamento perso: riprovo…');setTimeout(()=>{if(pc&&pc.connectionState!=='connected')hello();},1500);}};
   try{await pc.setRemoteDescription({type:'offer',sdp:await MON.unpack(m.d)});await pc.setLocalDescription(await pc.createAnswer());await MON.ice(pc);await MON.sendBig(code,{k:'an',r:rid},await MON.pack(pc.localDescription.sdp));say('Collegamento…');}catch(e){say('Errore di collegamento: '+(e.message||e));}}
 $('go').onclick=()=>start($('in').value);$('in').addEventListener('keydown',e=>{if(e.key==='Enter')start($('in').value);});
-$('au').onclick=e=>{e.stopPropagation();V.muted=!V.muted;V.play().catch(()=>{});$('au').textContent=V.muted?'🔇 Audio spento':'🔊 Audio acceso';};
+$('au').onclick=e=>{e.stopPropagation();V.muted=!V.muted;A.muted=V.muted;V.play().catch(()=>{});A.play().catch(()=>{});$('au').textContent=V.muted?'🔇 Audio spento':'🔊 Audio acceso';};
 $('fs').onclick=e=>{e.stopPropagation();const d=document,el=d.documentElement;try{if(d.fullscreenElement||d.webkitFullscreenElement)(d.exitFullscreen||d.webkitExitFullscreen).call(d);else if(el.requestFullscreen)el.requestFullscreen();else if(V.webkitEnterFullscreen)V.webkitEnterFullscreen();}catch(_){}};
 document.addEventListener('pointerdown',()=>show());document.addEventListener('visibilitychange',()=>{if(!document.hidden){awake();if(code&&(!pc||pc.connectionState!=='connected'))hello();}});
 window.addEventListener('beforeunload',()=>{if(code)MON.send(code,{k:'via',r:rid});});
 start(location.hash.slice(1));
+
+/* controllo: arrivano davvero le immagini? */
+let dT=0;async function diag(){clearTimeout(dT);if(!pc||pc.connectionState!=='connected')return;let fr=0,w=0,h=0,via='';
+  try{const st=await pc.getStats();st.forEach(x=>{if(x.type==='inbound-rtp'&&(x.kind==='video'||x.mediaType==='video')){fr=x.framesDecoded||0;w=x.frameWidth||0;h=x.frameHeight||0;}if(x.type==='candidate-pair'&&x.state==='succeeded'&&x.nominated){const l=st.get(x.localCandidateId);if(l)via=l.candidateType||'';}});}catch(e){}
+  if(V.paused&&V.srcObject)V.play().catch(()=>{});
+  if(!fr)say('Collegato, ma non arrivano ancora immagini… (in ARNOCUT tieni la pagina aperta e in primo piano)');else say('Collegato · '+w+'×'+h+' · '+fr+' immagini'+(via?' · '+via:''),true);dT=setTimeout(diag,2000);}
 </script>
 </body></html>
