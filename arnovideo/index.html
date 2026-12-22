@@ -1858,7 +1858,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.103.0';
+const VERSION='2.104.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -7239,10 +7239,10 @@ if(PAG&&ovE)(function(){const root=document.documentElement,on=()=>root.classLis
     const sh=mxY()>1&&x>=W-SB-3&&y>=RH&&y<RH+VH(),cp=CH.some(q=>x>=q.x&&x<=q.x+q.w&&y>=q.y-1&&y<=q.y+q.h+1),u=c||sh||cp||e.pointerType!=='mouse'?null:under(x,y);if(sh!==SH||JSON.stringify(u)!==JSON.stringify(HV)){SH=sh;HV=u;ver++;}cv.style.cursor=cp||sh||u?'pointer':c;});
   // rotella o due dita sul trackpad: scorre le linee, di lato il tempo ingrandito
   if(MG){cv.addEventListener('contextmenu',e=>e.preventDefault());cv.addEventListener('auxclick',e=>e.preventDefault());}
-  /* Mac: rotella = zoom orizzontale attorno al puntatore (come il cursore giallo); Maiuscole o scorrimento laterale = avanti/indietro nel tempo; ⌥ + rotella = su/giù fra le righe */
-  if(MG)cv.addEventListener('wheel',e=>{if(!clip||drag)return;e.preventDefault();e.stopPropagation();const k=e.deltaMode===1?24:1,o=sx,q=sy,h=Math.abs(e.deltaX)>Math.abs(e.deltaY)||e.shiftKey;vel=null;
-    if(!h&&!e.altKey){const r=cv.getBoundingClientRect(),ax=Math.max(0,Math.min(r.width,e.clientX-r.left)),d=e.deltaY*k;setHz(hz*Math.exp(-Math.max(-200,Math.min(200,d))*(e.ctrlKey?.01:.003)),ax);HV=null;zUI();return;}
-    if(h)sx+=(e.deltaX||e.deltaY)*k;else sy+=e.deltaY*k;clampS();if(sx!==o||sy!==q){HV=null;ver++;}},{passive:false});
+  /* Mac, solo mouse: la rotella sulla finestra = zoom orizzontale attorno al puntatore (come il cursore giallo); la rotella laterale a sinistra fa già lo zoom verticale. Lo scorrimento laterale del trackpad va avanti/indietro nel tempo */
+  if(MG)cv.addEventListener('wheel',e=>{if(!clip||drag)return;e.preventDefault();e.stopPropagation();const k=e.deltaMode===1?24:1,o=sx,q=sy,h=Math.abs(e.deltaX)>Math.abs(e.deltaY);vel=null;
+    if(!h){const r=cv.getBoundingClientRect(),ax=Math.max(0,Math.min(r.width,e.clientX-r.left)),d=e.deltaY*k;setHz(hz*Math.exp(-Math.max(-200,Math.min(200,d))*.003),ax);HV=null;zUI();return;}
+    sx+=e.deltaX*k;clampS();if(sx!==o||sy!==q){HV=null;ver++;}},{passive:false});
   cv.addEventListener('pointerleave',()=>{if(HV||SH){HV=null;SH=false;ver++;}});
   const selP=k=>{if(par===k&&tab===FXK[k][5])return;par=k;blk=null;tab=FXK[k][5];ui();},selB=id=>{if(blk===id&&tab==='lib')return;blk=id;tab='lib';ui();};
   cv.addEventListener('pointermove',e=>{const D=drag;if(!D||!clip)return;if(d2&&e.pointerId===d2.id)d2.x=e.clientX-D.r.left;else if(e.pointerId!==D.id)return;else{D.x=e.clientX-D.r.left;D.y=e.clientY-D.r.top;}const x=D.x,y=D.y;
