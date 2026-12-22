@@ -1856,7 +1856,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.89.0';
+const VERSION='2.90.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -6247,6 +6247,13 @@ async function drawAt(t){
   if(pv.readyState>=2){if(PAG&&!inX&&!await frameOk(it,target,tok)){if(film&&!playing&&!exporting&&tok===rollTok&&seekWant===null)film.paint(t);return;}   // meglio la pellicola che un'immagine sbagliata
     if(playing||exporting||tok!==rollTok)return;vT=t;x.fillStyle='#000';x.fillRect(0,0,w,h);if(PAG&&!inX)drawFit(x,okC,okC.width,okC.height,w,h,mode,it);else drawFit(x,pv,pv.videoWidth,pv.videoHeight,w,h,mode,it);drawNext();}
 }
+/* pausa: si tiene proprio l'immagine che il lettore stava mostrando (stesso istante, piena risoluzione), invece di cercarne un'altra: niente salto indietro né sfarfallio */
+function pauseGrab(){try{const v=nat.shown,L=locate(playT),c=items[L.i];if(!c||c.type!=='vid'||!v||v.readyState<2||!v.videoWidth||trIn(playT))return false;
+    const u=playUrl(c),P=natPool.find(q=>q&&q.v===v);if(!(P&&P.src===u||v.dataset&&v.dataset.url===u||v.currentSrc===u||v.src===u))return false;
+    const lt=(v.currentTime-(c.tin||0))/spd(c);if(!(lt>-0.05&&lt<c.dur+0.05))return false;
+    const tl=Math.max(0,Math.min(totalDur(),startOf(L.i)+Math.max(0,Math.min(c.dur-1/FPS,lt)))),t=Math.floor(tl*FPS+.02)/FPS;
+    const cv=$('cv'),{w,h}=pvSize();if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;fitCv();}const x=cv.getContext('2d');x.globalAlpha=1;x.fillStyle='#000';x.fillRect(0,0,w,h);drawFit(x,v,v.videoWidth,v.videoHeight,w,h,$('fit').value,c);
+    rollTok++;cvVer++;vT=t;setT(t);mirrorNow();if(nat.watch)requestAnimationFrame(nat.watch);return true;}catch(e){console.log('ARNOCUT pausa',e);return false;}}
 async function startPlay(){
   if(playing||busy||!items.length)return;
   if(window.arnoFx&&window.arnoFx.on&&!exporting){const f=window.arnoFx;if(playT<f.a-.02||playT>=f.b-.07)setT(f.a);}
@@ -6256,7 +6263,7 @@ async function startPlay(){
   runP=runSequence(null,playT).catch(e=>setStatus('Errore: '+e.message,true));
   await runP;
   const stopped=stopReq;playing=false;runP=null;$('playBtn').textContent='▶︎';setBusy(false);
-  setStatus(stopped?'In pausa.':'Fine.');if(nat&&(nat.shown||trIn(playT))&&!headDrag&&seekWant===null)showFrame(playT);   // sotto il video va messo il fotogramma esatto
+  setStatus(stopped?'In pausa.':'Fine.');if(nat&&(nat.shown||trIn(playT))&&!headDrag&&seekWant===null&&!(stopped&&pauseGrab()))showFrame(playT);   // sotto il video va messo il fotogramma esatto
 }
 async function stopPlay(){if(!playing)return;stopReq=true;await runP;while(playing)await sleep(10);}
 $('playBtn').onclick=()=>{unlockPv();if(window.arnoFx)window.arnoFx.free();if(playing)stopPlay();else startPlay();};
