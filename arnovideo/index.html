@@ -1867,7 +1867,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.155.0';
+const VERSION='2.156.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -4761,7 +4761,9 @@ function titDone(){titRev++;scheduleSave();renderTit();if(window.arnoTit)window.
     paintSoon();const t=$('trimTip');t.hidden=false;t.textContent=tip;placeTip(t,e.clientX);
     if(e.clientX>r.right-30)tr.scrollLeft+=10;else if(e.clientX<r.left+30)tr.scrollLeft-=10;});
   const up=e=>{if(!at||e.pointerId!==at.pid)return;const a=at;at=null;$('trimTip').hidden=true;if(a.moved){scheduleSave();renderSel();paintSoon();}};
-  al.addEventListener('pointerup',up);al.addEventListener('pointercancel',up);})();
+  al.addEventListener('pointerup',up);al.addEventListener('pointercancel',up);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);al.addEventListener('lostpointercapture',e=>{if(at&&e.pointerId===at.pid)up(e);});})();
+// l'etichetta del trascinamento serve solo finché il tasto è giù: quando lo si lascia, sparisce sempre
+window.addEventListener('pointerup',()=>setTimeout(()=>{const t=$('trimTip');if(t&&!t.hidden)t.hidden=true;},60));window.addEventListener('blur',()=>{const t=$('trimTip');if(t)t.hidden=true;});
 
 /* ---------- dissolvenza: sovrapposizione della clip alla precedente ---------- */
 /* ---------- tasto «▶︎ Rivedi» dopo un taglio o una dissolvenza: suona da 3 s prima dell'effetto a 3 s dopo ---------- */
