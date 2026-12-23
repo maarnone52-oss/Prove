@@ -1859,7 +1859,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.137.0';
+const VERSION='2.138.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -4968,7 +4968,7 @@ function renderSel(){paintSoon();setTimeout(cutUI,0);const bar=$('selBar'),i=ite
   if(oc){const B=(a,t,x)=>'<button class="btn xs" data-ov="'+a+'" style="padding:0 8px"'+(x||'')+'>'+t+'</button>';
     const op=ovPrev(oc),St=(l,k,v)=>'<span class="fl">'+l+'</span><button class="btn xs" data-ov="'+k+'-">−</button><span class="lcd" id="ov_'+k+'">'+fmtT(v)+'</span><button class="btn xs" data-ov="'+k+'+">＋</button>';
     const rm=isRoom(oc);ovE.bar.classList.toggle('room',rm);
-    if(MAC4){bar.innerHTML='<span class="nm"></span><span class="lcd" style="font-size:13px;color:#38c6ff">'+fmtT(oc.dur)+'</span><button class="btn xs'+(oc.off?' on':'')+'" data-off style="padding:0 8px" title="Disattiva o riattiva">'+(oc.off?'◉ Riattiva':'◌ Disattiva')+'</button>'+B('dup','⧉ Duplica')+B('del','✕ Togli');
+    if(MAC4){bar.innerHTML='<span class="nm"></span><span class="lcd" style="font-size:13px;color:#38c6ff">'+fmtT(oc.dur)+'</span>'+(rm?'<button class="btn xs" data-rfx style="padding:0 8px">✦ Effetti</button>'+B('here','⇤ Al segno rosso'):'')+'<button class="btn xs'+(oc.off?' on':'')+'" data-off style="padding:0 8px" title="Disattiva o riattiva">'+(oc.off?'◉ Riattiva':'◌ Disattiva')+'</button>'+(rm?'':B('dup','⧉ Duplica'))+B('del','✕ Togli');
       bar.querySelector('.nm').textContent=rm?'⌂ '+oc.name:'▣ '+OVL(tkOf(oc))+' · '+oc.name;return;}
     bar.innerHTML='<span class="nm"></span>'+spBar(oc,'data-ov')+'<span class="fades mus" title="Dissolvenze">'+(op?St('⧉ incrocio','xf',ovXf(oc)):'')+St('↗︎ entrata','fin',ovFi(oc))+St('↘︎ uscita','fout',ovFo(oc))+'</span>'+(rm?'':B('full',oc.size===100&&oc.px===50&&oc.py===50?'◱ Riquadro':'▣ Tutto schermo'))+(!rm&&oc.size<100?B('pos','⤢ Angolo'):'')+
       (rm?'<span hidden>':'<span class="gsz">')+'<span class="fl">grandezza</span><span class="fader" id="ovSize"></span><span class="vv" id="ovSizeV">'+Math.round(oc.size)+'%</span></span><span class="fl">opacità</span><span class="fader" id="ovOp"></span><span class="vv" id="ovOpV">'+Math.round(oc.op*100)+(Math.abs(oc.op-oc.op2)>.004?'→'+Math.round(oc.op2*100):'')+'%</span>'+
@@ -8052,6 +8052,7 @@ if(PAG)(function(){const STD=[23.976,24,25,29.97,30,47.952,48,50,59.94,60,100,11
   $('anBtn').onclick=open;dlg.addEventListener('click',e=>{if(e.target===dlg)close();});window.arnoAn.soon();})();
 
 /* ---------- disattiva: la clip resta montata ma è spenta (tasto V, come in Final Cut) ---------- */
+document.addEventListener('click',e=>{const b=e.target.closest('#selBar [data-rfx]');if(!b)return;e.stopPropagation();if(window.arnoFx)window.arnoFx.open();},true);
 function offTargets(){if(gsel.size)return [...gsel].filter(c=>items.includes(c)||ovl.includes(c)||music.includes(c));const c=items.find(x=>x.id===selId)||ovl.find(x=>x.id===selOvl)||music.find(x=>x.id===selMusic);return c?[c]:[];}
 async function offToggle(){const L=offTargets();if(!L.length||exporting)return;if(playing){await stopPlay();await waitStopped();}const on=L.some(c=>!c.off);
   pushUndo((on?'disattiva':'riattiva')+(L.length>1?' '+L.length+' elementi':' «'+L[0].name+'»'));L.forEach(c=>{c.off=on;});if(ovE)ovE.bump();render();try{applyMusicVol();}catch(e){}showFrame(playT);scheduleSave();
