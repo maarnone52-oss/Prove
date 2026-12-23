@@ -1859,7 +1859,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.135.0';
+const VERSION='2.136.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -4967,7 +4967,10 @@ function renderSel(){paintSoon();setTimeout(cutUI,0);const bar=$('selBar'),i=ite
   if(i>=0||mc||gsel.size)selOvl=null;if(i>=0||mc||ovl.some(x=>x.id===selOvl))selTit=null;layTit();const oc=ovl.find(x=>x.id===selOvl);document.querySelectorAll('.oclip').forEach(e=>e.classList.toggle('sel',!!oc&&+e.dataset.oid===oc.id));
   if(oc){const B=(a,t,x)=>'<button class="btn xs" data-ov="'+a+'" style="padding:0 8px"'+(x||'')+'>'+t+'</button>';
     const op=ovPrev(oc),St=(l,k,v)=>'<span class="fl">'+l+'</span><button class="btn xs" data-ov="'+k+'-">−</button><span class="lcd" id="ov_'+k+'">'+fmtT(v)+'</span><button class="btn xs" data-ov="'+k+'+">＋</button>';
-    const rm=isRoom(oc);ovE.bar.classList.toggle('room',rm);bar.innerHTML='<span class="nm"></span>'+spBar(oc,'data-ov')+'<span class="fades mus" title="Dissolvenze">'+(op?St('⧉ incrocio','xf',ovXf(oc)):'')+St('↗︎ entrata','fin',ovFi(oc))+St('↘︎ uscita','fout',ovFo(oc))+'</span>'+(rm?'':B('full',oc.size===100&&oc.px===50&&oc.py===50?'◱ Riquadro':'▣ Tutto schermo'))+(!rm&&oc.size<100?B('pos','⤢ Angolo'):'')+
+    const rm=isRoom(oc);ovE.bar.classList.toggle('room',rm);
+    if(MAC4){bar.innerHTML='<span class="nm"></span><span class="lcd" style="font-size:13px;color:#38c6ff">'+fmtT(oc.dur)+'</span><button class="btn xs'+(oc.off?' on':'')+'" data-off style="padding:0 8px" title="Disattiva o riattiva">'+(oc.off?'◉ Riattiva':'◌ Disattiva')+'</button>'+B('dup','⧉ Duplica')+B('del','✕ Togli');
+      bar.querySelector('.nm').textContent=rm?'⌂ '+oc.name:'▣ '+OVL(tkOf(oc))+' · '+oc.name;return;}
+    bar.innerHTML='<span class="nm"></span>'+spBar(oc,'data-ov')+'<span class="fades mus" title="Dissolvenze">'+(op?St('⧉ incrocio','xf',ovXf(oc)):'')+St('↗︎ entrata','fin',ovFi(oc))+St('↘︎ uscita','fout',ovFo(oc))+'</span>'+(rm?'':B('full',oc.size===100&&oc.px===50&&oc.py===50?'◱ Riquadro':'▣ Tutto schermo'))+(!rm&&oc.size<100?B('pos','⤢ Angolo'):'')+
       (rm?'<span hidden>':'<span class="gsz">')+'<span class="fl">grandezza</span><span class="fader" id="ovSize"></span><span class="vv" id="ovSizeV">'+Math.round(oc.size)+'%</span></span><span class="fl">opacità</span><span class="fader" id="ovOp"></span><span class="vv" id="ovOpV">'+Math.round(oc.op*100)+(Math.abs(oc.op-oc.op2)>.004?'→'+Math.round(oc.op2*100):'')+'%</span>'+
       (oc.type==='img'?B('minus','−')+'<span class="lcd" style="font-size:13px;color:#38c6ff">'+fmtT(oc.dur)+'</span>'+B('plus','＋'):'')+B('here','⇤ Al segno rosso')+'<button class="btn xs'+(oc.off?' on':'')+'" data-off style="padding:0 8px" title="Disattiva o riattiva (tasto V)">'+(oc.off?'◉ Riattiva':'◌ Disattiva')+'</button>'+B('dup','⧉ Duplica')+B('del','✕ Togli');
     ovE.bar.querySelector('.by').hidden=!fxOn(oc);bar.prepend(ovE.bar);bar.querySelector('.nm').textContent=rm?'⌂ '+oc.name:'▣ '+(ovN()>1?tkOf(oc)+1+' · ':'')+oc.name;const ed=(k,v)=>{oc[k]=v;ovE.bump();scheduleSave();};
@@ -4988,6 +4991,10 @@ function renderSel(){paintSoon();setTimeout(cutUI,0);const bar=$('selBar'),i=ite
     bar.innerHTML='<span class="nm"></span>'+B('edit','✎ Modifica')+'<span class="fades">'+St('inizio','t',tx.t)+St('durata','d',tx.d)+'</span>'+B('here','⇤ Al segno rosso')+B('dup','⧉ Duplica')+B('del','✕ Togli');bar.querySelector('.nm').textContent='T '+tx.text.replace(/\n/g,' ');return;}
   if(i<0){bar.innerHTML='';return;}
   const c=items[i];
+  if(MAC4){bar.innerHTML='<span class="nm"></span><span class="lcd" style="font-size:13px;color:#ffb21e">'+fmtT(c.dur)+'</span>'+
+    '<button class="btn xs'+(c.off?' on':'')+'" data-off style="padding:0 8px" title="Disattiva o riattiva">'+(c.off?'◉ Riattiva':'◌ Disattiva')+'</button>'+
+    '<button class="btn xs" data-s="dup" style="padding:0 8px">⧉ Duplica</button><button class="btn xs" data-s="del" style="padding:0 8px">✕ Togli</button>';
+    bar.querySelector('.nm').textContent=(i+1)+' · '+c.name;return;}
   bar.innerHTML='<span class="nm"></span>'+
     '<button class="btn xs" data-s="left"'+(i===0?' disabled':'')+' aria-label="Sposta a sinistra">◀︎</button>'+
     '<button class="btn xs" data-s="right"'+(i===items.length-1?' disabled':'')+' aria-label="Sposta a destra">▶︎</button>'+
