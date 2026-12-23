@@ -1865,7 +1865,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.149.0';
+const VERSION='2.150.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -8489,7 +8489,7 @@ async function openProjectRun(id){
     for(const it of old){if(it.type==='vid'){it.thumb='';it.strip=null;it.thumbV=2;}else if(it.el){it.thumb=thumbOf(it.el,it.w,it.h);it.thumbV=2;}n++;}queueStrips();
     if(n&&!busy){render();}})();
   opSay('miniature');queueStrips();
-  setStatus(missing?missing+' elementi non sono stati trovati nell\'archivio.':'Progetto «'+rec.name+'» aperto.',!!missing);if(missing)fileSay('«'+rec.name+'»: '+missing+(missing>1?' file non sono':' file non è')+' nell’archivio: per questo mancano nel montaggio.',true);if(!missing&&prevN)fileSay('Aperto «'+rec.name+'». «'+prevN+'» resta salvato nell’elenco dei progetti.');archInfo();
+  setStatus(missing?missing+' elementi non sono stati trovati nell\'archivio.':'Progetto «'+rec.name+'» aperto.',!!missing);if(missing)fileSay('«'+rec.name+'»: '+missing+(missing>1?' file non sono':' file non è')+' nell’archivio: per questo mancano nel montaggio.',true);if(!missing)fileSay(prevN?'Aperto «'+rec.name+'». «'+prevN+'» resta salvato nell’elenco dei progetti.':'Progetto «'+rec.name+'» aperto.');archInfo();
   if(!$('recent').hidden)listRecent();
   macCv.fix();
 }
