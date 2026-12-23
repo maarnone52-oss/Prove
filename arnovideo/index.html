@@ -1865,7 +1865,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.147.0';
+const VERSION='2.148.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -8453,9 +8453,16 @@ function clearItems(){media.forEach(m=>URL.revokeObjectURL(m.url));media.length=
 function projStats(p){const ms=p.media||p.items||[],byId={};ms.forEach(m=>byId[m.mid]=m);
   const cl=p.clips?p.clips.map(c=>({dur:c.dur,m:byId[c.mid]})).filter(c=>c.m):(p.items||[]).map(i=>({dur:i.dur,m:i}));
   return {n:cl.length,files:ms.length,tot:cl.reduce((a,c)=>a+(c.dur||0),0),mb:ms.reduce((a,m)=>a+(m.size||0),0)/1048576,thumb:((cl[0]&&cl[0].m)||ms.find(m=>m.thumb)||{}).thumb};}
-async function openProject(id){
-  await stopPlay();if(busy){fileSay('Aspetta che finisca il lavoro in corso (barra in basso), poi apri il progetto.',true);return;}await flushCopies();await saveNow();const prevN=curProj&&curProj.id!==id?curProj.name:null;
-  const rec=await dbGet('projects',id);if(!rec)return;
+// apertura di un progetto: avviso subito, mai bloccata da un play rimasto appeso, e se qualcosa va storto lo dice (con il punto dove si è fermata)
+let opStep='',opOn=false;
+async function openProject(id){if(opOn){fileSay('Sto già aprendo un progetto, un momento…');return;}opOn=true;opStep='inizio';
+  const wd=setTimeout(()=>{if(opOn)fileSay('L’apertura si è fermata («'+opStep+'»). Scrivi a Claude questa frase.',true);},20000);
+  try{let nm='';try{const r=await dbGet('projects',id);nm=r&&r.name||'';}catch(e){}fileSay('Apro «'+nm+'»…');await openProjectRun(id);}
+  catch(e){restoring=false;fileSay('Il progetto non si è aperto («'+opStep+'»): '+(e&&e.message||e),true);try{render();}catch(_){}}
+  finally{opOn=false;clearTimeout(wd);}}
+async function openProjectRun(id){
+  opStep='fermo il play';if(playing){await Promise.race([stopPlay(),sleep(3000)]);if(playing){playing=false;stopReq=false;}}opStep='controllo';if(busy){fileSay('Aspetta che finisca il lavoro in corso (barra in basso), poi apri il progetto.',true);return;}opStep='finisco le copie';await flushCopies();opStep='salvo il progetto di adesso';await Promise.race([saveNow(),sleep(5000)]);const prevN=curProj&&curProj.id!==id?curProj.name:null;
+  opStep='leggo il progetto';const rec=await dbGet('projects',id);if(!rec){fileSay('Progetto non trovato nell’archivio.',true);return;}opStep='leggo i file';
   restoring=true;clearItems();let missing=0;setStatus('Apro «'+rec.name+'»…');
   // progetti nuovi: elenco dei file + timeline; progetti vecchi: ogni elemento era file e posto nella timeline insieme
   const srcMedia=rec.media||(rec.items||[]).map((it,k)=>Object.assign({},it,{mid:'old'+k}));
@@ -8466,7 +8473,7 @@ async function openProject(id){
     if(m.type==='img'){try{const img=new Image();img.src=m.url;await once(img,'load',20000);m.el=img;}catch(e){missing++;continue;}}
     if(m.noAudio&&s.pv!==2)m.noAudio=false;   // controllo di nuovo i file segnati «senza audio» dalla versione precedente
     media.push(m);byOld[s.mid]=m;}
-  for(const c of srcClips){const m=byOld[c.mid];if(m){const n=mkClip(m,c.dur,c.tin,c.vol,c.ain,c.aout,c.fin,c.fout);if(c.off)n.off=true;n.xf=c.xf||0;n.tz=c.tz||'';n.sp=c.sp||1;if(c.look)n.look=c.look;if(c.fl)n.fl=c.fl;if(c.fr)n.fr=c.fr;if(c.vv)Object.assign(n,c.vv);items.push(n);}}
+  opStep='rimetto le clip';for(const c of srcClips){const m=byOld[c.mid];if(m){const n=mkClip(m,c.dur,c.tin,c.vol,c.ain,c.aout,c.fin,c.fout);if(c.off)n.off=true;n.xf=c.xf||0;n.tz=c.tz||'';n.sp=c.sp||1;if(c.look)n.look=c.look;if(c.fl)n.fl=c.fl;if(c.fr)n.fr=c.fr;if(c.vv)Object.assign(n,c.vv);items.push(n);}}
   for(const c of (rec.music||[])){const m=byOld[c.mid];if(m){const n=mkMusic(m,c.start,c.tin,c.dur,c.vol,c.tr,c.fin,c.fout);if(c.off)n.off=true;music.push(n);}}
   for(const c of (rec.ovl||[])){const m=byOld[c.mid]||(/^amb:/.test(c.mid)?roomMedia(c.mid.slice(4)):null);if(m)ovl.push(mkOv(m,c.start,c.tin,c.dur,c));}
   (rec.titles||[]).forEach(x=>titles.push(Object.assign({},x)));titRev++;
@@ -8474,7 +8481,7 @@ async function openProject(id){
   projLayout=rec.layout||null;if(window.arnoLayout)window.arnoLayout.set(projLayout);
   const st=rec.settings||{};$('flu').value='auto';['fmt','fit','defDur','quality','flu'].forEach(k=>{if(st[k]!=null)$(k).value=st[k];});$('tb').value=/^(25|30|50|60)$/.test(st.tb)?st.tb:'30';setTB();if(st.tb==null)gridAll();
   curProj={id:rec.id,name:rec.name,created:rec.created};showProj();playT=rec.playT||0;resetHistory();
-  restoring=false;render();localStorage.setItem('arnovideo-last',rec.id);
+  opStep='disegno la timeline';restoring=false;render();localStorage.setItem('arnovideo-last',rec.id);
   media.filter(m=>m.type==='vid').forEach(pxQueue);   // copie leggere già pronte o da preparare
   (async()=>{const old=media.filter(i=>i.thumbV!==2);let n=0;   // miniature vecchie: rifatte col primo fotogramma
     for(const it of old){if(it.type==='vid'){it.thumb='';it.strip=null;it.thumbV=2;}else if(it.el){it.thumb=thumbOf(it.el,it.w,it.h);it.thumbV=2;}n++;}queueStrips();
