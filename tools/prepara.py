@@ -29,20 +29,22 @@ for a in APPS:
     src = os.path.join(ROOT, a['cartella']); dst = os.path.join(OUT, a['cartella'])
     shutil.copytree(src, dst)
     p = os.path.join(dst, 'index.html'); s = open(p, encoding='utf-8').read()
-    s = re.sub(r'(<head[^>]*>)', lambda m: m.group(1) + '\n<script>' + SHIM + '</script>', s, count=1)
+    # senzaMarchio: archivio come le altre prove, ma niente striscia, nome e icona con PROVA
+    nudo = a.get('senzaMarchio'); suff = '' if nudo else ' PROVA'
+    s = re.sub(r'(<head[^>]*>)', lambda m: m.group(1) + '\n<script>' + ('window.SENZA_MARCHIO=true;' if nudo else '') + SHIM + '</script>', s, count=1)
     if 'apple-mobile-web-app-title' in s:
-        s = re.sub(r'(<meta name="apple-mobile-web-app-title" content=")([^"]*)', r'\1\2 PROVA', s, count=1)
+        s = re.sub(r'(<meta name="apple-mobile-web-app-title" content=")([^"]*)', r'\1\2' + suff, s, count=1)
     else:
-        s = s.replace('</head>', '<meta name="apple-mobile-web-app-title" content="' + a['nome'] + ' PROVA">\n</head>', 1)
+        s = s.replace('</head>', '<meta name="apple-mobile-web-app-title" content="' + a['nome'] + suff + '">\n</head>', 1)
     open(p, 'w', encoding='utf-8').write(s)
     m = os.path.join(dst, 'manifest.webmanifest')
     if os.path.exists(m):
         j = json.load(open(m, encoding='utf-8'))
         for k in ('name', 'short_name'):
-            if k in j: j[k] = j[k] + ' PROVA'
+            if k in j: j[k] = j[k] + suff
         json.dump(j, open(m, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     for ic in ('apple-touch-icon.png', 'icon-192.png', 'icon-512.png'):
-        marca_icona(os.path.join(dst, ic))
+        if not nudo: marca_icona(os.path.join(dst, ic))
 
 # pagine fisse (es. informative sulla privacy), copiate senza modifiche
 if os.path.isdir(os.path.join(ROOT, 'privacy')):

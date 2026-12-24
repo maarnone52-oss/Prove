@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ArnoImpact"><meta name="theme-color" content="#131b2d">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="ArnoImpact"><meta name="theme-color" content="#131b2d">
 <link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest">
 <title>ArnoImpact</title>
 <style>
 /* Niente «gap» nei flex, «inset» o «aspect-ratio»: Safari 13 (High Sierra) non li conosce. */
-:root{--bg:#0c1220;--pan:#131b2d;--pan2:#1b2540;--ink:#e9edf7;--dim:#93a0bd;--oro:#ffb21e}
+:root{--sat:env(safe-area-inset-top,0px);--bg:#0c1220;--pan:#131b2d;--pan2:#1b2540;--ink:#e9edf7;--dim:#93a0bd;--oro:#ffb21e}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:13px/1.35 -apple-system,"Helvetica Neue",Arial,sans-serif;-webkit-user-select:none;user-select:none}
 button,select,input,textarea{font:inherit;color:inherit}
@@ -27,6 +27,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 #cp{position:absolute;left:0;top:0;pointer-events:none}#top b{cursor:pointer}
 #cv{position:absolute;left:0;top:0;touch-action:none;display:block}
 #zm{position:absolute;right:10px;bottom:10px;display:flex}#zm button{height:26px;padding:0 9px;margin-left:4px;background:rgba(19,27,45,.9);font-size:12px}
+#cest{position:absolute;left:10px;bottom:10px;width:50px;height:50px;padding:0;border-radius:13px;background:#a32638;color:#fff;box-shadow:0 4px 14px #0008}#cest:hover{background:#c22f45}#cest svg{display:block;margin:auto;width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #say{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:#e9edf7;color:#10182a;border-radius:8px;padding:7px 13px;pointer-events:none;opacity:0;transition:opacity .2s;max-width:90%;text-align:center}#say.v{opacity:1}
 #pan{grid-area:p;background:var(--pan);padding:9px 12px;overflow:auto}
 .az{display:flex;flex-wrap:wrap;margin-bottom:7px}.az button{margin:0 5px 5px 0;height:27px;padding:0 9px;font-size:12px}.az .del{background:#5a1f2b}.az .del:hover{background:#8d2c3f}
@@ -69,10 +70,10 @@ textarea{width:100%;height:44px;resize:none;border:0;border-radius:6px;backgroun
 @media(max-width:820px),(max-height:480px){
  html,body{position:fixed;width:100%;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
  .mob{display:inline-block}.mac{display:none!important}
- #app{grid-template:calc(50px + env(safe-area-inset-top)) minmax(0,1fr) 44px 176px calc(58px + env(safe-area-inset-bottom))/minmax(0,1fr);grid-template-areas:"t" "c" "h" "p" "s"}
- html.prova #app{grid-template-rows:calc(70px + env(safe-area-inset-top)) minmax(0,1fr) 44px 176px calc(58px + env(safe-area-inset-bottom))}
- html.prova #top{padding-top:calc(20px + env(safe-area-inset-top))}
- #top{padding:env(safe-area-inset-top) 10px 0}#top b{font-size:15px;margin-right:8px}#top button{height:36px;padding:0 12px}
+ #app{grid-template:calc(56px + var(--sat)) minmax(0,1fr) 44px 176px calc(58px + env(safe-area-inset-bottom))/minmax(0,1fr);grid-template-areas:"t" "c" "h" "p" "s"}
+ html,body{background:#131b2d}
+ #top{position:fixed;z-index:30;left:0;right:0;top:0;height:calc(56px + var(--sat));background-color:#131b2d;padding:calc(var(--sat) + 6px) 10px 0}
+ #cen,#pan{background-color:var(--bg)}#pan{background-color:var(--pan)}#top b{font-size:15px;margin-right:8px}#top button{height:36px;padding:0 12px}
  #tabs{grid-area:h;display:flex;overflow-x:auto;background:var(--pan);padding:5px 8px 3px;-webkit-overflow-scrolling:touch}#tabs button{flex:none;height:36px;margin-right:5px;padding:0 13px}
  .vuoto #tabs{visibility:hidden}
  #str{padding:3px 4px env(safe-area-inset-bottom);display:flex;overflow:visible;background:#0f1626}#str button{flex:1;height:52px;margin:0}
@@ -86,7 +87,7 @@ textarea{width:100%;height:44px;resize:none;border:0;border-radius:6px;backgroun
  .pop .cs button{height:36px;padding:0 12px;font-size:14px}.pop .gr button{font-size:11px}.pop #nome2{width:100%;height:42px;font-size:16px;border:0;border-radius:8px;background:#0c1220;padding:0 12px;-webkit-user-select:text;user-select:text}.pop .voci button{display:block;width:100%;height:44px;text-align:left;margin-top:6px;background:#0c1220;font-size:15px}
  #dl .ft button{height:42px;padding:0 16px;margin-top:6px}#dl .cd u{padding:8px 11px;font-size:13px}#dl .gr{grid-template-columns:repeat(auto-fill,minmax(135px,1fr))}
 }
-@media(max-height:480px){#app,html.prova #app{grid-template:calc(44px + env(safe-area-inset-top)) minmax(0,1fr) 42px 54px/minmax(0,1fr) minmax(0,1fr);grid-template-areas:"t t" "c p" "c h" "s s"}#str{padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}html.prova #top{padding-top:env(safe-area-inset-top)}}
+@media(max-height:480px){#top{height:calc(44px + var(--sat));padding-top:var(--sat)}#app{grid-template:calc(44px + var(--sat)) minmax(0,1fr) 42px 54px/minmax(0,1fr) minmax(0,1fr);grid-template-areas:"t t" "c p" "c h" "s s"}#str{padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}}
 </style></head><body>
 <div id="app">
  <div id="top"><b data-a="diag" title="Versione e diagnosi">Arno<i>Impact</i></b><button data-a="menu" class="mob" aria-label="Menu">☰ Lavoro</button><button data-a="nuovo" class="mac">Nuovo</button><button data-a="arch" class="mac">Archivio</button><input id="nome" class="mac" maxlength="50" aria-label="Nome del lavoro"><button data-a="un" title="Annulla l’ultima modifica" aria-label="Annulla">↶<span class="mac"> Annulla</span></button><button data-a="re" title="Rifai" aria-label="Rifai">↷<span class="mac"> Rifai</span></button><span class="sp"></span><button class="mac" data-a="apri" title="Apri un lavoro salvato come file">Apri file</button><button class="mac" data-a="salva" title="Salva il lavoro in un file, per portarlo su un altro Mac">Salva file</button><button data-a="esp" class="oro">Esporta</button></div>
@@ -98,7 +99,7 @@ textarea{width:100%;height:44px;resize:none;border:0;border-radius:6px;backgroun
   <button data-a="multi" title="Con questo acceso, ogni clic aggiunge un oggetto alla selezione"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 3"/><path d="M8 12l3 3 5-6"/></svg>Scegli più</button>
   <button data-a="fondo"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 14l10-10M8 20L20 8"/></svg>Fondo</button>
  </div>
- <div id="cen"><div id="pg"></div><img id="cp" alt="" hidden><canvas id="cv" aria-label="Area di lavoro"></canvas><div id="zm"><button data-a="zo" aria-label="Rimpicciolisci">−</button><button data-a="fit" id="zp">Adatta</button><button data-a="zi" aria-label="Ingrandisci">+</button></div><div id="say" role="status"></div><div id="pop" class="pop" hidden></div></div>
+ <div id="cen"><div id="pg"></div><img id="cp" alt="" hidden><canvas id="cv" aria-label="Area di lavoro"></canvas><button id="cest" data-a="del" class="mob" hidden aria-label="Elimina l’oggetto scelto"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.500h6V7M6.500 7l1 13h9l1-13M10 11v5.500M14 11v5.500"/></svg></button><div id="zm"><button data-a="zo" aria-label="Rimpicciolisci">−</button><button data-a="fit" id="zp">Adatta</button><button data-a="zi" aria-label="Ingrandisci">+</button></div><div id="say" role="status"></div><div id="pop" class="pop" hidden></div></div>
  <div id="tabs"></div><div id="pan"></div>
  <div id="gal"><div class="tb"><button data-g="S" class="on">Stili</button><button data-g="F">Foto</button></div><p>Trascina un effetto sull’oggetto, o fai clic per applicarlo a quello scelto.</p><div id="gl"></div></div>
 </div>
@@ -205,7 +206,7 @@ const LOGO=(function(){
   const svg=b=>`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512' width='512' height='512'>${b}</svg>`;
   const url=b=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg(b));
   return {L:L,url:url};})();
-const VERSION='0.2.3';
+const VERSION='0.3.0';
 const $=i=>document.getElementById(i),MM=300/25.4,mm=v=>Math.round(v*MM);
 const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7),clone=o=>JSON.parse(JSON.stringify(o));
@@ -454,7 +455,7 @@ $('pop').addEventListener('click',async e=>{const b=e.target.closest('button');i
  else if(d.sc){scat=d.sc;$('pop').dataset.k='';pop('simb');}
  else if(d.sy){const a=await caricaAsset(nid(),LOGO.url(LOGO.L[scat][+d.sy][1]),true);nuovoEl(Object.assign({k:'im',a:a.id,w:l*.35,h:l*.35,c:{x:0,y:0,w:1,h:1},m:''},REG));chiudiPop();}
  else if(d.f){push();doc.bg=null;chiudiPop();mod();}});
-function elimina(){if(!sel.length)return;push();doc.els=doc.els.filter(e=>!sel.includes(e.id));scegli([]);mod();}
+function elimina(){if(!sel.length)return;push();doc.els=doc.els.filter(e=>!sel.includes(e.id));const n=sel.length;scegli([]);mod();if(stretto())say(n>1?'Eliminati '+n+' oggetti: ↶ per annullare':'Eliminato: ↶ per annullare');}
 function annulla(da,a){if(!da.length)return;a.push(JSON.stringify(doc));doc=JSON.parse(da.pop());cropId=null;pick=false;sel=sel.filter(by);pannello();mod();}
 function allinea(k){const L=SE();if(!L.length)return;push();const uno=L.length===1||L.every(e=>e.g&&e.g===L[0].g),z=PRE[doc.p]&&PRE[doc.p].cd?mm(3):0,ref=uno?{x0:z,y0:z,x1:doc.w-z,y1:doc.h-z}:boxes(L),B=uno?boxes(L):null;
  L.forEach(e=>{const b=B||box(e);if(k==='l')e.x+=ref.x0-b.x0;if(k==='c')e.x+=(ref.x0+ref.x1-b.x0-b.x1)/2;if(k==='r')e.x+=ref.x1-b.x1;if(k==='t')e.y+=ref.y0-b.y0;if(k==='m')e.y+=(ref.y0+ref.y1-b.y0-b.y1)/2;if(k==='b')e.y+=ref.y1-b.y1;});mod();}
@@ -487,7 +488,7 @@ let mtab='Effetti';
 function schede(){const p=$('pan'),T=$('tabs'),L=[...p.querySelectorAll('.col>div')].map(d=>[d.querySelector('h4').textContent,d]),az=p.querySelector('.az');$('app').classList.toggle('vuoto',!az);if(!az){$('app').classList.remove('eff');T.innerHTML='';return;}
  L.unshift(['Disponi',az]);const N=['Effetti'].concat(L.map(q=>q[0]));if(!N.includes(mtab))mtab='Effetti';L.forEach(q=>q[1].classList.toggle('vis',q[0]===mtab));$('app').classList.toggle('eff',mtab==='Effetti');const s=T.scrollLeft;T.innerHTML=N.map(n=>`<button data-t="${n}" class="${n===mtab?'on':''}">${n}</button>`).join('');T.scrollLeft=s;}
 $('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){mtab=b.dataset.t;schede();$('pan').scrollTop=0;}};
-function pannello(){pannello_();schede();tingi();}
+function pannello(){pannello_();schede();tingi();$('cest').hidden=!sel.length;}
 function pannello_(){const L=SE(),p=$('pan');if(!L.length){p.innerHTML=stretto()?'<p class="dim" style="margin:4px 0;line-height:1.25">Tocca un oggetto per modificarlo. Con due dita ingrandisci e sposti la vista.</p>':'<p class="dim" style="max-width:640px;margin:6px 0">Fai clic su un oggetto per modificarlo. Un secondo clic nello stesso punto prende quello sotto. Trascina sul fondo per sceglierne più d’uno; trascina fuori dalla pagina per spostare la vista; la rotella ingrandisce dove punti.</p>';return;}
  const e=L[0],uno=L.length===1,b=(a,t,c,ti)=>`<button data-a="${a}" class="${c||''}" title="${ti||''}">${t}</button>`,ag=L.every(q=>q.g&&q.g===e.g);
  let h='<div class="az">'+b('su','Avanti','','Un posto più avanti')+b('giu','Indietro','','Un posto più indietro')+b('cima','Davanti a tutto')+b('terra','Dietro a tutto')+'<i></i>'+b('dup','Duplica')+b('fx','Specchia ↔')+b('fy','Specchia ↕')+b('lock',L.every(q=>q.lock)?'Sblocca':'Blocca',L.every(q=>q.lock)?'on':'','Un oggetto bloccato non si sposta')+(ag?b('ung','Separa'):uno?'':b('gr','Raggruppa'))+'<i></i>'+[['l','⇤','Allinea a sinistra'],['c','↔','Centra in orizzontale'],['r','⇥','Allinea a destra'],['t','⤒','Allinea in alto'],['m','↕','Centra in verticale'],['b','⤓','Allinea in basso']].map(q=>`<button data-l="${q[0]}" title="${q[2]}" aria-label="${q[2]}">${q[1]}</button>`).join('')+'<i></i>'+b('del','Elimina ⌫','del')+'</div>';
@@ -588,11 +589,13 @@ CMD.diag=()=>{if(!doc){dlg('<h2>ArnoImpact '+VERSION+'</h2><pre style="white-spa
  dlg('<h2>ArnoImpact '+VERSION+'</h2><p class="dim">Se il disegno non si vede, manda una foto di questa finestra e prova il pulsante qui sotto.</p><pre style="white-space:pre-wrap;word-break:break-word;font-size:12px;-webkit-user-select:text;user-select:text">'+esc(R.join('\n'))+'</pre><div class="ft"><button data-x>Chiudi</button><button class="oro" id="cb">'+(compat?'Torna al modo normale':'Prova il modo compatibile')+'</button></div>');
  $('cb').onclick=()=>{compat=!compat;try{localStorage.setItem('arnoimpact-compat',compat?'1':'0');}catch(e){}chiudi();draw();};};
 /* ---------- avvio ---------- */
+/* App sulla Home: se iOS mette già la pagina sotto la barra dell'ora, il margine in alto non va aggiunto due volte */
+const margine=()=>{const s=navigator.standalone&&innerHeight>innerWidth&&screen.height-innerHeight>30;document.documentElement.style.setProperty('--sat',s?'0px':'env(safe-area-inset-top,0px)');};
+margine();window.addEventListener('resize',margine);
 if(condiv())$('fp').removeAttribute('accept');
 document.addEventListener('focusout',()=>setTimeout(()=>{if(stretto())window.scrollTo(0,0);},60));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)archivia();});
 document.addEventListener('gesturestart',e=>e.preventDefault());
-window.addEventListener('load',()=>{if($('provaBadge')){document.documentElement.classList.add('prova');setTimeout(()=>{misura();if(doc)adatta();},60);}});
 function esempio(){doc={v:1,p:'logo',w:1024,h:1024,bg:null,nome:'Logo di esempio',els:[]};const add=o=>doc.els.push(Object.assign({id:nid(),r:0,op:100},STILE,o));
  add(Object.assign({k:'sh',t:'circle',x:512,y:500,w:760,h:760},TINTA,{stops:[[0,'#2b4c9b'],[1,'#0b1433']],sw:16,sc:'#ffcf5a',sd:14,sb:30,so:60}));
  add(Object.assign({k:'sh',t:'star',x:512,y:330,w:210,h:210},TINTA,{fill:'#ffcf5a',bv:10,sd:6,sb:12}));
