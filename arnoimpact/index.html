@@ -23,6 +23,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 #str button{display:block;width:100%;height:52px;padding:0;margin-bottom:5px;font-size:11px;background:none}#str button:hover{background:var(--pan2)}#str button.on{background:var(--oro)}
 #str svg{display:block;margin:0 auto 3px;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
 #cen{grid-area:c;position:relative;overflow:hidden}
+#pg{position:absolute;pointer-events:none}#pg.tr{background-color:#5a6480;background-image:linear-gradient(45deg,#6b7694 25%,transparent 25%,transparent 75%,#6b7694 75%),linear-gradient(45deg,#6b7694 25%,transparent 25%,transparent 75%,#6b7694 75%);background-size:16px 16px;background-position:0 0,8px 8px}
+#cp{position:absolute;left:0;top:0;pointer-events:none}#top b{cursor:pointer}
 #cv{position:absolute;left:0;top:0;touch-action:none;display:block}
 #zm{position:absolute;right:10px;bottom:10px;display:flex}#zm button{height:26px;padding:0 9px;margin-left:4px;background:rgba(19,27,45,.9);font-size:12px}
 #say{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:#e9edf7;color:#10182a;border-radius:8px;padding:7px 13px;pointer-events:none;opacity:0;transition:opacity .2s;max-width:90%;text-align:center}#say.v{opacity:1}
@@ -85,7 +87,7 @@ textarea{width:100%;height:44px;resize:none;border:0;border-radius:6px;backgroun
 @media(max-height:480px){#app,html.prova #app{grid-template:calc(44px + env(safe-area-inset-top)) minmax(0,1fr) 42px 54px/minmax(0,1fr) minmax(0,1fr);grid-template-areas:"t t" "c p" "c h" "s s"}#str{padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}html.prova #top{padding-top:env(safe-area-inset-top)}}
 </style></head><body>
 <div id="app">
- <div id="top"><b>Arno<i>Impact</i></b><button data-a="menu" class="mob" aria-label="Menu">☰ Lavoro</button><button data-a="nuovo" class="mac">Nuovo</button><button data-a="arch" class="mac">Archivio</button><input id="nome" class="mac" maxlength="50" aria-label="Nome del lavoro"><button data-a="un" title="Annulla l’ultima modifica" aria-label="Annulla">↶<span class="mac"> Annulla</span></button><button data-a="re" title="Rifai" aria-label="Rifai">↷<span class="mac"> Rifai</span></button><span class="sp"></span><button class="mac" data-a="apri" title="Apri un lavoro salvato come file">Apri file</button><button class="mac" data-a="salva" title="Salva il lavoro in un file, per portarlo su un altro Mac">Salva file</button><button data-a="esp" class="oro">Esporta</button></div>
+ <div id="top"><b data-a="diag" title="Versione e diagnosi">Arno<i>Impact</i></b><button data-a="menu" class="mob" aria-label="Menu">☰ Lavoro</button><button data-a="nuovo" class="mac">Nuovo</button><button data-a="arch" class="mac">Archivio</button><input id="nome" class="mac" maxlength="50" aria-label="Nome del lavoro"><button data-a="un" title="Annulla l’ultima modifica" aria-label="Annulla">↶<span class="mac"> Annulla</span></button><button data-a="re" title="Rifai" aria-label="Rifai">↷<span class="mac"> Rifai</span></button><span class="sp"></span><button class="mac" data-a="apri" title="Apri un lavoro salvato come file">Apri file</button><button class="mac" data-a="salva" title="Salva il lavoro in un file, per portarlo su un altro Mac">Salva file</button><button data-a="esp" class="oro">Esporta</button></div>
  <div id="str">
   <button data-a="foto"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l6-5 4 3 3-3 4 4"/></svg>Foto</button>
   <button data-a="testo"><svg viewBox="0 0 24 24"><path d="M5 7V5h14v2M12 5v14M9 19h6"/></svg>Testo</button>
@@ -94,7 +96,7 @@ textarea{width:100%;height:44px;resize:none;border:0;border-radius:6px;backgroun
   <button data-a="multi" title="Con questo acceso, ogni clic aggiunge un oggetto alla selezione"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 3"/><path d="M8 12l3 3 5-6"/></svg>Scegli più</button>
   <button data-a="fondo"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 14l10-10M8 20L20 8"/></svg>Fondo</button>
  </div>
- <div id="cen"><canvas id="cv" aria-label="Area di lavoro"></canvas><div id="zm"><button data-a="zo" aria-label="Rimpicciolisci">−</button><button data-a="fit" id="zp">Adatta</button><button data-a="zi" aria-label="Ingrandisci">+</button></div><div id="say" role="status"></div><div id="pop" class="pop" hidden></div></div>
+ <div id="cen"><div id="pg"></div><img id="cp" alt="" hidden><canvas id="cv" aria-label="Area di lavoro"></canvas><div id="zm"><button data-a="zo" aria-label="Rimpicciolisci">−</button><button data-a="fit" id="zp">Adatta</button><button data-a="zi" aria-label="Ingrandisci">+</button></div><div id="say" role="status"></div><div id="pop" class="pop" hidden></div></div>
  <div id="tabs"></div><div id="pan"></div>
  <div id="gal"><div class="tb"><button data-g="S" class="on">Stili</button><button data-g="F">Foto</button></div><p>Trascina un effetto sull’oggetto, o fai clic per applicarlo a quello scelto.</p><div id="gl"></div></div>
 </div>
@@ -189,7 +191,7 @@ const LOGO=(function(){
   const svg=b=>`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512' width='512' height='512'>${b}</svg>`;
   const url=b=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg(b));
   return {L:L,url:url};})();
-const VERSION='0.2.1';
+const VERSION='0.2.2';
 const $=i=>document.getElementById(i),MM=300/25.4,mm=v=>Math.round(v*MM);
 const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7),clone=o=>JSON.parse(JSON.stringify(o));
@@ -323,20 +325,26 @@ function posa(x,e,l){x.save();x.translate(e.x,e.y);x.rotate((e.r||0)*Math.PI/180
 /* ---------- schermo ---------- */
 const cv=$('cv'),cx=cv.getContext('2d');const MS=window.matchMedia('(pointer:coarse)').matches?6.5:4.5;let DP=1,CW=0,CH=0,raf=0,qua;
 function draw(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;dis();});}
-function misura(){const b=$('cen');CW=b.clientWidth;CH=b.clientHeight;DP=Math.min(2,window.devicePixelRatio||1);cv.width=CW*DP;cv.height=CH*DP;cv.style.width=CW+'px';cv.style.height=CH+'px';}
+function misura(){const b=$('cen');CW=b.clientWidth;CH=b.clientHeight;DP=Math.min(2,window.devicePixelRatio||1);cv.width=Math.max(1,Math.round(CW*DP));cv.height=Math.max(1,Math.round(CH*DP));cv.style.width=CW+'px';cv.style.height=CH+'px';}
 function adatta(){const st=stretto();vz=Math.min((CW-(st?20:60))/doc.w,(CH-(st?20:50))/doc.h);vz=Math.max(.02,vz);vx=(CW-doc.w*vz)/2;vy=(CH-doc.h*vz)/2;draw();}
 function guide_(x,s){x.lineWidth=s;const P=doc.p,b=mm(3),L=(...a)=>{x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(a[2],a[3]);x.stroke();};x.setLineDash([6*s,4*s]);x.strokeStyle='#ff3b6b';
  if(P==='disco'){[59,11].forEach(r=>{x.beginPath();x.arc(doc.w/2,doc.h/2,r*MM,0,7);x.stroke();});}else if(PRE[P]&&PRE[P].cd){x.strokeRect(b,b,doc.w-2*b,doc.h-2*b);if(P==='retro'){x.strokeStyle='#2a8cff';const k=mm(9.5);L(k,0,k,doc.h);L(doc.w-k,0,doc.w-k,doc.h);}}
  x.setLineDash([]);}
-let scac;function dis(){if(!doc)return;const x=cx;x.setTransform(DP,0,0,DP,0,0);x.fillStyle='#0c1220';x.fillRect(0,0,CW,CH);
- x.save();x.beginPath();x.rect(vx,vy,doc.w*vz,doc.h*vz);x.clip();
- if(doc.bg){x.fillStyle=doc.bg;x.fillRect(vx,vy,doc.w*vz,doc.h*vz);}else{if(!scac){const t=mk(16,16),y=t.getContext('2d');y.fillStyle='#5a6480';y.fillRect(0,0,16,16);y.fillStyle='#6b7694';y.fillRect(0,0,8,8);y.fillRect(8,8,8,8);scac=x.createPattern(t,'repeat');}x.fillStyle=scac;x.fillRect(vx,vy,doc.w*vz,doc.h*vz);}
- x.restore();x.save();x.translate(vx,vy);x.scale(vz,vz);
+/* La pagina (colore o quadretti) è un elemento sotto la tela trasparente: niente motivi né fondi nella tela,
+   che sui Mac vecchi possono dare problemi. Un errore nel disegno si vede sullo schermo. */
+let errD='',compat=false;try{compat=localStorage.getItem('arnoimpact-compat')==='1';}catch(e){}
+function dis(){if(!doc)return;try{dis_();if(compat){$('cp').hidden=false;$('cp').style.width=CW+'px';$('cp').style.height=CH+'px';$('cp').src=cv.toDataURL('image/png');cv.style.opacity=0;}else{$('cp').hidden=true;cv.style.opacity=1;}}catch(e){errD=String(e)+' '+String(e&&e.stack||'').slice(0,300);say('Errore nel disegno: '+e);}}
+function dis_(){const x=cx,pg=$('pg');x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.globalCompositeOperation='source-over';x.clearRect(0,0,cv.width,cv.height);x.setTransform(DP,0,0,DP,0,0);
+ pg.className=doc.bg?'':'tr';pg.style.backgroundColor=doc.bg||'';pg.style.left=vx+'px';pg.style.top=vy+'px';pg.style.width=doc.w*vz+'px';pg.style.height=doc.h*vz+'px';
+ x.save();
+ x.translate(vx,vy);x.scale(vz,vz);
  doc.els.forEach(e=>{if(cropId===e.id){const f=clone(e),c=e.c;f.w=e.w/c.w;f.h=e.h/c.h;const dx=(.5-c.x-c.w/2)*f.w*(e.fx?-1:1),dy=(.5-c.y-c.h/2)*f.h*(e.fy?-1:1),a=(e.r||0)*Math.PI/180;const A=AS[e.a];x.save();x.translate(e.x,e.y);x.rotate(a);x.scale(e.fx?-1:1,e.fy?-1:1);x.globalAlpha=.3;if(A&&A.img)x.drawImage(A.img,(e.fx?-dx:dx)-f.w/2,(e.fy?-dy:dy)-f.h/2,f.w,f.h);x.restore();}
   posa(x,e,livello(e,vz*DP));});
- x.fillStyle='rgba(12,18,32,.8)';const M=1e5;x.beginPath();x.rect(-M,-M,2*M,2*M);x.rect(0,0,doc.w,doc.h);x.fill('evenodd');
+ x.fillStyle='rgba(12,18,32,.8)';const X0=-vx/vz,Y0=-vy/vz,X1=(CW-vx)/vz,Y1=(CH-vy)/vz,ya=Math.max(0,Y0),yb=Math.min(doc.h,Y1);
+ if(Y0<0)x.fillRect(X0,Y0,X1-X0,Math.min(0,Y1)-Y0);if(Y1>doc.h)x.fillRect(X0,Math.max(doc.h,Y0),X1-X0,Y1-Math.max(doc.h,Y0));
+ if(yb>ya){if(X0<0)x.fillRect(X0,ya,Math.min(0,X1)-X0,yb-ya);if(X1>doc.w)x.fillRect(Math.max(doc.w,X0),ya,X1-Math.max(doc.w,X0),yb-ya);}
  guide_(x,1/vz);
- x.strokeStyle='#37e0ff';x.lineWidth=1/vz;guide.forEach(g=>{x.beginPath();if(g[0]==='x'){x.moveTo(g[1],-M);x.lineTo(g[1],M);}else{x.moveTo(-M,g[1]);x.lineTo(M,g[1]);}x.stroke();});
+ x.strokeStyle='#37e0ff';x.lineWidth=1/vz;guide.forEach(g=>{x.beginPath();if(g[0]==='x'){x.moveTo(g[1],Y0);x.lineTo(g[1],Y1);}else{x.moveTo(X0,g[1]);x.lineTo(X1,g[1]);}x.stroke();});
  x.restore();
  const cornice=(e,col,ln)=>{const g=geo(e);x.save();x.translate(vx+e.x*vz,vy+e.y*vz);x.rotate((e.r||0)*Math.PI/180);x.strokeStyle=col;x.lineWidth=ln;x.strokeRect(-g.w*vz/2,-g.h*vz/2,g.w*vz,g.h*vz);x.restore();};
  if(hot){const h=by(hot);if(h)cornice(h,'#37e0ff',3);}
@@ -540,6 +548,17 @@ function dlgEsp(){const cd=PRE[doc.p]&&PRE[doc.p].cd,mx=Math.min(4,4096/Math.max
  $('ev').onclick=async()=>{const f=$('ef').value,k=cd?1:+$('ek').value,ta=!cd&&$('ec').checked;$('ev').disabled=true;$('ev').textContent='Preparo…';await new Promise(r=>setTimeout(r,40));
   try{let c=rendi(k,{pieno:f!=='png'&&!ta});if(ta)c=contenuto(c);if(f!=='png'){const o=mk(c.width,c.height),x=o.getContext('2d');x.fillStyle=doc.bg||'#ffffff';x.fillRect(0,0,o.width,o.height);x.drawImage(c,0,0);c=o;}if(cd&&!$('em').checked){const m=mm(3);c=taglia(c,m,m,c.width-2*m,c.height-2*m);}
    const b=f==='pdf'?await pdf(c):f==='jpg'?await blob(c,'image/jpeg',.94):cd?await dpi300(await blob(c,'image/png')):await blob(c,'image/png');chiudi();scarica(b,pulito()+'.'+f);if(!condiv())say('Esportato: '+pulito()+'.'+f);}catch(e){console.error(e);$('ev').disabled=false;$('ev').textContent='Esporta';say('Esportazione non riuscita: prova una grandezza minore.');}};}
+/* ---------- diagnosi: si apre dal nome del programma in alto a sinistra ---------- */
+window.addEventListener('error',e=>{errD=errD||(e.message+' riga '+e.lineno);});window.addEventListener('unhandledrejection',e=>{errD=errD||String(e.reason);});
+CMD.diag=()=>{const R=['ArnoImpact '+VERSION,navigator.userAgent,'finestra '+innerWidth+'x'+innerHeight+' densità '+window.devicePixelRatio,'tela '+cv.width+'x'+cv.height+' area '+CW+'x'+CH,'pagina '+doc.w+'x'+doc.h+' zoom '+vz.toFixed(3)+' in '+Math.round(vx)+','+Math.round(vy)+' oggetti '+doc.els.length];
+ const px=(c,x,y)=>{try{return Array.from(c.getContext('2d').getImageData(Math.round(x),Math.round(y),1,1).data).join('/');}catch(e){return 'errore '+e;}};
+ try{dis_();}catch(e){errD=String(e);}
+ R.push('tela fuori pagina '+px(cv,3,3)+' centro '+px(cv,(vx+doc.w*vz/2)*DP,(vy+doc.h*vz/2)*DP));
+ try{const t=mk(300,300),y=t.getContext('2d');y.fillStyle='#ff0000';y.fillRect(0,0,300,300);const u=mk(300,300);u.getContext('2d').drawImage(t,0,0);R.push('prova grande '+px(u,150,150));}catch(e){R.push('prova grande '+e);}
+ doc.els.slice(0,4).forEach((e,i)=>{const l=CA[e.id]&&CA[e.id].l;R.push('oggetto '+(i+1)+' '+e.k+(l?' '+l.c.width+'x'+l.c.height+' '+px(l.c,l.c.width/2,l.c.height/2):' non disegnato'));});
+ R.push('errore: '+(errD||'nessuno'));
+ dlg('<h2>ArnoImpact '+VERSION+'</h2><p class="dim">Se il disegno non si vede, manda una foto di questa finestra e prova il pulsante qui sotto.</p><pre style="white-space:pre-wrap;word-break:break-word;font-size:12px;-webkit-user-select:text;user-select:text">'+esc(R.join('\n'))+'</pre><div class="ft"><button data-x>Chiudi</button><button class="oro" id="cb">'+(compat?'Torna al modo normale':'Prova il modo compatibile')+'</button></div>');
+ $('cb').onclick=()=>{compat=!compat;try{localStorage.setItem('arnoimpact-compat',compat?'1':'0');}catch(e){}chiudi();draw();};};
 /* ---------- avvio ---------- */
 if(condiv())$('fp').removeAttribute('accept');
 document.addEventListener('focusout',()=>setTimeout(()=>{if(stretto())window.scrollTo(0,0);},60));
