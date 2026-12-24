@@ -1,4 +1,4 @@
-// ARNOPHOTO per Mac, da High Sierra (10.13) in poi. Mostra la pagina inclusa nell'app (Web/index.html):
+// ArnoImpact per Mac, da High Sierra (10.13) in poi. Mostra la pagina inclusa nell'app (Web/index.html):
 // sceglie le foto dal Finder (convertendo le HEIC in JPG) e salva i file con la finestra «Salva».
 // Avviata con --prova CARTELLA esegue un controllo automatico e si chiude.
 #import <Cocoa/Cocoa.h>
@@ -14,9 +14,9 @@
     NSMenu *bar = [NSMenu new];
     NSMenuItem *a = [bar addItemWithTitle:@"" action:nil keyEquivalent:@""], *m = [bar addItemWithTitle:@"Modifica" action:nil keyEquivalent:@""];
     a.submenu = [NSMenu new];
-    [a.submenu addItemWithTitle:@"Informazioni su ARNOPHOTO" action:@selector(orderFrontStandardAboutPanel:) keyEquivalent:@""];
+    [a.submenu addItemWithTitle:@"Informazioni su ArnoImpact" action:@selector(orderFrontStandardAboutPanel:) keyEquivalent:@""];
     [a.submenu addItem:[NSMenuItem separatorItem]];
-    [a.submenu addItemWithTitle:@"Esci da ARNOPHOTO" action:@selector(terminate:) keyEquivalent:@"q"];
+    [a.submenu addItemWithTitle:@"Esci da ArnoImpact" action:@selector(terminate:) keyEquivalent:@"q"];
     m.submenu = [[NSMenu alloc] initWithTitle:@"Modifica"];
     [m.submenu addItemWithTitle:@"Taglia" action:@selector(cut:) keyEquivalent:@"x"];
     [m.submenu addItemWithTitle:@"Copia" action:@selector(copy:) keyEquivalent:@"c"];
@@ -32,7 +32,7 @@
     NSRect r = NSMakeRect(0, 0, MIN(1440, s.size.width), MIN(900, s.size.height - 22));
     self.win = [[NSWindow alloc] initWithContentRect:r styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable backing:NSBackingStoreBuffered defer:NO];
     self.win.releasedWhenClosed = NO;
-    self.win.title = @"ARNOPHOTO PROVA";
+    self.win.title = @"ArnoImpact PROVA";
     self.win.minSize = NSMakeSize(900, 560);
     self.web = [[WKWebView alloc] initWithFrame:r configuration:c];
     self.web.UIDelegate = self;

@@ -1,6 +1,6 @@
 {
- "name": "ARNOPHOTO",
- "short_name": "ARNOPHOTO",
+ "name": "ArnoImpact",
+ "short_name": "ArnoImpact",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

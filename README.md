@@ -14,7 +14,7 @@ provata sull'iPhone o sul Mac, e solo dopo la conferma passa all'app definitiva.
 | `arnocanvas/` | ARNOCANVAS (prototipo, editor delle interfacce) | /Prove/arnocanvas/ |
 | `arnoshow/` | ARNOSHOW (riproduttore video, foto e audio con uscita HDMI) | /Prove/arnoshow/ |
 | `arnostage/` | ARNOSTAGE (basi multitraccia + click, video in sync, mixer, uscite separate; app iPhone in `arnostage-ios/`) | /Prove/arnostage/ |
-| `arnophoto/` | ARNOPHOTO (loghi, scritte per video, copertine CD) | /Prove/arnophoto/ |
+| `arnoimpact/` | ArnoImpact (loghi, scritte per video, copertine CD) | /Prove/arnoimpact/ |
 
 **ARNOCODE offline:** `arnocode/` (/Prove/arnocode/) è la versione senza rete del corso di Swift.
 Non è una prova: viene copiata così com'è, con la sua copia offline.
@@ -27,8 +27,8 @@ dati separati da quelli dell'app definitiva e nessuna copia offline.
 più «ARNOCANVAS PROVA Chrome» per High Sierra e Mojave. Le app aprono la pagina /Prove/arnocanvas/,
 quindi si aggiornano da sole (sorgenti in `arnocanvas-mac/`).
 
-**ARNOPHOTO per Mac (prova):** pagina Releases › «ARNOPHOTO PROVA per Mac», un solo `.pkg`/`.dmg` da High Sierra in poi
-(Intel e chip Apple). La pagina è dentro l'app: funziona senza internet, ma per aggiornarla va reinstallata (sorgenti in `arnophoto-mac/`).
+**ArnoImpact per Mac (prova):** pagina Releases › «ArnoImpact PROVA per Mac», un solo `.pkg`/`.dmg` da High Sierra in poi
+(Intel e chip Apple). La pagina è dentro l'app: funziona senza internet, ma per aggiornarla va reinstallata (sorgenti in `arnoimpact-mac/`).
 
 `app.json` dice per ogni app da quale versione parte la prova e che modifiche contiene.
 

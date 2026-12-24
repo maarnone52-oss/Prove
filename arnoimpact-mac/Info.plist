@@ -3,10 +3,10 @@
 <plist version="1.0">
 <dict>
   <key>CFBundleDevelopmentRegion</key><string>it</string>
-  <key>CFBundleExecutable</key><string>ArnoPhoto</string>
+  <key>CFBundleExecutable</key><string>ArnoImpact</string>
   <key>CFBundleIdentifier</key><string>it.arnone.arnophoto.prova.mac</string>
-  <key>CFBundleName</key><string>ARNOPHOTO PROVA</string>
-  <key>CFBundleDisplayName</key><string>ARNOPHOTO PROVA</string>
+  <key>CFBundleName</key><string>ArnoImpact PROVA</string>
+  <key>CFBundleDisplayName</key><string>ArnoImpact PROVA</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>__VER__</string>

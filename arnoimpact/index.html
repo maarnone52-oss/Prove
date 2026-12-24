@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ARNOPHOTO"><meta name="theme-color" content="#131b2d">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ArnoImpact"><meta name="theme-color" content="#131b2d">
 <link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest">
-<title>ARNOPHOTO</title>
+<title>ArnoImpact</title>
 <style>
 /* Niente «gap» nei flex, «inset» o «aspect-ratio»: Safari 13 (High Sierra) non li conosce. */
 :root{--bg:#0c1220;--pan:#131b2d;--pan2:#1b2540;--ink:#e9edf7;--dim:#93a0bd;--oro:#ffb21e}
@@ -85,7 +85,7 @@ textarea{width:100%;height:44px;resize:none;border:0;border-radius:6px;backgroun
 @media(max-height:480px){#app,html.prova #app{grid-template:calc(44px + env(safe-area-inset-top)) minmax(0,1fr) 42px 54px/minmax(0,1fr) minmax(0,1fr);grid-template-areas:"t t" "c p" "c h" "s s"}#str{padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}html.prova #top{padding-top:env(safe-area-inset-top)}}
 </style></head><body>
 <div id="app">
- <div id="top"><b>ARNO<i>PHOTO</i></b><button data-a="menu" class="mob" aria-label="Menu">☰ Lavoro</button><button data-a="nuovo" class="mac">Nuovo</button><button data-a="arch" class="mac">Archivio</button><input id="nome" class="mac" maxlength="50" aria-label="Nome del lavoro"><button data-a="un" title="Annulla l’ultima modifica" aria-label="Annulla">↶<span class="mac"> Annulla</span></button><button data-a="re" title="Rifai" aria-label="Rifai">↷<span class="mac"> Rifai</span></button><span class="sp"></span><button class="mac" data-a="apri" title="Apri un lavoro salvato come file">Apri file</button><button class="mac" data-a="salva" title="Salva il lavoro in un file, per portarlo su un altro Mac">Salva file</button><button data-a="esp" class="oro">Esporta</button></div>
+ <div id="top"><b>Arno<i>Impact</i></b><button data-a="menu" class="mob" aria-label="Menu">☰ Lavoro</button><button data-a="nuovo" class="mac">Nuovo</button><button data-a="arch" class="mac">Archivio</button><input id="nome" class="mac" maxlength="50" aria-label="Nome del lavoro"><button data-a="un" title="Annulla l’ultima modifica" aria-label="Annulla">↶<span class="mac"> Annulla</span></button><button data-a="re" title="Rifai" aria-label="Rifai">↷<span class="mac"> Rifai</span></button><span class="sp"></span><button class="mac" data-a="apri" title="Apri un lavoro salvato come file">Apri file</button><button class="mac" data-a="salva" title="Salva il lavoro in un file, per portarlo su un altro Mac">Salva file</button><button data-a="esp" class="oro">Esporta</button></div>
  <div id="str">
   <button data-a="foto"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l6-5 4 3 3-3 4 4"/></svg>Foto</button>
   <button data-a="testo"><svg viewBox="0 0 24 24"><path d="M5 7V5h14v2M12 5v14M9 19h6"/></svg>Testo</button>
@@ -99,7 +99,7 @@ textarea{width:100%;height:44px;resize:none;border:0;border-radius:6px;backgroun
  <div id="gal"><div class="tb"><button data-g="S" class="on">Stili</button><button data-g="F">Foto</button></div><p>Trascina un effetto sull’oggetto, o fai clic per applicarlo a quello scelto.</p><div id="gl"></div></div>
 </div>
 <div id="dl" hidden><div></div></div>
-<input type="file" id="fi" accept="image/*" multiple hidden><input type="file" id="fp" accept=".arnophoto,application/json" hidden>
+<input type="file" id="fi" accept="image/*" multiple hidden><input type="file" id="fp" accept=".arnoimpact,.arnophoto,application/json" hidden>
 <script>
 "use strict";
 /* Libreria di simboli di ARNOCUT */
@@ -189,7 +189,7 @@ const LOGO=(function(){
   const svg=b=>`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512' width='512' height='512'>${b}</svg>`;
   const url=b=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg(b));
   return {L:L,url:url};})();
-const VERSION='0.2.0';
+const VERSION='0.2.1';
 const $=i=>document.getElementById(i),MM=300/25.4,mm=v=>Math.round(v*MM);
 const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7),clone=o=>JSON.parse(JSON.stringify(o));
@@ -508,7 +508,7 @@ function azzera(id){pid=id;sel=[];U=[];R=[];CA={};PH={};cropId=null;pick=false;$
 function dlgNuovo(){dlg('<h2>Che cosa vuoi creare?</h2><div class="gr">'+Object.keys(PRE).map(k=>`<button class="cd" data-n="${k}"><b>${PRE[k].n}</b><span>${PRE[k].d}</span></button>`).join('')+'</div><div class="r" style="margin-top:12px"><span>Altra misura</span><input type="number" id="nw" value="1200" min="16" max="4096" aria-label="Larghezza"><input type="number" id="nh" value="800" min="16" max="4096" aria-label="Altezza">punti<button data-n="lib" style="margin-left:10px;height:26px" class="oro">Crea</button></div><div class="ft"><button data-x>Chiudi</button></div>');
  $('dl').firstElementChild.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{const k=b.dataset.n;if(k==='lib'){const f=i=>Math.max(16,Math.min(4096,Math.round(+$(i).value)||800));crea('lib',f('nw'),f('nh'));}else crea(k);});}
 /* ---------- archivio e file ---------- */
-let dbp;const DB=()=>dbp||(dbp=new Promise((s,n)=>{const q=indexedDB.open('arnophoto',1);q.onupgradeneeded=()=>q.result.createObjectStore('P',{keyPath:'id'});q.onsuccess=()=>s(q.result);q.onerror=()=>n(q.error);}));
+let dbp;const DB=()=>dbp||(dbp=new Promise((s,n)=>{const q=/* nome interno di prima: così i lavori già salvati restano */indexedDB.open('arnophoto',1);q.onupgradeneeded=()=>q.result.createObjectStore('P',{keyPath:'id'});q.onsuccess=()=>s(q.result);q.onerror=()=>n(q.error);}));
 const tx=(m,f)=>DB().then(d=>new Promise((s,n)=>{const t=d.transaction('P',m),r=f(t.objectStore('P'));t.oncomplete=()=>s(r.result);t.onerror=()=>n(t.error);}));
 function usati(){const a={};doc.els.forEach(e=>{if(e.a&&AS[e.a])a[e.a]={src:AS[e.a].src,svg:AS[e.a].svg};});return a;}
 let avv=false;function archivia(){clearTimeout(mod.t);if(!doc||!pid||!doc.els.length)return Promise.resolve();const k=Math.min(1,260/Math.max(doc.w,doc.h));let th='';try{th=rendi(k,{}).toDataURL('image/png');}catch(e){}
@@ -518,14 +518,14 @@ async function dlgArch(){await archivia();let L=[];try{L=(await tx('readonly',s=
  dlg('<h2>Archivio</h2>'+(L.length?'<div class="gr">'+L.map((o,i)=>`<div class="cd" role="button" tabindex="0" style="border-radius:7px;cursor:pointer" data-o="${i}"><img alt="" src="${esc(o.th)}"><b>${esc(o.nome)}</b><span>${new Date(o.ts).toLocaleDateString('it-IT')}</span><u data-d="${i}">Elimina</u></div>`).join('')+'</div>':'<p class="dim">Qui trovi i lavori: si salvano da soli mentre li fai.</p>')+'<div class="ft"><button data-x>Chiudi</button></div>');
  $('dl').querySelectorAll('[data-o]').forEach(b=>{b.onkeydown=e=>{if(e.key==='Enter')b.click();};b.onclick=async e=>{const d=e.target.closest('[data-d]');if(d){if(!d.dataset.s){d.dataset.s=1;d.textContent='Sicuro?';return;}const q=L[+d.dataset.d].id;await tx('readwrite',s=>s.delete(q));if(q===pid)pid=nid();b.remove();return;}const o=L[+b.dataset.o];await apri(o,o.id);};});}
 $('nome').oninput=()=>{doc.nome=$('nome').value;mod();};
-const pulito=()=>(doc.nome||'ARNOPHOTO').replace(/[^\wÀ-ÿ .-]/g,' ').replace(/ +/g,' ').trim()||'ARNOPHOTO';
+const pulito=()=>(doc.nome||'ArnoImpact').replace(/[^\wÀ-ÿ .-]/g,' ').replace(/ +/g,' ').trim()||'ArnoImpact';
 const condiv=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
 function finCondividi(bl,n){let f=null;try{f=new File([bl],n,{type:bl.type});if(!navigator.canShare||!navigator.canShare({files:[f]}))f=null;}catch(e){f=null;}
  const u=URL.createObjectURL(bl),im=/^image/.test(bl.type);dlg('<h2>Pronto</h2>'+(im?`<img alt="Anteprima" src="${u}" style="display:block;max-width:100%;max-height:38vh;margin:0 auto;background:#5a6480">`:'')+`<p>${esc(n)}</p><p class="dim">${im?'Nel menu scegli «Salva immagine» per metterla in Foto.':'Nel menu scegli AirDrop o «Salva su File».'}</p><div class="ft"><button data-x>Chiudi</button><button class="oro" id="cz">Condividi o salva</button></div>`);
  $('cz').onclick=()=>{const giu=()=>{const a=document.createElement('a');a.href=u;a.download=n;document.body.appendChild(a);a.click();a.remove();};if(f)navigator.share({files:[f]}).then(chiudi).catch(e=>{if(e&&e.name!=='AbortError')giu();});else giu();};}
 function scarica(bl,n){const H=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.save;if(H){leggi(bl).then(u=>H.postMessage({name:n,data:u}));return;}if(condiv()){finCondividi(bl,n);return;}const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);}
-function salvaFile(){scarica(new Blob([JSON.stringify({app:'ARNOPHOTO',v:1,doc:doc,as:usati()})],{type:'application/json'}),pulito()+'.arnophoto');}
-$('fp').onchange=async()=>{const f=$('fp').files[0];$('fp').value='';if(!f)return;try{const o=JSON.parse(await leggi(f,'readAsText'));if(o.app!=='ARNOPHOTO')throw 0;await archivia();await apri(o);}catch(e){say('Questo file non è un lavoro di ARNOPHOTO.');}};
+function salvaFile(){scarica(new Blob([JSON.stringify({app:'ArnoImpact',v:1,doc:doc,as:usati()})],{type:'application/json'}),pulito()+'.arnoimpact');}
+$('fp').onchange=async()=>{const f=$('fp').files[0];$('fp').value='';if(!f)return;try{const o=JSON.parse(await leggi(f,'readAsText'));if(o.app!=='ArnoImpact'&&o.app!=='ARNOPHOTO')throw 0;await archivia();await apri(o);}catch(e){say('Questo file non è un lavoro di ArnoImpact.');}};
 /* ---------- esportazione ---------- */
 function rendi(k,o){const c=mk(doc.w*k,doc.h*k),x=c.getContext('2d');if(doc.bg||o.pieno){x.fillStyle=doc.bg||'#ffffff';x.fillRect(0,0,c.width,c.height);}x.scale(k,k);doc.els.forEach(e=>posa(x,e,o.pieno===undefined?strato(e,k,900,true):strato(e,k,4096,true)));return c;}
 function taglia(c,x,y,w,h){const o=mk(w,h);o.getContext('2d').drawImage(c,-Math.round(x),-Math.round(y));return o;}
