@@ -1,0 +1,68 @@
+# ARNOPHOTO PROVA per Mac: una sola app (High Sierra e successivi, Intel e chip Apple) con .pkg e .dmg,
+# controllata avviandola davvero e poi pubblicata nella pagina Releases «arnophoto-mac».
+name: ARNOPHOTO PROVA per Mac
+
+on:
+  push:
+    branches: [main]
+    paths: ['arnophoto/index.html', 'arnophoto-mac/**', '.github/workflows/arnophoto-mac.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compila l'app
+        run: |
+          set -e
+          VER=$(sed -n "s/^const VERSION='\([0-9.]*\)'.*/\1/p" arnophoto/index.html | head -1)
+          test -n "$VER"; echo "VER=$VER" >> "$GITHUB_ENV"
+          APP="ARNOPHOTO PROVA.app"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/Web"
+          SDK=$(xcrun --sdk macosx --show-sdk-path)
+          clang -O2 -fobjc-arc -isysroot "$SDK" -target x86_64-apple-macos10.13 -framework Cocoa -framework WebKit arnophoto-mac/main.m -o x86
+          clang -O2 -fobjc-arc -isysroot "$SDK" -target arm64-apple-macos11 -framework Cocoa -framework WebKit arnophoto-mac/main.m -o arm
+          lipo -create x86 arm -output "$APP/Contents/MacOS/ArnoPhoto"
+          sed "s/__VER__/$VER/g" arnophoto-mac/Info.plist > "$APP/Contents/Info.plist"; plutil -lint "$APP/Contents/Info.plist"
+          printf 'APPL????' > "$APP/Contents/PkgInfo"
+          iconutil -c icns arnophoto-mac/AppIcon.iconset -o "$APP/Contents/Resources/AppIcon.icns"
+          cp arnophoto/index.html arnophoto/*.png arnophoto/manifest.webmanifest "$APP/Contents/Resources/Web/"
+          codesign --force --deep --sign - "$APP"
+          lipo -archs "$APP/Contents/MacOS/ArnoPhoto"
+          otool -l x86 | grep -A4 -E "LC_BUILD_VERSION|LC_VERSION_MIN_MACOSX" | grep -E "minos|version" | head -2
+
+      - name: Avvia l'app e la controlla
+        run: |
+          mkdir -p prova
+          "ARNOPHOTO PROVA.app/Contents/MacOS/ArnoPhoto" --prova "$PWD/prova" & P=$!
+          for i in $(seq 1 45); do kill -0 $P 2>/dev/null || break; sleep 1; done
+          kill $P 2>/dev/null || true
+          cat prova/esito.txt; grep -q '^OK' prova/esito.txt
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: prova-arnophoto, path: prova }
+
+      - name: File di installazione
+        run: |
+          set -e
+          APP="ARNOPHOTO PROVA.app"; N="ArnoPhoto-Prova-${VER}-Mac"
+          mkdir -p dmg pkgroot; cp -R "$APP" dmg/; cp -R "$APP" pkgroot/; ln -s /Applications dmg/Applicazioni; cp arnophoto-mac/LEGGIMI* dmg/
+          hdiutil create -volname "ARNOPHOTO PROVA" -srcfolder dmg -fs HFS+ -ov -format UDZO "$N.dmg"
+          pkgbuild --analyze --root pkgroot comp.plist; plutil -replace 0.BundleIsRelocatable -bool NO comp.plist
+          pkgbuild --root pkgroot --component-plist comp.plist --identifier it.arnone.arnophoto.prova.mac.pkg --version "$VER" --install-location /Applications comp.pkg
+          productbuild --package comp.pkg "$N.pkg"; ls -lh "$N".*
+
+      - name: Pubblica nella pagina Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete arnophoto-mac --yes --cleanup-tag >/dev/null 2>&1 || true
+          sleep 3
+          gh release create arnophoto-mac --target main --prerelease --title "ARNOPHOTO PROVA per Mac ${VER}" \
+            --notes "Versione di prova per macOS 10.13 High Sierra e successivi (Intel e chip Apple). Installazione: .pkg (doppio clic) oppure .dmg (trascina in Applicazioni). La prima volta: clic destro sull'app > Apri. Funziona senza internet." \
+            "ArnoPhoto-Prova-${VER}-Mac.pkg" "ArnoPhoto-Prova-${VER}-Mac.dmg"

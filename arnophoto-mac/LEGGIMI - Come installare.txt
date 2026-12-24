@@ -1,0 +1,12 @@
+ARNOPHOTO PROVA per Mac (da High Sierra 10.13 in poi, Intel e chip Apple)
+
+1. Trascina ARNOPHOTO PROVA nella cartella Applicazioni.
+   Con il file .pkg basta un doppio clic: si installa da solo.
+2. La prima volta: clic destro sull'app > Apri > Apri.
+   Sui macOS recenti, se non si apre: Impostazioni di Sistema >
+   Privacy e sicurezza > in fondo alla pagina «Apri comunque».
+
+Funziona senza internet. I lavori restano nell'Archivio dell'app su questo Mac:
+per portarli altrove usa «Salva file».
+
+© 2026 Maurizio Arnone. Tutti i diritti riservati.
