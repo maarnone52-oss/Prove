@@ -1214,7 +1214,7 @@ html.nx.mac.pag #exRow select.exs{flex:0 0 100px}
 html.nx.mac.pag #ttRack.side:not(.typing) #ttL{justify-content:flex-start}
 html.nx.mac.pag #lib .clip .lthumb{align-self:auto;height:auto}
 /* Mac: rotelle verticali larghe il doppio */
-html.mac.pag:not(.mixm) #tkRow{padding-left:122px}#tlLab{display:none}html.mac.pag:not(.mixm) #tlLab{display:block;position:absolute;left:40px;top:0;width:80px;height:calc((308px + var(--hX,0px)) * var(--tk,1));border-right:1.5px solid rgba(255,255,255,.55);box-sizing:border-box;pointer-events:none}#tlLab span{position:absolute;left:0;right:4px;display:flex;align-items:center;gap:5px;padding-left:4px;font:500 10px/1.1 system-ui,-apple-system,sans-serif;color:#a9b0bb;letter-spacing:.02em;white-space:nowrap;overflow:hidden;box-sizing:border-box;border-top:1px solid rgba(255,255,255,.06)}#tlLab span::before{content:'';flex:none;width:3px;height:60%;max-height:16px;border-radius:2px;background:var(--c);opacity:.8}#tlLab span[hidden]{display:none}html.pag:not(.mac):not(.mixm) #tkRow{padding-left:104px}html.pag:not(.mac):not(.mixm) #tlLab.ov{display:block;position:absolute;left:42px;top:0;width:62px;height:calc((308px + var(--hX,0px)) * var(--tk,1));border-right:1.5px solid rgba(255,255,255,.55);box-sizing:border-box;pointer-events:none}#tlLab.ov span{gap:4px;padding-left:3px;font-size:10px;letter-spacing:0}html.mac.pag #vWh{left:-4px;width:40px}html.mac.pag #vWh canvas{width:38px;border-radius:12px}
+html.mac.pag:not(.mixm) #tkRow{padding-left:122px}#tlLab{display:none}html.mac.pag:not(.mixm) #tlLab{display:block;position:absolute;left:40px;top:0;width:80px;height:calc((308px + var(--hX,0px)) * var(--tk,1));border-right:1.5px solid rgba(255,255,255,.55);box-sizing:border-box;pointer-events:none}#tlLab span{position:absolute;left:0;right:4px;display:flex;align-items:center;gap:5px;padding-left:4px;font:500 10px/1.1 system-ui,-apple-system,sans-serif;color:#a9b0bb;letter-spacing:.02em;white-space:nowrap;overflow:hidden;box-sizing:border-box;border-top:1px solid rgba(255,255,255,.06)}#tlLab span::before{content:'';flex:none;width:3px;height:60%;max-height:16px;border-radius:2px;background:var(--c);opacity:.8}#tlLab span[hidden]{display:none}html.pag:not(.mac):not(.mixm) #tkRow{padding-left:72px}html.pag:not(.mac):not(.mixm) #tlLab.ov{display:block;position:absolute;left:42px;top:0;width:28px;height:calc((308px + var(--hX,0px)) * var(--tk,1));border-right:1.5px solid rgba(255,255,255,.55);box-sizing:border-box;pointer-events:none}#tlLab.ov span{gap:2px;padding-left:1px;right:1px;font-size:9.5px;font-weight:600;letter-spacing:0}#tlLab.ov span::before{width:2px}html.mac.pag #vWh{left:-4px;width:40px}html.mac.pag #vWh canvas{width:38px;border-radius:12px}
 html.mac.pag #fxWh{flex:0 0 40px}html.mac.pag #fxWh canvas{width:38px;border-radius:12px}html.mac.pag #jogW{cursor:grab}
 /* Mac: mixer accanto ai comandi, nella Timeline e nel Mix */
 html.mac.pag #mirrorBox #mixer{flex:1 1 0;min-width:300px;height:var(--sh);box-sizing:border-box;margin:0;padding:8px 10px;gap:8px!important;display:flex;align-items:stretch;justify-content:center;border:0;border-radius:12px;background:rgba(0,0,0,.2);box-shadow:inset 0 0 0 1px #3a3e47}
@@ -1902,7 +1902,7 @@ var splashDone=Promise.resolve();
 
 <script>
 'use strict';
-const VERSION='2.174.0';
+const VERSION='2.175.0';
 document.getElementById('ver').textContent=VERSION;
 const $=id=>document.getElementById(id);
 const media=[];               // file caricati: {mid,type,file,url,name,dur,w,h,thumb,strip,fkey,el}
@@ -7930,7 +7930,7 @@ const LOGOED=(function(){
 /* Mac, Timeline: nomi delle tracce in una colonna a sinistra, fuori dal montaggio; la linea a destra è lo 0 */
 (function(){if(!PAG)return;const row=$('tkRow');if(!row)return;const C=document.createElement('div');C.id='tlLab';if(!MAC4)C.className='ov';row.appendChild(C);
   const T=[...[...Array(TIT_N)].map((_,i)=>['tlane'+i,TIT_L(i),'#ffd27a']),['k3','Overlay D','#56bcff'],['k2','Overlay C','#56bcff'],['k1','Overlay B','#56bcff'],['k0','Overlay A','#56bcff'],['k-1','Ambiente','#46ff7a'],['lane','Master track','#ffb21e'],['mlane','Audio 1','#b47cff'],['mlane2','Audio 2','#b47cff'],['mlane3','Audio clip','#ff9f5c']];
-  C.innerHTML=T.map(([k,n,c])=>'<span data-l="'+k+'" style="--c:'+c+'">'+(MAC4?n:n.replace('Master track','Master'))+'</span>').join('');let key='';
+  C.innerHTML=T.map(([k,n,c])=>'<span data-l="'+k+'" style="--c:'+c+'">'+(MAC4?n:({'Master track':'M','Audio 1':'A1','Audio 2':'A2','Audio clip':'AC','Ambiente':'Amb'})[n]||n.replace(/^Tit /,'T').replace(/^Overlay /,'O'))+'</span>').join('');let key='';
   (function f(){requestAnimationFrame(f);if(row.offsetParent===null)return;const R0=C.getBoundingClientRect();if(!R0.height)return;const P=[];
     for(const [k] of T){if(/^tlane\d$/.test(k)){const e=$('tlane'),r=e&&e.getBoundingClientRect(),i=+k.slice(5);P.push(r&&r.height>4?[r.top-R0.top+i*r.height/TIT_N,r.height/TIT_N]:null);continue;}let e=k[0]==='k'?document.querySelector('#vlane .ovr[data-k="'+k.slice(1)+'"]'):$(k);if(k==='lane'){const a=$('alane'),r1=e&&e.getBoundingClientRect(),r2=a&&a.getBoundingClientRect();P.push(r1&&r1.height?[r1.top-R0.top,(r2&&r2.height?r2.bottom:r1.bottom)-r1.top]:null);continue;}
       const r=e&&e.getBoundingClientRect();P.push(r&&r.height>4?[r.top-R0.top,r.height]:null);}
