@@ -435,7 +435,7 @@ for(const n of['touchend','touchcancel'])sc.addEventListener(n,e=>{if(e.touches.
 const pf=$('piano'),g3=pf.getContext('2d');let pW=0,pH=0;const NERI=[1,3,6,8,10];
 // iPhone e iPad: tasti larghi, la tastiera continua oltre lo schermo e si scorre con un dito
 const aDito=matchMedia('(pointer:coarse)'),BI=[0,0,1,1,2,3,3,4,4,5,5,6],bianco=n=>Math.floor(n/12)*7+BI[n%12];let sx=null,meta=null,chiave='',spinta=0,ultimoDito=-1e9;
-function misuraLunga(){const g=misure(),da=Math.min(21,NERI.includes((g.ma-g.est+1)%12)?g.ma-g.est:g.ma-g.est+1),a=Math.max(108,NERI.includes(g.ma%12)?g.ma+1:g.ma),l=pH>=100?56:40;return{da:Math.max(0,da),a:Math.min(127,a),l,tot:(bianco(Math.min(127,a))-bianco(Math.max(0,da))+1)*l}}
+function misuraLunga(){const g=misure(),da=Math.min(21,NERI.includes((g.ma-g.est+1)%12)?g.ma-g.est:g.ma-g.est+1),a=Math.max(108,NERI.includes(g.ma%12)?g.ma+1:g.ma),l=pH>=100?28:20;return{da:Math.max(0,da),a:Math.min(127,a),l,tot:(bianco(Math.min(127,a))-bianco(Math.max(0,da))+1)*l}}
 const entro=(x,m)=>Math.max(0,Math.min(Math.max(0,m.tot-pW),x));
 function tastieraLunga(){const m=misuraLunga(),l=m.l,b0=bianco(m.da),bi=[],ne=[];if(sx===null)insegui(true);sx=entro(sx||0,m);
   for(let n=m.da;n<=m.a;n++){const x=(bianco(n)-b0)*l-sx;if(NERI.includes(n%12))ne.push({n,x:x+l*.71,l:l*.58});else bi.push({n,x,l})}return{bi,ne,l,lunga:m}}
@@ -463,7 +463,7 @@ function accese(){const p=modo&&passoSel>=0?M.passi[passoSel]:modo||M.ultimo<0?M
 function disegnaPiano(){const r=devicePixelRatio||1,w=pf.clientWidth,h=pf.clientHeight;if(!w)return;if(w!==pW||h!==pH||pf.width!==Math.round(w*r)){pW=w;pH=h;pf.width=Math.round(w*r);pf.height=Math.round(h*r)}
   g3.setTransform(r,0,0,r,0,0);g3.clearRect(0,0,w,h);if(aDito.matches&&sx!==null)insegui();const t=tastiera(),su=accese(),y=15,hb=h-y,hn=hb*.61;
   for(const k of t.bi){if(k.x>w||k.x+k.l<0)continue;g3.fillStyle=su.has(k.n)?'#FFB13D':'#E4E2DC';g3.fillRect(k.x+.5,y,k.l-1,hb);
-    if(k.n%12===0&&t.l>=12){g3.fillStyle=su.has(k.n)?'#1B1D22':'#8A8C94';g3.font=(t.lunga?11:9)+'px -apple-system,system-ui,sans-serif';g3.textAlign='center';g3.fillText(t.lunga?nomeNota(k.n):Math.floor(k.n/12)-1,k.x+k.l/2,h-(t.lunga?6:4))}}
+    if(k.n%12===0&&t.l>=12){g3.fillStyle=su.has(k.n)?'#1B1D22':'#8A8C94';g3.font=(t.lunga&&t.l>24?11:9)+'px -apple-system,system-ui,sans-serif';g3.textAlign='center';g3.fillText(t.lunga?nomeNota(k.n):Math.floor(k.n/12)-1,k.x+k.l/2,h-(t.lunga?6:4))}}
   for(const k of t.ne){g3.fillStyle='#121317';g3.fillRect(k.x,y,k.l,hn);if(su.has(k.n)){g3.fillStyle='#FF9A1F';g3.fillRect(k.x+1,y,k.l-2,hn-1)}}
   if(t.lunga){const q=w/t.lunga.tot;g3.fillStyle='#33373F';g3.fillRect(0,12.5,w,2);g3.fillStyle='#8A8C94';g3.fillRect(sx*q,12.5,w*q,2);
     g3.fillStyle='#FFB13D';for(const k of[...t.bi,...t.ne])if(su.has(k.n))g3.fillRect(Math.max(0,(k.x+sx+k.l/2)*q-2),12.5,4,2)} // dove sei nella tastiera intera

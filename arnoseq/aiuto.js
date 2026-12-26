@@ -1,6 +1,6 @@
 // Testo dell'aiuto di ARNOSEQ. A ogni aggiornamento: cambiare «versione», aggiungere una voce in cima a «novita»
 // e correggere la guida. La prova automatica controlla che la versione sia la stessa dell'app.
-window.AIUTO={versione:'0.15',
+window.AIUTO={versione:'0.16',
 it:{
 guida:[
 ['Che cosa fa',[
@@ -29,7 +29,7 @@ guida:[
 ['Zoom e tastiera',[
  'Allarga o stringi due dita sulle note, oppure usa − e +. Con il mouse gira la rotella sulle note: lo zoom parte da dove punti. Sulla riga dei numeri la rotella scorre.',
  'La tastiera di pianoforte mostra le note del passo di adesso, anche in pausa. Tocca uno o più tasti per sentirli: si accendono anche nei passi. In Suona la sequenza non cambia.',
- 'Su iPhone e iPad i tasti sono larghi: striscia il dito sulla tastiera per scorrere a destra e a sinistra. La tastiera segue da sola le note del passo.']],
+ 'Su iPhone e iPad striscia il dito sulla tastiera per scorrere a destra e a sinistra. La tastiera segue da sola le note del passo.']],
 ['Rotella jog e shuttle',[
  'È la stessa di ARNOCUT e serve a muoversi nella sequenza sentendo i passi. Il pulsante accanto passa da JOG a SHUTTLE.',
  'Jog: ogni tacca è un passo. Se la lanci, prosegue e rallenta da sola.',
@@ -68,6 +68,7 @@ guida:[
  'Su iPhone, in Safari: Condividi, poi «Aggiungi alla schermata Home». Funziona anche senza internet.',
  'Per aggiornare, chiudi l\'app e riaprila con internet attivo. Un pallino sul «?» segnala le novità.']]],
 novita:[
+['0.16',['Su iPhone e iPad i tasti del pianoforte sono larghi la metà: si vedono più ottave insieme.']],
 ['0.15',['Su iPhone e iPad i tasti del pianoforte sono più larghi: striscia il dito per scorrere le ottave.']],
 ['0.14',['Su iPhone e iPad il pianoforte è più alto, più comodo per le dita.']],
 ['0.13',['Scaletta: metti in ordine le sequenze del concerto e richiamale con un tocco.']],
@@ -90,7 +91,7 @@ guida:[
 ['Setlist',['“☰ Setlist” opens the list. “＋ Add files…” adds one or more files, “＋ The open one” adds the sequence in front of you.','Tap a sequence to recall it: it loads from the first step, with no questions. If it is already open, it restarts.','Each entry remembers its track, channel, speed, “Fingers together”, “Dynamics” and “At the end”.','The setlist keeps its own copy of the files. Note changes stay in the entry; a dot marks those never saved to a file. When you switch sequence, Undo and Redo start afresh.','“Arrange” shows the arrows to move entries and the ✕ to remove them.']],
 ['Playing',['The first tap on the large area turns the sound on, the next ones play. The higher you tap, the louder the note.','Fingers together: with A each finger moves on one step; with B fingers placed almost together count as one. “Within” sets how close they must be.','Dynamics: loudness comes from your fingers or from the file.','At the end: the sequence stops or starts again.','An empty step is a rest: the tap moves on without a sound.']],
 ['Listening',['“▶ Listen” plays the piece by itself, in its own time. As soon as you play, it stops and you carry on by hand.','Tap a note in the drawing to hear just that one; tap the rest of the column to hear the chord. Hold to make it last.','The tap also moves the point you start from.','Speed changes the pace of listening, even while playing. Tap the value to go back to 100%. The saved file does not change.']],
-['Zoom and keyboard',['Spread or pinch two fingers on the notes, or use − and +. With a mouse, turn the wheel over the notes: the zoom starts from where you point. Over the row of numbers the wheel scrolls.','The piano keyboard shows the notes of the current step, also when paused. Tap one or more keys to hear them: they light up in the steps too. In Play the sequence does not change.','On iPhone and iPad the keys are wide: swipe on the keyboard to scroll left and right. It follows the notes of the current step by itself.']],
+['Zoom and keyboard',['Spread or pinch two fingers on the notes, or use − and +. With a mouse, turn the wheel over the notes: the zoom starts from where you point. Over the row of numbers the wheel scrolls.','The piano keyboard shows the notes of the current step, also when paused. Tap one or more keys to hear them: they light up in the steps too. In Play the sequence does not change.','On iPhone and iPad, swipe on the keyboard to scroll left and right. It follows the notes of the current step by itself.']],
 ['Jog and shuttle wheel',['The same as in ARNOCUT: it moves through the sequence while you hear the steps. The button next to it switches between JOG and SHUTTLE.','Jog: each notch is one step. Flick it and it keeps going, slowing down by itself.','Shuttle: drag it away from the centre and hold. The further you drag, the faster it goes, back or forth, from a quarter to 16 times. Let go and it stops.','“◀ step” and “step ▶” move by one; hold them to keep going.','On a computer you can also use the mouse wheel with the pointer over it.','In Edit, the step you stop on is selected with all its notes.']],
 ['Editing from the keyboard',['In Edit, with “Write from keys” on, press one or more keys: together they become the chord of the selected step. It works with the on-screen piano and a connected MIDI keyboard.','If you selected just one note of a chord, the key changes only that one.','With “Multi” on each key is added to the chord; if the note is already there, it is removed. So you can build a chord with one finger or the mouse.','Changed notes keep their length and velocity; added ones take the length of the step and the velocity of the key.','With “Write from keys” off, keys only sound.']],
 ['Editing notes',['Choose “Edit”. Tap a note, or its name in the panel below, to select it. Tap the column to select the chord.','Drag a note up or down to change its pitch: it snaps to semitones, its name appears next to it and you hear it. Start from the column, away from the notes, to move the whole chord; with “Multi” on, all the selected notes.','“Multi” adds each tap to the selection. “All” selects the notes of the track and channel you see.','Pitch: −Oct, −1, +1 and +Oct move by an octave or a semitone, the menu sets an exact note.','Length and Velocity affect listening and the saved file. Length does not move the notes that follow.','“Delete”, or the ⌫ key on a computer, removes the selected notes. With “Leave empty” the step stays as a rest and “Restore” brings the notes back. With “Remove step” the step goes too; the timing of the other notes does not change.','“＋ Step before” and “＋ Step after” add an empty step next to the selected one: fill it by pressing keys, with “＋ Note” or from the pitch menu. The new step sits halfway in time between its neighbours and the rest does not move; only if there is no time left there, the following notes move forward a little.','“＋ Note” adds a note to the selected step: press one or more keys on the keyboard or the piano, or tap it in the list. Press the button again to cancel.','“↶ Undo” and “↷ Redo” step through your changes, up to 1000. The number tells how many there are; the view goes back to the changed step.']],
@@ -98,6 +99,7 @@ guida:[
 ['MIDI keyboard and DAW',['Where the browser gives MIDI access, such as Chrome on a Mac, press “Connect a keyboard or DAW over MIDI”.','Choose the keyboard, its channel and the output port. “Play on” picks the built-in sound, MIDI or both.','“DAW Play”: with “Restart”, the sequence goes back to step 1 when the DAW starts. The DAW must send MIDI clock on the port chosen in “Keyboard”.','Safari on iPhone has no MIDI access: there you play and edit from the on-screen piano.']],
 ['Installing and updating',['On iPhone, in Safari: Share, then “Add to Home Screen”. It works without internet too.','To update, close the app and reopen it while online. A dot on “?” marks what\'s new.']]],
 novita:[
+['0.16',['On iPhone and iPad the piano keys are half as wide, so you see more octaves at once.']],
 ['0.15',['On iPhone and iPad the piano keys are wider: swipe to scroll through the octaves.']],
 ['0.14',['On iPhone and iPad the piano is taller and easier to play with your fingers.']],
 ['0.13',['Setlist: arrange the sequences for your show and recall them with one tap.']],
