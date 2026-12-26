@@ -45,7 +45,7 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--acceso);height:30px}
 .tondo.nuovo::after{content:'';position:absolute;top:1px;right:1px;width:10px;height:10px;border-radius:50%;background:var(--acceso)}
 #modifica{flex:none;display:flex;flex-direction:column;gap:7px;overflow-y:auto;max-height:52%}
 #voci{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;min-height:36px;align-items:center;color:var(--tenue)}
-#voci button{flex:none}#voci button[aria-pressed=true],#piu[aria-pressed=true]{background:var(--testo);color:#1B1D22}
+#voci span{flex:none;white-space:nowrap}#voci button{flex:none}#voci button[aria-pressed=true],#piu[aria-pressed=true]{background:var(--testo);color:#1B1D22}
 .pari>*{flex:1 1 0;padding:0 4px;text-align:center}
 #cancella{color:#FF9C92}button:disabled{opacity:.4}
 .velo{position:fixed;inset:0;background:#0009;display:flex;align-items:center;justify-content:center;padding:20px;z-index:8}
@@ -56,9 +56,18 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--acceso);height:30px}
 #aiuto{position:fixed;inset:0;z-index:7;background:var(--fondo);overflow-y:auto;-webkit-overflow-scrolling:touch;line-height:1.5;font-size:16px;padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 18px) calc(env(safe-area-inset-bottom) + 30px) calc(env(safe-area-inset-left) + 18px)}
 #aiuto>div{max-width:680px;margin:auto}#aiuto header{position:sticky;top:0;background:var(--fondo);display:flex;align-items:center;justify-content:space-between;padding:6px 0;gap:10px}
 #aiuto h1{font-size:24px;margin:0}#aiuto h2{font-size:18px;margin:26px 0 4px;color:var(--acceso)}#aiuto ul{margin:6px 0;padding-left:20px}#aiuto li{margin:5px 0}
+/* rotella jog/shuttle, come in ARNOCUT */
+#jogRow{display:flex;align-items:center;gap:5px;flex:none}
+#jogW{flex:1 1 0;min-width:60px;width:0;height:38px;border-radius:9px;display:block;touch-action:none;cursor:grab;box-shadow:0 0 0 1px #050506,0 0 0 2px #454a53}
+#jogRow button{height:34px;border-radius:8px;border:1px solid #4b5058;border-bottom:2px solid #121316;background:linear-gradient(180deg,#3d424a,#2a2d33);font-weight:650;line-height:1;white-space:nowrap;touch-action:none}
+#jogRow button:active{filter:brightness(1.25)}
+#jogRow .pa{flex:0 0 62px;padding:0 2px;font-size:12px}#jogRow #jogM{flex:0 0 72px;padding:0;font-size:11px;letter-spacing:.03em;color:#46ff7a}#jogRow #jogM.sh{color:#ffc44d}
+#targaBox{position:relative;height:0;flex:none;margin-top:-8px;z-index:3}
+#targa{position:absolute;bottom:10px;height:24px;padding:0 8px;border-radius:7px;background:#0a0a0c;border:1px solid currentColor;color:#46ff7a;font:700 14px/22px "SF Mono",Menlo,monospace;white-space:nowrap;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.7)}
+#targa.sh{color:#ffc44d}
 [hidden]{display:none!important}
 #avviso{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);width:max-content;max-width:88vw;background:#EDEBE6;color:#1B1D22;padding:11px 16px;border-radius:12px;z-index:9}
-@media (orientation:landscape) and (max-height:600px){#app{flex-direction:row}#modifica{flex:0 0 46%;max-height:none}#regola{flex:0 0 44%;max-height:none}}
+@media (orientation:landscape) and (max-height:600px){#suona{gap:6px}#scorri,#zona{min-height:56px}#app{flex-direction:row}#modifica{flex:0 0 46%;max-height:none}#regola{flex:0 0 44%;max-height:none}}
 @media (max-width:400px){.scelta button{font-size:12px;padding:0 2px}.riga>.nome{flex-basis:96px;font-size:13px}}
 @media (min-width:900px) and (min-height:601px){#app{max-width:1000px;margin:auto}}
 </style></head><body>
@@ -66,7 +75,8 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--acceso);height:30px}
 <div id="suona">
  <div class="riga"><button id="apri"></button><span id="nome"></span><button id="salva"></button><button id="aiutami" class="tondo">?</button><input id="file" type="file" accept=".mid,.midi,audio/midi,audio/mid,audio/x-midi" hidden></div>
  <div class="riga" id="filtro"><select id="traccia"></select><select id="canale"></select></div>
- <div id="scorri"><div id="largo"><canvas id="tela"></canvas></div></div>
+ <div id="scorri"><div id="largo"><canvas id="tela"></canvas></div></div><div id="targaBox"><div id="targa" hidden></div></div>
+ <div id="jogRow"><button id="paB" class="pa"></button><canvas id="jogW" role="slider" tabindex="0"></canvas><button id="paF" class="pa"></button><button id="jogM"></button></div>
  <div class="riga"><span id="pos"></span><span id="prossima"></span><div class="scelta" id="modi"></div></div>
  <div class="riga due"><button id="ascolta"></button><button id="capo"></button><button id="ferma"></button></div>
  <div id="zona" role="button" tabindex="0"><span id="scritta"></span></div>
@@ -369,7 +379,7 @@ zona.addEventListener('keyup',()=>{M.lascia('k');cambia()});
 for(const n of['touchstart','touchmove'])zona.addEventListener(n,e=>e.preventDefault(),{passive:false});
 for(const n of['touchend','pointerup','click'])document.addEventListener(n,()=>{if(suonoAcceso&&(!ctx||ctx.state!=='running'))preparaAudio()},true);
 for(const n of['gesturestart','dblclick','contextmenu'])document.addEventListener(n,e=>e.preventDefault());
-function silenzio(){zittisci();fermaAscolto();M.silenzio();for(const i of dita.values())i.remove();dita.clear();cambia()}
+function silenzio(){rotella.done();zittisci();fermaAscolto();M.silenzio();for(const i of dita.values())i.remove();dita.clear();cambia()}
 
 // ---------- Apertura dei file ----------
 function apriDati(d,nome,salva,bozza){
@@ -405,6 +415,78 @@ $('traccia').setAttribute('aria-label',L('Traccia della sequenza','Sequence trac
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();apriFile(e.dataTransfer.files[0])});
 $('ascolta').onclick=()=>P.attivo?fermaAscolto():avviaAscolto();
 $('capo').onclick=()=>{const andava=P.attivo;silenzio();M.vai(0);if(andava)avviaAscolto();cambia()};$('ferma').onclick=silenzio;
+
+// ---------- Rotella jog / shuttle: stesso disegno e stesso modo di muoversi di ARNOCUT ----------
+/* Jog: la rotella gira libera, ogni tacca è un passo della sequenza; lanciata, rallenta da sola.
+   Shuttle: più la si sposta dal centro più si va veloci, avanti o indietro; lasciandola torna al centro e si ferma. */
+const rotella=(function(){const c=$('jogW'),x=c.getContext('2d'),mb=$('jogM'),SP=[.25,.5,1,2,4,8,16],ST=.105,fermo=matchMedia('(prefers-reduced-motion:reduce)');
+  let mode=mem.leggi('rotella','jog')==='shuttle'?'shuttle':'jog',g=null,rot=0,off=0,raf=0,v=0,f0=0,acc=0,spd=0,lt=0,W=0,H=0,ms=0,suonato=0,ultimo=-1;
+  const ok=()=>M.passi.length>0,PX=()=>Math.max(9,c.clientWidth/2*ST),qui=()=>Math.min(M.prossimo,M.passi.length-1); // una tacca disegnata = un passo
+  function paint(){const d=Math.min(3,devicePixelRatio||1),w=c.clientWidth,h=c.clientHeight;if(!w)return;if(W!==w||H!==h||c.width!==Math.round(w*d)){W=w;H=h;c.width=Math.round(w*d);c.height=Math.round(h*d)}
+    x.setTransform(d,0,0,d,0,0);const b=x.createLinearGradient(0,0,w,0);b.addColorStop(0,'#0c0d10');b.addColorStop(.18,'#34383f');b.addColorStop(.5,'#6a7079');b.addColorStop(.82,'#34383f');b.addColorStop(1,'#0c0d10');x.fillStyle=b;x.fillRect(0,0,w,h);
+    // zigrinatura di un cilindro visto di lato
+    const R=w/2,ph=((mode==='jog'?rot:off)/R)%ST;for(let a=-Math.PI/2+ph-ST;a<Math.PI/2+ST;a+=ST){if(a<-1.5||a>1.5)continue;const q=R+R*Math.sin(a),k=Math.cos(a);x.fillStyle='rgba(0,0,0,'+(.25+.5*k).toFixed(2)+')';x.fillRect(q,3,Math.max(.6,2.4*k),h-6);x.fillStyle='rgba(255,255,255,'+(.28*k).toFixed(2)+')';x.fillRect(q+Math.max(.6,2.4*k),3,Math.max(.3,1*k),h-6)}
+    const s=x.createLinearGradient(0,0,0,h);s.addColorStop(0,'rgba(0,0,0,.55)');s.addColorStop(.3,'rgba(255,255,255,.10)');s.addColorStop(.7,'rgba(0,0,0,0)');s.addColorStop(1,'rgba(0,0,0,.6)');x.fillStyle=s;x.fillRect(0,0,w,h);
+    if(mode==='shuttle'){x.fillStyle='#ffb21e';x.fillRect(R+off-1.5,2,3,h-4);x.fillStyle='rgba(255,255,255,.55)';x.fillRect(R-.5,0,1,4);x.fillRect(R-.5,h-4,1,4)}
+    c.setAttribute('aria-valuemin',1);c.setAttribute('aria-valuemax',M.passi.length);c.setAttribute('aria-valuenow',qui()+1)}
+  // targhetta accanto al passo, dal lato dove c'è posto
+  const tag=$('targa');let tT;
+  function say(t,quanto,verde){tag.textContent=t;tag.classList.toggle('sh',!verde&&mode==='shuttle');tag.hidden=false;const q=8+qui()*COL-sc.scrollLeft,w=tag.offsetWidth;
+    tag.style.left=Math.max(4,q+COL+6+w>sc.clientWidth?q-w-6:q+COL+6)+'px';clearTimeout(tT);tT=setTimeout(()=>tag.hidden=true,quanto||900)}
+  const scritta=()=>{const p=M.passi[qui()];return(qui()+1)+' · '+(p.length>2?p.length+L(' note',' notes'):p.map(z=>nomeNota(z.n)).join(' ')||L('vuoto','empty'))};
+  function vai(i,suona){i=Math.max(0,Math.min(M.passi.length-1,i));if(i===M.prossimo&&i===ultimo)return;ultimo=i;M.vai(i);
+    if(modo){passoSel=i;if(!piu){sel.clear();for(const z of M.passi[i])for(const q of z.o)sel.add(q)}pannello()}
+    if(vecchio!==i){vecchio=i;segui()}cambia();
+    const n=performance.now();if(suona&&n-suonato>45&&audioPronto()){suonato=n;senti(M.passi[i],false)}} // come la testina sul nastro: si sentono i passi su cui si passa
+  // --- jog
+  function jogTo(px){rot+=px;acc+=px;const N=M.passi.length-1,f=Math.max(0,Math.min(N,f0+Math.round(acc/PX())));
+    acc=Math.max(-f0*PX(),Math.min((N-f0)*PX(),acc)); // a fine corsa la rotella non accumula giri a vuoto
+    vai(f,true);say(scritta());paint()}
+  function coast(){const now=performance.now(),dt=Math.min(40,now-lt);lt=now;if(!ok()||P.attivo)return done();const p=v*dt;v*=Math.pow(.998,dt);jogTo(p);
+    if(Math.abs(v)<.02||(qui()<=0&&v<0)||(qui()>=M.passi.length-1&&v>0))return done();raf=requestAnimationFrame(coast)}
+  // --- shuttle: scorre nel tempo vero del brano
+  function shut(){raf=requestAnimationFrame(shut);const now=performance.now(),dt=Math.min(60,now-lt);lt=now;if(!ok()||P.attivo||!spd)return;
+    const p=M.passi,a=p[0].ms,z=p[p.length-1].ms;ms=Math.max(a,Math.min(z,ms+spd*dt));let i=0,j=p.length-1;
+    if(spd>0){while(i<j){const m=(i+j+1)>>1;p[m].ms<=ms+.01?i=m:j=m-1}}else{while(i<j){const m=(i+j)>>1;p[m].ms>=ms-.01?j=m:i=m+1}}
+    vai(i,true);say((spd<0?'◀︎ ':'▶︎ ')+String(Math.abs(spd)).replace('0.','.')+'×',400);paint()}
+  function pull(dx){const lim=Math.max(60,c.clientWidth/2-8);off=Math.max(-lim,Math.min(lim,dx));const q=Math.abs(off)/lim;spd=q<.1?0:SP[Math.min(6,Math.floor((q-.1)/.9*7))]*Math.sign(off)}
+  function done(){cancelAnimationFrame(raf);raf=0;v=0;spd=0;paint()}
+  function back(){const f=()=>{off*=.72;if(Math.abs(off)<.6||g){if(!g)off=0;paint();return}paint();requestAnimationFrame(f)};f()}
+  function parti(){fermaAscolto();f0=qui();acc=0;ultimo=M.prossimo;ms=M.passi[f0].ms;lt=performance.now()}
+  c.addEventListener('pointerdown',e=>{if(g||!ok()||e.button)return;e.preventDefault();if(ws){clearTimeout(ws.t);ws=null;wi=wa=0}try{c.setPointerCapture(e.pointerId)}catch(_){}cancelAnimationFrame(raf);raf=0;v=0;
+    g={id:e.pointerId,x0:e.clientX,x1:e.clientX,h:[[e.timeStamp,e.clientX]]};parti();if(mode==='shuttle'){pull(0);raf=requestAnimationFrame(shut)}paint()});
+  c.addEventListener('pointermove',e=>{if(!g||e.pointerId!==g.id)return;const px=e.clientX,now=e.timeStamp;g.h.push([now,px]);while(g.h.length>2&&now-g.h[0][0]>90)g.h.shift();
+    if(mode==='shuttle'){pull(px-g.x0);paint();return}jogTo(px-g.x1);g.x1=px});
+  for(const t of['pointerup','pointercancel'])c.addEventListener(t,e=>{if(!g||e.pointerId!==g.id)return;const me=g;g=null;
+    if(mode==='shuttle'){done();back();return}
+    const a=me.h[0],b=me.h[me.h.length-1],now=e.timeStamp;v=t==='pointerup'&&me.h.length>1&&now-b[0]<80&&b[0]-a[0]>8?Math.max(-3,Math.min(3,(b[1]-a[1])/(b[0]-a[0]))):0;
+    if(Math.abs(v)<.12||fermo.matches){done();return}lt=performance.now();raf=requestAnimationFrame(coast)});
+  /* rotella del mouse (o due dita sul trackpad) con il puntatore sopra.
+     Jog: uno scatto = un passo, girando veloce ne passano di più. Shuttle: ogni scatto è una marcia; si ferma tornando a zero o uscendo col puntatore */
+  let ws=null,wi=0,wa=0,wl=-1e9;
+  const wEnd=()=>{if(!ws)return;const s=ws;ws=null;clearTimeout(s.t);wi=wa=0;done();if(mode==='shuttle')back()};
+  c.addEventListener('wheel',e=>{e.preventDefault();e.stopPropagation();if(g||!ok())return;const k=e.deltaMode===1?24:e.deltaMode===2?200:1,raw=(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)*k,n=performance.now(),lone=n-wl>110;wl=n;if(!raw)return;
+    const dir=Math.sign(raw),U=PX(),d=dir*Math.min(U*8,Math.abs(raw)>=3&&(lone||Math.abs(raw)>=60)?Math.max(U,Math.abs(raw)*.07+U*.5):Math.abs(raw)*.6);
+    if(!ws){ws={t:0};cancelAnimationFrame(raf);raf=0;v=0;parti();if(mode==='shuttle')raf=requestAnimationFrame(shut)}
+    if(mode==='jog'){const me=ws,h=me.h||(me.h=[]);if(h.length&&Math.sign(h[h.length-1][1])!==dir)h.length=0;h.push([n,d]);while(h.length>2&&n-h[0][0]>230)h.shift();const gap=h.length>1?n-h[h.length-2][0]:0;
+      jogTo(d);clearTimeout(me.t);
+      me.t=setTimeout(()=>{if(ws!==me)return;const t=h[h.length-1][0]-h[0][0],sp=h.length>2&&t>8?h.slice(1).reduce((a,q)=>a+q[1],0)/t:0;
+        if(Math.abs(sp)<.075||fermo.matches){me.t=setTimeout(wEnd,200);return}
+        ws=null;v=Math.max(-3,Math.min(3,sp*1.6));lt=performance.now();raf=requestAnimationFrame(coast)},Math.max(60,Math.min(130,gap*1.5)));return}
+    wa+=lone||Math.abs(raw)>=60?dir*30:raw;while(Math.abs(wa)>=30){const u=Math.sign(wa);wa-=u*30;wi=Math.max(-7,Math.min(7,wi+u))}
+    const lim=Math.max(60,c.clientWidth/2-8);pull(wi?Math.sign(wi)*lim*(.1+(Math.abs(wi)-.5)/7*.9):0);if(!wi)say('0×',600);paint()},{passive:false});
+  c.addEventListener('pointerleave',()=>{if(mode==='shuttle'&&!g)wEnd()});addEventListener('blur',wEnd);
+  // un tocco altrove ferma la rotella lanciata
+  addEventListener('pointerdown',e=>{if(e.target===c||g)return;if(ws)wEnd();else if(raf)done()},true);
+  c.addEventListener('keydown',e=>{const k=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(k&&ok()){e.preventDefault();passo(k)}});
+  function passo(k){if(!ok())return;done();parti();vai(f0+k,true);say(scritta(),1200,true)}
+  // ◀ passo e passo ▶: un tocco un passo, tenendo premuto continua
+  for(const[id,k]of[['paB',-1],['paF',1]]){const b=$(id);let t=0;const via=()=>{clearTimeout(t);t=0};
+    b.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();preparaAudio();passo(k);via();const rip=()=>{passo(k);t=setTimeout(rip,110)};t=setTimeout(rip,420)});
+    for(const n of['pointerup','pointercancel','pointerleave'])b.addEventListener(n,via);b.addEventListener('click',e=>{if(!e.detail)passo(k)})}
+  function label(){mb.textContent=mode==='jog'?'JOG':'SHUTTLE';mb.classList.toggle('sh',mode==='shuttle');mb.setAttribute('aria-label',L('Rotella: ','Wheel: ')+mode+L('. Tocca per cambiare','. Tap to change'));c.setAttribute('aria-label',mode==='jog'?L('Jog: un passo per tacca','Jog: one step per notch'):L('Shuttle: velocità avanti e indietro','Shuttle: speed back and forth'));paint()}
+  mb.onclick=()=>{if(g)return;done();mode=mode==='jog'?'shuttle':'jog';off=0;mem.scrivi('rotella',mode);label();if(ok())say(mode==='jog'?L('1 tacca = 1 passo','1 notch = 1 step'):L('sposta e tieni','drag and hold'),1400)};
+  new ResizeObserver(paint).observe(c);label();return{paint,done}})();
 
 // ---------- Finestrella di domanda ----------
 function chiedi(titolo,testo,valore,si){return new Promise(ok=>{$('dT').textContent=titolo;$('dP').textContent=testo;const i=$('dI'),b=$('dB');i.hidden=valore===null;i.value=valore||'';b.textContent='';
@@ -485,7 +567,7 @@ $('aiutami').onclick=aiuto;if(window.AIUTO&&mem.leggi('aiuto','')!==window.AIUTO
 function scelta(id,nomi,def,fai){const c=$(id);let v=Math.min(nomi.length-1,+mem.leggi(id,def)||0);
   const agg=()=>{[...c.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===v));fai(v);cambia()};
   nomi.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{v=i;mem.scrivi(id,i);agg()};c.append(b)});agg()}
-const T={apri:L('Apri…','Open…'),salva:L('Salva…','Save…'),m1:L('Durata','Length'),m2:L('Forza','Velocity'),ottG:L('−8ª','−Oct'),ottS:L('+8ª','+Oct'),piu:L('Più note','Multi'),tutte:L('Tutte','All'),cancella:L('Cancella','Delete'),rimetti:L('Rimetti','Restore'),annulla:L('Annulla','Undo'),ripeti:L('Ripeti','Redo'),capo:L('Da capo','Restart'),ferma:L('Ferma le note','Stop notes'),n1:L('Dita insieme','Fingers together'),n2:L('Entro','Within'),
+const T={apri:L('Apri…','Open…'),salva:L('Salva…','Save…'),m1:L('Durata','Length'),paB:L('◀︎ passo','◀︎ step'),paF:L('passo ▶︎','step ▶︎'),m2:L('Forza','Velocity'),ottG:L('−8ª','−Oct'),ottS:L('+8ª','+Oct'),piu:L('Più note','Multi'),tutte:L('Tutte','All'),cancella:L('Cancella','Delete'),rimetti:L('Rimetti','Restore'),annulla:L('Annulla','Undo'),ripeti:L('Ripeti','Redo'),capo:L('Da capo','Restart'),ferma:L('Ferma le note','Stop notes'),n1:L('Dita insieme','Fingers together'),n2:L('Entro','Within'),
   n3:L('Dinamica','Dynamics'),n4:L('Alla fine','At the end'),n5:L('Generatore','Built-in sound'),n6:L('Tastiera','Keyboard'),n7:L('Porta MIDI out','MIDI out port'),n9:L('Suona su','Play on'),n8:L('Canale tastiera','Keyboard ch.'),midi:L('Collega tastiera o DAW via MIDI','Connect a keyboard or DAW over MIDI')};
 for(const k in T)$(k).textContent=T[k];
 $('aiutami').setAttribute('aria-label',L('Aiuto','Help'));$('altezza').setAttribute('aria-label',L('Altezza della nota','Note pitch'));$('durata').setAttribute('aria-label',T.m1);$('forza').setAttribute('aria-label',T.m2);
