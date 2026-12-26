@@ -21,7 +21,7 @@ button,select{font:inherit;color:var(--testo);background:var(--tasto);border:0;b
 select{flex:1;width:100%;text-overflow:ellipsis}
 button:active{background:#474C56}
 :focus-visible{outline:2px solid var(--acceso);outline-offset:2px}
-#parti{flex:none}
+#filtro{flex:none}#filtro select{flex:1 1 0;width:0}
 #nome{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #scorri{flex:1 1 0;min-height:84px;background:var(--piano);border-radius:10px;overflow-x:auto;overflow-y:hidden;position:relative;scrollbar-width:none;touch-action:pan-x}
 #scorri::-webkit-scrollbar{display:none}
@@ -48,7 +48,7 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--acceso);height:30px}
 <div id="app">
 <div id="suona">
  <div class="riga"><button id="apri"></button><span id="nome"></span><input id="file" type="file" accept=".mid,.midi,audio/midi,audio/mid,audio/x-midi" hidden></div>
- <select id="parti" hidden></select>
+ <div class="riga" id="filtro"><select id="traccia"></select><select id="canale"></select></div>
  <div id="scorri"><div id="largo"><canvas id="tela"></canvas></div></div>
  <div class="riga"><span id="pos"></span><span id="prossima"></span></div>
  <div class="riga due"><button id="capo"></button><button id="ferma"></button></div>
@@ -62,6 +62,7 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--acceso);height:30px}
  <div class="riga"><span class="nome" id="n5"></span><div class="scelta" id="suono"></div></div>
  <button id="midi" hidden></button>
  <div class="riga" id="rigaIn" hidden><span class="nome" id="n6"></span><select id="ingresso"></select></div>
+ <div class="riga" id="rigaCan" hidden><span class="nome" id="n8"></span><select id="canaleIn"></select></div>
  <div class="riga" id="rigaOut" hidden><span class="nome" id="n7"></span><select id="uscita"></select></div>
  <div id="nota" hidden></div>
 </div></div>
@@ -75,9 +76,9 @@ function leggiMidi(d){ // Uint8Array -> {ppq, note:[{t,n,v,p}], parti:[{nome,can
   if(d.length-o<14||!te(o,'MThd'))throw 'formato';
   const u32=i=>((d[i]<<24|d[i+1]<<16|d[i+2]<<8|d[i+3])>>>0);
   const testa=u32(o+4),div=d[o+12]<<8|d[o+13];if(testa<6)throw 'formato';
-  const b={ppq:(div&0x8000)||!div?480:div,note:[],parti:[]};let q=o+8+testa;
+  const b={ppq:(div&0x8000)||!div?480:div,note:[],parti:[]};let q=o+8+testa,nt=-1;
   while(q+8<=d.length){
-    const tr=te(q,'MTrk'),fine=Math.min(d.length,q+8+u32(q+4));let p=q+8;q=fine;if(!tr)continue;
+    const tr=te(q,'MTrk'),fine=Math.min(d.length,q+8+u32(q+4));let p=q+8;q=fine;if(!tr)continue;nt++;
     let tick=0,st=0,nome='';const mie={};
     const v=()=>{let x=0;for(let i=0;i<4;i++){if(p>=fine)throw 0;const c=d[p++];x=x*128+(c&127);if(!(c&128))return x}throw 0};
     const u=()=>{if(p>=fine)throw 0;return d[p++]};
@@ -90,7 +91,7 @@ function leggiMidi(d){ // Uint8Array -> {ppq, note:[{t,n,v,p}], parti:[{nome,can
       let a;if(c&128){if(c>=0xF0)break;st=c;a=u()}else{if(!st)break;a=c}
       const t=st&0xF0,can=st&15,z=t===0xC0||t===0xD0?0:u();
       if(t===0x90&&(z&127)){
-        if(!(can in mie)){mie[can]=b.parti.length;b.parti.push({canale:can,note:0,nome:''})}
+        if(!(can in mie)){mie[can]=b.parti.length;b.parti.push({traccia:nt,canale:can,note:0,nome:''})}
         b.parti[mie[can]].note++;b.note.push({t:tick,n:a&127,v:z&127,p:mie[can]})}
     }}catch(e){if(e!==0)throw e}
     for(const k in mie)b.parti[mie[k]].nome=nome.replace(/\0/g,'').trim();
@@ -98,16 +99,16 @@ function leggiMidi(d){ // Uint8Array -> {ppq, note:[{t,n,v,p}], parti:[{nome,can
   if(!b.note.length)throw 'vuoto';
   b.note.sort((x,y)=>x.t-y.t||x.p-y.p||x.n-y.n);return b;
 }
-function faiPassi(b,parte){ // parte -1 = tutte
+function faiPassi(b,traccia,canale){ // -1 = tutte, tutti
   const r=[],tol=Math.floor(b.ppq/24);let inizio=0;
-  for(const x of b.note){if(parte>=0&&x.p!==parte)continue;
+  for(const x of b.note){const q=b.parti[x.p];if((traccia>=0&&q.traccia!==traccia)||(canale>=0&&q.canale!==canale))continue;
     if(!r.length||x.t-inizio>tol){r.push([]);inizio=x.t}
     const g=r[r.length-1],k=g.find(y=>y.n===x.n);
     if(k)k.v=Math.max(k.v,x.v);else if(g.length<16)g.push({n:x.n,v:x.v})}
   return r;
 }
 class Motore{
-  constructor(invia){Object.assign(this,{invia,passi:[],prossimo:0,ultimo:-1,insieme:0,finestra:40,dalFile:0,ricomincia:1,tasti:new Map,conta:new Uint8Array(128),inizio:-1e9})}
+  constructor(invia){Object.assign(this,{invia,passi:[],prossimo:0,ultimo:-1,insieme:0,finestra:40,dalFile:0,ricomincia:1,canaleIn:-1,tasti:new Map,conta:new Uint8Array(128),inizio:-1e9})}
   carica(p){this.silenzio();this.passi=p;this.prossimo=0;this.ultimo=-1}
   vai(i){this.prossimo=Math.max(0,Math.min(this.passi.length,i));this.ultimo=-1}
   premi(id,vel,ms){
@@ -125,7 +126,7 @@ class Motore{
     for(const x of g)if(this.conta[x.n]&&!--this.conta[x.n])this.invia([0x80,x.n,0])}
   silenzio(){for(let n=0;n<128;n++)if(this.conta[n])this.invia([0x80,n,0]);
     this.conta.fill(0);this.tasti.clear();this.invia([0xB0,64,0]);this.invia([0xB0,123,0])}
-  ricevi(d,ms){const t=d[0]&0xF0,c=d[0]&15,id='m'+c+'.'+d[1];
+  ricevi(d,ms){const t=d[0]&0xF0,c=d[0]&15;if(t===0xF0||(this.canaleIn>=0&&c!==this.canaleIn))return;const id='m'+c+'.'+d[1];
     if(t===0x90&&d[2])this.premi(id,d[2],ms);else if(t===0x90||t===0x80)this.lascia(id);
     else if(t===0xB0){if(d[1]===120||d[1]===123)this.silenzio();else this.invia([0xB0,d[1],d[2]])}
     else if(t===0xE0)this.invia([0xE0,d[1],d[2]]);else if(t===0xD0)this.invia([0xD0,d[1]])}
@@ -236,19 +237,28 @@ function silenzio(){M.silenzio();for(const i of dita.values())i.remove();dita.cl
 // ---------- Apertura dei file ----------
 function apriDati(d,nome,salva){
   let b;try{b=leggiMidi(d)}catch(e){avvisa(e==='vuoto'?L('Il file non contiene note.','The file has no notes.'):L('Non è un file MIDI valido.',"It isn't a valid MIDI file."));return false}
-  brano=b;$('nome').textContent=nome;const s=$('parti');s.textContent='';
-  b.parti.forEach((p,i)=>s.add(new Option(`${p.nome||L('Traccia ','Track ')+(i+1)} · ${L('canale','channel')} ${p.canale+1} · ${p.note} ${L('note','notes')}`,i)));
-  if(b.parti.length>1)s.add(new Option(L('Tutte le tracce insieme','All tracks together'),-1));
-  s.hidden=b.parti.length<2;scegliParte(0);
+  brano=b;$('nome').textContent=nome;if(salva){mem.scrivi('traccia','');mem.scrivi('canale','')}
+  const tr=new Map,ch=new Map;for(const p of b.parti){const x=tr.get(p.traccia)||{nome:p.nome,note:0};x.note+=p.note;tr.set(p.traccia,x);ch.set(p.canale,(ch.get(p.canale)||0)+p.note)}
+  const st=$('traccia'),sc2=$('canale');st.textContent=sc2.textContent='';
+  st.add(new Option(L('Tutte le tracce','All tracks'),-1));let k=0;for(const[i,x]of tr){k++;st.add(new Option(`${x.nome||L('Traccia ','Track ')+k} · ${x.note} ${L('note','notes')}`,i))}
+  sc2.add(new Option(L('Tutti i canali','All channels'),-1));for(const c of[...ch.keys()].sort((x,y)=>x-y))sc2.add(new Option(`${L('Canale','Channel')} ${c+1} · ${ch.get(c)} ${L('note','notes')}`,c));
+  st.hidden=tr.size<2;
+  const metti=(e,v,d)=>{e.value=v;if(v===''||e.selectedIndex<0)e.value=d};
+  metti(st,mem.leggi('traccia',''),b.parti[0].traccia);metti(sc2,mem.leggi('canale',''),b.parti[0].canale);filtra();
   if(salva){let t='';for(let i=0;i<d.length;i+=8192)t+=String.fromCharCode(...d.subarray(i,i+8192));
     if(!(mem.scrivi('dati',btoa(t))&&mem.scrivi('nome',nome)))avvisa(L('Aperto, ma non resterà in memoria alla prossima apertura.',"Opened, but it won't be remembered next time."))}
   return true}
-function scegliParte(i){M.carica(faiPassi(brano,i));vecchio=-1;sc.scrollLeft=0;misura()}
+function filtra(cambiato){ // traccia e canale insieme; se non hanno note in comune vince l'ultimo scelto
+  const t=$('traccia'),c=$('canale');let p=faiPassi(brano,+t.value,+c.value);
+  if(!p.length){(cambiato==='canale'?t:c).value=-1;p=faiPassi(brano,+t.value,+c.value)}
+  if(cambiato){mem.scrivi('traccia',t.value);mem.scrivi('canale',c.value)}
+  M.carica(p);vecchio=-1;sc.scrollLeft=0;misura()}
 const daB64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function apriFile(f){if(f)apriDati(new Uint8Array(await f.arrayBuffer()),f.name,true)}
 $('apri').onclick=()=>$('file').click();
 $('file').onchange=e=>{apriFile(e.target.files[0]);e.target.value=''};
-$('parti').onchange=e=>scegliParte(+e.target.value);
+for(const id of['traccia','canale'])$(id).onchange=()=>filtra(id);
+$('traccia').setAttribute('aria-label',L('Traccia della sequenza','Sequence track'));$('canale').setAttribute('aria-label',L('Canale MIDI della sequenza','Sequence MIDI channel'));
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();apriFile(e.dataTransfer.files[0])});
 $('capo').onclick=()=>{silenzio();M.vai(0);cambia()};$('ferma').onclick=silenzio;
 
@@ -257,7 +267,7 @@ function scelta(id,nomi,def,fai){const c=$(id);let v=+mem.leggi(id,def)?1:0;
   const agg=()=>{[...c.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===v));fai(v);cambia()};
   nomi.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{v=i;mem.scrivi(id,i);agg()};c.append(b)});agg()}
 const T={apri:L('Apri sequenza…','Open sequence…'),capo:L('Da capo','Restart'),ferma:L('Ferma tutte le note','Stop all notes'),n1:L('Dita insieme','Fingers together'),n2:L('Entro','Within'),
-  n3:L('Dinamica','Dynamics'),n4:L('Alla fine','At the end'),n5:L('Suono interno','Built-in sound'),n6:L('Tastiera','Keyboard'),n7:L('Uscita MIDI','MIDI output'),midi:L('Collega tastiera o DAW via MIDI','Connect a keyboard or DAW over MIDI')};
+  n3:L('Dinamica','Dynamics'),n4:L('Alla fine','At the end'),n5:L('Suono interno','Built-in sound'),n6:L('Tastiera','Keyboard'),n7:L('Uscita MIDI','MIDI output'),n8:L('Canale tastiera','Keyboard ch.'),midi:L('Collega tastiera o DAW via MIDI','Connect a keyboard or DAW over MIDI')};
 for(const k in T)$(k).textContent=T[k];
 $('finestra').value=mem.leggi('finestra',40);$('finestra').setAttribute('aria-label',L('Entro quanti millisecondi','Within how many milliseconds'));
 const fin=()=>{M.finestra=+$('finestra').value;$('ms').textContent=M.finestra+' ms'};$('finestra').oninput=()=>{fin();mem.scrivi('finestra',M.finestra)};fin();
@@ -270,7 +280,7 @@ scelta('suono',[L('Spento','Off'),L('Acceso','On')],1,v=>{if(!v&&ctx)suonaIntern
 let accesso=null,portaIn=null;
 if(navigator.requestMIDIAccess){$('midi').hidden=false;
   $('midi').onclick=async()=>{try{accesso=await navigator.requestMIDIAccess()}catch(e){avvisa(L('Il browser non ha dato accesso al MIDI.','The browser denied MIDI access.'));return}
-    $('midi').hidden=true;$('rigaIn').hidden=$('rigaOut').hidden=false;accesso.onstatechange=porte;porte();misura()};
+    $('midi').hidden=true;$('rigaIn').hidden=$('rigaCan').hidden=$('rigaOut').hidden=false;accesso.onstatechange=porte;porte();misura()};
 }else{$('nota').hidden=false;$('nota').textContent=L('Safari su iPhone non dà accesso al MIDI: qui si suona con le dita e il suono interno.',"Safari on iPhone has no MIDI access: play with your fingers and the built-in sound.")}
 function porte(){
   const riempi=(id,mappa,vuoto)=>{const s=$(id),v=mem.leggi(id,'');s.textContent='';s.add(new Option(vuoto,''));for(const p of mappa.values())if(p.state!=='disconnected')s.add(new Option(p.name||'MIDI',p.id));
@@ -279,6 +289,9 @@ function porte(){
   const ni=i?accesso.inputs.get(i):null,no=o?accesso.outputs.get(o):null;
   if(ni!==portaIn||no!==portaOut){silenzio();if(portaIn)portaIn.onmidimessage=null;portaIn=ni;portaOut=no;if(ni)ni.onmidimessage=e=>{M.ricevi(e.data,performance.now());cambia()}}}
 for(const id of['ingresso','uscita'])$(id).onchange=e=>{mem.scrivi(id,e.target.value);porte()};
+
+{const c=$('canaleIn');c.add(new Option(L('Tutti','All'),-1));for(let i=0;i<16;i++)c.add(new Option(L('Canale ','Channel ')+(i+1),i));
+c.value=mem.leggi('canaleIn',-1);M.canaleIn=+c.value;c.onchange=()=>{silenzio();M.canaleIn=+c.value;mem.scrivi('canaleIn',c.value)}}
 
 // ---------- Avvio ----------
 let schermo=null;async function sveglio(){try{if(navigator.wakeLock&&document.visibilityState==='visible')schermo=await navigator.wakeLock.request('screen')}catch(e){}}
