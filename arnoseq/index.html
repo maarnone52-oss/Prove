@@ -57,9 +57,14 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--acceso);height:30px}
 .foglio h2{margin:0;font-size:19px}.foglio p{margin:0;line-height:1.45}
 .foglio input{font:inherit;font-size:16px;color:var(--testo);background:var(--piano);border:1px solid #4F5561;border-radius:10px;padding:10px;width:100%;-webkit-user-select:text;user-select:text}
 .foglio .riga{justify-content:flex-end;flex-wrap:wrap}.primo{background:var(--acceso);color:#1B1D22;font-weight:600}
-#aiuto{position:fixed;inset:0;z-index:7;background:var(--fondo);overflow-y:auto;-webkit-overflow-scrolling:touch;line-height:1.5;font-size:16px;padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 18px) calc(env(safe-area-inset-bottom) + 30px) calc(env(safe-area-inset-left) + 18px)}
-#aiuto>div{max-width:680px;margin:auto}#aiuto header{position:sticky;top:0;background:var(--fondo);display:flex;align-items:center;justify-content:space-between;padding:6px 0;gap:10px}
-#aiuto h1{font-size:24px;margin:0}#aiuto h2{font-size:18px;margin:26px 0 4px;color:var(--acceso)}#aiuto ul{margin:6px 0;padding-left:20px}#aiuto li{margin:5px 0}
+#aiuto,#scaletta{position:fixed;inset:0;z-index:7;background:var(--fondo);overflow-y:auto;-webkit-overflow-scrolling:touch;line-height:1.5;font-size:16px;padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 18px) calc(env(safe-area-inset-bottom) + 30px) calc(env(safe-area-inset-left) + 18px)}
+#aiuto>div,#scaletta>div{max-width:680px;margin:auto}#aiuto header,#scaletta header{position:sticky;top:0;background:var(--fondo);display:flex;align-items:center;justify-content:space-between;padding:6px 0;gap:10px}
+#scaletta{z-index:4}#scaletta header{z-index:1}#scaletta h1{flex:1}#scVuota{color:var(--tenue)}#scOrdina[aria-pressed=true]{background:var(--testo);color:#1B1D22}
+.voce{display:flex;gap:6px;align-items:center;margin:8px 0}.voce .vai{flex:1;height:auto;min-height:60px;border-radius:14px;display:flex;align-items:center;gap:12px;text-align:left;padding:8px 14px}
+.voce .num{flex:0 0 30px;font-size:20px;font-variant-numeric:tabular-nums;color:var(--tenue);text-align:right}.voce .tit{flex:1;min-width:0;font-size:18px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.voce small{display:block;font-size:13px;font-weight:400;opacity:.7;overflow:hidden;text-overflow:ellipsis}
+.voce .vai[aria-current=true]{background:var(--acceso);color:#1B1D22}.voce .vai[aria-current=true] .num{color:#1B1D22}.voce .piccolo{flex:0 0 44px;height:48px;padding:0;border-radius:12px;font-size:17px}
+#apriScal{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+#aiuto h1,#scaletta h1{font-size:24px;margin:0}#aiuto h2{font-size:18px;margin:26px 0 4px;color:var(--acceso)}#aiuto ul{margin:6px 0;padding-left:20px}#aiuto li{margin:5px 0}
 #storia{flex:none}#insNota[aria-pressed=true]{background:var(--acceso);color:#1B1D22}#insPrima,#insDopo,#insNota{font-size:14px;white-space:nowrap}#storia button{height:40px;border-radius:20px;font-size:14px;white-space:nowrap}#annulla,#ripeti{background:var(--acceso);color:#1B1D22;font-weight:700;font-variant-numeric:tabular-nums}#storia #annulla:disabled,#storia #ripeti:disabled{background:var(--tasto);color:var(--testo)}
 #scrivi[aria-pressed=true]{background:var(--testo);color:#1B1D22}#voci button.acceso,#voci button.acceso[aria-pressed=true]{background:#FF9A1F;color:#1B1D22}#voci .tasti{color:var(--acceso)}
 /* rotella jog/shuttle, come in ARNOCUT */
@@ -82,7 +87,7 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--acceso);height:30px}
 <div id="app">
 <div id="suona">
  <div class="riga"><button id="apri"></button><span id="nome"></span><button id="salva"></button><button id="aiutami" class="tondo">?</button><input id="file" type="file" accept=".mid,.midi,audio/midi,audio/mid,audio/x-midi" hidden></div>
- <div class="riga" id="filtro"><select id="traccia"></select><select id="canale"></select></div>
+ <div class="riga" id="filtro"><button id="apriScal"></button><select id="traccia"></select><select id="canale"></select></div>
  <div id="finestraNote"><div id="scorri"><div id="largo"><canvas id="tela"></canvas></div></div><div id="zoom"><button id="zMeno">−</button><button id="zPiu">+</button></div></div><div id="targaBox"><div id="targa" hidden></div></div>
  <canvas id="piano" role="img"></canvas>
  <div id="jogRow"><button id="paB" class="pa"></button><canvas id="jogW" role="slider" tabindex="0"></canvas><button id="paF" class="pa"></button><button id="jogM"></button></div>
@@ -117,6 +122,9 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--acceso);height:30px}
 </div></div>
 <div id="avviso" role="status" hidden></div>
 <div id="dialogo" class="velo" hidden><div class="foglio" role="dialog" aria-modal="true"><h2 id="dT"></h2><p id="dP"></p><input id="dI" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="riga" id="dB"></div></div></div>
+<div id="scaletta" role="dialog" aria-modal="true" hidden><div><header><h1 id="scT"></h1><button id="scOrdina" aria-pressed="false"></button><button id="scChiudi"></button></header>
+ <div class="riga pari"><button id="scFile"></button><button id="scQuesta"></button></div><input id="fileS" type="file" accept=".mid,.midi,audio/midi,audio/mid,audio/x-midi" multiple hidden>
+ <p id="scVuota"></p><div id="scLista"></div></div></div>
 <div id="aiuto" role="dialog" aria-modal="true" hidden></div>
 <script src="aiuto.js"></script>
 <script>
@@ -504,14 +512,14 @@ function etichette(){ // conteggi aggiornati dopo le modifiche
 function filtra(cambiato){ // traccia e canale insieme; se non hanno note in comune vince l'ultimo scelto
   const t=$('traccia'),c=$('canale');let p=faiPassi(brano,+t.value,+c.value);
   if(!p.length){(cambiato==='canale'?t:c).value=-1;p=faiPassi(brano,+t.value,+c.value)}
-  if(cambiato){mem.scrivi('traccia',t.value);mem.scrivi('canale',c.value)}
+  if(cambiato){mem.scrivi('traccia',t.value);mem.scrivi('canale',c.value);segnaVoce()}
   // si resta allo stesso punto del brano, anche mentre suona
   const ora=performance.now(),qui=P.attivo?P.posizione(ora):M.prossimo&&M.passi[M.prossimo]?M.passi[M.prossimo].ms:-1;
   lasciaTasti();sel.clear();passoSel=-1;M.carica(p);if(P.attivo)P.filtro(ora);if(qui>=0){let i=p.findIndex(x=>x.ms>=qui-.01);M.vai(i<0?0:i)}
   vecchio=-1;misura();pannello()}
 const daB64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 function ricorda(d,nome){let t='';for(let i=0;i<d.length;i+=8192)t+=String.fromCharCode(...d.subarray(i,i+8192));return mem.scrivi('dati',btoa(t))&&mem.scrivi('nome',nome)}
-async function apriFile(f){if(f&&modificato&&!await chiedi(L('Modifiche non salvate','Unsaved changes'),L('Aprendo un altro file perdi le modifiche a questa sequenza.','Opening another file discards the changes to this sequence.'),null,L('Apri lo stesso','Open anyway')))return;if(f)apriDati(new Uint8Array(await f.arrayBuffer()),f.name,true)}
+async function apriFile(f){if(!f)return;const d=new Uint8Array(await f.arrayBuffer());if(corrente())fissaVoce();else if(modificato&&!await chiedi(L('Modifiche non salvate','Unsaved changes'),L('Aprendo un altro file perdi le modifiche a questa sequenza.','Opening another file discards the changes to this sequence.'),null,L('Apri lo stesso','Open anyway')))return;const id=scal.ora;scal.ora=null;if(apriDati(d,f.name,true))attuale(null);else scal.ora=id}
 $('apri').onclick=()=>$('file').click();
 $('file').onchange=e=>{apriFile(e.target.files[0]);e.target.value=''};
 for(const id of['traccia','canale'])$(id).onchange=()=>filtra(id);
@@ -603,6 +611,50 @@ function domanda(titolo,testo,bottoni){return new Promise(ok=>{$('dT').textConte
   for(const[t,v,c]of bottoni){const x=document.createElement('button');x.textContent=t;x.className=c;x.onclick=()=>{$('dialogo').hidden=true;ok(v)};b.append(x)}$('dialogo').hidden=false;b.lastChild.focus()})}
 
 // ---------- Modifica delle note ----------
+/* ---------- Scaletta ----------
+   Ogni voce tiene una sua copia della sequenza, con traccia, canale, velocità e modi: si richiama con un tocco, senza domande.
+   Le modifiche a una voce restano nella voce. */
+const scal={voci:[],ora:null,sporca:false,db:null,t:0},corrente=()=>scal.voci.find(v=>v.id===scal.ora);
+const conDb=f=>new Promise((si,no)=>{if(!scal.db)return no();const t=scal.db.transaction('voci','readwrite');f(t.objectStore('voci'));t.oncomplete=si;t.onerror=t.onabort=no});
+const custodisci=(...v)=>conDb(m=>v.forEach(x=>m.put(x))).catch(()=>avvisa(L('Non riesco a conservare la scaletta su questo dispositivo.',"Can't keep the setlist on this device.")));
+async function apriScaletta(){
+  try{scal.db=await new Promise((si,no)=>{const q=indexedDB.open('arnoseq',1);q.onupgradeneeded=()=>q.result.createObjectStore('voci',{keyPath:'id'});q.onsuccess=()=>si(q.result);q.onerror=no});
+    const v=await new Promise((si,no)=>{const q=scal.db.transaction('voci').objectStore('voci').getAll();q.onsuccess=()=>si(q.result);q.onerror=no});scal.voci.push(...v.sort((a,b)=>a.pos-b.pos));if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
+  const o=mem.leggi('scalOra','');if(scal.voci.some(v=>v.id===o))scal.ora=o;mostraScaletta()}
+function attuale(id){scal.ora=id;mem.scrivi('scalOra',id||'');mostraScaletta()}
+function segnaVoce(){clearTimeout(scal.t);scal.t=setTimeout(fissaVoce,500)}
+const testoScelto=id=>{const o=$(id).selectedOptions[0];return o?o.text.replace(/ · \d+ \S+$/,''):''};
+function fissaVoce(){clearTimeout(scal.t);const v=corrente();if(!v||!brano)return;
+  v.imp={traccia:$('traccia').value,canale:$('canale').value,velocita:+$('velocita').value,insieme:scelte.insieme.leggi(),dinamica:scelte.dinamica.leggi(),fine:scelte.fine.leggi()};
+  if(scal.sporca){v.dati=scriviMidi(brano);scal.sporca=false}
+  v.mod=modificato;v.nome=$('nome').textContent;v.info=[$('traccia').hidden?'':testoScelto('traccia'),v.imp.velocita===100?'':v.imp.velocita+'%'].filter(Boolean).join(' · ');custodisci(v);mostraScaletta()}
+function nuovaVoce(dati,nome){return{id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),nome,dati,imp:null,mod:false,info:'',pos:scal.voci.length}}
+async function richiama(id){const v=scal.voci.find(x=>x.id===id);if(!v)return;
+  if(id===scal.ora){fermaAscolto();lasciaTasti();rotella.done();M.vai(0);cambia();chiudiScaletta();return} // è già questa: da capo
+  if(corrente())fissaVoce();else if(modificato&&!await chiedi(L('Modifiche non salvate','Unsaved changes'),L('Questa sequenza non è nella scaletta: passando a un\'altra perdi le modifiche.','This sequence is not in the setlist: switching to another discards its changes.'),null,L('Passa lo stesso','Switch anyway')))return;
+  molla();if(modo)scelte.modi.metti(0);scal.ora=null;const p=v.imp;
+  velocita(p?p.velocita:100);if(p)for(const k of['insieme','dinamica','fine'])scelte[k].metti(p[k]);mem.scrivi('traccia',p?p.traccia:'');mem.scrivi('canale',p?p.canale:'');
+  if(!apriDati(v.dati,v.nome,false,v.mod)){mostraScaletta();return}
+  scal.sporca=false;attuale(id);ricorda(v.dati,v.nome);fissaVoce();chiudiScaletta()}
+async function aggiungiFile(lista){const nuove=[];let no=0;for(const f of lista){const d=new Uint8Array(await f.arrayBuffer());try{leggiMidi(d);const v=nuovaVoce(d,f.name);v.pos+=nuove.length;nuove.push(v)}catch(e){no++}}
+  scal.voci.push(...nuove);if(nuove.length)await custodisci(...nuove);mostraScaletta();if(no)avvisa(L('File non validi, non aggiunti: ','Invalid files, not added: ')+no)}
+function aggiungiQuesta(){if(corrente())return;const v=nuovaVoce(scriviMidi(brano),$('nome').textContent);scal.voci.push(v);scal.sporca=false;attuale(v.id);fissaVoce()}
+function sposta(i,d){const a=scal.voci,j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];a.forEach((v,k)=>v.pos=k);custodisci(a[i],a[j]);mostraScaletta()}
+async function togliVoce(i){const v=scal.voci[i];if(v.mod&&!await chiedi(L('Togliere dalla scaletta?','Remove from the setlist?'),L('Questa sequenza ha modifiche mai salvate in un file.','This sequence has changes never saved to a file.'),null,L('Togli','Remove')))return;
+  scal.voci.splice(scal.voci.indexOf(v),1);scal.voci.forEach((x,k)=>x.pos=k);if(scal.ora===v.id)attuale(null);conDb(m=>{m.delete(v.id);scal.voci.forEach(x=>m.put(x))}).catch(()=>{});mostraScaletta()}
+let ordina=false;
+function mostraScaletta(){const k=scal.voci.findIndex(v=>v.id===scal.ora);$('apriScal').textContent=k<0?L('☰ Scaletta','☰ Setlist'):'☰ '+(k+1)+' / '+scal.voci.length;
+  if($('scaletta').hidden)return;const z=$('scLista');z.textContent='';$('scVuota').hidden=scal.voci.length>0;$('scOrdina').hidden=!scal.voci.length;$('scQuesta').disabled=!!corrente();$('scOrdina').setAttribute('aria-pressed',ordina);$('scOrdina').textContent=ordina?L('Fatto','Done'):L('Ordina','Arrange');
+  scal.voci.forEach((v,i)=>{const r=document.createElement('div');r.className='voce';const b=document.createElement('button');b.className='vai';b.setAttribute('aria-current',v.id===scal.ora);
+    const n=document.createElement('span');n.className='num';n.textContent=i+1;const t=document.createElement('span');t.className='tit';t.textContent=v.nome.replace(/\.midi?$/i,'')+(v.mod?' •':'');if(v.info){const q=document.createElement('small');q.textContent=v.info;t.append(q)}
+    b.append(n,t);b.onclick=()=>ordina?0:richiama(v.id);r.append(b);
+    if(ordina)for(const[s,e,f,no]of[['▲',L('Su','Up'),()=>sposta(i,-1),!i],['▼',L('Giù','Down'),()=>sposta(i,1),i===scal.voci.length-1],['✕',L('Togli','Remove'),()=>togliVoce(i),false]]){const q=document.createElement('button');q.className='piccolo';q.textContent=s;q.setAttribute('aria-label',e+' '+v.nome);q.disabled=no;q.onclick=f;r.append(q)}
+    z.append(r)})}
+function chiudiScaletta(){$('scaletta').hidden=true;ordina=false}
+$('apriScal').onclick=()=>{lasciaTasti();if(corrente())fissaVoce();$('scaletta').hidden=false;mostraScaletta();const a=$('scLista').querySelector('[aria-current=true]');if(a)a.scrollIntoView({block:'center'});else $('scaletta').scrollTop=0};
+$('scChiudi').onclick=chiudiScaletta;$('scOrdina').onclick=()=>{ordina=!ordina;mostraScaletta()};$('scFile').onclick=()=>$('fileS').click();$('scQuesta').onclick=aggiungiQuesta;
+$('fileS').onchange=e=>{const l=[...e.target.files];e.target.value='';aggiungiFile(l)};addEventListener('pagehide',()=>fissaVoce());
+
 let piu=false,tBozza,salvata,entrata; // ultima modifica al momento del salvataggio e dell'ingresso in Modifica
 const tuttoPasso=i=>{const q=piu;piu=false;seleziona(i,null);piu=q};
 function storia(){for(const[id,l,t]of[['annulla',fatte,L('↶ Annulla','↶ Undo')],['ripeti',disfatte,L('↷ Ripeti','↷ Redo')]]){$(id).disabled=!l.length;$(id).textContent=t+(l.length?' '+l.length:'')}}
@@ -657,8 +709,8 @@ function applica(lista,campo){P.zitto(performance.now());for(const m of lista)Ob
 function dopo(){const N=brano.note;for(let i=1;i<N.length;i++)if(N[i].t<N[i-1].t){N.sort((a,b)=>a.t-b.t);break} // un passo inserito può aver spostato delle note
   durate(brano);const prima=M.passi.length;M.passi=faiPassi(brano,+$('traccia').value,+$('canale').value);
   if(M.passi.length!==prima){M.vai(Math.max(0,Math.min(M.prossimo,M.passi.length-1)));if(passoSel>=M.passi.length)passoSel=M.passi.length-1;misura()}P.i=P.attivo?P.da(P.posizione(performance.now()+P.ANTICIPO)):0;
-  for(const x of[...sel])if(x.x||x.z)sel.delete(x);segna(fatte[fatte.length-1]!==salvata);clearTimeout(tBozza);tBozza=setTimeout(bozza,400);etichette();pannello();vecchio=-1;cambia()}
-function bozza(){if(tBozza===undefined)return;clearTimeout(tBozza);tBozza=undefined;ricorda(scriviMidi(brano),$('nome').textContent)}
+  for(const x of[...sel])if(x.x||x.z)sel.delete(x);segna(fatte[fatte.length-1]!==salvata);clearTimeout(tBozza);tBozza=setTimeout(bozza,400);scal.sporca=true;etichette();pannello();vecchio=-1;cambia()}
+function bozza(){if(tBozza===undefined)return;clearTimeout(tBozza);tBozza=undefined;ricorda(scriviMidi(brano),$('nome').textContent);fissaVoce()}
 function modifica(note,fn,suona=true){if(!note.length)return;const l=note.map(o=>({o,prima:foto(o),poi:Object.assign(foto(o),fn(o))}));
   if(l.some(m=>m.poi.n<0||m.poi.n>127)){avvisa(L('Una nota uscirebbe dai limiti del MIDI.','A note would go out of the MIDI range.'));return}
   gesto=null;registra(l);applica(l,'poi');
@@ -717,7 +769,7 @@ async function salva(){
   let nome=await chiedi(L('Salva la sequenza','Save the sequence'),L('Crea un nuovo file MIDI con tutte le tracce e le tue modifiche. Il file di partenza non cambia.','Creates a new MIDI file with every track and your changes. The original file is not touched.'),prop+'.mid',L('Salva','Save'));
   if(!nome)return false;nome=nome.replace(/[\/\\:*?"<>|]/g,'-');if(!/\.midi?$/i.test(nome))nome+='.mid';
   const d=scriviMidi(brano),f=new File([d],nome,{type:'audio/midi'});
-  const fatto=()=>{$('nome').textContent=nome;salvata=fatte[fatte.length-1];clearTimeout(tBozza);tBozza=undefined;segna(false);ricorda(d,nome)};
+  const fatto=()=>{$('nome').textContent=nome;salvata=fatte[fatte.length-1];clearTimeout(tBozza);tBozza=undefined;segna(false);ricorda(d,nome);fissaVoce()};
   if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[f]})){
     try{await navigator.share({files:[f]});fatto();return true}catch(e){if(e.name==='AbortError')return false}} // su iPhone: «Salva su File»
   const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=nome;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);fatto();avvisa(L('Salvato: ','Saved: ')+nome);return true}
@@ -741,15 +793,16 @@ $('aiutami').onclick=aiuto;if(window.AIUTO&&mem.leggi('aiuto','')!==window.AIUTO
 
 // ---------- Velocità dell'ascolto automatico ----------
 function mostraVelocita(){const v=Math.round(P.vel*100),q=brano?brano.tempi.filter(x=>x.ms<=(M.passi[Math.min(M.prossimo,M.passi.length-1)]||{ms:0}).ms+.01).pop():null,t=v+'%'+(q?' · '+Math.round(6e7/q.us*P.vel)+' BPM':'');if($('velV').textContent!==t)$('velV').textContent=t}
-function velocita(v){v=Math.min(200,Math.max(25,Math.abs(v-100)<4?100:v));P.velocita(v/100,performance.now());$('velocita').value=v;mem.scrivi('velocita',v);cambia()}
+function velocita(v){v=Math.min(200,Math.max(25,Math.abs(v-100)<4?100:v));P.velocita(v/100,performance.now());$('velocita').value=v;mem.scrivi('velocita',v);cambia();segnaVoce()}
 $('velocita').oninput=e=>velocita(+e.target.value);$('velV').onclick=()=>velocita(100);velocita(+mem.leggi('velocita',100)||100);
 
 // ---------- Regolazioni ----------
+const scelte={};
 function scelta(id,nomi,def,fai,prima){ // prima: può dire di no al cambio
   const c=$(id);let v=Math.min(nomi.length-1,+mem.leggi(id,def)||0);
   const agg=()=>{[...c.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===v));fai(v);cambia()};
-  nomi.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=async()=>{if(prima&&i!==v&&!await prima(i))return;v=i;mem.scrivi(id,i);agg()};c.append(b)});agg()}
-const T={apri:L('Apri…','Open…'),salva:L('Salva…','Save…'),m1:L('Durata','Length'),nV:L('Velocità','Speed'),paB:L('◀︎ passo','◀︎ step'),paF:L('passo ▶︎','step ▶︎'),m2:L('Forza','Velocity'),m3:L('Cancellando','When deleting'),insPrima:L('＋ Passo prima','＋ Step before'),insDopo:L('＋ Passo dopo','＋ Step after'),insNota:L('＋ Nota','＋ Note'),ottG:L('−8ª','−Oct'),ottS:L('+8ª','+Oct'),piu:L('Più note','Multi'),tutte:L('Tutte','All'),cancella:L('Cancella','Delete'),rimetti:L('Rimetti','Restore'),scrivi:L('Scrivi dai tasti','Write from keys'),capo:L('Da capo','Restart'),ferma:L('Ferma le note','Stop notes'),n1:L('Dita insieme','Fingers together'),n2:L('Entro','Within'),
+  nomi.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=async()=>{if(prima&&i!==v&&!await prima(i))return;v=i;mem.scrivi(id,i);agg();segnaVoce()};c.append(b)});scelte[id]={leggi:()=>v,metti:i=>{v=i;mem.scrivi(id,i);agg()}};agg()}
+const T={apri:L('Apri…','Open…'),salva:L('Salva…','Save…'),m1:L('Durata','Length'),scT:L('Scaletta','Setlist'),scChiudi:L('Chiudi','Close'),scFile:L('＋ Aggiungi file…','＋ Add files…'),scQuesta:L('＋ Quella aperta','＋ The open one'),scVuota:L('Aggiungi le sequenze del concerto, poi richiamale con un tocco. Ognuna ricorda traccia, canale, velocità e modi.','Add the sequences for your show, then recall them with one tap. Each one remembers its track, channel, speed and modes.'),nV:L('Velocità','Speed'),paB:L('◀︎ passo','◀︎ step'),paF:L('passo ▶︎','step ▶︎'),m2:L('Forza','Velocity'),m3:L('Cancellando','When deleting'),insPrima:L('＋ Passo prima','＋ Step before'),insDopo:L('＋ Passo dopo','＋ Step after'),insNota:L('＋ Nota','＋ Note'),ottG:L('−8ª','−Oct'),ottS:L('+8ª','+Oct'),piu:L('Più note','Multi'),tutte:L('Tutte','All'),cancella:L('Cancella','Delete'),rimetti:L('Rimetti','Restore'),scrivi:L('Scrivi dai tasti','Write from keys'),capo:L('Da capo','Restart'),ferma:L('Ferma le note','Stop notes'),n1:L('Dita insieme','Fingers together'),n2:L('Entro','Within'),
   n3:L('Dinamica','Dynamics'),n4:L('Alla fine','At the end'),n5:L('Generatore','Built-in sound'),n6:L('Tastiera','Keyboard'),n7:L('Porta MIDI out','MIDI out port'),n9:L('Suona su','Play on'),n10:L('Play della DAW','DAW Play'),n8:L('Canale tastiera','Keyboard ch.'),midi:L('Collega tastiera o DAW via MIDI','Connect a keyboard or DAW over MIDI')};
 for(const k in T)$(k).textContent=T[k];
 $('aiutami').setAttribute('aria-label',L('Aiuto','Help'));$('zMeno').setAttribute('aria-label',L('Rimpicciolisci','Zoom out'));$('zPiu').setAttribute('aria-label',L('Ingrandisci','Zoom in'));$('velocita').setAttribute('aria-label',T.nV);$('velV').title=L('Tocca per tornare al 100%','Tap to go back to 100%');
@@ -798,5 +851,5 @@ new ResizeObserver(misura).observe(sc);new ResizeObserver(cambia).observe(pf);
 const ESEMPIO='TVRoZAAAAAYAAQABAeBNVHJrAAABRQD/AxFBcnBlZ2dpIGUgYWNjb3JkaQCQPGSBXDwAFEBkgVxAABRDZIFcQwAUSGSBXEgAFENkgVxDABRAZIFcQAAUPGQEQGQEQ2QESGSDQDwAAEAAAEMAAEgAFDlkgVw5ABQ8ZIFcPAAUQGSBXEAAFEVkgVxFABRAZIFcQAAUPGSBXDwAFDlkBDxkBEBkBEVkg0A5AAA8AABAAABFABQ1ZIFcNQAUOWSBXDkAFDxkgVw8ABRBZIFcQQAUPGSBXDwAFDlkgVw5ABQ1ZAQ5ZAQ8ZARBZINANQAAOQAAPAAAQQAUN2SBXDcAFDtkgVw7ABQ+ZIFcPgAUQ2SBXEMAFD5kgVw+ABQ7ZIFcOwAUN2QEO2QEPmQEQ2SDQDcAADsAAD4AAEMAFDBkBDxkBEBkBENkBEhkjlwwAAA8AABAAABDAABIAAD/LwA=',salvato=mem.leggi('dati','');let fatto=false;
 if(salvato)try{fatto=apriDati(daB64(salvato),mem.leggi('nome','Sequenza.mid'),false,mem.leggi('bozza',''))}catch(e){}
 if(!fatto)apriDati(daB64(ESEMPIO),L('Esempio.mid','Example.mid'),false);
-statoZona();mostraAscolto();giro();
+statoZona();mostraAscolto();giro();apriScaletta();
 </script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body></html>

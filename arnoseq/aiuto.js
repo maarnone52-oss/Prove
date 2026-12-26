@@ -1,6 +1,6 @@
 // Testo dell'aiuto di ARNOSEQ. A ogni aggiornamento: cambiare «versione», aggiungere una voce in cima a «novita»
 // e correggere la guida. La prova automatica controlla che la versione sia la stessa dell'app.
-window.AIUTO={versione:'0.12',
+window.AIUTO={versione:'0.13',
 it:{
 guida:[
 ['Che cosa fa',[
@@ -9,6 +9,12 @@ guida:[
 ['Aprire una sequenza',[
  '«Apri…» carica un file .mid. Il file resta sul tuo dispositivo.',
  'Con i menu Traccia e Canale scegli quali note suonare. Puoi cambiarli anche durante l\'ascolto.']],
+['Scaletta',[
+ '«☰ Scaletta» apre l\'elenco. «＋ Aggiungi file…» ne aggiunge anche più insieme, «＋ Quella aperta» aggiunge la sequenza che hai davanti.',
+ 'Tocca una sequenza per richiamarla: si carica dal primo passo, senza domande. Se è già quella aperta, riparte da capo.',
+ 'Ogni voce ricorda traccia, canale, velocità, «Dita insieme», «Dinamica» e «Alla fine».',
+ 'La scaletta tiene una sua copia dei file. Le modifiche alle note restano nella voce; un pallino indica quelle mai salvate in un file. Cambiando sequenza, Annulla e Ripeti ripartono da zero.',
+ '«Ordina» mostra le frecce per spostare le voci e la ✕ per toglierle.']],
 ['Suonare',[
  'Il primo tocco sulla zona grande accende il suono, i successivi suonano. Più in alto tocchi, più la nota è forte.',
  'Dita insieme: con A ogni dito fa avanzare di un passo; con B le dita appoggiate quasi insieme valgono uno. «Entro» regola quanto vicine devono essere.',
@@ -61,6 +67,7 @@ guida:[
  'Su iPhone, in Safari: Condividi, poi «Aggiungi alla schermata Home». Funziona anche senza internet.',
  'Per aggiornare, chiudi l\'app e riaprila con internet attivo. Un pallino sul «?» segnala le novità.']]],
 novita:[
+['0.13',['Scaletta: metti in ordine le sequenze del concerto e richiamale con un tocco.']],
 ['0.12',['«＋ Nota» ti fa decidere quale nota aggiungere: premi uno o più tasti, oppure sceglila dall\'elenco.']],
 ['0.11',['Collegata al MIDI, al Play della DAW la sequenza torna da capo. Puoi spegnerlo in «Play della DAW».']],
 ['0.10',['Cancellando puoi lasciare il passo vuoto oppure togliere anche il passo.','Inserisci un passo prima o dopo quello scelto, o una nota in più nell\'accordo.']],
@@ -77,6 +84,7 @@ en:{
 guida:[
 ['What it does',['You give the rhythm, the MIDI file gives the notes: each tap plays the next step of the sequence.','A step is a single note, a chord or an empty space.']],
 ['Opening a sequence',['“Open…” loads a .mid file. The file stays on your device.','The Track and Channel menus choose which notes to play. You can change them while listening too.']],
+['Setlist',['“☰ Setlist” opens the list. “＋ Add files…” adds one or more files, “＋ The open one” adds the sequence in front of you.','Tap a sequence to recall it: it loads from the first step, with no questions. If it is already open, it restarts.','Each entry remembers its track, channel, speed, “Fingers together”, “Dynamics” and “At the end”.','The setlist keeps its own copy of the files. Note changes stay in the entry; a dot marks those never saved to a file. When you switch sequence, Undo and Redo start afresh.','“Arrange” shows the arrows to move entries and the ✕ to remove them.']],
 ['Playing',['The first tap on the large area turns the sound on, the next ones play. The higher you tap, the louder the note.','Fingers together: with A each finger moves on one step; with B fingers placed almost together count as one. “Within” sets how close they must be.','Dynamics: loudness comes from your fingers or from the file.','At the end: the sequence stops or starts again.','An empty step is a rest: the tap moves on without a sound.']],
 ['Listening',['“▶ Listen” plays the piece by itself, in its own time. As soon as you play, it stops and you carry on by hand.','Tap a note in the drawing to hear just that one; tap the rest of the column to hear the chord. Hold to make it last.','The tap also moves the point you start from.','Speed changes the pace of listening, even while playing. Tap the value to go back to 100%. The saved file does not change.']],
 ['Zoom and keyboard',['Spread or pinch two fingers on the notes, or use − and +. With a mouse, turn the wheel over the notes: the zoom starts from where you point. Over the row of numbers the wheel scrolls.','The piano keyboard shows the notes of the current step, also when paused. Tap one or more keys to hear them: they light up in the steps too. In Play the sequence does not change.']],
@@ -87,6 +95,7 @@ guida:[
 ['MIDI keyboard and DAW',['Where the browser gives MIDI access, such as Chrome on a Mac, press “Connect a keyboard or DAW over MIDI”.','Choose the keyboard, its channel and the output port. “Play on” picks the built-in sound, MIDI or both.','“DAW Play”: with “Restart”, the sequence goes back to step 1 when the DAW starts. The DAW must send MIDI clock on the port chosen in “Keyboard”.','Safari on iPhone has no MIDI access: there you play and edit from the on-screen piano.']],
 ['Installing and updating',['On iPhone, in Safari: Share, then “Add to Home Screen”. It works without internet too.','To update, close the app and reopen it while online. A dot on “?” marks what\'s new.']]],
 novita:[
+['0.13',['Setlist: arrange the sequences for your show and recall them with one tap.']],
 ['0.12',['“＋ Note” lets you decide which note to add: press one or more keys, or pick it from the list.']],
 ['0.11',['When connected to MIDI, the sequence goes back to the beginning when the DAW starts playing. You can turn it off in “DAW Play”.']],
 ['0.10',['When deleting you can leave the step empty or remove the step too.','Insert a step before or after the selected one, or one more note in the chord.']],
