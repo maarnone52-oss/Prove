@@ -1,6 +1,6 @@
 // Testo dell'aiuto di ARNOSEQ. A ogni aggiornamento: cambiare «versione», aggiungere una voce in cima a «novita»
 // e correggere la guida. La prova automatica controlla che la versione sia la stessa dell'app.
-window.AIUTO={versione:'0.7',
+window.AIUTO={versione:'0.7.1',
 it:{
 guida:[
 ['Che cosa fa',[
@@ -50,6 +50,7 @@ guida:[
  'Su iPhone, in Safari: Condividi, poi «Aggiungi alla schermata Home». Funziona anche senza internet.',
  'Per aggiornare, chiudi l\'app e riaprila con internet attivo. Un pallino sul «?» segnala le novità.']]],
 novita:[
+['0.7.1',['Su schermo grande la tastiera di pianoforte tiene le proporzioni vere e aggiunge ottave; rotella e comandi hanno misure fisse.']],
 ['0.7',['Zoom orizzontale delle note: due dita, rotella del mouse o pulsanti − e +.','Tastiera di pianoforte che mostra la nota o l\'accordo del passo, anche in pausa.','Velocità dell\'ascolto automatico, dal 25% al 200%.']],
 ['0.5',['Rotella jog e shuttle come in ARNOCUT, per muoversi nella sequenza.']],
 ['0.4',['Modifica delle note: altezza, durata e forza.','Cancellazione di una o più note, con il passo che resta vuoto.','Tocca o tieni premuta una nota per sentirla, o la colonna per l\'accordo.','Salvataggio dell\'intera sequenza in un nuovo file MIDI.','Questo aiuto, che cambia a ogni versione.']],
@@ -69,6 +70,7 @@ guida:[
 ['MIDI keyboard and DAW',['Where the browser gives MIDI access, such as Chrome on a Mac, press “Connect a keyboard or DAW over MIDI”.','Choose the keyboard, its channel and the output port. “Play on” picks the built-in sound, MIDI or both.','Safari on iPhone has no MIDI access: there you play with your fingers and the built-in sound.']],
 ['Installing and updating',['On iPhone, in Safari: Share, then “Add to Home Screen”. It works without internet too.','To update, close the app and reopen it while online. A dot on “?” marks what\'s new.']]],
 novita:[
+['0.7.1',['On a large screen the piano keyboard keeps real proportions and adds octaves; the wheel and controls have a fixed size.']],
 ['0.7',['Horizontal zoom of the notes: two fingers, mouse wheel or the − and + buttons.','Piano keyboard showing the note or chord of the step, also when paused.','Speed of the automatic playback, from 25% to 200%.']],
 ['0.5',['Jog and shuttle wheel as in ARNOCUT, to move through the sequence.']],
 ['0.4',['Note editing: pitch, length and velocity.','Delete one or more notes, leaving the step empty.','Tap or hold a note to hear it, or the column for the chord.','Save the whole sequence to a new MIDI file.','This help, updated with every version.']],
