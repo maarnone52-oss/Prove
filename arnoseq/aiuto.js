@@ -1,6 +1,6 @@
 // Testo dell'aiuto di ARNOSEQ. A ogni aggiornamento: cambiare «versione», aggiungere una voce in cima a «novita»
 // e correggere la guida. La prova automatica controlla che la versione sia la stessa dell'app.
-window.AIUTO={versione:'0.10',
+window.AIUTO={versione:'0.11',
 it:{
 guida:[
 ['Che cosa fa',[
@@ -55,11 +55,13 @@ guida:[
 ['Tastiera MIDI e DAW',[
  'Dove il browser dà accesso al MIDI, per esempio Chrome sul Mac, premi «Collega tastiera o DAW via MIDI».',
  'Scegli la tastiera, il suo canale e la porta di uscita. «Suona su» decide se usare il generatore, il MIDI o entrambi.',
+ '«Play della DAW»: con «Da capo», quando la DAW parte la sequenza torna al passo 1. La DAW deve inviare il MIDI clock sulla porta scelta in «Tastiera».',
  'Safari su iPhone non dà accesso al MIDI: lì si suona e si modifica dal pianoforte sullo schermo.']],
 ['Installare e aggiornare',[
  'Su iPhone, in Safari: Condividi, poi «Aggiungi alla schermata Home». Funziona anche senza internet.',
  'Per aggiornare, chiudi l\'app e riaprila con internet attivo. Un pallino sul «?» segnala le novità.']]],
 novita:[
+['0.11',['Collegata al MIDI, al Play della DAW la sequenza torna da capo. Puoi spegnerlo in «Play della DAW».']],
 ['0.10',['Cancellando puoi lasciare il passo vuoto oppure togliere anche il passo.','Inserisci un passo prima o dopo quello scelto, o una nota in più nell\'accordo.']],
 ['0.9',['In Modifica trascini le note su e giù con il dito o il mouse: scattano di semitono in semitono.','Uscendo da Modifica ARNOSEQ chiede se vuoi salvare.']],
 ['0.8',['I tasti che premi si accendono nei passi, sul pianoforte e nei riquadri delle note.','In Modifica cambi note e accordi dal pianoforte sullo schermo o da una tastiera MIDI.','Annulla e Ripeti fino a 1000 livelli, con pulsanti grandi che contano le modifiche.']],
@@ -81,9 +83,10 @@ guida:[
 ['Editing from the keyboard',['In Edit, with “Write from keys” on, press one or more keys: together they become the chord of the selected step. It works with the on-screen piano and a connected MIDI keyboard.','If you selected just one note of a chord, the key changes only that one.','With “Multi” on each key is added to the chord; if the note is already there, it is removed. So you can build a chord with one finger or the mouse.','Changed notes keep their length and velocity; added ones take the length of the step and the velocity of the key.','With “Write from keys” off, keys only sound.']],
 ['Editing notes',['Choose “Edit”. Tap a note, or its name in the panel below, to select it. Tap the column to select the chord.','Drag a note up or down to change its pitch: it snaps to semitones, its name appears next to it and you hear it. Start from the column, away from the notes, to move the whole chord; with “Multi” on, all the selected notes.','“Multi” adds each tap to the selection. “All” selects the notes of the track and channel you see.','Pitch: −Oct, −1, +1 and +Oct move by an octave or a semitone, the menu sets an exact note.','Length and Velocity affect listening and the saved file. Length does not move the notes that follow.','“Delete”, or the ⌫ key on a computer, removes the selected notes. With “Leave empty” the step stays as a rest and “Restore” brings the notes back. With “Remove step” the step goes too; the timing of the other notes does not change.','“＋ Step before” and “＋ Step after” add an empty step next to the selected one: fill it by pressing keys, with “＋ Note” or from the pitch menu. The new step sits halfway in time between its neighbours and the rest does not move; only if there is no time left there, the following notes move forward a little.','“＋ Note” adds a note to the selected step: then drag it where you want.','“↶ Undo” and “↷ Redo” step through your changes, up to 1000. The number tells how many there are; the view goes back to the changed step.']],
 ['Saving',['“Save…” creates a new MIDI file with every track, the tempo and your changes. The original file is not touched.','When you leave Edit, ARNOSEQ asks whether to save. “Keep without saving” leaves the changes in the sequence, so you can try them and save later.','On iPhone, choose “Save to Files” in the sheet that opens.','The orange dot next to the name means changes not yet saved to a file. ARNOSEQ still remembers them when you reopen it.','Empty steps come back when you reopen the file in ARNOSEQ. Other programs see them as rests.']],
-['MIDI keyboard and DAW',['Where the browser gives MIDI access, such as Chrome on a Mac, press “Connect a keyboard or DAW over MIDI”.','Choose the keyboard, its channel and the output port. “Play on” picks the built-in sound, MIDI or both.','Safari on iPhone has no MIDI access: there you play and edit from the on-screen piano.']],
+['MIDI keyboard and DAW',['Where the browser gives MIDI access, such as Chrome on a Mac, press “Connect a keyboard or DAW over MIDI”.','Choose the keyboard, its channel and the output port. “Play on” picks the built-in sound, MIDI or both.','“DAW Play”: with “Restart”, the sequence goes back to step 1 when the DAW starts. The DAW must send MIDI clock on the port chosen in “Keyboard”.','Safari on iPhone has no MIDI access: there you play and edit from the on-screen piano.']],
 ['Installing and updating',['On iPhone, in Safari: Share, then “Add to Home Screen”. It works without internet too.','To update, close the app and reopen it while online. A dot on “?” marks what\'s new.']]],
 novita:[
+['0.11',['When connected to MIDI, the sequence goes back to the beginning when the DAW starts playing. You can turn it off in “DAW Play”.']],
 ['0.10',['When deleting you can leave the step empty or remove the step too.','Insert a step before or after the selected one, or one more note in the chord.']],
 ['0.9',['In Edit you drag notes up and down with your finger or the mouse: they snap to semitones.','When you leave Edit, ARNOSEQ asks whether to save.']],
 ['0.8',['The keys you press light up in the steps, on the piano and in the note boxes.','In Edit you change notes and chords from the on-screen piano or a MIDI keyboard.','Undo and Redo up to 1000 levels, with large buttons that count your changes.']],
