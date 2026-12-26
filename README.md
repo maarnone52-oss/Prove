@@ -19,6 +19,8 @@ provata sull'iPhone o sul Mac, e solo dopo la conferma passa all'app definitiva.
 **ARNOCODE offline:** `arnocode/` (/Prove/arnocode/) è la versione senza rete del corso di Swift.
 Non è una prova: viene copiata così com'è, con la sua copia offline.
 
+**ARNOSEQ web:** `arnoseq/` (/Prove/arnoseq/) si suona con le dita su una sequenza MIDI. È copiata così com'è, con la sua copia offline.
+
 Al momento della pubblicazione `tools/prepara.py` marca ogni copia come **PROVA**:
 striscia rossa in alto, icona con la scritta PROVA, nome «… PROVA» sulla Home,
 dati separati da quelli dell'app definitiva e nessuna copia offline.
