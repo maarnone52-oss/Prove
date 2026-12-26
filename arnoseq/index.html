@@ -28,7 +28,7 @@ button:active{background:#474C56}
 #largo{height:100%}#tela{position:sticky;left:0;display:block}
 #pos{font-size:22px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
 #prossima{color:var(--acceso);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.due button{flex:1}
+.due button{flex:1 1 auto;padding:0 8px;white-space:nowrap}#ascolta{background:var(--acceso);color:#1B1D22;font-weight:600;flex-basis:30%}
 #zona{flex:1 1 0;min-height:84px;position:relative;overflow:hidden;background:var(--tasto);border-radius:14px;touch-action:none;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--tenue);line-height:1.4}
 #zona.muta{color:var(--acceso)}
 #zona span{pointer-events:none;white-space:pre-line}
@@ -51,7 +51,7 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--acceso);height:30px}
  <div class="riga" id="filtro"><select id="traccia"></select><select id="canale"></select></div>
  <div id="scorri"><div id="largo"><canvas id="tela"></canvas></div></div>
  <div class="riga"><span id="pos"></span><span id="prossima"></span></div>
- <div class="riga due"><button id="capo"></button><button id="ferma"></button></div>
+ <div class="riga due"><button id="ascolta"></button><button id="capo"></button><button id="ferma"></button></div>
  <div id="zona" role="button" tabindex="0"><span id="scritta"></span></div>
 </div>
 <div id="regola">
@@ -59,10 +59,11 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--acceso);height:30px}
  <div class="riga" id="rigaMs"><span class="nome" id="n2"></span><input id="finestra" type="range" min="15" max="120"><span id="ms"></span></div>
  <div class="riga"><span class="nome" id="n3"></span><div class="scelta" id="dinamica"></div></div>
  <div class="riga"><span class="nome" id="n4"></span><div class="scelta" id="fine"></div></div>
- <div class="riga"><span class="nome" id="n5"></span><div class="scelta" id="suono"></div></div>
+ <div class="riga" id="rigaSuono"><span class="nome" id="n5"></span><div class="scelta" id="suono"></div></div>
  <button id="midi" hidden></button>
  <div class="riga" id="rigaIn" hidden><span class="nome" id="n6"></span><select id="ingresso"></select></div>
  <div class="riga" id="rigaCan" hidden><span class="nome" id="n8"></span><select id="canaleIn"></select></div>
+ <div class="riga" id="rigaModo" hidden><span class="nome" id="n9"></span><div class="scelta" id="modo"></div></div>
  <div class="riga" id="rigaOut" hidden><span class="nome" id="n7"></span><select id="uscita"></select></div>
  <div id="nota" hidden></div>
 </div></div>
@@ -76,35 +77,42 @@ function leggiMidi(d){ // Uint8Array -> {ppq, note:[{t,n,v,p}], parti:[{nome,can
   if(d.length-o<14||!te(o,'MThd'))throw 'formato';
   const u32=i=>((d[i]<<24|d[i+1]<<16|d[i+2]<<8|d[i+3])>>>0);
   const testa=u32(o+4),div=d[o+12]<<8|d[o+13];if(testa<6)throw 'formato';
-  const b={ppq:(div&0x8000)||!div?480:div,note:[],parti:[]};let q=o+8+testa,nt=-1;
+  const b={ppq:(div&0x8000)||!div?480:div,note:[],parti:[],tempi:[{t:0,us:500000}]};let q=o+8+testa,nt=-1;
   while(q+8<=d.length){
     const tr=te(q,'MTrk'),fine=Math.min(d.length,q+8+u32(q+4));let p=q+8;q=fine;if(!tr)continue;nt++;
-    let tick=0,st=0,nome='';const mie={};
+    let tick=0,st=0,nome='';const mie={},aperte=new Map;
     const v=()=>{let x=0;for(let i=0;i<4;i++){if(p>=fine)throw 0;const c=d[p++];x=x*128+(c&127);if(!(c&128))return x}throw 0};
     const u=()=>{if(p>=fine)throw 0;return d[p++]};
     try{while(p<fine){
       tick+=v();let c=u();
       if(c===255){const tipo=u(),n=v();if(p+n>fine)break;
         if(tipo===3&&!nome){const s=d.slice(p,p+n);try{nome=new TextDecoder('utf-8',{fatal:true}).decode(s)}catch(e){nome=String.fromCharCode(...s.slice(0,200))}}
+        if(tipo===0x51&&n===3)b.tempi.push({t:tick,us:(d[p]<<16|d[p+1]<<8|d[p+2])||500000});
         p+=n;if(tipo===0x2F)break;continue}
       if(c===0xF0||c===0xF7){const n=v();if(p+n>fine)break;p+=n;st=0;continue}
       let a;if(c&128){if(c>=0xF0)break;st=c;a=u()}else{if(!st)break;a=c}
       const t=st&0xF0,can=st&15,z=t===0xC0||t===0xD0?0:u();
       if(t===0x90&&(z&127)){
         if(!(can in mie)){mie[can]=b.parti.length;b.parti.push({traccia:nt,canale:can,note:0,nome:''})}
-        b.parti[mie[can]].note++;b.note.push({t:tick,n:a&127,v:z&127,p:mie[can]})}
+        b.parti[mie[can]].note++;const x={t:tick,n:a&127,v:z&127,p:mie[can],c:can,e:-1};b.note.push(x);const k=can*128+x.n;if(!aperte.has(k))aperte.set(k,[]);aperte.get(k).push(x)}
+      else if(t===0x80||t===0x90){const l=aperte.get(can*128+(a&127));if(l&&l.length)l.shift().e=tick}
     }}catch(e){if(e!==0)throw e}
+    for(const l of aperte.values())for(const x of l)x.e=tick;
     for(const k in mie)b.parti[mie[k]].nome=nome.replace(/\0/g,'').trim();
   }
   if(!b.note.length)throw 'vuoto';
-  b.note.sort((x,y)=>x.t-y.t||x.p-y.p||x.n-y.n);return b;
+  b.note.sort((x,y)=>x.t-y.t||x.p-y.p||x.n-y.n);b.tempi.sort((x,y)=>x.t-y.t);
+  let k=0,ms=0;for(const x of b.tempi){if(k){const y=b.tempi[k-1];ms+=(x.t-y.t)*y.us/1000/b.ppq}x.ms=ms;k++}
+  const inMs=t=>{let i=0,j=b.tempi.length-1;while(i<j){const m=(i+j+1)>>1;b.tempi[m].t<=t?i=m:j=m-1}const y=b.tempi[i];return y.ms+(t-y.t)*y.us/1000/b.ppq};
+  let ult=0;for(const x of b.note){x.ms=inMs(x.t);x.fine=Math.max(x.ms+40,inMs(x.e));ult=Math.max(ult,x.t,x.e)}
+  b.fine=Math.max(inMs(Math.ceil(ult/b.ppq)*b.ppq),...b.note.slice(-64).map(x=>x.fine));return b;
 }
 function faiPassi(b,traccia,canale){ // -1 = tutte, tutti
   const r=[],tol=Math.floor(b.ppq/24);let inizio=0;
   for(const x of b.note){const q=b.parti[x.p];if((traccia>=0&&q.traccia!==traccia)||(canale>=0&&q.canale!==canale))continue;
-    if(!r.length||x.t-inizio>tol){r.push([]);inizio=x.t}
+    if(!r.length||x.t-inizio>tol){const g=[];g.ms=x.ms;r.push(g);inizio=x.t}
     const g=r[r.length-1],k=g.find(y=>y.n===x.n);
-    if(k)k.v=Math.max(k.v,x.v);else if(g.length<16)g.push({n:x.n,v:x.v})}
+    if(k)k.v=Math.max(k.v,x.v);else if(g.length<16)g.push({n:x.n,v:x.v,c:x.c})}
   return r;
 }
 class Motore{
@@ -118,7 +126,7 @@ class Motore{
       if(this.conta[g[0].n]){this.tasti.set(id,g);for(const x of g)this.conta[x.n]++;return}}
     if(this.prossimo>=this.passi.length){if(!this.ricomincia){this.tasti.set(id,[]);return}this.prossimo=0}
     const g=this.passi[this.prossimo];this.tasti.set(id,g);
-    for(const x of g){if(this.conta[x.n]++)this.invia([0x80,x.n,0]);this.invia([0x90,x.n,this.dalFile?x.v:vel])}
+    for(const x of g){if(this.conta[x.n]++)this.invia([0x80,x.n,0]);this.invia([0x90,x.n,this.dalFile?x.v:vel],0,x.c)}
     this.inizio=ms;this.ultimo=this.prossimo++;
     if(this.prossimo>=this.passi.length&&this.ricomincia)this.prossimo=0;
   }
@@ -130,6 +138,36 @@ class Motore{
     if(t===0x90&&d[2])this.premi(id,d[2],ms);else if(t===0x90||t===0x80)this.lascia(id);
     else if(t===0xB0){if(d[1]===120||d[1]===123)this.silenzio();else this.invia([0xB0,d[1],d[2]])}
     else if(t===0xE0)this.invia([0xE0,d[1],d[2]]);else if(t===0xD0)this.invia([0xD0,d[1]])}
+}
+// Ascolto automatico: suona il brano a tempo. Traccia e canale si possono cambiare mentre va.
+class Lettore{
+  constructor(M,passa){Object.assign(this,{M,passa,b:null,attivo:false,base:0,i:0,aperte:[],conta:new Uint8Array(128),ANTICIPO:70})}
+  apri(b){this.b=b}
+  da(ms){const n=this.b.note;let i=0,j=n.length;while(i<j){const m=(i+j)>>1;n[m].ms<ms-.01?i=m+1:j=m}return i}
+  primo(){const x=this.b.note.find(this.passa);return x?x.ms:0}
+  avvia(ora,ms){this.zitto(ora);this.base=ora+30-ms;this.i=this.da(ms);this.attivo=true}
+  ferma(ora){if(this.attivo){this.attivo=false;this.zitto(ora)}}
+  posizione(ora){return ora-this.base}
+  spegni(x,q){if(this.conta[x.n]&&!--this.conta[x.n])this.M.invia([0x80,x.n,0],q)}
+  zitto(ora){for(const x of this.aperte)this.spegni(x,ora+this.ANTICIPO+5);this.aperte=[]} // dopo le note già prenotate
+  filtro(ora){this.aperte=this.aperte.filter(x=>this.passa(x)||(this.spegni(x,ora+this.ANTICIPO+5),false))}
+  avanza(ora){ // true se il brano è finito
+    if(!this.attivo)return false;const N=this.b.note;
+    for(let giri=0;giri<5000;giri++){
+      const lim=ora-this.base+this.ANTICIPO;
+      while(this.i<N.length&&!this.passa(N[this.i]))this.i++;
+      const su=this.i<N.length?N[this.i]:null;let g=-1;
+      for(let k=0;k<this.aperte.length;k++)if(g<0||this.aperte[k].fine<this.aperte[g].fine)g=k;
+      const tSu=su?su.ms:Infinity,tGiu=g<0?Infinity:this.aperte[g].fine;
+      if(tSu===Infinity&&tGiu===Infinity){
+        if(lim<this.b.fine)return false;
+        if(!this.M.ricomincia){if(ora-this.base<this.b.fine)return false;this.attivo=false;return true}
+        const p=this.primo();this.base+=this.b.fine-p;this.i=this.da(p);continue}
+      if(Math.min(tSu,tGiu)>lim)return false;
+      if(tGiu<=tSu){const x=this.aperte.splice(g,1)[0];this.spegni(x,this.base+x.fine)}
+      else{const q=this.base+su.ms;if(this.conta[su.n]++)this.M.invia([0x80,su.n,0],q);this.M.invia([0x90,su.n,su.v],q,su.c);this.aperte.push(su);this.i++}
+    }
+    return false}
 }
 //</motore>
 const it=(navigator.language||'it').startsWith('it'),L=(a,b)=>it?a:b,$=i=>document.getElementById(i);
@@ -152,10 +190,25 @@ function preparaAudio(){
   if(ctx.state!=='running')ctx.resume().then(statoZona,()=>{});
 }
 const audioPronto=()=>!suonoAcceso||(ctx&&ctx.state==='running');
-function notaSu(n,vel){
-  if(!ctx||ctx.state!=='running')return;
-  if(voci.length>=24)spegni(voci[0],.02);
-  const t=ctx.currentTime,f=vel/127,hz=440*2**((n-69)/12),amp=.05+.22*f*f,dur=Math.max(.4,4.5*2**((60-n)/24));
+const quando=q=>q?Math.max(ctx.currentTime,ctx.currentTime+(q-performance.now())/1000):ctx.currentTime;
+let rumore=null;
+function percussione(n,vel,t){ // canale 10: grancassa, rullante, piatti e tamburi
+  const f=vel/127,g=ctx.createGain();g.connect(uscitaAudio);
+  const tono=(da,a,dur,amp)=>{const o=ctx.createOscillator(),e=ctx.createGain();o.frequency.setValueAtTime(da,t);o.frequency.exponentialRampToValueAtTime(a,t+dur*.6);
+    e.gain.setValueAtTime(amp*f,t);e.gain.exponentialRampToValueAtTime(.0005,t+dur);o.connect(e);e.connect(g);o.start(t);o.stop(t+dur)};
+  const soffio=(hz,dur,amp)=>{if(!rumore){rumore=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const d=rumore.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+    const b=ctx.createBufferSource(),h=ctx.createBiquadFilter(),e=ctx.createGain();b.buffer=rumore;b.loop=true;h.type='highpass';h.frequency.value=hz;
+    e.gain.setValueAtTime(amp*f,t);e.gain.exponentialRampToValueAtTime(.0005,t+dur);b.connect(h);h.connect(e);e.connect(g);b.start(t);b.stop(t+dur)};
+  if(n===35||n===36)tono(140,45,.28,.6);
+  else if(n===37||n===38||n===39||n===40){soffio(1500,.16,.28);if(n!==39)tono(220,160,.1,.25)}
+  else if(n===42||n===44)soffio(7500,.05,.18);else if(n===46)soffio(7000,.3,.18);
+  else if(n===49||n===51||n===52||n===53||n===55||n===57||n===59)soffio(5000,n===51||n===53||n===59?.5:1.1,.2);
+  else if(n>=41&&n<=50)tono(90+(n-41)*17,60+(n-41)*12,.3,.45);else tono(400+n*8,300+n*6,.09,.25);
+  setTimeout(()=>g.disconnect(),(t-ctx.currentTime)*1000+1500);
+}
+function notaSu(n,vel,t){
+  if(voci.length>=32)spegni(voci[0],.02,t);
+  const f=vel/127,hz=440*2**((n-69)/12),amp=.05+.22*f*f,dur=Math.max(.4,4.5*2**((60-n)/24));
   const o=ctx.createOscillator(),m=ctx.createOscillator(),im=ctx.createGain(),a=ctx.createGain(),r=ctx.createGain(),osc=[o,m];
   o.frequency.value=hz;m.frequency.value=hz;
   im.gain.setValueAtTime(hz*(.3+f),t);im.gain.setTargetAtTime(0,t,.9);m.connect(im);im.connect(o.frequency);
@@ -166,19 +219,31 @@ function notaSu(n,vel){
   for(const x of osc){x.detune.value=piega;x.start(t);x.stop(t+dur*2.8)}
   const v={n,r,osc,premuta:true};voci.push(v);o.onended=()=>{voci=voci.filter(x=>x!==v);r.disconnect()};
 }
-function spegni(v,tempo=.07){voci=voci.filter(x=>x!==v);const t=ctx.currentTime;v.r.gain.setTargetAtTime(0,t,tempo);for(const x of v.osc)try{x.stop(t+tempo*8)}catch(e){}}
-function suonaInterno(d){
-  const t=d[0]&0xF0;
-  if(t===0x90)notaSu(d[1],d[2]);
-  else if(t===0x80)for(const v of [...voci]){if(v.n===d[1]&&v.premuta){v.premuta=false;if(!pedale)spegni(v)}}
-  else if(t===0xB0&&d[1]===64){pedale=d[2]>=64;if(!pedale)for(const v of [...voci])if(!v.premuta)spegni(v)}
-  else if(t===0xB0&&d[1]===123){pedale=false;for(const v of [...voci])spegni(v)}
+function spegni(v,tempo,t){voci=voci.filter(x=>x!==v);v.r.gain.setTargetAtTime(0,t,tempo);for(const x of v.osc)try{x.stop(t+tempo*8)}catch(e){}}
+function suonaInterno(d,q,canale){
+  if(!ctx||ctx.state!=='running')return;
+  const t=d[0]&0xF0,T0=quando(q);
+  if(t===0x90)canale===9?percussione(d[1],d[2],T0):notaSu(d[1],d[2],T0);
+  else if(t===0x80)for(const v of [...voci]){if(v.n===d[1]&&v.premuta){v.premuta=false;if(!pedale)spegni(v,.07,T0)}}
+  else if(t===0xB0&&d[1]===64){pedale=d[2]>=64;if(!pedale)for(const v of [...voci])if(!v.premuta)spegni(v,.07,T0)}
+  else if(t===0xB0&&d[1]===123){pedale=false;for(const v of [...voci])spegni(v,.07,T0)}
   else if(t===0xE0){piega=((d[2]<<7|d[1])-8192)/8192*200;for(const v of voci)for(const o of v.osc)o.detune.value=piega}
 }
 
 // ---------- Stato ----------
-let portaOut=null,brano=null,sporco=true;
-const M=new Motore(d=>{if(suonoAcceso)suonaInterno(d);if(portaOut)try{portaOut.send(d)}catch(e){}});
+let portaOut=null,midiAcceso=true,brano=null,sporco=true;
+const M=new Motore((d,q,canale)=>{if(suonoAcceso)suonaInterno(d,q,canale);if(portaOut&&midiAcceso)try{q?portaOut.send(d,q):portaOut.send(d)}catch(e){}});
+const inFiltro=x=>{const t=+$('traccia').value,c=+$('canale').value;return(t<0||brano.parti[x.p].traccia===t)&&(c<0||x.c===c)};
+const P=new Lettore(M,inFiltro);
+function mostraAscolto(){$('ascolta').textContent=P.attivo?L('■ Stop','■ Stop'):L('▶ Ascolta','▶ Listen');$('ascolta').setAttribute('aria-pressed',P.attivo);cambia()}
+function fermaAscolto(){if(P.attivo){aggancia();P.ferma(performance.now());mostraAscolto()}}
+function aggancia(){const p=P.posizione(performance.now());let i=0;while(i<M.passi.length&&M.passi[i].ms<=p)i++;const u=i-1;if(M.ricomincia&&i>=M.passi.length)i=0;if(i!==M.prossimo||u!==M.ultimo){M.prossimo=i;M.ultimo=u;cambia()}}
+function avviaAscolto(){
+  const via=()=>{const p=M.passi[M.prossimo]||M.passi[0];if(!p)return;M.silenzio();P.avvia(performance.now(),p.ms);P.avanza(performance.now());mostraAscolto()};
+  if(suonoAcceso&&(!ctx||ctx.state!=='running')){preparaAudio();if(ctx)ctx.resume().then(via,via);else via()}else via()}
+setInterval(()=>{if(P.attivo&&P.avanza(performance.now())){M.vai(0);mostraAscolto()}},20);
+window.lettore=P;
+const mano=()=>{if(P.attivo)fermaAscolto()}; // appena suoni tu, l'ascolto automatico ti lascia il posto
 const cambia=()=>{sporco=true};
 
 // ---------- Sequenza disegnata ----------
@@ -187,11 +252,11 @@ function misura(){W=sc.clientWidth;H=sc.clientHeight;const r=devicePixelRatio||1
   tela.width=Math.round(W*r);tela.height=Math.round(H*r);tela.style.width=W+'px';tela.style.height=H+'px';g2.setTransform(r,0,0,r,0,0);
   $('largo').style.width=Math.max(W,M.passi.length*COL+16)+'px';cambia()}
 function disegna(){
-  g2.fillStyle='#121317';g2.fillRect(0,0,W,H);const P=M.passi;if(!P.length)return;
+  const P0=window.lettore;  g2.fillStyle='#121317';g2.fillRect(0,0,W,H);const P=M.passi;if(!P.length)return;
   let mi=127,ma=0;for(const p of P)for(const x of p){if(x.n<mi)mi=x.n;if(x.n>ma)ma=x.n}
   const est=ma-mi+1,gam=Math.max(12,est),riga=(H-44)/gam,sp=Math.min(14,Math.max(3,riga-1)),x0=sc.scrollLeft;
   for(let i=Math.max(0,Math.floor((x0-8)/COL));i<P.length&&8+i*COL<x0+W;i++){
-    const x=8+i*COL-x0,pr=i===M.prossimo,ac=i===M.ultimo&&M.tasti.size>0;
+    const x=8+i*COL-x0,pr=i===M.prossimo,ac=i===M.ultimo&&(M.tasti.size>0||P0.attivo);
     if(pr){g2.fillStyle='#3A3325';g2.fillRect(x,0,COL,H)}
     g2.fillStyle='#24272E';g2.fillRect(x,0,1,H);
     g2.fillStyle=g2.strokeStyle=ac||pr?'#FFB13D':i<M.prossimo?'#4F5561':'#7FA6C9';g2.lineWidth=1.5;
@@ -203,10 +268,11 @@ function disegna(){
 }
 let tocco=false,vecchio=-1;sc.addEventListener('scroll',cambia,{passive:true});
 sc.addEventListener('pointerdown',()=>tocco=true);for(const e of['pointerup','pointercancel'])addEventListener(e,()=>setTimeout(()=>tocco=false,900));
-sc.addEventListener('click',e=>{const i=Math.floor((e.clientX-sc.getBoundingClientRect().left+sc.scrollLeft-8)/COL);if(i>=0&&i<M.passi.length){M.vai(i);cambia()}});
+sc.addEventListener('click',e=>{const i=Math.floor((e.clientX-sc.getBoundingClientRect().left+sc.scrollLeft-8)/COL);if(i>=0&&i<M.passi.length){M.vai(i);if(P.attivo)avviaAscolto();cambia()}});
 sc.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){sc.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
 function segui(){const x=8+Math.min(M.prossimo,M.passi.length-1)*COL,o=sc.scrollLeft;if(x<o||x>=o+W*.7)sc.scrollLeft=Math.max(0,x-W*.2)}
 function giro(){
+  if(P.attivo)aggancia();
   if(sporco){sporco=false;const n=M.passi.length,p=M.prossimo;
     if(p!==vecchio){vecchio=p;if(!tocco)segui()}
     disegna();$('pos').textContent=n?Math.min(p+1,n)+' / '+n:'';
@@ -221,23 +287,23 @@ const muoviPallino=(i,e)=>{const r=zona.getBoundingClientRect();i.style.left=e.c
 zona.addEventListener('pointerdown',e=>{
   e.preventDefault();if(e.button)return;if(!audioPronto()){preparaAudio();return} // il primo tocco accende l'audio
   try{zona.setPointerCapture(e.pointerId)}catch(x){}
-  const r=zona.getBoundingClientRect(),y=(e.clientY-r.top)/r.height;
+  mano();const r=zona.getBoundingClientRect(),y=(e.clientY-r.top)/r.height;
   M.premi('d'+e.pointerId,Math.round(Math.min(127,Math.max(25,122-90*y))),performance.now());cambia();
   const i=document.createElement('i');muoviPallino(i,e);zona.append(i);dita.set(e.pointerId,i)});
 zona.addEventListener('pointermove',e=>{const i=dita.get(e.pointerId);if(i)muoviPallino(i,e)});
 function su(e){const i=dita.get(e.pointerId);if(!i)return;i.remove();dita.delete(e.pointerId);M.lascia('d'+e.pointerId);cambia()}
 for(const n of['pointerup','pointercancel','lostpointercapture'])zona.addEventListener(n,su);
-zona.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();preparaAudio();M.premi('k',90,performance.now());cambia()}});
+zona.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();preparaAudio();mano();M.premi('k',90,performance.now());cambia()}});
 zona.addEventListener('keyup',()=>{M.lascia('k');cambia()});
 for(const n of['touchstart','touchmove'])zona.addEventListener(n,e=>e.preventDefault(),{passive:false});
 for(const n of['touchend','pointerup','click'])document.addEventListener(n,()=>{if(suonoAcceso&&(!ctx||ctx.state!=='running'))preparaAudio()},true);
 for(const n of['gesturestart','dblclick','contextmenu'])document.addEventListener(n,e=>e.preventDefault());
-function silenzio(){M.silenzio();for(const i of dita.values())i.remove();dita.clear();cambia()}
+function silenzio(){fermaAscolto();M.silenzio();for(const i of dita.values())i.remove();dita.clear();cambia()}
 
 // ---------- Apertura dei file ----------
 function apriDati(d,nome,salva){
   let b;try{b=leggiMidi(d)}catch(e){avvisa(e==='vuoto'?L('Il file non contiene note.','The file has no notes.'):L('Non è un file MIDI valido.',"It isn't a valid MIDI file."));return false}
-  brano=b;$('nome').textContent=nome;if(salva){mem.scrivi('traccia','');mem.scrivi('canale','')}
+  fermaAscolto();M.vai(0);M.passi=[];brano=b;P.apri(b);$('nome').textContent=nome;if(salva){mem.scrivi('traccia','');mem.scrivi('canale','')}
   const tr=new Map,ch=new Map;for(const p of b.parti){const x=tr.get(p.traccia)||{nome:p.nome,note:0};x.note+=p.note;tr.set(p.traccia,x);ch.set(p.canale,(ch.get(p.canale)||0)+p.note)}
   const st=$('traccia'),sc2=$('canale');st.textContent=sc2.textContent='';
   st.add(new Option(L('Tutte le tracce','All tracks'),-1));let k=0;for(const[i,x]of tr){k++;st.add(new Option(`${x.nome||L('Traccia ','Track ')+k} · ${x.note} ${L('note','notes')}`,i))}
@@ -252,7 +318,10 @@ function filtra(cambiato){ // traccia e canale insieme; se non hanno note in com
   const t=$('traccia'),c=$('canale');let p=faiPassi(brano,+t.value,+c.value);
   if(!p.length){(cambiato==='canale'?t:c).value=-1;p=faiPassi(brano,+t.value,+c.value)}
   if(cambiato){mem.scrivi('traccia',t.value);mem.scrivi('canale',c.value)}
-  M.carica(p);vecchio=-1;sc.scrollLeft=0;misura()}
+  // si resta allo stesso punto del brano, anche mentre suona
+  const ora=performance.now(),qui=P.attivo?P.posizione(ora):M.prossimo&&M.passi[M.prossimo]?M.passi[M.prossimo].ms:-1;
+  M.carica(p);if(P.attivo)P.filtro(ora);if(qui>=0){let i=p.findIndex(x=>x.ms>=qui-.01);M.vai(i<0?0:i)}
+  vecchio=-1;misura()}
 const daB64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function apriFile(f){if(f)apriDati(new Uint8Array(await f.arrayBuffer()),f.name,true)}
 $('apri').onclick=()=>$('file').click();
@@ -260,34 +329,38 @@ $('file').onchange=e=>{apriFile(e.target.files[0]);e.target.value=''};
 for(const id of['traccia','canale'])$(id).onchange=()=>filtra(id);
 $('traccia').setAttribute('aria-label',L('Traccia della sequenza','Sequence track'));$('canale').setAttribute('aria-label',L('Canale MIDI della sequenza','Sequence MIDI channel'));
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();apriFile(e.dataTransfer.files[0])});
-$('capo').onclick=()=>{silenzio();M.vai(0);cambia()};$('ferma').onclick=silenzio;
+$('ascolta').onclick=()=>P.attivo?fermaAscolto():avviaAscolto();
+$('capo').onclick=()=>{const andava=P.attivo;silenzio();M.vai(0);if(andava)avviaAscolto();cambia()};$('ferma').onclick=silenzio;
 
 // ---------- Regolazioni ----------
-function scelta(id,nomi,def,fai){const c=$(id);let v=+mem.leggi(id,def)?1:0;
+function scelta(id,nomi,def,fai){const c=$(id);let v=Math.min(nomi.length-1,+mem.leggi(id,def)||0);
   const agg=()=>{[...c.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===v));fai(v);cambia()};
   nomi.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{v=i;mem.scrivi(id,i);agg()};c.append(b)});agg()}
-const T={apri:L('Apri sequenza…','Open sequence…'),capo:L('Da capo','Restart'),ferma:L('Ferma tutte le note','Stop all notes'),n1:L('Dita insieme','Fingers together'),n2:L('Entro','Within'),
-  n3:L('Dinamica','Dynamics'),n4:L('Alla fine','At the end'),n5:L('Suono interno','Built-in sound'),n6:L('Tastiera','Keyboard'),n7:L('Uscita MIDI','MIDI output'),n8:L('Canale tastiera','Keyboard ch.'),midi:L('Collega tastiera o DAW via MIDI','Connect a keyboard or DAW over MIDI')};
+const T={apri:L('Apri sequenza…','Open sequence…'),capo:L('Da capo','Restart'),ferma:L('Ferma le note','Stop notes'),n1:L('Dita insieme','Fingers together'),n2:L('Entro','Within'),
+  n3:L('Dinamica','Dynamics'),n4:L('Alla fine','At the end'),n5:L('Generatore','Built-in sound'),n6:L('Tastiera','Keyboard'),n7:L('Porta MIDI out','MIDI out port'),n9:L('Suona su','Play on'),n8:L('Canale tastiera','Keyboard ch.'),midi:L('Collega tastiera o DAW via MIDI','Connect a keyboard or DAW over MIDI')};
 for(const k in T)$(k).textContent=T[k];
 $('finestra').value=mem.leggi('finestra',40);$('finestra').setAttribute('aria-label',L('Entro quanti millisecondi','Within how many milliseconds'));
 const fin=()=>{M.finestra=+$('finestra').value;$('ms').textContent=M.finestra+' ms'};$('finestra').oninput=()=>{fin();mem.scrivi('finestra',M.finestra)};fin();
 scelta('insieme',[L('A · Ognuno avanza','A · Each advances'),L('B · Valgono uno','B · Count as one')],0,v=>{M.insieme=v;$('rigaMs').hidden=!v;setTimeout(misura)});
 scelta('dinamica',[L('Dalle dita','From fingers'),L('Dal file','From file')],0,v=>M.dalFile=v);
 scelta('fine',[L('Si ferma','Stop'),L('Ricomincia','Loop')],1,v=>{M.ricomincia=v;if(v&&M.passi.length&&M.prossimo>=M.passi.length)M.prossimo=0});
-scelta('suono',[L('Spento','Off'),L('Acceso','On')],1,v=>{if(!v&&ctx)suonaInterno([0xB0,123,0]);suonoAcceso=!!v;statoZona()});
+function uscite(suono,midi){if(suonoAcceso&&!suono)suonaInterno([0xB0,123,0]);if(portaOut&&midiAcceso&&!midi)try{portaOut.send([0xB0,64,0]);portaOut.send([0xB0,123,0],performance.now()+80)}catch(e){}
+  suonoAcceso=suono;midiAcceso=midi;if(suono&&P.attivo)preparaAudio();statoZona()}
+scelta('suono',[L('Spento','Off'),L('Acceso','On')],1,v=>uscite(!!v,true));
+const modoUscita=()=>scelta('modo',[L('Generatore','Built-in'),'MIDI',L('Entrambi','Both')],2,v=>uscite(v!==1,v!==0));
 
 // ---------- MIDI, solo dove il browser lo permette ----------
 let accesso=null,portaIn=null;
 if(navigator.requestMIDIAccess){$('midi').hidden=false;
   $('midi').onclick=async()=>{try{accesso=await navigator.requestMIDIAccess()}catch(e){avvisa(L('Il browser non ha dato accesso al MIDI.','The browser denied MIDI access.'));return}
-    $('midi').hidden=true;$('rigaIn').hidden=$('rigaCan').hidden=$('rigaOut').hidden=false;accesso.onstatechange=porte;porte();misura()};
+    $('midi').hidden=true;$('rigaIn').hidden=$('rigaCan').hidden=$('rigaOut').hidden=$('rigaModo').hidden=false;$('rigaSuono').hidden=true;if(!$('modo').children.length)modoUscita();accesso.onstatechange=porte;porte();misura()};
 }else{$('nota').hidden=false;$('nota').textContent=L('Safari su iPhone non dà accesso al MIDI: qui si suona con le dita e il suono interno.',"Safari on iPhone has no MIDI access: play with your fingers and the built-in sound.")}
 function porte(){
   const riempi=(id,mappa,vuoto)=>{const s=$(id),v=mem.leggi(id,'');s.textContent='';s.add(new Option(vuoto,''));for(const p of mappa.values())if(p.state!=='disconnected')s.add(new Option(p.name||'MIDI',p.id));
     s.value=v;if(s.selectedIndex<0)s.value='';return s.value};
   let i=riempi('ingresso',accesso.inputs,L('Nessuna','None'));const o=riempi('uscita',accesso.outputs,L('Nessuna','None'));
   const ni=i?accesso.inputs.get(i):null,no=o?accesso.outputs.get(o):null;
-  if(ni!==portaIn||no!==portaOut){silenzio();if(portaIn)portaIn.onmidimessage=null;portaIn=ni;portaOut=no;if(ni)ni.onmidimessage=e=>{M.ricevi(e.data,performance.now());cambia()}}}
+  if(ni!==portaIn||no!==portaOut){silenzio();if(portaIn)portaIn.onmidimessage=null;portaIn=ni;portaOut=no;if(ni)ni.onmidimessage=e=>{const d=e.data;if((d[0]&0xF0)===0x90&&d[2]&&(M.canaleIn<0||(d[0]&15)===M.canaleIn))mano();M.ricevi(e.data,performance.now());cambia()}}}
 for(const id of['ingresso','uscita'])$(id).onchange=e=>{mem.scrivi(id,e.target.value);porte()};
 
 {const c=$('canaleIn');c.add(new Option(L('Tutti','All'),-1));for(let i=0;i<16;i++)c.add(new Option(L('Canale ','Channel ')+(i+1),i));
