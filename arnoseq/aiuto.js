@@ -1,0 +1,60 @@
+// Testo dell'aiuto di ARNOSEQ. A ogni aggiornamento: cambiare «versione», aggiungere una voce in cima a «novita»
+// e correggere la guida. La prova automatica controlla che la versione sia la stessa dell'app.
+window.AIUTO={versione:'0.4',
+it:{
+guida:[
+['Che cosa fa',[
+ 'Tu dai il ritmo, il file MIDI dà le note: ogni tocco suona il passo successivo della sequenza.',
+ 'Un passo è una nota sola, un accordo oppure un vuoto.']],
+['Aprire una sequenza',[
+ '«Apri…» carica un file .mid. Il file resta sul tuo dispositivo.',
+ 'Con i menu Traccia e Canale scegli quali note suonare. Puoi cambiarli anche durante l\'ascolto.']],
+['Suonare',[
+ 'Il primo tocco sulla zona grande accende il suono, i successivi suonano. Più in alto tocchi, più la nota è forte.',
+ 'Dita insieme: con A ogni dito fa avanzare di un passo; con B le dita appoggiate quasi insieme valgono uno. «Entro» regola quanto vicine devono essere.',
+ 'Dinamica: la forza la danno le dita oppure il file.',
+ 'Alla fine: la sequenza si ferma o ricomincia.',
+ 'Un passo vuoto è una pausa: il tocco avanza senza suonare.']],
+['Ascoltare',[
+ '«▶ Ascolta» suona il brano da solo, con i suoi tempi. Appena suoni tu, si ferma e continui a mano da lì.',
+ 'Tocca una nota nel disegno per sentire solo quella; tocca il resto della colonna per sentire l\'accordo. Tieni premuto per farla durare.',
+ 'Il tocco sposta anche il punto da cui si riparte.']],
+['Modificare le note',[
+ 'Scegli «Modifica». Tocca una nota, o la sua sigla nel riquadro sotto, per sceglierla. Tocca la colonna per scegliere l\'accordo.',
+ '«Più note» aggiunge ogni tocco alla scelta. «Tutte» sceglie le note della traccia e del canale che vedi.',
+ 'Altezza: −8ª, −1, +1 e +8ª spostano di un\'ottava o di un semitono, il menu mette una nota precisa.',
+ 'Durata e Forza valgono per l\'ascolto e per il file salvato. La durata non sposta le note che seguono.',
+ '«Cancella», o il tasto ⌫ sul computer, toglie le note e lascia il passo vuoto. «Rimetti» le fa tornare.',
+ '«Annulla» e «Ripeti» vanno avanti e indietro tra le modifiche.']],
+['Salvare',[
+ '«Salva…» crea un nuovo file MIDI con tutte le tracce, i tempi e le modifiche. Il file di partenza non cambia.',
+ 'Su iPhone, nel riquadro che si apre, scegli «Salva su File».',
+ 'Il pallino arancione accanto al nome indica modifiche non ancora salvate in un file. ARNOSEQ le ricorda comunque alla riapertura.',
+ 'I passi vuoti tornano riaprendo il file in ARNOSEQ. Gli altri programmi li vedono come pause.']],
+['Tastiera MIDI e DAW',[
+ 'Dove il browser dà accesso al MIDI, per esempio Chrome sul Mac, premi «Collega tastiera o DAW via MIDI».',
+ 'Scegli la tastiera, il suo canale e la porta di uscita. «Suona su» decide se usare il generatore, il MIDI o entrambi.',
+ 'Safari su iPhone non dà accesso al MIDI: lì si suona con le dita e il generatore.']],
+['Installare e aggiornare',[
+ 'Su iPhone, in Safari: Condividi, poi «Aggiungi alla schermata Home». Funziona anche senza internet.',
+ 'Per aggiornare, chiudi l\'app e riaprila con internet attivo. Un pallino sul «?» segnala le novità.']]],
+novita:[
+['0.4',['Modifica delle note: altezza, durata e forza.','Cancellazione di una o più note, con il passo che resta vuoto.','Tocca o tieni premuta una nota per sentirla, o la colonna per l\'accordo.','Salvataggio dell\'intera sequenza in un nuovo file MIDI.','Questo aiuto, che cambia a ogni versione.']],
+['0.3',['Ascolto automatico, con cambio di canale e traccia mentre suona.','Uscita su generatore, MIDI o entrambi.','Il canale 10 suona come batteria.']],
+['0.2',['Scelta del canale della sequenza e del canale della tastiera.']],
+['0.1',['Prima versione: si suona con le dita su una sequenza MIDI.']]]},
+en:{
+guida:[
+['What it does',['You give the rhythm, the MIDI file gives the notes: each tap plays the next step of the sequence.','A step is a single note, a chord or an empty space.']],
+['Opening a sequence',['“Open…” loads a .mid file. The file stays on your device.','The Track and Channel menus choose which notes to play. You can change them while listening too.']],
+['Playing',['The first tap on the large area turns the sound on, the next ones play. The higher you tap, the louder the note.','Fingers together: with A each finger moves on one step; with B fingers placed almost together count as one. “Within” sets how close they must be.','Dynamics: loudness comes from your fingers or from the file.','At the end: the sequence stops or starts again.','An empty step is a rest: the tap moves on without a sound.']],
+['Listening',['“▶ Listen” plays the piece by itself, in its own time. As soon as you play, it stops and you carry on by hand.','Tap a note in the drawing to hear just that one; tap the rest of the column to hear the chord. Hold to make it last.','The tap also moves the point you start from.']],
+['Editing notes',['Choose “Edit”. Tap a note, or its name in the panel below, to select it. Tap the column to select the chord.','“Multi” adds each tap to the selection. “All” selects the notes of the track and channel you see.','Pitch: −Oct, −1, +1 and +Oct move by an octave or a semitone, the menu sets an exact note.','Length and Velocity affect listening and the saved file. Length does not move the notes that follow.','“Delete”, or the ⌫ key on a computer, removes the notes and leaves the step empty. “Restore” brings them back.','“Undo” and “Redo” step through your changes.']],
+['Saving',['“Save…” creates a new MIDI file with every track, the tempo and your changes. The original file is not touched.','On iPhone, choose “Save to Files” in the sheet that opens.','The orange dot next to the name means changes not yet saved to a file. ARNOSEQ still remembers them when you reopen it.','Empty steps come back when you reopen the file in ARNOSEQ. Other programs see them as rests.']],
+['MIDI keyboard and DAW',['Where the browser gives MIDI access, such as Chrome on a Mac, press “Connect a keyboard or DAW over MIDI”.','Choose the keyboard, its channel and the output port. “Play on” picks the built-in sound, MIDI or both.','Safari on iPhone has no MIDI access: there you play with your fingers and the built-in sound.']],
+['Installing and updating',['On iPhone, in Safari: Share, then “Add to Home Screen”. It works without internet too.','To update, close the app and reopen it while online. A dot on “?” marks what\'s new.']]],
+novita:[
+['0.4',['Note editing: pitch, length and velocity.','Delete one or more notes, leaving the step empty.','Tap or hold a note to hear it, or the column for the chord.','Save the whole sequence to a new MIDI file.','This help, updated with every version.']],
+['0.3',['Automatic playback, with channel and track changes while playing.','Output to the built-in sound, MIDI or both.','Channel 10 plays as drums.']],
+['0.2',['Choice of sequence channel and keyboard channel.']],
+['0.1',['First version: play a MIDI sequence with your fingers.']]]}};
