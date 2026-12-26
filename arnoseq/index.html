@@ -83,6 +83,12 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--acceso);height:30px}
 /* schermo grande: note e pianoforte usano tutta la larghezza, i comandi hanno misure fisse e restano al centro */
 @media (min-width:900px) and (min-height:601px){#suona>.riga,#zona,#modifica,#regola{width:100%;max-width:1000px;align-self:center}#piano{height:100px}#zona{flex:0 0 72px;min-height:72px}#jogRow{justify-content:center}#jogW{flex:0 0 340px;width:340px}}
 @media (min-width:900px) and (min-height:680px){#piano{height:clamp(131px,calc((100vw - 24px)*.0853 + 15px),162px)}}
+/* iPhone e iPad (schermo da toccare): pianoforte più alto. Con il mouse resta com'era */
+@media (pointer:coarse) and (orientation:portrait){#piano{height:84px}}
+@media (pointer:coarse) and (orientation:portrait) and (max-height:620px){#piano{height:72px}#finestraNote,#zona{min-height:76px}}
+@media (pointer:coarse) and (min-width:600px) and (max-width:899px) and (min-height:601px){#piano{height:130px}}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:600px){#piano{height:54px}#finestraNote{flex:1 1 52px;min-height:48px}#zona{flex:1 1 40px;min-height:40px}}
+@media (pointer:coarse) and (min-width:900px) and (min-height:680px){#piano{height:clamp(165px,calc((100vw - 24px)*.107 + 19px),200px)}}
 </style></head><body>
 <div id="app">
 <div id="suona">

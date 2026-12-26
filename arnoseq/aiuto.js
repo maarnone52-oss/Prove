@@ -1,6 +1,6 @@
 // Testo dell'aiuto di ARNOSEQ. A ogni aggiornamento: cambiare «versione», aggiungere una voce in cima a «novita»
 // e correggere la guida. La prova automatica controlla che la versione sia la stessa dell'app.
-window.AIUTO={versione:'0.13',
+window.AIUTO={versione:'0.14',
 it:{
 guida:[
 ['Che cosa fa',[
@@ -67,6 +67,7 @@ guida:[
  'Su iPhone, in Safari: Condividi, poi «Aggiungi alla schermata Home». Funziona anche senza internet.',
  'Per aggiornare, chiudi l\'app e riaprila con internet attivo. Un pallino sul «?» segnala le novità.']]],
 novita:[
+['0.14',['Su iPhone e iPad il pianoforte è più alto, più comodo per le dita.']],
 ['0.13',['Scaletta: metti in ordine le sequenze del concerto e richiamale con un tocco.']],
 ['0.12',['«＋ Nota» ti fa decidere quale nota aggiungere: premi uno o più tasti, oppure sceglila dall\'elenco.']],
 ['0.11',['Collegata al MIDI, al Play della DAW la sequenza torna da capo. Puoi spegnerlo in «Play della DAW».']],
@@ -95,6 +96,7 @@ guida:[
 ['MIDI keyboard and DAW',['Where the browser gives MIDI access, such as Chrome on a Mac, press “Connect a keyboard or DAW over MIDI”.','Choose the keyboard, its channel and the output port. “Play on” picks the built-in sound, MIDI or both.','“DAW Play”: with “Restart”, the sequence goes back to step 1 when the DAW starts. The DAW must send MIDI clock on the port chosen in “Keyboard”.','Safari on iPhone has no MIDI access: there you play and edit from the on-screen piano.']],
 ['Installing and updating',['On iPhone, in Safari: Share, then “Add to Home Screen”. It works without internet too.','To update, close the app and reopen it while online. A dot on “?” marks what\'s new.']]],
 novita:[
+['0.14',['On iPhone and iPad the piano is taller and easier to play with your fingers.']],
 ['0.13',['Setlist: arrange the sequences for your show and recall them with one tap.']],
 ['0.12',['“＋ Note” lets you decide which note to add: press one or more keys, or pick it from the list.']],
 ['0.11',['When connected to MIDI, the sequence goes back to the beginning when the DAW starts playing. You can turn it off in “DAW Play”.']],
