@@ -60,7 +60,7 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--acceso);height:30px}
 #aiuto{position:fixed;inset:0;z-index:7;background:var(--fondo);overflow-y:auto;-webkit-overflow-scrolling:touch;line-height:1.5;font-size:16px;padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 18px) calc(env(safe-area-inset-bottom) + 30px) calc(env(safe-area-inset-left) + 18px)}
 #aiuto>div{max-width:680px;margin:auto}#aiuto header{position:sticky;top:0;background:var(--fondo);display:flex;align-items:center;justify-content:space-between;padding:6px 0;gap:10px}
 #aiuto h1{font-size:24px;margin:0}#aiuto h2{font-size:18px;margin:26px 0 4px;color:var(--acceso)}#aiuto ul{margin:6px 0;padding-left:20px}#aiuto li{margin:5px 0}
-#storia{flex:none}#insPrima,#insDopo,#insNota{font-size:14px;white-space:nowrap}#storia button{height:40px;border-radius:20px;font-size:14px;white-space:nowrap}#annulla,#ripeti{background:var(--acceso);color:#1B1D22;font-weight:700;font-variant-numeric:tabular-nums}#storia #annulla:disabled,#storia #ripeti:disabled{background:var(--tasto);color:var(--testo)}
+#storia{flex:none}#insNota[aria-pressed=true]{background:var(--acceso);color:#1B1D22}#insPrima,#insDopo,#insNota{font-size:14px;white-space:nowrap}#storia button{height:40px;border-radius:20px;font-size:14px;white-space:nowrap}#annulla,#ripeti{background:var(--acceso);color:#1B1D22;font-weight:700;font-variant-numeric:tabular-nums}#storia #annulla:disabled,#storia #ripeti:disabled{background:var(--tasto);color:var(--testo)}
 #scrivi[aria-pressed=true]{background:var(--testo);color:#1B1D22}#voci button.acceso,#voci button.acceso[aria-pressed=true]{background:#FF9A1F;color:#1B1D22}#voci .tasti{color:var(--acceso)}
 /* rotella jog/shuttle, come in ARNOCUT */
 #jogRow{display:flex;align-items:center;gap:5px;flex:none}
@@ -72,7 +72,7 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--acceso);height:30px}
 #targa{position:absolute;bottom:10px;height:24px;padding:0 8px;border-radius:7px;background:#0a0a0c;border:1px solid currentColor;color:#46ff7a;font:700 14px/22px "SF Mono",Menlo,monospace;white-space:nowrap;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.7)}
 #targa.sh{color:#ffc44d}
 [hidden]{display:none!important}
-#avviso{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);width:max-content;max-width:88vw;background:#EDEBE6;color:#1B1D22;padding:11px 16px;border-radius:12px;z-index:9}
+#avviso{pointer-events:none;position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);width:max-content;max-width:88vw;background:#EDEBE6;color:#1B1D22;padding:11px 16px;border-radius:12px;z-index:9}
 @media (orientation:landscape) and (max-height:600px){#suona{gap:5px}#finestraNote,#zona{min-height:48px}#piano{height:44px}#app{flex-direction:row}#modifica{flex:0 0 46%;max-height:none}#regola{flex:0 0 44%;max-height:none}}
 @media (max-width:400px){.scelta button{font-size:12px;padding:0 2px}.riga>.nome{flex-basis:96px;font-size:13px}}
 /* schermo grande: note e pianoforte usano tutta la larghezza, i comandi hanno misure fisse e restano al centro */
@@ -308,6 +308,7 @@ function suonaInterno(d,q,canale){
 
 // ---------- Stato ----------
 let tras=null;const premute=new Map;let gesto=null,scrivi=mem.leggi('scrivi','1')!=='0';const nomiPremuti=()=>[...premute.keys()].sort((a,b)=>a-b).map(nomeNota).join(' ');
+let arma=false;const scrive=()=>modo&&(scrivi||arma); // arma: «＋ Nota» aspetta un tasto o una scelta dall'elenco
 let modo=0,passoSel=-1,modificato=false,fatte=[],disfatte=[];const sel=new Set;
 let portaOut=null,midiAcceso=true,brano=null,sporco=true;
 const M=new Motore((d,q,canale)=>{if(suonoAcceso)suonaInterno(d,q,canale);if(portaOut&&midiAcceso)try{q?portaOut.send(d,q):portaOut.send(d)}catch(e){}});
@@ -335,7 +336,7 @@ const alto=(g,n)=>14+(g.ma-n+(g.gam-g.est)/2)*g.riga;
 function disegna(){
   const P0=window.lettore;  g2.fillStyle='#121317';g2.fillRect(0,0,W,H);const P=M.passi;if(!P.length)return;
   const {ma,est,gam,riga,sp}=misure(),x0=sc.scrollLeft;
-  const fuori=premute.size&&!(modo&&scrivi),qui=modo&&passoSel>=0?passoSel:Math.min(M.prossimo,P.length-1); // tasti premuti accesi anche nei passi
+  const fuori=premute.size&&!scrive(),qui=modo&&passoSel>=0?passoSel:Math.min(M.prossimo,P.length-1); // tasti premuti accesi anche nei passi
   const nx=Math.min(4,COL*.12),nl=Math.max(2,COL-nx-Math.min(3,COL*.1)),ogni=COL>=26?4:COL>=14?8:COL>=8?16:32;
   for(let i=Math.max(0,Math.floor((x0-8)/COL));i<P.length&&8+i*COL<x0+W;i++){
     const x=8+i*COL-x0,pr=i===M.prossimo,ac=i===M.ultimo&&(M.tasti.size>0||P0.attivo);
@@ -429,7 +430,7 @@ function tastieraNuova(){ // tasti da disegnare, sulle ottave usate dalla sequen
     const bi=[],ne=[],x0=(pW-q*l)/2;for(let n=nb(a);n<=nb(a+q-1);n++){const x=x0+(bn(n)-a)*l;if(NERI.includes(n%12))ne.push({n,x:x+l*.71,l:l*.58});else bi.push({n,x,l})}return{bi,ne,l}}
   const bi=[],ne=[];let q=0;for(let n=lo;n<=hi;n++)if(!NERI.includes(n%12))q++;const l=pW/q;let k=0;
   for(let n=lo;n<=hi;n++)if(NERI.includes(n%12))ne.push({n,x:k*l-l*.3,l:l*.6});else bi.push({n,x:k++*l,l});return{bi,ne,l}}
-function accese(){const p=modo&&passoSel>=0?M.passi[passoSel]:modo||M.ultimo<0?M.passi[Math.min(M.prossimo,M.passi.length-1)]:M.passi[M.ultimo];return new Set([...[...(premute.size&&!(modo&&scrivi)?[]:p||[]),...sento].map(x=>x.n),...premute.keys()])}
+function accese(){const p=modo&&passoSel>=0?M.passi[passoSel]:modo||M.ultimo<0?M.passi[Math.min(M.prossimo,M.passi.length-1)]:M.passi[M.ultimo];return new Set([...[...(premute.size&&!scrive()?[]:p||[]),...sento].map(x=>x.n),...premute.keys()])}
 function disegnaPiano(){const r=devicePixelRatio||1,w=pf.clientWidth,h=pf.clientHeight;if(!w)return;if(w!==pW||h!==pH||pf.width!==Math.round(w*r)){pW=w;pH=h;pf.width=Math.round(w*r);pf.height=Math.round(h*r)}
   g3.setTransform(r,0,0,r,0,0);g3.clearRect(0,0,w,h);const t=tastiera(),su=accese(),y=15,hb=h-y,hn=hb*.61;
   for(const k of t.bi){g3.fillStyle=su.has(k.n)?'#FFB13D':'#E4E2DC';g3.fillRect(k.x+.5,y,k.l-1,hb);
@@ -442,7 +443,7 @@ function tasto(e){const q=pf.getBoundingClientRect(),x=e.clientX-q.left,y=e.clie
   return((y<(pH-15)*.61&&t.ne.find(k=>x>=k.x&&x<k.x+k.l))||t.bi.find(k=>x>=k.x&&x<k.x+k.l)||{}).n}
 const ditaPiano=new Map; // ogni dito tiene il suo tasto: si possono premere accordi
 pf.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();try{pf.setPointerCapture(e.pointerId)}catch(_){}const n=tasto(e);if(n===undefined||premute.has(n))return;ditaPiano.set(e.pointerId,n);giuTasto(n,90)});
-pf.addEventListener('pointermove',e=>{const a=ditaPiano.get(e.pointerId),n=a===undefined||(modo&&scrivi)?a:tasto(e);if(n===a||n===undefined||premute.has(n))return;suTasto(a);ditaPiano.set(e.pointerId,n);giuTasto(n,90)});
+pf.addEventListener('pointermove',e=>{const a=ditaPiano.get(e.pointerId),n=a===undefined||scrive()?a:tasto(e);if(n===a||n===undefined||premute.has(n))return;suTasto(a);ditaPiano.set(e.pointerId,n);giuTasto(n,90)});
 for(const n of['pointerup','pointercancel'])pf.addEventListener(n,e=>{const a=ditaPiano.get(e.pointerId);if(a!==undefined){ditaPiano.delete(e.pointerId);suTasto(a)}});
 
 // ---------- Tasti premuti: pianoforte sullo schermo e, in Modifica, la tastiera MIDI ----------
@@ -451,16 +452,16 @@ function giuTasto(n,v){
   suTasto(n);const andava=P.attivo;fermaAscolto();rotella.done();zittisci();if(andava&&modo)tuttoPasso(Math.min(M.prossimo,M.passi.length-1));
   const c=canaleTasti(),via=()=>{if(premute.has(n))M.invia([0x90,n,v],0,c)};premute.set(n,v);
   if(suonoAcceso&&(!ctx||ctx.state!=='running')){preparaAudio();if(ctx)ctx.resume().then(via,()=>{})}else via();
-  if(modo&&scrivi)scriviTasto(n,v);pannello();cambia()}
-function suTasto(n){if(!premute.delete(n))return;if(!M.conta[n])M.invia([0x80,n,0]);if(!premute.size)gesto=null;pannello();cambia()}
-function lasciaTasti(){for(const n of[...premute.keys()])suTasto(n);ditaPiano.clear();gesto=null}
+  if(scrive())scriviTasto(n,v);pannello();cambia()}
+function suTasto(n){if(!premute.delete(n))return;if(!M.conta[n])M.invia([0x80,n,0]);if(!premute.size){if(gesto&&gesto.agg)arma=false;gesto=null}pannello();cambia()}
+function lasciaTasti(){for(const n of[...premute.keys()])suTasto(n);ditaPiano.clear();gesto=null;arma=false}
 function segui(){const x=8+Math.min(M.prossimo,M.passi.length-1)*COL,o=sc.scrollLeft;if(x<o||x>=o+W*.7)sc.scrollLeft=Math.max(0,x-W*.2)}
 function giro(){
   if(P.attivo)aggancia();
   if(sporco){sporco=false;const n=M.passi.length,p=M.prossimo;
     if(p!==vecchio){vecchio=p;if(!tocco)segui()}
     disegna();disegnaPiano();mostraVelocita();$('pos').textContent=n?Math.min(p+1,n)+' / '+n:'';
-    $('prossima').textContent=!n?'':p>=n?L('Fine della sequenza','End of sequence'):(premute.size?L('Tasti: ','Keys: ')+nomiPremuti():null)??((P.attivo||M.tasti.size)&&M.ultimo>=0&&M.passi[M.ultimo]?L('Suona: ','Playing: ')+(M.passi[M.ultimo].map(x=>nomeNota(x.n)).join(' ')||L('vuota','empty')):null)??L('Prossima: ','Next: ')+(M.passi[p].map(x=>nomeNota(x.n)).join(' ')||L('vuota','empty'))}
+    $('prossima').textContent=!n?'':p>=n?L('Fine della sequenza','End of sequence'):(premute.size?L('Tasti: ','Keys: ')+nomiPremuti():arma?L('Quale nota?','Which note?'):null)??((P.attivo||M.tasti.size)&&M.ultimo>=0&&M.passi[M.ultimo]?L('Suona: ','Playing: ')+(M.passi[M.ultimo].map(x=>nomeNota(x.n)).join(' ')||L('vuota','empty')):null)??L('Prossima: ','Next: ')+(M.passi[p].map(x=>nomeNota(x.n)).join(' ')||L('vuota','empty'))}
   requestAnimationFrame(giro)}
 
 // ---------- Zona da suonare ----------
@@ -606,7 +607,7 @@ let piu=false,tBozza,salvata,entrata; // ultima modifica al momento del salvatag
 const tuttoPasso=i=>{const q=piu;piu=false;seleziona(i,null);piu=q};
 function storia(){for(const[id,l,t]of[['annulla',fatte,L('↶ Annulla','↶ Undo')],['ripeti',disfatte,L('↷ Ripeti','↷ Redo')]]){$(id).disabled=!l.length;$(id).textContent=t+(l.length?' '+l.length:'')}}
 function registra(l){fatte.push(l);disfatte=[];let q=fatte.reduce((a,x)=>a+x.length,0);while(fatte.length>1000||(q>400000&&fatte.length>1)){const x=fatte.shift();q-=x.length;if(salvata===undefined||salvata===x)salvata=null;if(entrata===undefined||entrata===x)entrata=null}} // fino a 1000 livelli
-function torna(da,a,campo){const l=da.pop();if(!l)return;gesto=null;a.push(l);sel.clear();for(const m of l)sel.add(m.o);applica(l,campo);
+function torna(da,a,campo){const l=da.pop();if(!l)return;gesto=null;arma=false;a.push(l);sel.clear();for(const m of l)sel.add(m.o);applica(l,campo);
   for(const x of[...sel])if(!inFiltro(x))sel.delete(x);const ms=Math.min(...l.slice(0,5000).map(m=>m.o.ms)); // si va dove è avvenuta la modifica
   if(!P.attivo&&M.passi.length){let i=0;while(i+1<M.passi.length&&M.passi[i+1].ms<=ms+.01)i++;M.vai(i);passoSel=i;if(modo&&l.some(m=>m.prima.t!==m.poi.t))tuttoPasso(i)}pannello();cambia()}
 /* Scrivere dalla tastiera. I tasti premuti insieme diventano l'accordo del passo; se è scelta una sola nota
@@ -615,36 +616,37 @@ function torna(da,a,campo){const l=da.pop();if(!l)return;gesto=null;a.push(l);se
 function scriviTasto(n,v){
   if(!M.passi.length)return;if(!M.passi[passoSel])tuttoPasso(Math.min(M.prossimo,M.passi.length-1));
   if(gesto&&gesto.passo!==passoSel)gesto=null;
-  if(!gesto){const p=[...M.passi[passoSel]].sort((a,b)=>a.n-b.n),vu=M.passi[passoSel].vuote,sc=p.filter(x=>x.o.some(q=>sel.has(q))),intero=!sc.length||sc.length===p.length;
-    gesto={passo:passoSel,tasti:new Map,piu,voci:p.map(x=>({n:x.n,o:x.o})),l:null,rif:p.length?p[0].o[0]:vu[0],
-      mira:piu?[]:intero?[...p.map(x=>x.o),...vu.map(x=>[x])]:sc.map(x=>x.o),resto:new Set(piu||intero?[]:p.filter(x=>!sc.includes(x)).map(x=>x.n))}}
+  if(!gesto){const p=[...M.passi[passoSel]].sort((a,b)=>a.n-b.n),vu=M.passi[passoSel].vuote,sc=p.filter(x=>x.o.some(q=>sel.has(q))),intero=!sc.length||sc.length===p.length,pp=arma?p.length>0:piu;
+    gesto={passo:passoSel,tasti:new Map,piu:pp,agg:arma,voci:p.map(x=>({n:x.n,o:x.o})),l:null,rif:p.length?p[0].o[0]:vu[0],
+      mira:pp?[]:intero?[...p.map(x=>x.o),...vu.map(x=>[x])]:sc.map(x=>x.o),resto:new Set(pp||intero?[]:p.filter(x=>!sc.includes(x)).map(x=>x.n))}}
   const g=gesto,l=[],metti=(o,q)=>l.push({o,prima:foto(o),poi:{...foto(o),...q}});g.tasti.set(n,v);
   if(g.l){for(const m of g.l)Object.assign(m.o,m.prima);const i=fatte.lastIndexOf(g.l);if(i>=0)fatte.splice(i,1);g.l=null} // si riparte da com'era
   const nuova=(n,v)=>{const f=g.rif;let o=brano.note.find(x=>x.z&&x.t===f.t&&x.p===f.p&&!l.some(m=>m.o===x));
     if(!o){o={...f,z:true};brano.note.splice(brano.note.indexOf(f)+1,0,o)}metti(o,{n,v,e:f.e,x:false,z:false})}; // come postoNuovo
   let t=[...g.tasti].sort((a,b)=>a[0]-b[0]);
-  if(g.piu)for(const[n,v]of t){const q=g.voci.find(x=>x.n===n);if(q)for(const o of q.o)metti(o,{x:true});else nuova(n,v)}
+  if(g.piu)for(const[n,v]of t){const q=g.voci.find(x=>x.n===n);if(q&&g.agg)continue;if(q)for(const o of q.o)metti(o,{x:true});else nuova(n,v)}
   else{t=t.filter(x=>!g.resto.has(x[0])).slice(0,16-g.resto.size);if(t.length){
     g.mira.forEach((o,k)=>{for(const q of o)metti(q,t[k]?{n:t[k][0],x:false}:{x:true})});for(const[n,v]of t.slice(g.mira.length))nuova(n,v)}}
   if(!l.length){dopo();return}
-  if(!g.piu)sel.clear();for(const m of l)if(!m.poi.x)sel.add(m.o);registra(l);g.l=l;applica(l,'poi')}
+  if(!g.piu||(g.agg&&!piu))sel.clear();for(const m of l)if(!m.poi.x)sel.add(m.o);registra(l);g.l=l;applica(l,'poi')}
 function segna(v){modificato=v;$('nome').classList.toggle('mod',v);mem.scrivi('bozza',v?1:'')}
 function seleziona(i,voce){const p=M.passi[i],l=(voce?[voce]:p).flatMap(x=>x.o);
   if(!piu)sel.clear();const tutte=piu&&l.length&&l.every(x=>sel.has(x));for(const x of l)tutte?sel.delete(x):sel.add(x);passoSel=i;pannello()}
 function pannello(){
   if(!modo)return;const p=M.passi[passoSel],l=[...sel],v=$('voci');v.textContent='';
-  if(!p)v.textContent=L('Tocca una nota o una colonna','Tap a note or a column');
+  if(p&&arma){v.append(L('Aggiungi: ','Add: '));for(let n=0;n<128;n++){const b=document.createElement('button');b.textContent=nomeNota(n);b.dataset.n=n;if(p.some(x=>x.n===n)){b.disabled=true;b.className='acceso'}b.onclick=()=>aggiungiNota(n);v.append(b)}}
+  else if(!p)v.textContent=L('Tocca una nota o una colonna','Tap a note or a column');
   else{const t=document.createElement('span');t.textContent=(passoSel+1)+'.';v.append(t);
     if(!p.length)v.append(L('Vuoto: premi i tasti o «＋ Nota»','Empty: press keys or “＋ Note”'));
     for(const x of[...p].sort((a,b)=>a.n-b.n)){const b=document.createElement('button');b.textContent=nomeNota(x.n);b.setAttribute('aria-pressed',x.o.some(q=>sel.has(q)));if(premute.has(x.n))b.className='acceso';b.onclick=()=>{fermaAscolto();seleziona(passoSel,x);senti([x]);cambia()};v.append(b)}
-    if(premute.size&&!scrivi){const q=document.createElement('span');q.className='tasti';q.textContent=L('Tasti: ','Keys: ')+nomiPremuti();v.append(q)}
+    if(premute.size&&!scrive()){const q=document.createElement('span');q.className='tasti';q.textContent=L('Tasti: ','Keys: ')+nomiPremuti();v.append(q)}
     if(p.length>1){const b=document.createElement('button');b.textContent=L('Accordo','Chord');b.onclick=()=>{fermaAscolto();const q=piu;piu=false;seleziona(passoSel,null);piu=q;pannello();senti(p);cambia()};v.append(b)}
     if(l.length>1){const q=document.createElement('span');q.textContent=l.length+L(' note scelte',' notes selected');v.append(q)}}
   for(const id of['ottG','semG','semS','ottS','altezza','durata','forza','cancella'])$(id).disabled=!l.length;
-  if(p&&!p.length){$('altezza').disabled=false;if(togli)$('cancella').disabled=false}for(const id of['insPrima','insDopo','insNota'])$(id).disabled=!p;
+  if(p&&!p.length){$('altezza').disabled=false;if(togli)$('cancella').disabled=false}for(const id of['insPrima','insDopo','insNota'])$(id).disabled=!p;$('insNota').textContent=arma?L('✕ Lascia stare','✕ Cancel'):L('＋ Nota','＋ Note');$('insNota').setAttribute('aria-pressed',arma);
   $('rimetti').disabled=!(p&&p.vuote.length);storia();
-  const una=(f)=>l.length&&l.every(x=>f(x)===f(l[0]))?f(l[0]):null,a=una(x=>x.n),du=una(x=>x.e-x.t),fo=l.length?Math.round(l.reduce((q,x)=>q+x.v,0)/l.length):0;
-  $('altezza').value=premute.size===1&&!scrivi?[...premute.keys()][0]:a===null?'':a;
+  const una=f=>l.length&&l.every(x=>f(x)===f(l[0]))?f(l[0]):null,a=una(x=>x.n),du=una(x=>x.e-x.t),fo=l.length?Math.round(l.reduce((q,x)=>q+x.v,0)/l.length):0;
+  $('altezza').value=premute.size===1&&!scrive()?[...premute.keys()][0]:a===null?'':a;
   const d=$('durata'),k=du===null?null:DUR.findIndex(x=>Math.abs(x[1]*brano.ppq-du)<=brano.ppq/24);
   d.options[0].text=!l.length?'—':du===null?L('Durate diverse','Mixed lengths'):L('Com\'è: ','As is: ')+(du/brano.ppq).toFixed(2).replace('.',it?',':'.')+L(' quarti',' quarters');d.value=k!==null&&k>=0?k:'';
   $('forza').value=fo||64;$('forzaV').textContent=fo||''}
@@ -665,7 +667,7 @@ const trasponi=k=>modifica([...sel],x=>({n:x.n+k}));
 // ---------- Cancellare: il passo resta vuoto oppure sparisce ----------
 let togli=false;
 const tutteDel=p=>[...p.flatMap(x=>x.o),...p.vuote].sort((a,b)=>a.t-b.t),passoVuoto=()=>M.passi[passoSel]&&!M.passi[passoSel].length;
-function cancella(){zittisci();if(!togli){modifica([...sel],()=>({x:true}),false);return}
+function cancella(){zittisci();arma=false;if(!togli){modifica([...sel],()=>({x:true}),false);return}
   const via=new Set,vuote=new Set;let primo=-1,tolti=0;
   M.passi.forEach((p,k)=>{const o=p.flatMap(x=>x.o),sc=o.filter(x=>sel.has(x));
     if(o.length?sc.length===o.length:k===passoSel&&!sel.size){for(const x of tutteDel(p))via.add(x);tolti++;if(primo<0)primo=k}else for(const x of sc)vuote.add(x)});
@@ -687,13 +689,13 @@ function inserisci(verso){if(!M.passi.length)return;lasciaTasti();rotella.done()
   if(scorre)avvisa(L('Fra i due passi non c\'era più tempo: le note seguenti sono scorse un poco in avanti.','There was no time left between the two steps: the following notes moved forward a little.'))}
 function postoNuovo(f,prese){let o=brano.note.find(x=>x.z&&x.t===f.t&&x.p===f.p&&!prese.includes(x)); // si riusa il posto di una nota annullata
   if(!o){o={...f,z:true};brano.note.splice(brano.note.indexOf(f)+1,0,o)}return o}
-function inserisciNota(){ // una nota in più nel passo, una terza sopra; nel passo vuoto, la nota di riferimento
-  const p=M.passi[passoSel];if(!p)return;lasciaTasti();fermaAscolto();gesto=null;let o,poi;
-  if(!p.length){o=p.vuote[0];poi={x:false}}
-  else{if(p.length>=16){avvisa(L('Un passo tiene al massimo 16 note.','A step holds 16 notes at most.'));return}
-    const sc=p.filter(x=>x.o.some(q=>sel.has(q))),su=(sc.length?sc:[...p]).sort((a,b)=>b.n-a.n)[0],c=new Set(p.map(x=>x.n));let n=su.n+4;while(n<128&&c.has(n))n++;if(n>127){n=su.n;while(c.has(n))n--}
-    o=postoNuovo(su.o[0],[]);poi={n,v:su.v,e:su.o[0].e,x:false,z:false}}
-  const l=[{o,prima:foto(o),poi:{...foto(o),...poi}}];registra(l);if(!piu)sel.clear();sel.add(o);applica(l,'poi');senti(M.passi[passoSel].filter(x=>x.o.includes(o)))}
+function inserisciNota(){ // la nota la decidi tu: un tasto (o più insieme) oppure l'elenco
+  if(arma){arma=false;pannello();cambia();return}
+  const p=M.passi[passoSel];if(!p)return;if(p.length>=16){avvisa(L('Un passo tiene al massimo 16 note.','A step holds 16 notes at most.'));return}
+  lasciaTasti();fermaAscolto();rotella.done();zittisci();arma=true;pannello();cambia();
+  const v=$('voci'),su=p.length?Math.max(...p.map(x=>x.n)):p.vuote[0].n,b=v.querySelector(`[data-n="${Math.min(127,su+1)}"]`);if(b)v.scrollLeft=b.offsetLeft-v.offsetLeft-v.clientWidth/3;
+  avvisa(L('Premi uno o più tasti, oppure tocca la nota nell\'elenco.','Press one or more keys, or tap the note in the list.'))}
+function aggiungiNota(n){const x=tutteDel(M.passi[passoSel])[0];arma=true;gesto=null;scriviTasto(n,x.v);gesto=null;arma=false;pannello();cambia();const p=M.passi[passoSel];senti(p.filter(k=>k.n===n))}
 $('insPrima').onclick=()=>inserisci(-1);$('insDopo').onclick=()=>inserisci(1);$('insNota').onclick=inserisciNota;
 $('ottG').onclick=()=>trasponi(-12);$('semG').onclick=()=>trasponi(-1);$('semS').onclick=()=>trasponi(1);$('ottS').onclick=()=>trasponi(12);
 $('altezza').add(new Option('—',''));for(let n=127;n>=0;n--)$('altezza').add(new Option(nomeNota(n),n));
