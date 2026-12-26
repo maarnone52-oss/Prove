@@ -60,7 +60,7 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--acceso);height:30px}
 #aiuto{position:fixed;inset:0;z-index:7;background:var(--fondo);overflow-y:auto;-webkit-overflow-scrolling:touch;line-height:1.5;font-size:16px;padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 18px) calc(env(safe-area-inset-bottom) + 30px) calc(env(safe-area-inset-left) + 18px)}
 #aiuto>div{max-width:680px;margin:auto}#aiuto header{position:sticky;top:0;background:var(--fondo);display:flex;align-items:center;justify-content:space-between;padding:6px 0;gap:10px}
 #aiuto h1{font-size:24px;margin:0}#aiuto h2{font-size:18px;margin:26px 0 4px;color:var(--acceso)}#aiuto ul{margin:6px 0;padding-left:20px}#aiuto li{margin:5px 0}
-#storia{flex:none}#storia button{height:40px;border-radius:20px;font-size:14px;white-space:nowrap}#annulla,#ripeti{background:var(--acceso);color:#1B1D22;font-weight:700;font-variant-numeric:tabular-nums}#storia #annulla:disabled,#storia #ripeti:disabled{background:var(--tasto);color:var(--testo)}
+#storia{flex:none}#insPrima,#insDopo,#insNota{font-size:14px;white-space:nowrap}#storia button{height:40px;border-radius:20px;font-size:14px;white-space:nowrap}#annulla,#ripeti{background:var(--acceso);color:#1B1D22;font-weight:700;font-variant-numeric:tabular-nums}#storia #annulla:disabled,#storia #ripeti:disabled{background:var(--tasto);color:var(--testo)}
 #scrivi[aria-pressed=true]{background:var(--testo);color:#1B1D22}#voci button.acceso,#voci button.acceso[aria-pressed=true]{background:#FF9A1F;color:#1B1D22}#voci .tasti{color:var(--acceso)}
 /* rotella jog/shuttle, come in ARNOCUT */
 #jogRow{display:flex;align-items:center;gap:5px;flex:none}
@@ -98,6 +98,8 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--acceso);height:30px}
  <div class="riga"><span class="nome" id="m1"></span><select id="durata"></select></div>
  <div class="riga"><span class="nome" id="m2"></span><input id="forza" type="range" min="1" max="127"><span id="forzaV" style="width:34px"></span></div>
  <div class="riga pari"><button id="piu"></button><button id="tutte"></button><button id="cancella"></button><button id="rimetti"></button></div>
+ <div class="riga pari"><button id="insPrima"></button><button id="insDopo"></button><button id="insNota"></button></div>
+ <div class="riga"><span class="nome" id="m3"></span><div class="scelta" id="modoCanc"></div></div>
 </div>
 <div id="regola">
  <div class="riga"><span class="nome" id="n1"></span><div class="scelta" id="insieme"></div></div>
@@ -159,7 +161,7 @@ function leggiMidi(d){ // Uint8Array -> {ppq, note:[{t,n,v,p}], parti:[{nome,can
   b.inMs=inMs;for(const x of b.note)x.ms=inMs(x.t);durate(b);return b;
 }
 function durate(b){const inMs=b.inMs;
-  let ult=0;for(const x of b.note){x.fine=Math.max(x.ms+40,inMs(x.e));if(!x.z)ult=Math.max(ult,x.t,x.e)}
+  let ult=0;for(const x of b.note){x.ms=inMs(x.t);x.fine=Math.max(x.ms+40,inMs(x.e));if(!x.z)ult=Math.max(ult,x.t,x.e)}
   b.fine=inMs(Math.ceil(ult/b.ppq)*b.ppq);for(const x of b.note)if(!x.z&&x.fine>b.fine)b.fine=x.fine;
 }
 function scriviMidi(b){ // riscrive il file intero: tutto ciò che c'era, con le note modificate
@@ -602,7 +604,7 @@ function storia(){for(const[id,l,t]of[['annulla',fatte,L('↶ Annulla','↶ Undo
 function registra(l){fatte.push(l);disfatte=[];let q=fatte.reduce((a,x)=>a+x.length,0);while(fatte.length>1000||(q>400000&&fatte.length>1)){const x=fatte.shift();q-=x.length;if(salvata===undefined||salvata===x)salvata=null;if(entrata===undefined||entrata===x)entrata=null}} // fino a 1000 livelli
 function torna(da,a,campo){const l=da.pop();if(!l)return;gesto=null;a.push(l);sel.clear();for(const m of l)sel.add(m.o);applica(l,campo);
   for(const x of[...sel])if(!inFiltro(x))sel.delete(x);const ms=Math.min(...l.slice(0,5000).map(m=>m.o.ms)); // si va dove è avvenuta la modifica
-  if(!P.attivo&&M.passi.length){let i=0;while(i+1<M.passi.length&&M.passi[i+1].ms<=ms+.01)i++;M.vai(i);passoSel=i}pannello();cambia()}
+  if(!P.attivo&&M.passi.length){let i=0;while(i+1<M.passi.length&&M.passi[i+1].ms<=ms+.01)i++;M.vai(i);passoSel=i;if(modo&&l.some(m=>m.prima.t!==m.poi.t))tuttoPasso(i)}pannello();cambia()}
 /* Scrivere dalla tastiera. I tasti premuti insieme diventano l'accordo del passo; se è scelta una sola nota
    di un accordo cambia quella; con «Più note» ogni tasto si aggiunge al passo o, se c'è già, si toglie.
    Tutto ciò che si preme prima di lasciare i tasti è una sola modifica per Annulla. */
@@ -615,7 +617,7 @@ function scriviTasto(n,v){
   const g=gesto,l=[],metti=(o,q)=>l.push({o,prima:foto(o),poi:{...foto(o),...q}});g.tasti.set(n,v);
   if(g.l){for(const m of g.l)Object.assign(m.o,m.prima);const i=fatte.lastIndexOf(g.l);if(i>=0)fatte.splice(i,1);g.l=null} // si riparte da com'era
   const nuova=(n,v)=>{const f=g.rif;let o=brano.note.find(x=>x.z&&x.t===f.t&&x.p===f.p&&!l.some(m=>m.o===x));
-    if(!o){o={...f,z:true};brano.note.splice(brano.note.indexOf(f)+1,0,o)}metti(o,{n,v,e:f.e,x:false,z:false})};
+    if(!o){o={...f,z:true};brano.note.splice(brano.note.indexOf(f)+1,0,o)}metti(o,{n,v,e:f.e,x:false,z:false})}; // come postoNuovo
   let t=[...g.tasti].sort((a,b)=>a[0]-b[0]);
   if(g.piu)for(const[n,v]of t){const q=g.voci.find(x=>x.n===n);if(q)for(const o of q.o)metti(o,{x:true});else nuova(n,v)}
   else{t=t.filter(x=>!g.resto.has(x[0])).slice(0,16-g.resto.size);if(t.length){
@@ -629,12 +631,13 @@ function pannello(){
   if(!modo)return;const p=M.passi[passoSel],l=[...sel],v=$('voci');v.textContent='';
   if(!p)v.textContent=L('Tocca una nota o una colonna','Tap a note or a column');
   else{const t=document.createElement('span');t.textContent=(passoSel+1)+'.';v.append(t);
-    if(!p.length)v.append(L('Passo vuoto','Empty step'));
+    if(!p.length)v.append(L('Vuoto: premi i tasti o «＋ Nota»','Empty: press keys or “＋ Note”'));
     for(const x of[...p].sort((a,b)=>a.n-b.n)){const b=document.createElement('button');b.textContent=nomeNota(x.n);b.setAttribute('aria-pressed',x.o.some(q=>sel.has(q)));if(premute.has(x.n))b.className='acceso';b.onclick=()=>{fermaAscolto();seleziona(passoSel,x);senti([x]);cambia()};v.append(b)}
     if(premute.size&&!scrivi){const q=document.createElement('span');q.className='tasti';q.textContent=L('Tasti: ','Keys: ')+nomiPremuti();v.append(q)}
     if(p.length>1){const b=document.createElement('button');b.textContent=L('Accordo','Chord');b.onclick=()=>{fermaAscolto();const q=piu;piu=false;seleziona(passoSel,null);piu=q;pannello();senti(p);cambia()};v.append(b)}
     if(l.length>1){const q=document.createElement('span');q.textContent=l.length+L(' note scelte',' notes selected');v.append(q)}}
   for(const id of['ottG','semG','semS','ottS','altezza','durata','forza','cancella'])$(id).disabled=!l.length;
+  if(p&&!p.length){$('altezza').disabled=false;if(togli)$('cancella').disabled=false}for(const id of['insPrima','insDopo','insNota'])$(id).disabled=!p;
   $('rimetti').disabled=!(p&&p.vuote.length);storia();
   const una=(f)=>l.length&&l.every(x=>f(x)===f(l[0]))?f(l[0]):null,a=una(x=>x.n),du=una(x=>x.e-x.t),fo=l.length?Math.round(l.reduce((q,x)=>q+x.v,0)/l.length):0;
   $('altezza').value=premute.size===1&&!scrivi?[...premute.keys()][0]:a===null?'':a;
@@ -643,9 +646,11 @@ function pannello(){
   $('forza').value=fo||64;$('forzaV').textContent=fo||''}
 const DUR=[[L('Semibreve 4/4','Whole 4/4'),4],[L('Minima col punto 3/4','Dotted half 3/4'),3],[L('Minima 2/4','Half 2/4'),2],[L('Semiminima col punto 3/8','Dotted quarter 3/8'),1.5],[L('Semiminima 1/4','Quarter 1/4'),1],
   [L('Croma col punto 3/16','Dotted eighth 3/16'),.75],[L('Croma 1/8','Eighth 1/8'),.5],[L('Croma di terzina','Eighth triplet'),1/3],[L('Semicroma 1/16','Sixteenth 1/16'),.25],[L('Biscroma 1/32','Thirty-second 1/32'),.125]];
-const foto=x=>({n:x.n,v:x.v,e:x.e,x:x.x,z:x.z});
+const foto=x=>({t:x.t,n:x.n,v:x.v,e:x.e,x:x.x,z:x.z});
 function applica(lista,campo){P.zitto(performance.now());for(const m of lista)Object.assign(m.o,m[campo]);dopo()}
-function dopo(){durate(brano);M.passi=faiPassi(brano,+$('traccia').value,+$('canale').value);P.i=P.attivo?P.da(P.posizione(performance.now()+P.ANTICIPO)):0;
+function dopo(){const N=brano.note;for(let i=1;i<N.length;i++)if(N[i].t<N[i-1].t){N.sort((a,b)=>a.t-b.t);break} // un passo inserito può aver spostato delle note
+  durate(brano);const prima=M.passi.length;M.passi=faiPassi(brano,+$('traccia').value,+$('canale').value);
+  if(M.passi.length!==prima){M.vai(Math.max(0,Math.min(M.prossimo,M.passi.length-1)));if(passoSel>=M.passi.length)passoSel=M.passi.length-1;misura()}P.i=P.attivo?P.da(P.posizione(performance.now()+P.ANTICIPO)):0;
   for(const x of[...sel])if(x.x||x.z)sel.delete(x);segna(fatte[fatte.length-1]!==salvata);clearTimeout(tBozza);tBozza=setTimeout(bozza,400);etichette();pannello();vecchio=-1;cambia()}
 function bozza(){if(tBozza===undefined)return;clearTimeout(tBozza);tBozza=undefined;ricorda(scriviMidi(brano),$('nome').textContent)}
 function modifica(note,fn,suona=true){if(!note.length)return;const l=note.map(o=>({o,prima:foto(o),poi:Object.assign(foto(o),fn(o))}));
@@ -653,10 +658,42 @@ function modifica(note,fn,suona=true){if(!note.length)return;const l=note.map(o=
   gesto=null;registra(l);applica(l,'poi');
   if(suona&&!P.attivo&&M.passi[passoSel])senti(M.passi[passoSel].filter(x=>x.o.some(q=>sel.has(q))))}
 const trasponi=k=>modifica([...sel],x=>({n:x.n+k}));
-function cancella(){const n=sel.size;zittisci();modifica([...sel],()=>({x:true}),false)}
+// ---------- Cancellare: il passo resta vuoto oppure sparisce ----------
+let togli=false;
+const tutteDel=p=>[...p.flatMap(x=>x.o),...p.vuote].sort((a,b)=>a.t-b.t),passoVuoto=()=>M.passi[passoSel]&&!M.passi[passoSel].length;
+function cancella(){zittisci();if(!togli){modifica([...sel],()=>({x:true}),false);return}
+  const via=new Set,vuote=new Set;let primo=-1,tolti=0;
+  M.passi.forEach((p,k)=>{const o=p.flatMap(x=>x.o),sc=o.filter(x=>sel.has(x));
+    if(o.length?sc.length===o.length:k===passoSel&&!sel.size){for(const x of tutteDel(p))via.add(x);tolti++;if(primo<0)primo=k}else for(const x of sc)vuote.add(x)});
+  if(tolti===M.passi.length){avvisa(L('Deve restare almeno un passo.','At least one step must remain.'));return}
+  modifica([...via,...vuote],x=>via.has(x)?{z:true}:{x:true},false);
+  if(tolti&&!P.attivo){const i=Math.min(primo,M.passi.length-1);M.vai(i);tuttoPasso(i);cambia()}}
+/* ---------- Inserire ----------
+   Il passo nuovo sta a metà del tempo fra i due vicini: il resto del brano non si muove e resta a tempo con le altre tracce.
+   Solo se lì non c'è più tempo, le note seguenti che si vedono scorrono un poco in avanti. */
+function inserisci(verso){if(!M.passi.length)return;lasciaTasti();rotella.done();fermaAscolto();zittisci();gesto=null;
+  const n=M.passi.length,i=M.passi[passoSel]?passoSel:Math.min(M.prossimo,n-1),q=brano.ppq,min=Math.floor(q/24)+1,T=k=>tutteDel(M.passi[k])[0].t,rif=tutteDel(M.passi[i])[0],l=[];
+  const muovi=(da,a,d)=>{for(const p of M.passi.slice(da,a))for(const o of tutteDel(p))l.push({o,prima:foto(o),poi:{...foto(o),t:o.t+d,e:o.e+d}})};
+  const k=verso>0?i:i-1,corto=Math.max(min,q>>2);let t,fine=Infinity,scorre=false;
+  if(k<0){const a=T(0),g=n>1?T(1)-a:2*q;if(a>=2*min){t=a>>1;fine=a}else{t=a;if(g>=2*min){muovi(0,1,g>>1);fine=a+(g>>1)}else{muovi(0,n,corto);fine=a+corto;scorre=true}}}
+  else if(k===n-1){const a=T(k);t=a+(n>1?Math.max(min,Math.min(4*q,a-T(n-2))):q)}
+  else{const a=T(k),g=T(k+1)-a;if(g>=2*min){t=a+(g>>1);fine=a+g}else{t=a+corto;muovi(k+1,n,2*corto-g);fine=a+2*corto;scorre=true}}
+  const o=postoNuovo(rif,[]);l.push({o,prima:foto(o),poi:{t,e:t+Math.max(1,Math.min(rif.e-rif.t,fine-t)),n:rif.n,v:rif.v,x:true,z:false}});
+  registra(l);sel.clear();applica(l,'poi');const j=M.passi.findIndex(p=>p.vuote.includes(o));M.vai(j);tuttoPasso(j);vecchio=-1;cambia();
+  if(scorre)avvisa(L('Fra i due passi non c\'era più tempo: le note seguenti sono scorse un poco in avanti.','There was no time left between the two steps: the following notes moved forward a little.'))}
+function postoNuovo(f,prese){let o=brano.note.find(x=>x.z&&x.t===f.t&&x.p===f.p&&!prese.includes(x)); // si riusa il posto di una nota annullata
+  if(!o){o={...f,z:true};brano.note.splice(brano.note.indexOf(f)+1,0,o)}return o}
+function inserisciNota(){ // una nota in più nel passo, una terza sopra; nel passo vuoto, la nota di riferimento
+  const p=M.passi[passoSel];if(!p)return;lasciaTasti();fermaAscolto();gesto=null;let o,poi;
+  if(!p.length){o=p.vuote[0];poi={x:false}}
+  else{if(p.length>=16){avvisa(L('Un passo tiene al massimo 16 note.','A step holds 16 notes at most.'));return}
+    const sc=p.filter(x=>x.o.some(q=>sel.has(q))),su=(sc.length?sc:[...p]).sort((a,b)=>b.n-a.n)[0],c=new Set(p.map(x=>x.n));let n=su.n+4;while(n<128&&c.has(n))n++;if(n>127){n=su.n;while(c.has(n))n--}
+    o=postoNuovo(su.o[0],[]);poi={n,v:su.v,e:su.o[0].e,x:false,z:false}}
+  const l=[{o,prima:foto(o),poi:{...foto(o),...poi}}];registra(l);if(!piu)sel.clear();sel.add(o);applica(l,'poi');senti(M.passi[passoSel].filter(x=>x.o.includes(o)))}
+$('insPrima').onclick=()=>inserisci(-1);$('insDopo').onclick=()=>inserisci(1);$('insNota').onclick=inserisciNota;
 $('ottG').onclick=()=>trasponi(-12);$('semG').onclick=()=>trasponi(-1);$('semS').onclick=()=>trasponi(1);$('ottS').onclick=()=>trasponi(12);
 $('altezza').add(new Option('—',''));for(let n=127;n>=0;n--)$('altezza').add(new Option(nomeNota(n),n));
-$('altezza').onchange=e=>{const v=e.target.value;if(v!=='')modifica([...sel],()=>({n:+v}))};
+$('altezza').onchange=e=>{const v=e.target.value;if(v===''){pannello();return}if(!sel.size&&passoVuoto()){const o=M.passi[passoSel].vuote[0];sel.add(o);modifica([o],()=>({n:+v,x:false}))}else modifica([...sel],()=>({n:+v}))};
 $('durata').add(new Option('—',''));DUR.forEach((x,i)=>$('durata').add(new Option(x[0],i)));
 $('durata').onchange=e=>{const v=e.target.value;if(v!=='')modifica([...sel],x=>({e:x.t+Math.max(1,Math.round(DUR[v][1]*brano.ppq))}))};
 $('forza').oninput=e=>$('forzaV').textContent=e.target.value;$('forza').onchange=e=>modifica([...sel],()=>({v:+e.target.value}));
@@ -665,7 +702,7 @@ $('annulla').onclick=()=>torna(fatte,disfatte,'prima');$('ripeti').onclick=()=>t
 const mostraScrivi=()=>$('scrivi').setAttribute('aria-pressed',scrivi);$('scrivi').onclick=()=>{lasciaTasti();scrivi=!scrivi;mem.scrivi('scrivi',scrivi?1:0);mostraScrivi();avvisa(scrivi?L('I tasti che premi cambiano il passo scelto.','The keys you press change the selected step.'):L('I tasti si sentono e basta: la sequenza non cambia.','Keys only sound: the sequence does not change.'))};mostraScrivi();
 $('piu').onclick=()=>{piu=!piu;$('piu').setAttribute('aria-pressed',piu)};
 $('tutte').onclick=()=>{const l=M.passi.flatMap(p=>p.flatMap(x=>x.o)),gia=sel.size===l.length;sel.clear();if(!gia)for(const x of l)sel.add(x);if(passoSel<0)passoSel=M.prossimo;pannello();cambia()};
-addEventListener('keydown',e=>{if(modo&&sel.size&&(e.key==='Backspace'||e.key==='Delete')&&$('dialogo').hidden&&$('aiuto').hidden){e.preventDefault();cancella()}});
+addEventListener('keydown',e=>{if(modo&&(sel.size||(togli&&passoVuoto()))&&(e.key==='Backspace'||e.key==='Delete')&&$('dialogo').hidden&&$('aiuto').hidden){e.preventDefault();cancella()}});
 addEventListener('pagehide',bozza);
 
 // ---------- Salvataggio in un nuovo file ----------
@@ -706,7 +743,7 @@ function scelta(id,nomi,def,fai,prima){ // prima: può dire di no al cambio
   const c=$(id);let v=Math.min(nomi.length-1,+mem.leggi(id,def)||0);
   const agg=()=>{[...c.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===v));fai(v);cambia()};
   nomi.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=async()=>{if(prima&&i!==v&&!await prima(i))return;v=i;mem.scrivi(id,i);agg()};c.append(b)});agg()}
-const T={apri:L('Apri…','Open…'),salva:L('Salva…','Save…'),m1:L('Durata','Length'),nV:L('Velocità','Speed'),paB:L('◀︎ passo','◀︎ step'),paF:L('passo ▶︎','step ▶︎'),m2:L('Forza','Velocity'),ottG:L('−8ª','−Oct'),ottS:L('+8ª','+Oct'),piu:L('Più note','Multi'),tutte:L('Tutte','All'),cancella:L('Cancella','Delete'),rimetti:L('Rimetti','Restore'),scrivi:L('Scrivi dai tasti','Write from keys'),capo:L('Da capo','Restart'),ferma:L('Ferma le note','Stop notes'),n1:L('Dita insieme','Fingers together'),n2:L('Entro','Within'),
+const T={apri:L('Apri…','Open…'),salva:L('Salva…','Save…'),m1:L('Durata','Length'),nV:L('Velocità','Speed'),paB:L('◀︎ passo','◀︎ step'),paF:L('passo ▶︎','step ▶︎'),m2:L('Forza','Velocity'),m3:L('Cancellando','When deleting'),insPrima:L('＋ Passo prima','＋ Step before'),insDopo:L('＋ Passo dopo','＋ Step after'),insNota:L('＋ Nota','＋ Note'),ottG:L('−8ª','−Oct'),ottS:L('+8ª','+Oct'),piu:L('Più note','Multi'),tutte:L('Tutte','All'),cancella:L('Cancella','Delete'),rimetti:L('Rimetti','Restore'),scrivi:L('Scrivi dai tasti','Write from keys'),capo:L('Da capo','Restart'),ferma:L('Ferma le note','Stop notes'),n1:L('Dita insieme','Fingers together'),n2:L('Entro','Within'),
   n3:L('Dinamica','Dynamics'),n4:L('Alla fine','At the end'),n5:L('Generatore','Built-in sound'),n6:L('Tastiera','Keyboard'),n7:L('Porta MIDI out','MIDI out port'),n9:L('Suona su','Play on'),n8:L('Canale tastiera','Keyboard ch.'),midi:L('Collega tastiera o DAW via MIDI','Connect a keyboard or DAW over MIDI')};
 for(const k in T)$(k).textContent=T[k];
 $('aiutami').setAttribute('aria-label',L('Aiuto','Help'));$('zMeno').setAttribute('aria-label',L('Rimpicciolisci','Zoom out'));$('zPiu').setAttribute('aria-label',L('Ingrandisci','Zoom in'));$('velocita').setAttribute('aria-label',T.nV);$('velV').title=L('Tocca per tornare al 100%','Tap to go back to 100%');
@@ -717,6 +754,7 @@ scelta('insieme',[L('A · Ognuno avanza','A · Each advances'),L('B · Valgono u
 mem.scrivi('modi',0);
 scelta('modi',[L('Suona','Play'),L('Modifica','Edit')],0,v=>{lasciaTasti();if(v&&!modo)entrata=fatte[fatte.length-1];modo=v;$('modifica').hidden=!v;$('zona').hidden=$('regola').hidden=!!v;COL=(v?46:36)*zoom;vecchio=-1;
   if(!v){sel.clear();passoSel=-1}else if(M.passi.length&&passoSel<0){const q=piu;piu=false;seleziona(Math.min(M.prossimo,M.passi.length-1),null);piu=q}setTimeout(misura)},i=>i||!modo||esci());
+scelta('modoCanc',[L('Lascia vuoto','Leave empty'),L('Togli il passo','Remove step')],0,v=>{togli=!!v;pannello()});
 scelta('dinamica',[L('Dalle dita','From fingers'),L('Dal file','From file')],0,v=>M.dalFile=v);
 scelta('fine',[L('Si ferma','Stop'),L('Ricomincia','Loop')],1,v=>{M.ricomincia=v;if(v&&M.passi.length&&M.prossimo>=M.passi.length)M.prossimo=0});
 function uscite(suono,midi){if(suonoAcceso&&!suono)suonaInterno([0xB0,123,0]);if(portaOut&&midiAcceso&&!midi)try{portaOut.send([0xB0,64,0]);portaOut.send([0xB0,123,0],performance.now()+80)}catch(e){}
