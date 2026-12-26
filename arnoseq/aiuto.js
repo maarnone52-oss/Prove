@@ -1,6 +1,6 @@
 // Testo dell'aiuto di ARNOSEQ. A ogni aggiornamento: cambiare «versione», aggiungere una voce in cima a «novita»
 // e correggere la guida. La prova automatica controlla che la versione sia la stessa dell'app.
-window.AIUTO={versione:'0.5',
+window.AIUTO={versione:'0.7',
 it:{
 guida:[
 ['Che cosa fa',[
@@ -18,7 +18,11 @@ guida:[
 ['Ascoltare',[
  '«▶ Ascolta» suona il brano da solo, con i suoi tempi. Appena suoni tu, si ferma e continui a mano da lì.',
  'Tocca una nota nel disegno per sentire solo quella; tocca il resto della colonna per sentire l\'accordo. Tieni premuto per farla durare.',
- 'Il tocco sposta anche il punto da cui si riparte.']],
+ 'Il tocco sposta anche il punto da cui si riparte.',
+ 'Velocità: cambia l\'andamento dell\'ascolto, anche mentre suona. Tocca il valore per tornare al 100%. Il file salvato non cambia.']],
+['Zoom e tastiera',[
+ 'Allarga o stringi due dita sulle note, oppure usa − e +. Con il mouse gira la rotella sulle note: lo zoom parte da dove punti. Sulla riga dei numeri la rotella scorre.',
+ 'La tastiera di pianoforte mostra le note del passo di adesso, anche in pausa. Tocca un tasto per sentirlo: la sequenza non cambia.']],
 ['Rotella jog e shuttle',[
  'È la stessa di ARNOCUT e serve a muoversi nella sequenza sentendo i passi. Il pulsante accanto passa da JOG a SHUTTLE.',
  'Jog: ogni tacca è un passo. Se la lanci, prosegue e rallenta da sola.',
@@ -46,6 +50,7 @@ guida:[
  'Su iPhone, in Safari: Condividi, poi «Aggiungi alla schermata Home». Funziona anche senza internet.',
  'Per aggiornare, chiudi l\'app e riaprila con internet attivo. Un pallino sul «?» segnala le novità.']]],
 novita:[
+['0.7',['Zoom orizzontale delle note: due dita, rotella del mouse o pulsanti − e +.','Tastiera di pianoforte che mostra la nota o l\'accordo del passo, anche in pausa.','Velocità dell\'ascolto automatico, dal 25% al 200%.']],
 ['0.5',['Rotella jog e shuttle come in ARNOCUT, per muoversi nella sequenza.']],
 ['0.4',['Modifica delle note: altezza, durata e forza.','Cancellazione di una o più note, con il passo che resta vuoto.','Tocca o tieni premuta una nota per sentirla, o la colonna per l\'accordo.','Salvataggio dell\'intera sequenza in un nuovo file MIDI.','Questo aiuto, che cambia a ogni versione.']],
 ['0.3',['Ascolto automatico, con cambio di canale e traccia mentre suona.','Uscita su generatore, MIDI o entrambi.','Il canale 10 suona come batteria.']],
@@ -56,13 +61,15 @@ guida:[
 ['What it does',['You give the rhythm, the MIDI file gives the notes: each tap plays the next step of the sequence.','A step is a single note, a chord or an empty space.']],
 ['Opening a sequence',['“Open…” loads a .mid file. The file stays on your device.','The Track and Channel menus choose which notes to play. You can change them while listening too.']],
 ['Playing',['The first tap on the large area turns the sound on, the next ones play. The higher you tap, the louder the note.','Fingers together: with A each finger moves on one step; with B fingers placed almost together count as one. “Within” sets how close they must be.','Dynamics: loudness comes from your fingers or from the file.','At the end: the sequence stops or starts again.','An empty step is a rest: the tap moves on without a sound.']],
-['Listening',['“▶ Listen” plays the piece by itself, in its own time. As soon as you play, it stops and you carry on by hand.','Tap a note in the drawing to hear just that one; tap the rest of the column to hear the chord. Hold to make it last.','The tap also moves the point you start from.']],
+['Listening',['“▶ Listen” plays the piece by itself, in its own time. As soon as you play, it stops and you carry on by hand.','Tap a note in the drawing to hear just that one; tap the rest of the column to hear the chord. Hold to make it last.','The tap also moves the point you start from.','Speed changes the pace of listening, even while playing. Tap the value to go back to 100%. The saved file does not change.']],
+['Zoom and keyboard',['Spread or pinch two fingers on the notes, or use − and +. With a mouse, turn the wheel over the notes: the zoom starts from where you point. Over the row of numbers the wheel scrolls.','The piano keyboard shows the notes of the current step, also when paused. Tap a key to hear it: the sequence does not change.']],
 ['Jog and shuttle wheel',['The same as in ARNOCUT: it moves through the sequence while you hear the steps. The button next to it switches between JOG and SHUTTLE.','Jog: each notch is one step. Flick it and it keeps going, slowing down by itself.','Shuttle: drag it away from the centre and hold. The further you drag, the faster it goes, back or forth, from a quarter to 16 times. Let go and it stops.','“◀ step” and “step ▶” move by one; hold them to keep going.','On a computer you can also use the mouse wheel with the pointer over it.','In Edit, the step you stop on is selected with all its notes.']],
 ['Editing notes',['Choose “Edit”. Tap a note, or its name in the panel below, to select it. Tap the column to select the chord.','“Multi” adds each tap to the selection. “All” selects the notes of the track and channel you see.','Pitch: −Oct, −1, +1 and +Oct move by an octave or a semitone, the menu sets an exact note.','Length and Velocity affect listening and the saved file. Length does not move the notes that follow.','“Delete”, or the ⌫ key on a computer, removes the notes and leaves the step empty. “Restore” brings them back.','“Undo” and “Redo” step through your changes.']],
 ['Saving',['“Save…” creates a new MIDI file with every track, the tempo and your changes. The original file is not touched.','On iPhone, choose “Save to Files” in the sheet that opens.','The orange dot next to the name means changes not yet saved to a file. ARNOSEQ still remembers them when you reopen it.','Empty steps come back when you reopen the file in ARNOSEQ. Other programs see them as rests.']],
 ['MIDI keyboard and DAW',['Where the browser gives MIDI access, such as Chrome on a Mac, press “Connect a keyboard or DAW over MIDI”.','Choose the keyboard, its channel and the output port. “Play on” picks the built-in sound, MIDI or both.','Safari on iPhone has no MIDI access: there you play with your fingers and the built-in sound.']],
 ['Installing and updating',['On iPhone, in Safari: Share, then “Add to Home Screen”. It works without internet too.','To update, close the app and reopen it while online. A dot on “?” marks what\'s new.']]],
 novita:[
+['0.7',['Horizontal zoom of the notes: two fingers, mouse wheel or the − and + buttons.','Piano keyboard showing the note or chord of the step, also when paused.','Speed of the automatic playback, from 25% to 200%.']],
 ['0.5',['Jog and shuttle wheel as in ARNOCUT, to move through the sequence.']],
 ['0.4',['Note editing: pitch, length and velocity.','Delete one or more notes, leaving the step empty.','Tap or hold a note to hear it, or the column for the chord.','Save the whole sequence to a new MIDI file.','This help, updated with every version.']],
 ['0.3',['Automatic playback, with channel and track changes while playing.','Output to the built-in sound, MIDI or both.','Channel 10 plays as drums.']],
