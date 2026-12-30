@@ -48,7 +48,10 @@ footer{padding:12px 16px calc(env(safe-area-inset-bottom) + 10px);display:flex;f
 #rec:focus-visible{border-radius:50%}
 #rec::before{content:"";position:absolute;inset:0;border-radius:50%;background:var(--rosso);opacity:.25;transform:scale(calc(1 + var(--liv,0)*.4));z-index:-1}
 #rec svg{width:38px;height:38px}
-footer{isolation:isolate}
+footer{isolation:isolate;position:relative}
+#bDetta{position:absolute;right:16px;top:26px;width:84px;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--scritta);font-size:14px;font-weight:600}
+.guida{display:flex;gap:10px;align-items:center;color:var(--quieto);font-size:15px;margin:12px 0}
+.guida svg{flex:none;color:var(--scritta)}
 #dice{font-size:15px;color:var(--quieto);font-variant-numeric:tabular-nums}
 .registra #dice{color:var(--scritta);font-weight:600}
 dialog{border:0;padding:0;color:var(--testo);background:var(--fondo)}
@@ -66,6 +69,7 @@ dialog.foglio{width:100%;max-width:640px;height:calc(100dvh - env(safe-area-inse
 .campo input[type=checkbox]{width:26px;height:26px;accent-color:var(--rosso);flex:none}
 .campo select{font:inherit;color:inherit;background:var(--piano);border:1px solid var(--riga);border-radius:10px;padding:8px}
 .piccolo{font-size:14px;color:var(--quieto);margin:8px 0 0}
+textarea:focus-visible{outline-width:2px;outline-offset:-2px;border-radius:12px}
 textarea{width:100%;min-height:170px;font:inherit;color:inherit;background:var(--piano);border:1px solid var(--riga);border-radius:12px;padding:12px;resize:vertical}
 .ascolto{display:flex;align-items:center;gap:10px;margin:14px 0}
 .ascolto .play{margin:0}
@@ -88,16 +92,16 @@ textarea{width:100%;min-height:170px;font:inherit;color:inherit;background:var(-
 <main id="pagina"></main>
 <div class="nota" id="installa" hidden><b>Prima mettila sulla schermata Home</b>In Safari tocca Condividi, poi «Aggiungi alla schermata Home», e usala da lì. I memo registrati qui non passano all'icona.</div>
 <div class="nota" id="scarico" role="status" hidden><span id="scaricoTesto"></span><div class="barra"><i id="scaricoBarra"></i></div></div>
-<footer><button id="rec" aria-label="Registra"></button><div id="dice" aria-live="off"></div></footer>
+<footer><button id="rec" aria-label="Registra"></button><div id="dice" aria-live="off"></div><button id="bDetta"></button></footer>
 
 <dialog class="foglio" id="dElenco" aria-label="Tutti i memo">
   <div class="testa"><h2>Memo</h2><button data-chiudi>Fine</button></div>
   <div id="lista"></div>
   <label class="campo" style="margin-top:22px"><span>Registra appena apro l'app</span><input type="checkbox" id="cAuto"></label>
   <label class="campo"><span>Conversione in testo</span><select id="cModello"><option value="base">Veloce (77 MB)</option><option value="small">Precisa (250 MB)</option></select></label>
-  <p class="piccolo">«Precisa» capisce meglio ma è più lenta. Il motore si scarica una volta sola, poi funziona senza internet. L'audio non esce dal telefono.</p>
+  <p class="piccolo">Vale per il pulsante rosso. «Precisa» capisce meglio ma è più lenta. Per il motore dell'iPhone usa «Detta». Il motore si scarica una volta sola, poi funziona senza internet. L'audio non esce dal telefono.</p>
   <p class="piccolo">I memo stanno solo su questo telefono: se elimini l'icona di ArnoVoce si perdono.</p>
-  <p class="piccolo">ArnoVoce 1.0.0 © 2026 Maurizio Arnone</p>
+  <p class="piccolo">ArnoVoce 1.1.0 © 2026 Maurizio Arnone</p>
 </dialog>
 
 <dialog class="foglio" id="dVoce" aria-label="Dettaglio">
@@ -106,6 +110,12 @@ textarea{width:100%;min-height:170px;font:inherit;color:inherit;background:var(-
   <div class="ascolto"><button class="play" id="vPlay"></button><input type="range" id="vCursore" min="0" step="0.1" value="0" aria-label="Posizione"><span id="vTempo"></span></div>
   <button class="largo" id="vDiNuovo">Converti di nuovo dall'audio</button>
   <button class="largo elimina" id="vElimina">Elimina questo punto</button>
+</dialog>
+
+<dialog class="foglio" id="dDetta" aria-label="Detta con il motore iPhone">
+  <div class="testa"><button id="dAnnulla">Annulla</button><h2 id="dNome"></h2><button id="dSalva">Salva</button></div>
+  <textarea id="dTesto" aria-label="Testo dettato" placeholder="Tocca il microfono della tastiera e parla"></textarea>
+  <div class="guida"><span id="dIcona"></span><span>Tocca il microfono sulla tastiera dell'iPhone e parla. Il testo si salva, l'audio no.</span></div>
 </dialog>
 
 <dialog id="avviso"><p id="aTesto"></p><button class="largo elimina" id="aSi"></button><button class="largo" id="aNo"></button></dialog>
@@ -120,6 +130,7 @@ const ICO = {
   pausa: '<svg class="pieno" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>',
   stop: '<svg class="pieno" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>',
   mic: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>',
+  tasti: '<svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M8 14h8"/></svg>',
   via: '<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>',
 };
 const MODELLI = { base: 'onnx-community/whisper-base', small: 'onnx-community/whisper-small' };
@@ -182,8 +193,9 @@ function riga(v, numero, m) {
   if (!numero) b.append(el('h1', '', nomeMemo(m)));
   else if (v.testo) b.append(el('span', '', v.testo));
   if (!v.testo) b.append(el('span', 'stato', dettaStato(v)));
-  b.append(el('small', '', quando(v.data) + ' (durata ' + tempo(v.durata) + ')'));
+  b.append(el('small', '', quando(v.data) + (v.senzaAudio ? ' (dettato, senza audio)' : ' (durata ' + tempo(v.durata) + ')')));
   b.onclick = () => apriVoce(v.id);
+  if (v.senzaAudio) { r.append(b); return r; }
   const p = el('button', 'play'), suona = inAscolto === v.id && !audio.paused;
   p.innerHTML = suona ? ICO.pausa : ICO.play;
   p.setAttribute('aria-label', suona ? 'Pausa' : 'Ascolta');
@@ -205,6 +217,8 @@ function disegna() {
   $('bTutto').innerHTML = suona ? ICO.stop : ICO.play;
   $('bTutto').setAttribute('aria-label', suona ? "Ferma l'ascolto" : 'Ascolta tutto');
   for (const b of ['bTutto', 'bInvia', 'bNuovo']) $(b).hidden = !m;
+  if (m && tutte(m).every(v => v.senzaAudio)) $('bTutto').hidden = true;
+  $('bDetta').disabled = !!reg || !db;
   for (const b of ['bTutto', 'bInvia', 'bNuovo', 'bElenco']) $(b).disabled = !!reg;
   $('rec').innerHTML = reg ? ICO.stop : ICO.mic;
   $('rec').setAttribute('aria-label', reg ? 'Ferma la registrazione' : 'Registra');
@@ -308,6 +322,37 @@ async function fine(qui, pezzi) {
   converti();
 }
 
+// ---------- Dettatura con la tastiera (motore dell'iPhone) ----------
+// Non si usa il riconoscimento vocale delle pagine web: su iOS 27 si blocca dopo la prima volta
+// e può togliere il microfono alla registrazione (WebKit bug 321436).
+$('bDetta').innerHTML = ICO.tasti + '<span>Detta</span>'; $('dIcona').innerHTML = ICO.mic;
+$('bDetta').onclick = () => {
+  const m = corrente();
+  fermaAscolto(); sessione('auto');
+  $('dNome').textContent = m ? 'Punto ' + (m.punti.length + 1) : 'Titolo';
+  $('dTesto').value = '';
+  $('dDetta').showModal(); $('dTesto').focus();       // dentro il tocco, così la tastiera si apre subito
+};
+$('dSalva').onclick = async () => {
+  const testo = $('dTesto').value.trim();
+  if (!testo) return $('dDetta').close();
+  $('dSalva').disabled = true;
+  const v = { id: nuovoID(), data: Date.now(), durata: 0, testo, stato: 'fatto', senzaAudio: true };
+  const m = corrente(), scritto = m ? { ...m, punti: [...m.punti, v] } : { id: nuovoID(), titolo: v, punti: [] };
+  try { await transazione(s => s.put(scritto)); }
+  catch (e) { return avvisa('Non riesco a salvare: ' + (e?.message || e)); }
+  finally { $('dSalva').disabled = false; }
+  $('dDetta').close();
+  if (m) { m.punti = scritto.punti; disegna(); } else { memo.push(scritto); apriMemo(scritto.id); }
+  $('pagina').scrollTo({ top: m ? 1e9 : 0, behavior: 'smooth' });
+  navigator.storage?.persist?.().catch(() => {});
+};
+$('dAnnulla').onclick = async () => {
+  if ($('dTesto').value.trim() && !await chiedi('Buttare via il testo dettato?', 'Butta via')) return;
+  $('dDetta').close();
+};
+$('dDetta').oncancel = e => { e.preventDefault(); $('dAnnulla').click(); };
+
 // ---------- Ascolto ----------
 const audio = $('audio');
 let inAscolto = null, coda = [], indirizzo = null;
@@ -340,6 +385,7 @@ function apriVoce(id) {
   const i = m.punti.indexOf(v);
   $('vNome').textContent = i < 0 ? 'Titolo' : 'Punto ' + (i + 1);
   $('vElimina').hidden = i < 0;
+  document.querySelector('.ascolto').hidden = $('vDiNuovo').hidden = !!v.senzaAudio;
   $('dVoce').showModal(); $('dVoce').scrollTop = 0; disegnaVoce();
 }
 function disegnaVoce() {
@@ -438,7 +484,7 @@ $('bNuovo').onclick = () => { fermaAscolto(); apriMemo(null); };
 $('bElenco').onclick = () => { disegnaElenco(); $('dElenco').showModal(); };
 $('bTutto').onclick = () => {
   if (inAscolto && !audio.paused) return fermaAscolto();
-  const v = tutte(corrente()).map(v => v.id); sessione('playback'); coda = v.slice(1); suona(v[0]);
+  const v = tutte(corrente()).filter(v => !v.senzaAudio).map(v => v.id); sessione('playback'); coda = v.slice(1); suona(v[0]);
 };
 $('bInvia').onclick = async () => {
   const text = comeTesto(corrente());
