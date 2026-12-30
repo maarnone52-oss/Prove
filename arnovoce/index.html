@@ -49,14 +49,18 @@ footer{padding:12px 16px calc(env(safe-area-inset-bottom) + 10px);display:flex;f
 #rec::before{content:"";position:absolute;inset:0;border-radius:50%;background:var(--rosso);opacity:.25;transform:scale(calc(1 + var(--liv,0)*.4));z-index:-1}
 #rec svg{width:38px;height:38px}
 footer{isolation:isolate;position:relative}
-#bDetta{position:absolute;right:16px;top:26px;width:84px;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--scritta);font-size:14px;font-weight:600}
+.ascolta #dIcona{animation:batte 1.2s ease-in-out infinite}
+.ascolta #dGuida{color:var(--scritta);font-weight:600}
+@keyframes batte{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.ascolta #dIcona{animation:none}}
+#bAudio{position:absolute;right:16px;top:26px;width:84px;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--scritta);font-size:14px;font-weight:600}
 .guida{display:flex;gap:10px;align-items:center;color:var(--quieto);font-size:15px;margin:12px 0}
 .guida svg{flex:none;color:var(--scritta)}
 #dice{font-size:15px;color:var(--quieto);font-variant-numeric:tabular-nums}
 .registra #dice{color:var(--scritta);font-weight:600}
 dialog{border:0;padding:0;color:var(--testo);background:var(--fondo)}
 dialog::backdrop{background:rgba(0,0,0,.45)}
-dialog.foglio{width:100%;max-width:640px;height:calc(100dvh - env(safe-area-inset-top) - 24px);max-height:none;margin:auto auto 0;border-radius:18px 18px 0 0;overflow-y:auto;padding:0 20px calc(env(safe-area-inset-bottom) + 24px)}
+dialog.foglio{width:100%;max-width:640px;overflow-x:hidden;height:calc(100dvh - env(safe-area-inset-top) - 24px);max-height:none;margin:auto auto 0;border-radius:18px 18px 0 0;overflow-y:auto;padding:0 20px calc(env(safe-area-inset-bottom) + 24px)}
 .testa{position:sticky;top:0;background:var(--fondo);display:flex;justify-content:space-between;align-items:center;height:56px;z-index:1}
 .testa h2{font-size:18px;margin:0}
 .testa button{color:var(--scritta);min-width:64px;height:44px;text-align:left}
@@ -67,7 +71,7 @@ dialog.foglio{width:100%;max-width:640px;height:calc(100dvh - env(safe-area-inse
 .memo .via{width:44px;height:44px;display:grid;place-items:center;color:var(--quieto)}
 .campo{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--riga)}
 .campo input[type=checkbox]{width:26px;height:26px;accent-color:var(--rosso);flex:none}
-.campo select{font:inherit;color:inherit;background:var(--piano);border:1px solid var(--riga);border-radius:10px;padding:8px}
+.campo select{max-width:56%;font:inherit;color:inherit;background:var(--piano);border:1px solid var(--riga);border-radius:10px;padding:8px}
 .piccolo{font-size:14px;color:var(--quieto);margin:8px 0 0}
 textarea:focus-visible{outline-width:2px;outline-offset:-2px;border-radius:12px}
 textarea{width:100%;min-height:170px;font:inherit;color:inherit;background:var(--piano);border:1px solid var(--riga);border-radius:12px;padding:12px;resize:vertical}
@@ -92,16 +96,19 @@ textarea{width:100%;min-height:170px;font:inherit;color:inherit;background:var(-
 <main id="pagina"></main>
 <div class="nota" id="installa" hidden><b>Prima mettila sulla schermata Home</b>In Safari tocca Condividi, poi «Aggiungi alla schermata Home», e usala da lì. I memo registrati qui non passano all'icona.</div>
 <div class="nota" id="scarico" role="status" hidden><span id="scaricoTesto"></span><div class="barra"><i id="scaricoBarra"></i></div></div>
-<footer><button id="rec" aria-label="Registra"></button><div id="dice" aria-live="off"></div><button id="bDetta"></button></footer>
+<footer><button id="rec"></button><div id="dice" aria-live="off"></div><button id="bAudio"></button></footer>
 
 <dialog class="foglio" id="dElenco" aria-label="Tutti i memo">
   <div class="testa"><h2>Memo</h2><button data-chiudi>Fine</button></div>
   <div id="lista"></div>
-  <label class="campo" style="margin-top:22px"><span>Registra appena apro l'app</span><input type="checkbox" id="cAuto"></label>
-  <label class="campo"><span>Conversione in testo</span><select id="cModello"><option value="base">Veloce (77 MB)</option><option value="small">Precisa (250 MB)</option></select></label>
-  <p class="piccolo">Vale per il pulsante rosso. «Precisa» capisce meglio ma è più lenta. Per il motore dell'iPhone usa «Detta». Il motore si scarica una volta sola, poi funziona senza internet. L'audio non esce dal telefono.</p>
+  <label class="campo" style="margin-top:22px"><span>Quando apro l'app</span><select id="cAvvio"><option value="ascolta">Ascolta subito</option><option value="registra">Registra audio</option><option value="niente">Niente</option></select></label>
+  <label class="campo"><span>Riascolto</span><select id="cRiascolto"><option value="mia">La mia voce</option><option value="telefono">Voce del telefono</option></select></label>
+  <label class="campo"><span>Voce del telefono</span><select id="cVoce"></select></label>
+  <p class="piccolo">I punti dettati non hanno audio e li legge sempre la voce del telefono.</p>
+  <label class="campo"><span>Testo dalle registrazioni</span><select id="cModello"><option value="base">Veloce (77 MB)</option><option value="small">Precisa (250 MB)</option></select></label>
+  <p class="piccolo">«Precisa» capisce meglio di «Veloce» ma è più lenta. Il motore si scarica una volta sola, poi funziona senza internet e l'audio non esce dal telefono. Dettatura e ascolto all'apertura usano invece il motore di Apple.</p>
   <p class="piccolo">I memo stanno solo su questo telefono: se elimini l'icona di ArnoVoce si perdono.</p>
-  <p class="piccolo">ArnoVoce 1.1.0 © 2026 Maurizio Arnone</p>
+  <p class="piccolo">ArnoVoce 1.2.0 © 2026 Maurizio Arnone</p>
 </dialog>
 
 <dialog class="foglio" id="dVoce" aria-label="Dettaglio">
@@ -115,7 +122,8 @@ textarea{width:100%;min-height:170px;font:inherit;color:inherit;background:var(-
 <dialog class="foglio" id="dDetta" aria-label="Detta con il motore iPhone">
   <div class="testa"><button id="dAnnulla">Annulla</button><h2 id="dNome"></h2><button id="dSalva">Salva</button></div>
   <textarea id="dTesto" aria-label="Testo dettato" placeholder="Tocca il microfono della tastiera e parla"></textarea>
-  <div class="guida"><span id="dIcona"></span><span>Tocca il microfono sulla tastiera dell'iPhone e parla. Il testo si salva, l'audio no.</span></div>
+  <div class="guida" role="status"><span id="dIcona"></span><span id="dGuida"></span></div>
+  <button class="largo" id="dAscolta" hidden>Tocca qui e parla</button>
 </dialog>
 
 <dialog id="avviso"><p id="aTesto"></p><button class="largo elimina" id="aSi"></button><button class="largo" id="aNo"></button></dialog>
@@ -130,6 +138,7 @@ const ICO = {
   pausa: '<svg class="pieno" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>',
   stop: '<svg class="pieno" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>',
   mic: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>',
+  onda: '<svg viewBox="0 0 24 24"><path d="M4 10v4M8 6.5v11M12 3.5v17M16 7.5v9M20 10.5v3"/></svg>',
   tasti: '<svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M8 14h8"/></svg>',
   via: '<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>',
 };
@@ -195,10 +204,9 @@ function riga(v, numero, m) {
   if (!v.testo) b.append(el('span', 'stato', dettaStato(v)));
   b.append(el('small', '', quando(v.data) + (v.senzaAudio ? ' (dettato, senza audio)' : ' (durata ' + tempo(v.durata) + ')')));
   b.onclick = () => apriVoce(v.id);
-  if (v.senzaAudio) { r.append(b); return r; }
-  const p = el('button', 'play'), suona = inAscolto === v.id && !audio.paused;
-  p.innerHTML = suona ? ICO.pausa : ICO.play;
-  p.setAttribute('aria-label', suona ? 'Pausa' : 'Ascolta');
+  const p = el('button', 'play'), suona = inAscolto === v.id && suonando();
+  p.innerHTML = !suona ? ICO.play : parla ? ICO.stop : ICO.pausa;
+  p.setAttribute('aria-label', !suona ? 'Ascolta' : parla ? 'Ferma' : 'Pausa');
   p.disabled = !!reg; p.onclick = () => tocca(v.id);
   r.append(b, p);
   return r;
@@ -210,20 +218,19 @@ function disegna() {
     if (!m.punti.length) p.append(el('p', 'stato', 'Tocca il pulsante e detta il primo punto.'));
   } else {
     const d = el('div', 'inizio');
-    d.append(el('h1', '', 'Nuovo memo'), el('p', '', "Tocca il pulsante e di' il titolo. Le registrazioni successive diventano i punti numerati."));
+    d.append(el('h1', '', 'Nuovo memo'), el('p', '', "Tocca il pulsante e di' il titolo. Quello che detti dopo diventa un elenco di punti numerati."));
     p.replaceChildren(d);
   }
-  const suona = !audio.paused && !!inAscolto;
+  const suona = suonando();
   $('bTutto').innerHTML = suona ? ICO.stop : ICO.play;
   $('bTutto').setAttribute('aria-label', suona ? "Ferma l'ascolto" : 'Ascolta tutto');
   for (const b of ['bTutto', 'bInvia', 'bNuovo']) $(b).hidden = !m;
-  if (m && tutte(m).every(v => v.senzaAudio)) $('bTutto').hidden = true;
-  $('bDetta').disabled = !!reg || !db;
+  $('bAudio').hidden = !!reg; $('bAudio').disabled = !db;
   for (const b of ['bTutto', 'bInvia', 'bNuovo', 'bElenco']) $(b).disabled = !!reg;
   $('rec').innerHTML = reg ? ICO.stop : ICO.mic;
-  $('rec').setAttribute('aria-label', reg ? 'Ferma la registrazione' : 'Registra');
+  $('rec').setAttribute('aria-label', reg ? 'Ferma la registrazione' : 'Detta');
   document.body.classList.toggle('registra', !!reg);
-  if (!reg) $('dice').textContent = m ? `Registra il punto ${m.punti.length + 1}` : 'Registra il titolo';
+  if (!reg) $('dice').textContent = m ? `Detta il punto ${m.punti.length + 1}` : 'Detta il titolo';
   if ($('dElenco').open) disegnaElenco();
   if ($('dVoce').open) disegnaVoce();
 }
@@ -275,7 +282,7 @@ async function registra() {
     misura(qui); disegna();
   } catch (e) {
     flusso?.getTracks().forEach(t => t.stop()); ctx?.close().catch(() => {}); sessione('playback');
-    avvisa(e.name === 'NotAllowedError' ? 'Per registrare devi consentire il microfono. Tocca di nuovo il pulsante e scegli «Consenti».' : 'La registrazione non è partita. ' + (e.message || ''));
+    avvisa(e.name === 'NotAllowedError' ? 'Per registrare devi consentire il microfono. Riprova e scegli «Consenti».' : 'La registrazione non è partita. ' + (e.message || ''));
   } finally { parte = false; }
 }
 function misura(qui) {
@@ -325,15 +332,82 @@ async function fine(qui, pezzi) {
 // ---------- Dettatura con la tastiera (motore dell'iPhone) ----------
 // Non si usa il riconoscimento vocale delle pagine web: su iOS 27 si blocca dopo la prima volta
 // e può togliere il microfono alla registrazione (WebKit bug 321436).
-$('bDetta').innerHTML = ICO.tasti + '<span>Detta</span>'; $('dIcona').innerHTML = ICO.mic;
-$('bDetta').onclick = () => {
+$('bAudio').innerHTML = ICO.onda + '<span>Audio</span>'; $('bAudio').setAttribute('aria-label', 'Registra audio');
+const GUIDA = "Tocca il microfono sulla tastiera dell'iPhone e parla. Il testo si salva, l'audio no.";
+function guida(testo, ascolta) {
+  $('dGuida').textContent = testo; $('dIcona').innerHTML = ascolta ? ICO.mic : ICO.tasti;
+  $('dDetta').classList.toggle('ascolta', !!ascolta);
+}
+function apriDetta() {
   const m = corrente();
   fermaAscolto(); sessione('auto');
   $('dNome').textContent = m ? 'Punto ' + (m.punti.length + 1) : 'Titolo';
-  $('dTesto').value = '';
-  $('dDetta').showModal(); $('dTesto').focus();       // dentro il tocco, così la tastiera si apre subito
-};
+  $('dTesto').value = ricorda.leggi('bozza') || '';     // testo rimasto a metà l'ultima volta
+  $('dAscolta').hidden = true; guida(GUIDA);
+  $('dDetta').showModal();
+}
+function detta() { apriDetta(); $('dTesto').focus(); }   // dentro il tocco, così la tastiera si apre subito
+const bozza = () => ricorda.scrivi('bozza', $('dTesto').value.trim() || null);
+$('dTesto').oninput = bozza;
+
+// Ascolto automatico all'apertura: il motore Apple delle pagine web regge una sola sessione
+// per avvio (o dopo un paio di minuti di pausa), quindi lo si usa soltanto lì e mai insieme al microfono di registrazione.
+const Motore = window.SpeechRecognition || window.webkitSpeechRecognition;
+let voceViva = null;
+const ultimoAscolto = () => { try { return +sessionStorage.getItem('arnovoce.ascolto') || 0; } catch { return 0; } };
+const segnaAscolto = t => { try { sessionStorage.setItem('arnovoce.ascolto', t); } catch {} };
+function ascoltaSubito() {
+  if (!Motore || voceViva || reg || document.querySelector('dialog[open]')) return;
+  if (Date.now() - ultimoAscolto() < 120000) return;
+  apriDetta(); $('dTesto').blur(); avviaMotore();
+}
+function avviaMotore() {
+  $('dAscolta').hidden = true;
+  const s = new Motore(), prima = $('dTesto').value.trim();
+  let sentito = false, fuori = false;
+  s.lang = 'it-IT'; s.continuous = true; s.interimResults = true;
+  const tardi = setTimeout(() => { if (!sentito && voceViva === qui) guida('Se il testo non compare, tocca il riquadro e poi il microfono della tastiera.', true); }, 7000);
+  const qui = voceViva = { s, chiuso: null };
+  qui.chiuso = new Promise(si => {
+    const fine = () => {
+      if (fuori) return; fuori = true; clearTimeout(tardi);
+      if (voceViva === qui) { voceViva = null; if ($('dDetta').open) guida(sentito ? "Ho finito di ascoltare. Per aggiungere altro tocca il testo e poi il microfono della tastiera." : GUIDA); }
+      si();
+    };
+    s.onstart = () => { segnaAscolto(Date.now()); if (voceViva === qui) guida('Ti ascolto: parla, poi tocca Salva.', true); };
+    s.onresult = e => {
+      if (qui.muto) return;
+      const t = [...e.results].map(x => x[0].transcript.trim()).filter(Boolean).join(' ');
+      if (!t) return;
+      sentito = true; segnaAscolto(Date.now());
+      $('dTesto').value = (prima ? prima + ' ' : '') + t[0].toUpperCase() + t.slice(1); bozza();
+    };
+    s.onerror = e => {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+        fine(); segnaAscolto(0);
+        if ($('dDetta').open && !qui.conTocco) { $('dAscolta').hidden = false; guida("L'iPhone chiede un tocco per aprire il microfono."); }
+      } else if (e.error !== 'no-speech') fine();
+    };
+    s.onend = fine;
+  });
+  try { s.start(); } catch { clearTimeout(tardi); voceViva = null; guida(GUIDA); }
+  return qui;
+}
+$('dAscolta').onclick = () => { const q = avviaMotore(); q.conTocco = true; };
+// Chiude l'ascolto e aspetta un attimo le ultime parole.
+async function chiudiMotore(tieni) {
+  const q = voceViva; if (!q) return;
+  if (!tieni) { q.muto = true; voceViva = null; }
+  segnaAscolto(Date.now());
+  try { q.s.stop(); } catch {}
+  if (tieni) await Promise.race([q.chiuso, new Promise(r => setTimeout(r, 900))]);
+  q.muto = true; if (voceViva === q) voceViva = null;
+}
+// Toccando il testo si passa alla tastiera: ciò che è già scritto resta.
+$('dTesto').onfocus = () => { if (voceViva) { chiudiMotore(false); guida(GUIDA); } };
 $('dSalva').onclick = async () => {
+  if ($('dSalva').disabled) return;
+  $('dSalva').disabled = true; await chiudiMotore(true); $('dSalva').disabled = false;
   const testo = $('dTesto').value.trim();
   if (!testo) return $('dDetta').close();
   $('dSalva').disabled = true;
@@ -342,21 +416,44 @@ $('dSalva').onclick = async () => {
   try { await transazione(s => s.put(scritto)); }
   catch (e) { return avvisa('Non riesco a salvare: ' + (e?.message || e)); }
   finally { $('dSalva').disabled = false; }
-  $('dDetta').close();
+  ricorda.scrivi('bozza', null); $('dDetta').close();
   if (m) { m.punti = scritto.punti; disegna(); } else { memo.push(scritto); apriMemo(scritto.id); }
   $('pagina').scrollTo({ top: m ? 1e9 : 0, behavior: 'smooth' });
   navigator.storage?.persist?.().catch(() => {});
 };
 $('dAnnulla').onclick = async () => {
-  if ($('dTesto').value.trim() && !await chiedi('Buttare via il testo dettato?', 'Butta via')) return;
-  $('dDetta').close();
+  chiudiMotore(false);
+  if ($('dTesto').value.trim() && !await chiedi('Buttare via il testo dettato?', 'Butta via')) return guida(GUIDA);
+  ricorda.scrivi('bozza', null); $('dDetta').close();
 };
 $('dDetta').oncancel = e => { e.preventDefault(); $('dAnnulla').click(); };
 
 // ---------- Ascolto ----------
 const audio = $('audio');
 let inAscolto = null, coda = [], indirizzo = null;
+let parla = null;
+const suonando = () => !!inAscolto && (!!parla || !audio.paused);
+const sintesi = window.speechSynthesis;
+const leggeTelefono = v => !!sintesi && !!v?.testo && (v.senzaAudio || ricorda.leggi('riascolto') === 'telefono');
+const vociItaliane = () => (sintesi?.getVoices() || []).filter(v => /^it/i.test(v.lang)).sort((a, b) => a.name.localeCompare(b.name));
+function frase(testo, alTermine) {
+  const u = new SpeechSynthesisUtterance(testo), tutte = vociItaliane();
+  const scelta = tutte.find(v => v.voiceURI === ricorda.leggi('voce')) || tutte.find(v => v.default) || tutte[0];
+  u.lang = scelta?.lang || 'it-IT'; if (scelta) u.voice = scelta;
+  u.onend = u.onerror = alTermine;
+  sintesi.speak(u); return u;
+}
+function zitto() { parla = null; sintesi?.cancel(); }
+function prossimo() { const p = coda.shift(); if (p) suona(p); else fermaAscolto(); }
 async function suona(id) {
+  const { v } = trova(id);
+  if (leggeTelefono(v)) {
+    audio.pause(); if (parla) zitto(); inAscolto = id;
+    const u = parla = frase(v.testo, () => { if (parla === u) { parla = null; prossimo(); } });
+    return disegna();
+  }
+  if (v?.senzaAudio) return prossimo();
+  zitto();
   try {
     const a = await leggi('audio', id);
     if (!a) throw 0;
@@ -369,12 +466,13 @@ async function suona(id) {
   }
 }
 function tocca(id) {
+  if (inAscolto === id && parla) return fermaAscolto();
   if (inAscolto === id) return audio.paused ? audio.play() : audio.pause();
   coda = []; sessione('playback'); suona(id);
 }
-function fermaAscolto() { coda = []; audio.pause(); inAscolto = null; disegna(); }
+function fermaAscolto() { coda = []; if (parla) zitto(); audio.pause(); inAscolto = null; disegna(); }
 audio.onplay = audio.onpause = () => disegna();
-audio.onended = () => { const p = coda.shift(); if (p) suona(p); else fermaAscolto(); };
+audio.onended = prossimo;
 audio.ontimeupdate = () => { if ($('dVoce').open) disegnaCursore(); };
 
 // ---------- Dettaglio ----------
@@ -385,15 +483,15 @@ function apriVoce(id) {
   const i = m.punti.indexOf(v);
   $('vNome').textContent = i < 0 ? 'Titolo' : 'Punto ' + (i + 1);
   $('vElimina').hidden = i < 0;
-  document.querySelector('.ascolto').hidden = $('vDiNuovo').hidden = !!v.senzaAudio;
+  $('vDiNuovo').hidden = !!v.senzaAudio;
   $('dVoce').showModal(); $('dVoce').scrollTop = 0; disegnaVoce();
 }
 function disegnaVoce() {
   const { v } = trova(aperta); if (!v) return;
   // Il testo appena convertito entra solo se non si sta scrivendo a mano.
   if (v.testo !== testoIniziale) { if ($('vTesto').value === testoIniziale) $('vTesto').value = v.testo; testoIniziale = v.testo; }
-  const suona = inAscolto === aperta && !audio.paused;
-  $('vPlay').innerHTML = suona ? ICO.pausa : ICO.play; $('vPlay').setAttribute('aria-label', suona ? 'Pausa' : 'Ascolta');
+  const suona = inAscolto === aperta && suonando();
+  $('vPlay').innerHTML = !suona ? ICO.play : parla ? ICO.stop : ICO.pausa; $('vPlay').setAttribute('aria-label', !suona ? 'Ascolta' : parla ? 'Ferma' : 'Pausa');
   $('vPlay').disabled = !!reg;
   $('vDiNuovo').disabled = v.stato === 'attesa';
   $('vDiNuovo').textContent = v.stato === 'attesa' ? dettaStato(v) : "Converti di nuovo dall'audio";
@@ -401,7 +499,8 @@ function disegnaVoce() {
 }
 function disegnaCursore() {
   const { v } = trova(aperta); if (!v) return;
-  const qui = inAscolto === aperta, c = $('vCursore');
+  const tel = leggeTelefono(v), qui = inAscolto === aperta && !tel, c = $('vCursore');
+  c.hidden = tel; if (tel) return void ($('vTempo').textContent = 'Voce del telefono');
   c.max = v.durata; c.disabled = !qui; c.value = qui ? audio.currentTime : 0;
   $('vTempo').textContent = tempo(qui ? audio.currentTime : v.durata);
 }
@@ -479,12 +578,13 @@ async function converti() {
 }
 
 // ---------- Comandi ----------
-$('rec').onclick = registra;
+$('rec').onclick = () => reg ? ferma() : detta();
+$('bAudio').onclick = registra;
 $('bNuovo').onclick = () => { fermaAscolto(); apriMemo(null); };
-$('bElenco').onclick = () => { disegnaElenco(); $('dElenco').showModal(); };
+$('bElenco').onclick = () => { elencoVoci(); disegnaElenco(); $('dElenco').showModal(); };
 $('bTutto').onclick = () => {
-  if (inAscolto && !audio.paused) return fermaAscolto();
-  const v = tutte(corrente()).filter(v => !v.senzaAudio).map(v => v.id); sessione('playback'); coda = v.slice(1); suona(v[0]);
+  if (suonando()) return fermaAscolto();
+  const v = tutte(corrente()).map(v => v.id); sessione('playback'); coda = v.slice(1); suona(v[0]);
 };
 $('bInvia').onclick = async () => {
   const text = comeTesto(corrente());
@@ -493,15 +593,26 @@ $('bInvia').onclick = async () => {
 };
 document.querySelectorAll('[data-chiudi]').forEach(b => b.onclick = () => b.closest('dialog').close());
 $('dVoce').onclose = () => { aperta = null; };
-$('cAuto').checked = ricorda.leggi('auto') === '1';
-$('cAuto').onchange = e => ricorda.scrivi('auto', e.target.checked ? '1' : null);
+const avvio = () => ricorda.leggi('avvio') || (ricorda.leggi('auto') === '1' ? 'registra' : 'ascolta');
+const alRitorno = () => { if (avvio() === 'registra') registra(); else if (avvio() === 'ascolta') ascoltaSubito(); };
+$('cAvvio').value = avvio();
+$('cAvvio').onchange = e => ricorda.scrivi('avvio', e.target.value);
+$('cRiascolto').value = ricorda.leggi('riascolto') || 'mia';
+$('cRiascolto').onchange = e => { fermaAscolto(); ricorda.scrivi('riascolto', e.target.value); };
+function elencoVoci() {
+  const v = vociItaliane(), c = $('cVoce');
+  c.replaceChildren(...(v.length ? v.map(x => new Option(x.name, x.voiceURI)) : [new Option('Voce italiana', '')]));
+  c.value = (v.find(x => x.voiceURI === ricorda.leggi('voce')) || v.find(x => x.default) || v[0])?.voiceURI || '';
+}
+elencoVoci(); sintesi?.addEventListener?.('voiceschanged', elencoVoci);
+$('cVoce').onchange = e => { fermaAscolto(); sintesi?.cancel(); ricorda.scrivi('voce', e.target.value); if (sintesi) frase('Ciao, leggerò così i tuoi memo.', null); };
 $('cModello').value = modello();
 $('cModello').onchange = e => { ricorda.scrivi('modello', e.target.value); };
 
 // Uscendo dall'app la registrazione si chiude e si salva; al ritorno si riprende.
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) ferma();
-  else if (ricorda.leggi('auto') === '1' && !document.querySelector('dialog[open]')) registra();
+  if (document.hidden) { ferma(); if (voceViva) { chiudiMotore(false); guida(GUIDA); } }
+  else if (!document.querySelector('dialog[open]')) alRitorno();
 });
 
 const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
@@ -525,7 +636,7 @@ try {
   if (troppo && modello() === 'small') {
     ricorda.scrivi('modello', 'base'); $('cModello').value = 'base';
     avvisa("La conversione «Precisa» si è interrotta, forse per la memoria del telefono. Sono tornato a «Veloce».");
-  } else if (ricorda.leggi('auto') === '1' && !document.hidden) registra();
+  } else if (!document.hidden && $('installa').hidden) alRitorno();
   converti();
 } catch (e) { avvisa("Non riesco ad aprire l'archivio dei memo: " + (e?.message || e)); }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
