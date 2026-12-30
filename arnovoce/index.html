@@ -84,6 +84,27 @@ textarea{width:100%;min-height:170px;font:inherit;color:inherit;background:var(-
 .ascolto span{font-size:14px;color:var(--quieto);font-variant-numeric:tabular-nums}
 .largo{display:block;width:100%;padding:13px;border-radius:12px;background:var(--piano);border:1px solid var(--riga);margin-top:10px;font-weight:600}
 .elimina{color:var(--scritta)}
+.fatto h1,.fatto .corpo>span,.fila.fatto .detto{text-decoration:line-through;opacity:.45}
+.fatto .num,.fatto .play{opacity:.45}
+.scelta{text-align:left}.scelta small{display:block;font-weight:400;color:var(--quieto);font-size:14px;margin-top:2px}
+#dFare{width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:env(safe-area-inset-top) 0 0}
+#dFare[open]{display:flex;flex-direction:column}
+#dFare .testa{padding:0 20px;flex:none;position:static}
+#fLista{flex:1;overflow-y:auto;padding:0 12px 20px}
+#fLista h1{padding:4px 8px 10px;font-size:26px}
+.fila{display:flex;align-items:center;gap:6px;border-radius:14px;padding:4px}
+.fila.ora{background:var(--piano);box-shadow:inset 0 0 0 2px var(--rosso)}
+.fila .detto{flex:1;min-width:0;text-align:left;padding:10px 6px;overflow-wrap:anywhere;font-size:19px}
+.fila.ora .detto{font-weight:650}
+.spunta{flex:none;width:48px;height:48px;display:grid;place-items:center}
+.spunta i{width:30px;height:30px;border-radius:50%;border:2px solid var(--quieto);display:grid;place-items:center;color:transparent}
+.fatto .spunta i{background:#2e7d4f;border-color:#2e7d4f;color:#fff}
+.spunta svg{width:20px;height:20px;stroke-width:3}
+#fSotto{flex:none;border-top:1px solid var(--riga);background:var(--piano);padding:10px 16px calc(env(safe-area-inset-bottom) + 12px);text-align:center}
+#fStato{min-height:24px;font-size:15px;color:var(--quieto);margin-bottom:10px}
+#fStato.sente{color:var(--scritta);font-weight:600}
+.tre{display:flex;gap:10px}.tre button{flex:1;min-height:58px;border-radius:14px;border:1px solid var(--riga);font-weight:600}
+.tre #fFatto{flex:1.6;background:#2e7d4f;color:#fff;border:0;font-size:19px}
 #avviso{width:min(330px,calc(100% - 40px));border-radius:18px;padding:20px;margin:auto}
 #avviso p{margin:0 0 6px;white-space:pre-line}
 </style>
@@ -112,7 +133,7 @@ textarea{width:100%;min-height:170px;font:inherit;color:inherit;background:var(-
   <label class="campo"><span>Testo dalle registrazioni</span><select id="cModello"><option value="base">Veloce (77 MB)</option><option value="small">Precisa (250 MB)</option></select></label>
   <p class="piccolo">«Precisa» capisce meglio di «Veloce» ma è più lenta. Il motore si scarica una volta sola, poi funziona senza internet e l'audio non esce dal telefono. Pulsante grande e tastiera usano invece il motore di Apple.</p>
   <p class="piccolo">I memo stanno solo su questo telefono: se elimini l'icona di ArnoVoce si perdono.</p>
-  <p class="piccolo">ArnoVoce 1.3.1 © 2026 Maurizio Arnone</p>
+  <p class="piccolo">ArnoVoce 1.4.0 © 2026 Maurizio Arnone</p>
 </dialog>
 
 <dialog class="foglio" id="dVoce" aria-label="Dettaglio">
@@ -129,6 +150,22 @@ textarea{width:100%;min-height:170px;font:inherit;color:inherit;background:var(-
   <div class="guida"><span id="dIcona"></span><span>Tocca il microfono sulla tastiera dell'iPhone e parla. Il testo si salva, l'audio no.</span></div>
 </dialog>
 
+<dialog class="foglio" id="dRiproduci" aria-label="Riproduci il memo">
+  <div class="testa"><h2>Riproduci</h2><button data-chiudi>Annulla</button></div>
+  <p class="piccolo" id="mQuanti"></p>
+  <button class="largo scelta" id="mVoce">Leggi a voce e per iscritto<small>A ogni punto rispondi «fatto» o «ripeti», oppure tocca la spunta</small></button>
+  <button class="largo scelta" id="mScritto">Solo per iscritto<small>Metti tu la spunta, senza voce e senza microfono</small></button>
+  <button class="largo scelta" id="mAscolta">Ascolta soltanto<small>Legge tutto di seguito, senza spunte</small></button>
+  <button class="largo elimina" id="mTogli">Togli tutte le spunte</button>
+  <button class="largo" id="mAvvisami">Avvisami se esco prima di finire</button>
+</dialog>
+
+<dialog id="dFare" aria-label="Memo da completare">
+  <div class="testa"><button id="fChiudi">Chiudi</button><h2 id="fConto"></h2><span style="min-width:64px"></span></div>
+  <div id="fLista"></div>
+  <div id="fSotto"><div id="fStato" role="status"></div><div class="tre"><button id="fRipeti">Ripeti</button><button id="fFatto">Fatto</button><button id="fSalta">Salta</button></div></div>
+</dialog>
+
 <dialog id="avviso"><p id="aTesto"></p><button class="largo elimina" id="aSi"></button><button class="largo" id="aNo"></button></dialog>
 <audio id="audio" playsinline></audio>
 
@@ -143,6 +180,7 @@ const ICO = {
   mic: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>',
   onda: '<svg viewBox="0 0 24 24"><path d="M4 10v4M8 6.5v11M12 3.5v17M16 7.5v9M20 10.5v3"/></svg>',
   tasti: '<svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M8 14h8"/></svg>',
+  ok: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   via: '<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>',
 };
 const MODELLI = { base: 'onnx-community/whisper-base', small: 'onnx-community/whisper-small' };
@@ -177,10 +215,10 @@ const salva = m => transazione(s => s.put(m)).catch(e => avvisa('Non riesco a sa
 function apriMemo(id) { correnteID = id; ricorda.scrivi('corrente', id); disegna(); }
 
 // ---------- Avvisi ----------
-function chiedi(testo, si) {
+function chiedi(testo, si, no) {
   return new Promise(r => {
     $('aTesto').textContent = testo; $('aSi').hidden = !si; $('aSi').textContent = si || '';
-    $('aNo').textContent = si ? 'Annulla' : 'Va bene';
+    $('aNo').textContent = no || (si ? 'Annulla' : 'Va bene');
     const d = $('avviso'); if (d.open) d.close();
     let esito = false;
     $('aSi').onclick = () => { esito = true; d.close(); };
@@ -199,7 +237,7 @@ function dettaStato(v) {
   return v.stato === 'errore' ? 'Conversione non riuscita: tocca per riprovare' : 'Nessuna parola riconosciuta';
 }
 function riga(v, numero, m) {
-  const r = el('div', 'voce' + (numero ? '' : ' titolo'));
+  const r = el('div', 'voce' + (numero ? '' : ' titolo') + (v.fatto ? ' fatto' : ''));
   if (numero) r.append(el('span', 'num', numero + '.'));
   const b = el('button', 'corpo');
   if (!numero) b.append(el('h1', '', nomeMemo(m)));
@@ -226,7 +264,7 @@ function disegna() {
   }
   const suona = suonando();
   $('bTutto').innerHTML = suona ? ICO.stop : ICO.play;
-  $('bTutto').setAttribute('aria-label', suona ? "Ferma l'ascolto" : 'Ascolta tutto');
+  $('bTutto').setAttribute('aria-label', suona ? "Ferma l'ascolto" : 'Riproduci');
   for (const b of ['bTutto', 'bInvia', 'bNuovo']) $(b).hidden = !m;
   for (const b of ['bAudio', 'bTasti']) { $(b).hidden = occupato(); $(b).disabled = !db; }
   for (const b of ['bTutto', 'bInvia', 'bNuovo', 'bElenco']) $(b).disabled = occupato();
@@ -251,7 +289,7 @@ function disegnaElenco() {
       try { await transazione((s, a) => { s.delete(m.id); tutte(m).forEach(v => a.delete(v.id)); }); }
       catch { return avvisa('Non sono riuscito a eliminarlo. Riprova.'); }
       memo = memo.filter(x => x !== m);
-      if (correnteID === m.id) apriMemo(null); else disegna();
+      segnala(); if (correnteID === m.id) apriMemo(null); else disegna();
     };
     r.append(b, x); return r;
   });
@@ -530,11 +568,11 @@ const suonando = () => !!inAscolto && (!!parla || !audio.paused);
 const sintesi = window.speechSynthesis;
 const leggeTelefono = v => !!sintesi && !!v?.testo && (v.senzaAudio || ricorda.leggi('riascolto') === 'telefono');
 const vociItaliane = () => (sintesi?.getVoices() || []).filter(v => /^it/i.test(v.lang)).sort((a, b) => a.name.localeCompare(b.name));
-function frase(testo, alTermine) {
+function frase(testo, alTermine, volume = 1) {
   const u = new SpeechSynthesisUtterance(testo), tutte = vociItaliane();
   const scelta = tutte.find(v => v.voiceURI === ricorda.leggi('voce')) || tutte.find(v => v.default) || tutte[0];
   u.lang = scelta?.lang || 'it-IT'; if (scelta) u.voice = scelta;
-  u.onend = u.onerror = alTermine;
+  u.volume = volume; u.onend = u.onerror = alTermine;
   sintesi.speak(u); return u;
 }
 function zitto() { parla = null; sintesi?.cancel(); }
@@ -568,6 +606,195 @@ function fermaAscolto() { coda = []; if (parla) zitto(); audio.pause(); inAscolt
 audio.onplay = audio.onpause = () => disegna();
 audio.onended = prossimo;
 audio.ontimeupdate = () => { if ($('dVoce').open) disegnaCursore(); };
+
+// ---------- Riproduzione guidata: un punto alla volta, con spunta ----------
+const mancano = m => m.punti.filter(v => !v.fatto);
+const quanti = n => n === 1 ? 'Manca 1 punto' : `Mancano ${n} punti`;
+let fare = null;                                          // { m, voce, id, turno, sente, ... }
+
+function apriRiproduci() {
+  const m = corrente(), n = mancano(m).length;
+  $('mQuanti').textContent = !n ? 'Tutti i punti sono fatti.' : n === m.punti.length ? `${n === 1 ? '1 punto' : n + ' punti'} da fare.` : quanti(n) + ` su ${m.punti.length}.`;
+  $('mVoce').hidden = !sintesi; $('mVoce').disabled = $('mScritto').disabled = !n;
+  $('mTogli').hidden = n === m.punti.length;
+  $('mAvvisami').hidden = !('Notification' in window) || Notification.permission !== 'default';
+  if (!$('dRiproduci').open) $('dRiproduci').showModal();
+}
+$('mVoce').onclick = () => { $('dRiproduci').close(); inizia(corrente(), true); };
+$('mScritto').onclick = () => { $('dRiproduci').close(); inizia(corrente(), false); };
+$('mAscolta').onclick = () => { $('dRiproduci').close(); ascoltaTutto(); };
+$('mTogli').onclick = async () => {
+  const m = corrente();
+  if (!await chiedi('Togliere tutte le spunte e ricominciare da capo?', 'Togli')) return;
+  for (const v of m.punti) delete v.fatto;
+  m.sospeso = null; salva(m); disegna(); segnala(); apriRiproduci();
+};
+$('mAvvisami').onclick = async () => {
+  let p; try { p = await Notification.requestPermission(); } catch {}
+  $('mAvvisami').hidden = true; segnala();
+  avvisa(p === 'granted' ? "Fatto. Se esci con punti ancora da fare, l'icona mostra quanti ne mancano." : "Senza permesso l'avviso non può comparire fuori dall'app. Lo troverai alla riapertura.");
+};
+
+function inizia(m, voce) {
+  viva?.basta(); fermaAscolto(); sessione('auto');
+  if (correnteID !== m.id) apriMemo(m.id);
+  m.sospeso = voce ? 'voce' : 'scritto'; salva(m);
+  fare = { m, voce, id: mancano(m)[0]?.id, turno: 0, sente: null, vuote: 0, sordo: false };
+  navigator.wakeLock?.request('screen').then(w => { if (fare) fare.sveglio = w; else w.release(); }).catch(() => {});
+  $('fRipeti').hidden = !voce;
+  $('dFare').showModal(); disegnaFare(); segnala();
+  if (voce) leggiPunto(nomeMemo(m) + '. ');
+  else stato('Tocca la spunta quando un punto è fatto');
+}
+const stato = (t, sente) => { $('fStato').textContent = t; $('fStato').classList.toggle('sente', !!sente); };
+function disegnaFare() {
+  if (!fare) return;
+  const { m, id } = fare, n = mancano(m).length;
+  $('fConto').textContent = `${m.punti.length - n} di ${m.punti.length}`;
+  $('fLista').replaceChildren(el('h1', '', nomeMemo(m)), ...m.punti.map((v, i) => {
+    const f = el('div', 'fila' + (v.fatto ? ' fatto' : '') + (v.id === id ? ' ora' : ''));
+    const c = el('button', 'spunta'); c.innerHTML = '<i>' + ICO.ok + '</i>';
+    c.setAttribute('role', 'checkbox'); c.setAttribute('aria-checked', !!v.fatto); c.setAttribute('aria-label', `Punto ${i + 1} fatto`);
+    c.onclick = () => v.fatto ? riapri(v.id) : spunta(v.id);
+    const t = el('button', 'detto', `${i + 1}. ${v.testo || '(solo audio)'}`);
+    t.onclick = () => { if (!v.fatto) vaiA(v.id); };
+    f.append(c, t); return f;
+  }));
+  $('fLista').querySelector('.ora')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  for (const b of ['fRipeti', 'fFatto', 'fSalta']) $(b).disabled = !n;
+  $('fSalta').disabled = n < 2;
+}
+function dopo(id) {                                       // il prossimo da fare, ripartendo dall'alto se serve
+  const p = fare.m.punti, i = p.findIndex(v => v.id === id);
+  return [...p.slice(i + 1), ...p.slice(0, i + 1)].find(v => !v.fatto)?.id || null;
+}
+function spunta(id) {
+  const v = fare.m.punti.find(v => v.id === id); if (!v || v.fatto) return;
+  v.fatto = Date.now();
+  if (fare.id === id || !fare.id) { fare.id = dopo(id); avanti(); }
+  else if (!mancano(fare.m).length) { fare.id = null; avanti(); }
+  else disegnaFare();
+  if (!mancano(fare.m).length) fare.m.sospeso = null;
+  salva(fare.m); disegna(); segnala();
+}
+function riapri(id) {
+  const v = fare.m.punti.find(v => v.id === id); delete v.fatto;
+  fare.m.sospeso = fare.voce ? 'voce' : 'scritto'; salva(fare.m); disegna(); segnala();
+  if (!fare.id) vaiA(id); else disegnaFare();
+}
+function vaiA(id) { fare.id = id; avanti(); }
+function avanti() {
+  disegnaFare();
+  if (fare.voce) return leggiPunto('');
+  stato(fare.id ? 'Tocca la spunta quando un punto è fatto' : 'Memo conclusa');
+}
+
+// La voce del telefono parla, poi si ascolta la risposta. Su iOS 27 il motore Apple resta affidabile
+// se ogni ascolto segue subito una frase letta e non viene mai interrotto (WebKit bug 321436).
+function pronuncia(testo, poi, volume = 1) {
+  const turno = fare.turno; let fatto = false;
+  const fine = () => { if (fatto) return; fatto = true; clearTimeout(limite); if (fare?.turno === turno) poi(); };
+  const limite = setTimeout(fine, 5000 + testo.length * 130);   // a volte iOS non dice che ha finito
+  fare.frase = frase(testo, fine, volume);
+}
+function leggiPunto(prima) {
+  taci(); const turno = ++fare.turno; fare.dal = Date.now(); fare.vuote = 0;
+  if (!fare.id) { stato('Memo conclusa'); return pronuncia('Memo conclusa.', () => {}); }
+  const v = fare.m.punti.find(v => v.id === fare.id), n = fare.m.punti.indexOf(v) + 1;
+  stato('Leggo…');
+  const di = () => pronuncia(`${prima}Punto ${n}. ${v.testo}`, ascoltaRisposta);
+  if (v.testo) return di();
+  leggi('audio', v.id).then(a => new Promise(si => {      // punto solo audio: si sente la registrazione
+    if (!a || fare?.turno !== turno) return si();
+    if (indirizzo) URL.revokeObjectURL(indirizzo);
+    indirizzo = URL.createObjectURL(new Blob([a.dati], { type: a.tipo }));
+    audio.src = indirizzo; audio.onended = audio.onerror = si; audio.play().catch(si);
+  })).catch(() => {}).then(() => { audio.onended = prossimo; audio.onerror = null; if (fare?.turno === turno) di(); });
+}
+function taci() {                                         // ferma voce e ascolto in corso
+  sintesi?.cancel(); audio.pause();
+  if (fare?.sente) { const s = fare.sente; fare.sente = null; segnaUso(Date.now()); try { s.abort(); } catch {} }
+}
+function comando(t) {
+  const p = t.toLowerCase().replace(/[^\p{L}\s]/gu, ' ').split(/\s+/).filter(Boolean);
+  const c = (...x) => p.findLastIndex(w => x.includes(w));
+  const f = c('fatto', 'fatta', 'fatti', 'fatte'), rip = c('ripeti', 'ripetere', 'ripetimi', 'ripetilo'), sal = c('salta', 'saltalo');
+  const buono = f >= 0 && !p.slice(Math.max(0, f - 3), f).includes('non') ? f : -1;
+  const u = Math.max(buono, rip, sal);
+  return u < 0 ? null : u === buono ? 'fatto' : u === rip ? 'ripeti' : 'salta';
+}
+function ascoltaRisposta() {
+  if (!Motore || fare.sordo) return stato('Tocca Fatto o Ripeti');
+  if (Date.now() - fare.dal > 600000) return stato('Ho smesso di ascoltare: tocca Ripeti per riprendere');
+  const turno = fare.turno, s = new Motore(), da = Date.now();
+  let testo = '', chiuso = false, limite = 0;
+  const fine = () => {
+    if (chiuso) return; chiuso = true; clearTimeout(limite);
+    if (!fare || fare.turno !== turno) return;
+    fare.sente = null; segnaUso(Date.now());
+    const c = comando(testo);
+    if (c) return esegui(c);
+    if (fare.sordo) return stato('Non posso ascoltare: tocca Fatto o Ripeti');
+    fare.vuote = Date.now() - da < 1200 ? fare.vuote + 1 : 0;
+    if (fare.vuote >= 3) return stato('Non riesco ad ascoltare: tocca Fatto o Ripeti');
+    stato(testo ? 'Ho sentito «' + testo.slice(0, 40) + '». Di\' «fatto» o «ripeti»' : 'Aspetto…');
+    pronuncia('Sono in ascolto', ascoltaRisposta, 0);     // frase muta: serve solo a riaprire l'ascolto
+  };
+  s.lang = 'it-IT'; s.continuous = false; s.interimResults = true;
+  s.onstart = () => { if (fare?.turno === turno) stato('Ti ascolto: «fatto» o «ripeti»', true); };
+  s.onresult = e => {
+    if (chiuso || fare?.turno !== turno) return;
+    testo = [...e.results].map(x => x[0].transcript).join(' ').trim();
+    const c = comando(testo); if (c) stato('Ho sentito: ' + c, true);
+    // Si aspetta che l'ascolto si chiuda da solo; solo se non lo fa si va avanti lo stesso.
+    clearTimeout(limite); if (c) limite = setTimeout(() => { try { s.abort(); } catch {} fine(); }, 4000);
+  };
+  s.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { fare && (fare.sordo = true); fine(); } };
+  s.onend = fine;
+  fare.sente = s;
+  try { s.start(); } catch { fare.sente = null; stato('Non riesco ad ascoltare: tocca Fatto o Ripeti'); }
+}
+function esegui(c) {
+  if (!fare?.id) return;
+  if (c === 'fatto') spunta(fare.id);
+  else if (c === 'salta') { if (mancano(fare.m).length > 1) vaiA(dopo(fare.id)); else leggiPunto(''); }
+  else leggiPunto('');
+}
+$('fFatto').onclick = () => esegui('fatto');
+$('fRipeti').onclick = () => esegui('ripeti');
+$('fSalta').onclick = () => esegui('salta');
+function chiudiFare() {
+  if (!fare) return;
+  taci(); fare.turno++; fare.sveglio?.release().catch(() => {}); fare = null;
+  $('dFare').close(); disegna(); segnala();
+}
+$('fChiudi').onclick = async () => {
+  const f = fare, resto = mancano(f.m);
+  if (!resto.length) return chiudiFare();
+  taci(); f.turno++; stato('In pausa: tocca Ripeti per riprendere');
+  if (f.voce) frase('Attenzione. ' + quanti(resto.length) + '.', null);
+  const nomi = resto.slice(0, 5).map(v => '- ' + (v.testo || '(solo audio)').slice(0, 60)).join('\n') + (resto.length > 5 ? '\n…' : '');
+  const esci = await chiedi(`Memo non conclusa. ${quanti(resto.length)}:\n${nomi}`, 'Esci lo stesso', 'Continua');
+  if (fare !== f) return;
+  if (esci) chiudiFare(); else if (f.voce) leggiPunto('');
+};
+$('dFare').oncancel = e => { e.preventDefault(); $('fChiudi').click(); };
+
+// Avviso fuori dall'app: numero sull'icona e, se iOS lo permette, una notifica. Una pagina web non può bloccare la chiusura.
+let servizio = null;
+const sospesi = () => memo.filter(m => m.sospeso && mancano(m).length);
+function segnala() {
+  const n = sospesi().reduce((a, m) => a + mancano(m).length, 0);
+  try { (n ? navigator.setAppBadge?.(n) : navigator.clearAppBadge?.())?.catch(() => {}); } catch {}
+}
+function avvisaUscita() {
+  const m = sospesi()[0]; if (!m || !('Notification' in window) || Notification.permission !== 'granted') return;
+  servizio?.showNotification('Memo non conclusa', { body: `«${nomeMemo(m)}»: ${quanti(mancano(m).length).toLowerCase()}.`, tag: 'arnovoce', icon: 'icona-192.png' }).catch(() => {});
+}
+async function riprendi() {
+  const m = sospesi()[0]; if (!m) return;
+  if (await chiedi(`«${nomeMemo(m)}» non è conclusa. ${quanti(mancano(m).length)}.`, 'Riprendi', 'Più tardi')) inizia(m, m.sospeso === 'voce' && !!sintesi);
+}
 
 // ---------- Dettaglio ----------
 let aperta = null, testoIniziale = '';
@@ -612,7 +839,7 @@ $('vElimina').onclick = async () => {
   if (inAscolto === v.id) fermaAscolto();
   const punti = m.punti.filter(x => x !== v);
   try { await transazione((s, a) => { s.put({ ...m, punti }); a.delete(v.id); }); } catch { return avvisa('Non sono riuscito a eliminarlo. Riprova.'); }
-  m.punti = punti; $('dVoce').close(); disegna();
+  m.punti = punti; $('dVoce').close(); disegna(); segnala();
 };
 
 // ---------- Conversione in testo ----------
@@ -677,8 +904,10 @@ $('bNuovo').onclick = () => { fermaAscolto(); apriMemo(null); };
 $('bElenco').onclick = () => { elencoVoci(); disegnaElenco(); $('dElenco').showModal(); };
 $('bTutto').onclick = () => {
   if (suonando()) return fermaAscolto();
-  viva?.basta(); const v = tutte(corrente()).map(v => v.id); sessione('playback'); coda = v.slice(1); suona(v[0]);
+  if (corrente().punti.length) return apriRiproduci();
+  ascoltaTutto();
 };
+function ascoltaTutto() { viva?.basta(); const v = tutte(corrente()).map(v => v.id); sessione('playback'); coda = v.slice(1); suona(v[0]); }
 $('bInvia').onclick = async () => {
   const text = comeTesto(corrente());
   try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); avvisa('Testo copiato.'); } }
@@ -702,9 +931,15 @@ $('cModello').onchange = e => { ricorda.scrivi('modello', e.target.value); };
 
 // Uscendo dall'app ciò che si sta dicendo si chiude e si salva.
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) return;
+  if (!document.hidden) {
+    servizio?.getNotifications?.().then(n => n.forEach(x => x.close())).catch(() => {});
+    if (fare) navigator.wakeLock?.request('screen').then(w => { if (fare) fare.sveglio = w; else w.release(); }).catch(() => {});
+    return;
+  }
   premuto = false; clearTimeout(ritardo); $('rec').classList.remove('giu', 'aspetta');
   if (viva) viva.basta(); else ferma();
+  if (fare?.voce && fare.id) { taci(); fare.turno++; stato('In pausa: tocca Ripeti per riprendere'); }
+  segnala(); avvisaUscita();
 });
 
 const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
@@ -729,9 +964,13 @@ try {
     ricorda.scrivi('modello', 'base'); $('cModello').value = 'base';
     avvisa("La conversione «Precisa» si è interrotta, forse per la memoria del telefono. Sono tornato a «Veloce».");
   }
-  converti();
+  converti(); segnala();
+  if (!document.querySelector('dialog[open]')) riprendi();
 } catch (e) { avvisa("Non riesco ad aprire l'archivio dei memo: " + (e?.message || e)); }
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.ready.then(x => { servizio = x; });
+}
 </script>
 </body>
 </html>
