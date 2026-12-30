@@ -58,6 +58,10 @@ if os.path.isdir(os.path.join(ROOT, 'arnocode')):
 if os.path.isdir(os.path.join(ROOT, 'arnoseq')):
     shutil.copytree(os.path.join(ROOT, 'arnoseq'), os.path.join(OUT, 'arnoseq'))
 
+# ARNOVOCE: copiata senza modifiche, perché si installa sulla Home e deve funzionare senza rete
+if os.path.isdir(os.path.join(ROOT, 'arnovoce')):
+    shutil.copytree(os.path.join(ROOT, 'arnovoce'), os.path.join(OUT, 'arnovoce'))
+
 # ArnoImpact si chiamava ARNOPHOTO: il vecchio indirizzo porta al nuovo
 os.makedirs(os.path.join(OUT, 'arnophoto'))
 open(os.path.join(OUT, 'arnophoto', 'index.html'), 'w', encoding='utf-8').write('<!DOCTYPE html><meta charset="utf-8"><title>ArnoImpact</title><meta http-equiv="refresh" content="0;url=../arnoimpact/"><a href="../arnoimpact/">ArnoImpact</a>')

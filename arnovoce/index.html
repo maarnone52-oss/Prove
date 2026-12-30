@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ArnoVoce</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ArnoVoce">
+<meta name="theme-color" content="#faf6f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1a1615" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icona-180.png">
+<link rel="icon" href="icona-192.png">
+<style>
+:root{color-scheme:light dark;--fondo:#faf6f1;--piano:#fff;--testo:#241c1a;--quieto:#75675f;--riga:#e8ded5;--rosso:#d1382b;--scritta:#b52b1f}
+@media (prefers-color-scheme:dark){:root{--fondo:#1a1615;--piano:#272120;--testo:#f5eeea;--quieto:#ab9d96;--riga:#3a3230;--rosso:#d9443a;--scritta:#ff8477}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:var(--fondo);color:var(--testo);font:17px/1.4 -apple-system,system-ui,sans-serif;overflow:hidden;height:100dvh}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.35}
+:focus-visible{outline:3px solid var(--scritta);outline-offset:2px;border-radius:8px}
+svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+svg.pieno{fill:currentColor;stroke:none}
+.capo{display:flex;align-items:center;gap:4px;padding:calc(env(safe-area-inset-top) + 4px) 8px 4px;color:var(--scritta)}
+.capo button{min-width:46px;height:46px;display:grid;place-items:center}
+.vuoto-spazio{flex:1}
+main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 20px 24px}
+h1{font-size:30px;line-height:1.15;margin:0;font-weight:750;overflow-wrap:anywhere;text-wrap:balance}
+.voce{display:flex;gap:12px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--riga)}
+.voce.titolo{border:0;padding-bottom:8px}
+.num{font-weight:750;font-size:20px;line-height:24px;color:var(--scritta);font-variant-numeric:tabular-nums;min-width:26px}
+.corpo{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere}
+.corpo small{display:block;color:var(--quieto);font-size:13px;margin-top:4px;font-weight:400}
+.stato{color:var(--quieto);font-style:italic}
+.play{flex:none;width:44px;height:44px;margin:-8px -8px 0 0;display:grid;place-items:center;color:var(--scritta)}
+.inizio{height:100%;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:10px;color:var(--quieto)}
+.inizio h1{color:var(--testo)}
+.inizio p{margin:0 auto;max-width:19em}
+.nota{background:var(--piano);border:1px solid var(--riga);border-radius:14px;padding:12px 14px;margin:0 16px 8px;font-size:15px}
+.nota b{display:block}
+.barra{height:6px;background:var(--riga);border-radius:3px;margin-top:8px;overflow:hidden}
+.barra i{display:block;height:100%;width:0;background:var(--rosso)}
+footer{padding:12px 16px calc(env(safe-area-inset-bottom) + 10px);display:flex;flex-direction:column;align-items:center;gap:8px;border-top:1px solid var(--riga);background:var(--piano)}
+#rec{position:relative;width:84px;height:84px;border-radius:50%;background:var(--rosso);color:#fff;display:grid;place-items:center}
+#rec:focus-visible{border-radius:50%}
+#rec::before{content:"";position:absolute;inset:0;border-radius:50%;background:var(--rosso);opacity:.25;transform:scale(calc(1 + var(--liv,0)*.4));z-index:-1}
+#rec svg{width:38px;height:38px}
+footer{isolation:isolate}
+#dice{font-size:15px;color:var(--quieto);font-variant-numeric:tabular-nums}
+.registra #dice{color:var(--scritta);font-weight:600}
+dialog{border:0;padding:0;color:var(--testo);background:var(--fondo)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog.foglio{width:100%;max-width:640px;height:calc(100dvh - env(safe-area-inset-top) - 24px);max-height:none;margin:auto auto 0;border-radius:18px 18px 0 0;overflow-y:auto;padding:0 20px calc(env(safe-area-inset-bottom) + 24px)}
+.testa{position:sticky;top:0;background:var(--fondo);display:flex;justify-content:space-between;align-items:center;height:56px;z-index:1}
+.testa h2{font-size:18px;margin:0}
+.testa button{color:var(--scritta);min-width:64px;height:44px;text-align:left}
+.testa button:last-child{text-align:right;font-weight:650}
+.memo{display:flex;align-items:center;border-bottom:1px solid var(--riga)}
+.memo .corpo{padding:14px 0;font-weight:600}
+.memo.qui .corpo{color:var(--scritta)}
+.memo .via{width:44px;height:44px;display:grid;place-items:center;color:var(--quieto)}
+.campo{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--riga)}
+.campo input[type=checkbox]{width:26px;height:26px;accent-color:var(--rosso);flex:none}
+.campo select{font:inherit;color:inherit;background:var(--piano);border:1px solid var(--riga);border-radius:10px;padding:8px}
+.piccolo{font-size:14px;color:var(--quieto);margin:8px 0 0}
+textarea{width:100%;min-height:170px;font:inherit;color:inherit;background:var(--piano);border:1px solid var(--riga);border-radius:12px;padding:12px;resize:vertical}
+.ascolto{display:flex;align-items:center;gap:10px;margin:14px 0}
+.ascolto .play{margin:0}
+.ascolto input{flex:1;min-width:0;accent-color:var(--rosso)}
+.ascolto span{font-size:14px;color:var(--quieto);font-variant-numeric:tabular-nums}
+.largo{display:block;width:100%;padding:13px;border-radius:12px;background:var(--piano);border:1px solid var(--riga);margin-top:10px;font-weight:600}
+.elimina{color:var(--scritta)}
+#avviso{width:min(330px,calc(100% - 40px));border-radius:18px;padding:20px;margin:auto}
+#avviso p{margin:0 0 6px;white-space:pre-line}
+</style>
+</head>
+<body>
+<header class="capo">
+  <button id="bElenco" aria-label="Tutti i memo"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg></button>
+  <span class="vuoto-spazio"></span>
+  <button id="bTutto" aria-label="Ascolta tutto"></button>
+  <button id="bInvia" aria-label="Condividi il testo"><svg viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg></button>
+  <button id="bNuovo" aria-label="Nuovo memo"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+</header>
+<main id="pagina"></main>
+<div class="nota" id="installa" hidden><b>Prima mettila sulla schermata Home</b>In Safari tocca Condividi, poi «Aggiungi alla schermata Home», e usala da lì. I memo registrati qui non passano all'icona.</div>
+<div class="nota" id="scarico" role="status" hidden><span id="scaricoTesto"></span><div class="barra"><i id="scaricoBarra"></i></div></div>
+<footer><button id="rec" aria-label="Registra"></button><div id="dice" aria-live="off"></div></footer>
+
+<dialog class="foglio" id="dElenco" aria-label="Tutti i memo">
+  <div class="testa"><h2>Memo</h2><button data-chiudi>Fine</button></div>
+  <div id="lista"></div>
+  <label class="campo" style="margin-top:22px"><span>Registra appena apro l'app</span><input type="checkbox" id="cAuto"></label>
+  <label class="campo"><span>Conversione in testo</span><select id="cModello"><option value="base">Veloce (77 MB)</option><option value="small">Precisa (250 MB)</option></select></label>
+  <p class="piccolo">«Precisa» capisce meglio ma è più lenta. Il motore si scarica una volta sola, poi funziona senza internet. L'audio non esce dal telefono.</p>
+  <p class="piccolo">I memo stanno solo su questo telefono: se elimini l'icona di ArnoVoce si perdono.</p>
+  <p class="piccolo">ArnoVoce 1.0.0 © 2026 Maurizio Arnone</p>
+</dialog>
+
+<dialog class="foglio" id="dVoce" aria-label="Dettaglio">
+  <div class="testa"><button data-chiudi>Annulla</button><h2 id="vNome"></h2><button id="vSalva">Salva</button></div>
+  <textarea id="vTesto" aria-label="Testo" placeholder="Scrivi qui il testo"></textarea>
+  <div class="ascolto"><button class="play" id="vPlay"></button><input type="range" id="vCursore" min="0" step="0.1" value="0" aria-label="Posizione"><span id="vTempo"></span></div>
+  <button class="largo" id="vDiNuovo">Converti di nuovo dall'audio</button>
+  <button class="largo elimina" id="vElimina">Elimina questo punto</button>
+</dialog>
+
+<dialog id="avviso"><p id="aTesto"></p><button class="largo elimina" id="aSi"></button><button class="largo" id="aNo"></button></dialog>
+<audio id="audio" playsinline></audio>
+
+<script type="module">
+import { pulisci, eSilenzio, nomeMemo, comeTesto, tempo } from './testo.js';
+
+const $ = id => document.getElementById(id);
+const ICO = {
+  play: '<svg class="pieno" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>',
+  pausa: '<svg class="pieno" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>',
+  stop: '<svg class="pieno" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>',
+  mic: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>',
+  via: '<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>',
+};
+const MODELLI = { base: 'onnx-community/whisper-base', small: 'onnx-community/whisper-small' };
+const ricorda = {
+  leggi: k => { try { return localStorage.getItem('arnovoce.' + k); } catch { return null; } },
+  scrivi: (k, v) => { try { v == null ? localStorage.removeItem('arnovoce.' + k) : localStorage.setItem('arnovoce.' + k, v); } catch {} },
+};
+
+// ---------- Archivio (IndexedDB) ----------
+let db, memo = [], correnteID = ricorda.leggi('corrente');
+const corrente = () => memo.find(m => m.id === correnteID);
+const tutte = m => [m.titolo, ...m.punti];
+const trova = id => { for (const m of memo) { const v = tutte(m).find(v => v.id === id); if (v) return { m, v }; } return {}; };
+const nuovoID = () => crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2);
+
+const apriDB = () => new Promise((si, no) => {
+  const r = indexedDB.open('arnovoce', 1);
+  r.onupgradeneeded = () => { r.result.createObjectStore('memo', { keyPath: 'id' }); r.result.createObjectStore('audio'); };
+  r.onsuccess = () => si(r.result);
+  r.onerror = () => no(r.error);
+});
+const transazione = fa => new Promise((si, no) => {
+  const t = db.transaction(['memo', 'audio'], 'readwrite');
+  fa(t.objectStore('memo'), t.objectStore('audio'));
+  t.oncomplete = () => si(); t.onerror = t.onabort = () => no(t.error);
+});
+const leggi = (dove, chiave) => new Promise((si, no) => {
+  const s = db.transaction(dove).objectStore(dove), r = chiave === undefined ? s.getAll() : s.get(chiave);
+  r.onsuccess = () => si(r.result); r.onerror = () => no(r.error);
+});
+const salva = m => transazione(s => s.put(m)).catch(e => avvisa('Non riesco a salvare: ' + (e?.message || e)));
+function apriMemo(id) { correnteID = id; ricorda.scrivi('corrente', id); disegna(); }
+
+// ---------- Avvisi ----------
+function chiedi(testo, si) {
+  return new Promise(r => {
+    $('aTesto').textContent = testo; $('aSi').hidden = !si; $('aSi').textContent = si || '';
+    $('aNo').textContent = si ? 'Annulla' : 'Va bene';
+    const d = $('avviso'); if (d.open) d.close();
+    let esito = false;
+    $('aSi').onclick = () => { esito = true; d.close(); };
+    $('aNo').onclick = () => d.close();
+    d.onclose = () => { d.onclose = null; r(esito); };
+    d.showModal();
+  });
+}
+const avvisa = t => chiedi(t);
+
+// ---------- Disegno ----------
+const quando = d => new Date(d).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const el = (tag, classe, testo) => { const e = document.createElement(tag); if (classe) e.className = classe; if (testo != null) e.textContent = testo; return e; };
+function dettaStato(v) {
+  if (v.stato === 'attesa') return inCorso === v.id ? 'Converto in testo…' : 'In attesa di conversione…';
+  return v.stato === 'errore' ? 'Conversione non riuscita: tocca per riprovare' : 'Nessuna parola riconosciuta';
+}
+function riga(v, numero, m) {
+  const r = el('div', 'voce' + (numero ? '' : ' titolo'));
+  if (numero) r.append(el('span', 'num', numero + '.'));
+  const b = el('button', 'corpo');
+  if (!numero) b.append(el('h1', '', nomeMemo(m)));
+  else if (v.testo) b.append(el('span', '', v.testo));
+  if (!v.testo) b.append(el('span', 'stato', dettaStato(v)));
+  b.append(el('small', '', quando(v.data) + ' (durata ' + tempo(v.durata) + ')'));
+  b.onclick = () => apriVoce(v.id);
+  const p = el('button', 'play'), suona = inAscolto === v.id && !audio.paused;
+  p.innerHTML = suona ? ICO.pausa : ICO.play;
+  p.setAttribute('aria-label', suona ? 'Pausa' : 'Ascolta');
+  p.disabled = !!reg; p.onclick = () => tocca(v.id);
+  r.append(b, p);
+  return r;
+}
+function disegna() {
+  const m = corrente(), p = $('pagina');
+  if (m) {
+    p.replaceChildren(riga(m.titolo, 0, m), ...m.punti.map((v, i) => riga(v, i + 1, m)));
+    if (!m.punti.length) p.append(el('p', 'stato', 'Tocca il pulsante e detta il primo punto.'));
+  } else {
+    const d = el('div', 'inizio');
+    d.append(el('h1', '', 'Nuovo memo'), el('p', '', "Tocca il pulsante e di' il titolo. Le registrazioni successive diventano i punti numerati."));
+    p.replaceChildren(d);
+  }
+  const suona = !audio.paused && !!inAscolto;
+  $('bTutto').innerHTML = suona ? ICO.stop : ICO.play;
+  $('bTutto').setAttribute('aria-label', suona ? "Ferma l'ascolto" : 'Ascolta tutto');
+  for (const b of ['bTutto', 'bInvia', 'bNuovo']) $(b).hidden = !m;
+  for (const b of ['bTutto', 'bInvia', 'bNuovo', 'bElenco']) $(b).disabled = !!reg;
+  $('rec').innerHTML = reg ? ICO.stop : ICO.mic;
+  $('rec').setAttribute('aria-label', reg ? 'Ferma la registrazione' : 'Registra');
+  document.body.classList.toggle('registra', !!reg);
+  if (!reg) $('dice').textContent = m ? `Registra il punto ${m.punti.length + 1}` : 'Registra il titolo';
+  if ($('dElenco').open) disegnaElenco();
+  if ($('dVoce').open) disegnaVoce();
+}
+const ultima = m => Math.max(...tutte(m).map(v => v.data));
+function disegnaElenco() {
+  const righe = [...memo].sort((a, b) => ultima(b) - ultima(a)).map(m => {
+    const r = el('div', 'memo' + (m.id === correnteID ? ' qui' : '')), b = el('button', 'corpo', nomeMemo(m));
+    b.append(el('small', '', (m.punti.length === 1 ? '1 punto' : m.punti.length + ' punti') + ', ' + quando(ultima(m))));
+    b.onclick = () => { fermaAscolto(); $('dElenco').close(); apriMemo(m.id); };
+    const x = el('button', 'via'); x.innerHTML = ICO.via; x.setAttribute('aria-label', 'Elimina ' + nomeMemo(m));
+    x.onclick = async () => {
+      if (!await chiedi(`Eliminare «${nomeMemo(m)}» e tutte le sue registrazioni?`, 'Elimina')) return;
+      fermaAscolto();
+      try { await transazione((s, a) => { s.delete(m.id); tutte(m).forEach(v => a.delete(v.id)); }); }
+      catch { return avvisa('Non sono riuscito a eliminarlo. Riprova.'); }
+      memo = memo.filter(x => x !== m);
+      if (correnteID === m.id) apriMemo(null); else disegna();
+    };
+    r.append(b, x); return r;
+  });
+  $('lista').replaceChildren(...(righe.length ? righe : [el('p', 'stato', 'Non ci sono ancora memo.')]));
+}
+
+// ---------- Registrazione ----------
+let reg = null, parte = false;
+const sessione = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch {} };
+
+async function registra() {
+  if (reg) return ferma();
+  if (parte) return;
+  parte = true; fermaAscolto();
+  let flusso, ctx;
+  try {
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) throw new Error('Questo browser non permette di registrare.');
+    sessione('play-and-record');
+    try { ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume?.().catch(() => {}); } catch {}
+    flusso = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true } });
+    const tipo = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(t => MediaRecorder.isTypeSupported(t));
+    const mr = new MediaRecorder(flusso, { ...(tipo ? { mimeType: tipo } : {}), audioBitsPerSecond: 96000 });
+    const pezzi = [], qui = { mr, flusso, ctx, inizio: 0, memoID: correnteID };
+    mr.ondataavailable = e => { if (e.data.size) pezzi.push(e.data); };
+    mr.onstop = () => fine(qui, pezzi);
+    mr.onerror = () => ferma();
+    flusso.getAudioTracks()[0].onended = () => ferma();
+    mr.start(1000);
+    qui.inizio = performance.now(); reg = qui;
+    try { qui.sveglio = await navigator.wakeLock?.request('screen'); } catch {}
+    if (reg !== qui) { qui.sveglio?.release().catch(() => {}); return; }
+    misura(qui); disegna();
+  } catch (e) {
+    flusso?.getTracks().forEach(t => t.stop()); ctx?.close().catch(() => {}); sessione('playback');
+    avvisa(e.name === 'NotAllowedError' ? 'Per registrare devi consentire il microfono. Tocca di nuovo il pulsante e scegli «Consenti».' : 'La registrazione non è partita. ' + (e.message || ''));
+  } finally { parte = false; }
+}
+function misura(qui) {
+  let an, dati;
+  try { an = qui.ctx.createAnalyser(); an.fftSize = 1024; qui.ctx.createMediaStreamSource(qui.flusso).connect(an); dati = new Float32Array(an.fftSize); } catch {}
+  const giro = () => {
+    if (reg !== qui) return $('rec').style.setProperty('--liv', 0);
+    $('dice').textContent = tempo((performance.now() - qui.inizio) / 1000) + ' - tocca per fermare';
+    if (an) {
+      an.getFloatTimeDomainData(dati);
+      const db = 20 * Math.log10(Math.sqrt(dati.reduce((a, x) => a + x * x, 0) / dati.length) + 1e-6);
+      $('rec').style.setProperty('--liv', Math.min(1, Math.max(0, (db + 55) / 45)).toFixed(2));
+    }
+    requestAnimationFrame(giro);
+  };
+  giro();
+}
+function ferma() {
+  const qui = reg; if (!qui) return;
+  reg = null; qui.durata = (performance.now() - qui.inizio) / 1000;
+  if (qui.mr.state !== 'inactive') qui.mr.stop();
+  disegna();
+}
+async function fine(qui, pezzi) {
+  if (reg === qui) { reg = null; qui.durata = (performance.now() - qui.inizio) / 1000; }
+  qui.flusso.getTracks().forEach(t => t.stop());
+  qui.ctx?.close().catch(() => {}); qui.sveglio?.release().catch(() => {});
+  sessione('playback');
+  const tipo = qui.mr.mimeType || 'audio/mp4', blob = new Blob(pezzi, { type: tipo });
+  if (qui.durata < 0.5) return disegna();                       // tocco accidentale
+  if (!blob.size) { disegna(); return avvisa("Il microfono non ha dato suono. Chiudi del tutto l'app, riaprila e riprova."); }
+  const v = { id: nuovoID(), data: Date.now(), durata: qui.durata, testo: '', stato: 'attesa' };
+  try {
+    const dati = await blob.arrayBuffer();
+    let m = memo.find(m => m.id === qui.memoID);
+    const nuovo = !m;
+    if (nuovo) m = { id: nuovoID(), titolo: v, punti: [] };
+    const scritto = nuovo ? m : { ...m, punti: [...m.punti, v] };
+    await transazione((s, a) => { s.put(scritto); a.put({ tipo, dati }, v.id); });
+    if (nuovo) { memo.push(m); apriMemo(m.id); } else { m.punti.push(v); disegna(); }
+    $('pagina').scrollTo({ top: nuovo ? 0 : 1e9, behavior: 'smooth' });
+  } catch (e) { disegna(); return avvisa('Non riesco a salvare la registrazione: ' + (e?.message || e)); }
+  navigator.storage?.persist?.().catch(() => {});
+  converti();
+}
+
+// ---------- Ascolto ----------
+const audio = $('audio');
+let inAscolto = null, coda = [], indirizzo = null;
+async function suona(id) {
+  try {
+    const a = await leggi('audio', id);
+    if (!a) throw 0;
+    if (indirizzo) URL.revokeObjectURL(indirizzo);
+    indirizzo = URL.createObjectURL(new Blob([a.dati], { type: a.tipo }));
+    inAscolto = id; audio.src = indirizzo; await audio.play();
+  } catch (e) {
+    if (e?.name === 'AbortError') return;
+    fermaAscolto(); avvisa('Non riesco a riprodurre questo audio.');
+  }
+}
+function tocca(id) {
+  if (inAscolto === id) return audio.paused ? audio.play() : audio.pause();
+  coda = []; sessione('playback'); suona(id);
+}
+function fermaAscolto() { coda = []; audio.pause(); inAscolto = null; disegna(); }
+audio.onplay = audio.onpause = () => disegna();
+audio.onended = () => { const p = coda.shift(); if (p) suona(p); else fermaAscolto(); };
+audio.ontimeupdate = () => { if ($('dVoce').open) disegnaCursore(); };
+
+// ---------- Dettaglio ----------
+let aperta = null, testoIniziale = '';
+function apriVoce(id) {
+  const { m, v } = trova(id); if (!v) return;
+  aperta = id; testoIniziale = $('vTesto').value = v.testo;
+  const i = m.punti.indexOf(v);
+  $('vNome').textContent = i < 0 ? 'Titolo' : 'Punto ' + (i + 1);
+  $('vElimina').hidden = i < 0;
+  $('dVoce').showModal(); $('dVoce').scrollTop = 0; disegnaVoce();
+}
+function disegnaVoce() {
+  const { v } = trova(aperta); if (!v) return;
+  // Il testo appena convertito entra solo se non si sta scrivendo a mano.
+  if (v.testo !== testoIniziale) { if ($('vTesto').value === testoIniziale) $('vTesto').value = v.testo; testoIniziale = v.testo; }
+  const suona = inAscolto === aperta && !audio.paused;
+  $('vPlay').innerHTML = suona ? ICO.pausa : ICO.play; $('vPlay').setAttribute('aria-label', suona ? 'Pausa' : 'Ascolta');
+  $('vPlay').disabled = !!reg;
+  $('vDiNuovo').disabled = v.stato === 'attesa';
+  $('vDiNuovo').textContent = v.stato === 'attesa' ? dettaStato(v) : "Converti di nuovo dall'audio";
+  disegnaCursore();
+}
+function disegnaCursore() {
+  const { v } = trova(aperta); if (!v) return;
+  const qui = inAscolto === aperta, c = $('vCursore');
+  c.max = v.durata; c.disabled = !qui; c.value = qui ? audio.currentTime : 0;
+  $('vTempo').textContent = tempo(qui ? audio.currentTime : v.durata);
+}
+$('vCursore').oninput = e => { if (inAscolto === aperta) audio.currentTime = +e.target.value; };
+$('vPlay').onclick = () => tocca(aperta);
+$('vSalva').onclick = () => {
+  const { m, v } = trova(aperta), t = $('vTesto').value.trim();
+  if (v && t !== v.testo) { v.testo = t; v.stato = t ? 'fatto' : 'vuota'; salva(m); }
+  $('dVoce').close(); disegna();
+};
+$('vDiNuovo').onclick = () => { const { m, v } = trova(aperta); if (!v) return; $('vTesto').value = testoIniziale = v.testo; v.stato = 'attesa'; v.interruzioni = 0; salva(m); disegna(); converti(); };
+$('vElimina').onclick = async () => {
+  const { m, v } = trova(aperta); if (!v) return;
+  if (!await chiedi("Eliminare questo punto?\nVengono cancellati il testo e l'audio.", 'Elimina')) return;
+  if (inAscolto === v.id) fermaAscolto();
+  const punti = m.punti.filter(x => x !== v);
+  try { await transazione((s, a) => { s.put({ ...m, punti }); a.delete(v.id); }); } catch { return avvisa('Non sono riuscito a eliminarlo. Riprova.'); }
+  m.punti = punti; $('dVoce').close(); disegna();
+};
+
+// ---------- Conversione in testo ----------
+let operaio = null, inCorso = null, riposo = 0;
+const modello = () => ricorda.leggi('modello') === 'small' ? 'small' : 'base';
+const libera = () => { operaio?.terminate(); operaio = null; };
+
+async function campioni(id) {
+  const a = await leggi('audio', id);
+  if (!a) throw new Error('audio mancante');
+  const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const b = await new OAC(1, 1, 16000).decodeAudioData(a.dati.slice(0));
+  const uno = new Float32Array(b.getChannelData(0));
+  for (let c = 1; c < b.numberOfChannels; c++) { const d = b.getChannelData(c); for (let i = 0; i < uno.length; i++) uno[i] += d[i]; }
+  if (b.numberOfChannels > 1) for (let i = 0; i < uno.length; i++) uno[i] /= b.numberOfChannels;
+  return uno;
+}
+function lavora(id, suono) {
+  operaio ??= new Worker('lavoro.js', { type: 'module' });
+  return new Promise((si, no) => {
+    operaio.onmessage = ({ data: d }) => {
+      if (d.id !== id) return;
+      if (d.tipo === 'scarico') mostraScarico(d.fatto, d.totale);
+      else if (d.tipo === 'converto') { $('scarico').hidden = true; ricorda.scrivi('scaricato.' + modello(), '1'); }
+      else if (d.tipo === 'fatto') si(d.testo);
+      else no(new Error(d.messaggio));
+    };
+    operaio.onerror = e => no(new Error(e.message || 'motore non avviato'));
+    operaio.postMessage({ id, audio: suono, modello: MODELLI[modello()] }, [suono.buffer]);
+  });
+}
+function mostraScarico(fatto, totale) {
+  if (ricorda.leggi('scaricato.' + modello())) return;
+  $('scarico').hidden = false;
+  $('scaricoTesto').textContent = `Scarico il motore di conversione (solo la prima volta): ${Math.round(fatto / 1e6)} di ${Math.round(totale / 1e6)} MB`;
+  $('scaricoBarra').style.width = Math.min(100, fatto / totale * 100) + '%';
+}
+async function converti() {
+  if (inCorso || !db) return;
+  clearTimeout(riposo);
+  let v;
+  while ((v = memo.flatMap(tutte).find(v => v.stato === 'attesa'))) {
+    inCorso = v.id; ricorda.scrivi('inCorso', v.id); disegna();
+    let testo = '', stato;
+    try {
+      const s = await campioni(v.id);
+      if (!eSilenzio(s)) testo = pulisci(await lavora(v.id, s));
+      stato = testo ? 'fatto' : 'vuota';
+    } catch (e) { console.error('Conversione:', e); stato = 'errore'; libera(); }
+    ricorda.scrivi('inCorso', null); inCorso = null; $('scarico').hidden = true;
+    const { m, v: ora } = trova(v.id);
+    // Se nel frattempo il testo è stato corretto a mano, vale la correzione.
+    if (ora && ora.stato === 'attesa') { if (stato !== 'errore') ora.testo = testo; ora.stato = stato; await salva(m); }
+    disegna();
+  }
+  riposo = setTimeout(() => { if (!inCorso) libera(); }, 60000);   // restituisce la memoria al telefono
+}
+
+// ---------- Comandi ----------
+$('rec').onclick = registra;
+$('bNuovo').onclick = () => { fermaAscolto(); apriMemo(null); };
+$('bElenco').onclick = () => { disegnaElenco(); $('dElenco').showModal(); };
+$('bTutto').onclick = () => {
+  if (inAscolto && !audio.paused) return fermaAscolto();
+  const v = tutte(corrente()).map(v => v.id); sessione('playback'); coda = v.slice(1); suona(v[0]);
+};
+$('bInvia').onclick = async () => {
+  const text = comeTesto(corrente());
+  try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); avvisa('Testo copiato.'); } }
+  catch (e) { if (e.name !== 'AbortError') avvisa('Non riesco a condividere il testo.'); }
+};
+document.querySelectorAll('[data-chiudi]').forEach(b => b.onclick = () => b.closest('dialog').close());
+$('dVoce').onclose = () => { aperta = null; };
+$('cAuto').checked = ricorda.leggi('auto') === '1';
+$('cAuto').onchange = e => ricorda.scrivi('auto', e.target.checked ? '1' : null);
+$('cModello').value = modello();
+$('cModello').onchange = e => { ricorda.scrivi('modello', e.target.value); };
+
+// Uscendo dall'app la registrazione si chiude e si salva; al ritorno si riprende.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) ferma();
+  else if (ricorda.leggi('auto') === '1' && !document.querySelector('dialog[open]')) registra();
+});
+
+const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+$('installa').hidden = !ios || navigator.standalone === true;
+$('rec').disabled = true; disegna();
+try {
+  db = await apriDB();
+  memo = await leggi('memo');
+  if (!corrente()) correnteID = null;
+  // Se l'app si chiude due volte durante la stessa conversione non riprova più da sola, altrimenti si richiuderebbe a ogni apertura.
+  let troppo = false;
+  const interrotta = ricorda.leggi('inCorso'); ricorda.scrivi('inCorso', null);
+  for (const m of memo) for (const v of tutte(m)) {
+    if (v.id === interrotta && v.stato === 'attesa') {
+      v.interruzioni = (v.interruzioni || 0) + 1;
+      if (v.interruzioni >= 2) { v.stato = 'errore'; troppo = true; }
+      salva(m);
+    } else if (v.stato === 'errore' && !(v.interruzioni >= 2)) v.stato = 'attesa';
+  }
+  $('rec').disabled = false; disegna();
+  if (troppo && modello() === 'small') {
+    ricorda.scrivi('modello', 'base'); $('cModello').value = 'base';
+    avvisa("La conversione «Precisa» si è interrotta, forse per la memoria del telefono. Sono tornato a «Veloce».");
+  } else if (ricorda.leggi('auto') === '1' && !document.hidden) registra();
+  converti();
+} catch (e) { avvisa("Non riesco ad aprire l'archivio dei memo: " + (e?.message || e)); }
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
