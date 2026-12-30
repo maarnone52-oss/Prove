@@ -5,7 +5,8 @@ export function pulisci(t) {
   return (t || '')
     .replace(/\[[^\]]*\]|\([^)]*(?:musica|applausi|silenzio)[^)]*\)/gi, ' ')
     .replace(/(?:sottotitoli|sottotitolazione|traduzione)[^.!?]*(?:amara|qtss|a cura di|creati)[^!?]*?(?:\.org|qtss|$)/gi, ' ')
-    .replace(/\s+/g, ' ').trim();
+    .replace(/\s+/g, ' ').trim()
+    .replace(/^[^\p{L}\p{N}]+$/u, '');          // solo puntini: nessuna parola
 }
 
 /** Vero se nell'audio non c'è praticamente suono. */

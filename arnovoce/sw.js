@@ -1,5 +1,5 @@
 // Tiene l'app sul telefono: si apre anche senza internet.
-const VERSIONE = 'arnovoce-1.3.0';
+const VERSIONE = 'arnovoce-1.3.1';
 const MOTORE = 'arnovoce-motore-4.4.0';
 // La libreria pubblica del riconoscimento, a versione fissa.
 const LIBRERIA = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.4.0/dist/transformers.min.js';

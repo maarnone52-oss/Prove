@@ -112,7 +112,7 @@ textarea{width:100%;min-height:170px;font:inherit;color:inherit;background:var(-
   <label class="campo"><span>Testo dalle registrazioni</span><select id="cModello"><option value="base">Veloce (77 MB)</option><option value="small">Precisa (250 MB)</option></select></label>
   <p class="piccolo">«Precisa» capisce meglio di «Veloce» ma è più lenta. Il motore si scarica una volta sola, poi funziona senza internet e l'audio non esce dal telefono. Pulsante grande e tastiera usano invece il motore di Apple.</p>
   <p class="piccolo">I memo stanno solo su questo telefono: se elimini l'icona di ArnoVoce si perdono.</p>
-  <p class="piccolo">ArnoVoce 1.3.0 © 2026 Maurizio Arnone</p>
+  <p class="piccolo">ArnoVoce 1.3.1 © 2026 Maurizio Arnone</p>
 </dialog>
 
 <dialog class="foglio" id="dVoce" aria-label="Dettaglio">
@@ -210,7 +210,7 @@ function riga(v, numero, m) {
   const p = el('button', 'play'), suona = inAscolto === v.id && suonando();
   p.innerHTML = !suona ? ICO.play : parla ? ICO.stop : ICO.pausa;
   p.setAttribute('aria-label', !suona ? 'Ascolta' : parla ? 'Ferma' : 'Pausa');
-  p.disabled = !!reg || !!viva; p.onclick = () => tocca(v.id);
+  p.disabled = occupato(); p.onclick = () => tocca(v.id);
   r.append(b, p);
   return r;
 }
@@ -228,13 +228,13 @@ function disegna() {
   $('bTutto').innerHTML = suona ? ICO.stop : ICO.play;
   $('bTutto').setAttribute('aria-label', suona ? "Ferma l'ascolto" : 'Ascolta tutto');
   for (const b of ['bTutto', 'bInvia', 'bNuovo']) $(b).hidden = !m;
-  for (const b of ['bAudio', 'bTasti']) { $(b).hidden = !!reg || !!viva; $(b).disabled = !db; }
-  for (const b of ['bTutto', 'bInvia', 'bNuovo', 'bElenco']) $(b).disabled = !!reg || !!viva;
+  for (const b of ['bAudio', 'bTasti']) { $(b).hidden = occupato(); $(b).disabled = !db; }
+  for (const b of ['bTutto', 'bInvia', 'bNuovo', 'bElenco']) $(b).disabled = occupato();
   const libero = reg && !reg.tenuto;                     // registrazione avviata con «Audio»
   $('rec').innerHTML = libero ? ICO.stop : ICO.mic;
   $('rec').setAttribute('aria-label', libero ? 'Ferma la registrazione' : 'Tieni premuto e parla');
   document.body.classList.toggle('registra', !!reg);
-  if (!reg && !viva) $('dice').textContent = invito();
+  if (!occupato()) $('dice').textContent = invito();
   if ($('dElenco').open) disegnaElenco();
   if ($('dVoce').open) disegnaVoce();
 }
@@ -260,9 +260,15 @@ function disegnaElenco() {
 
 // ---------- Registrazione ----------
 let reg = null, parte = false, viva = null;
-const invito = () => { const m = corrente(); return 'Tieni premuto e detta ' + (m ? `il punto ${m.punti.length + 1}` : 'il titolo'); };
+const occupato = () => !!reg || !!(viva && !viva.libera);
+const invito = () => { const m = corrente(); return (viva?.libera ? 'Microfono pronto: tieni premuto per ' : 'Tieni premuto e detta ') + (m ? `il punto ${m.punti.length + 1}` : 'il titolo'); };
 const sessione = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch {} };
 
+const MUTO = "In questo momento iOS non dà il microfono all'app. Usa «Tastiera», oppure riprova tra un paio di minuti.";
+const siSente = t => !t.muted || new Promise(si => {
+  const fine = v => { clearTimeout(limite); t.onunmute = null; si(v); }, limite = setTimeout(() => fine(!t.muted), 1500);
+  t.onunmute = () => fine(true);
+});
 async function registra(tenuto = false) {
   if (reg) return ferma();
   if (parte || viva) return;
@@ -270,11 +276,17 @@ async function registra(tenuto = false) {
   let flusso, ctx;
   try {
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) throw new Error('Questo browser non permette di registrare.');
-    sessione('play-and-record');
+    sessione('auto');
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume?.().catch(() => {}); } catch {}
     flusso = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true } });
+    let traccia = flusso.getAudioTracks()[0];
+    if (!await siSente(traccia)) {                        // iOS a volte consegna un microfono ancora muto: secondo tentativo
+      traccia.stop(); await new Promise(r => setTimeout(r, 400));
+      flusso = await navigator.mediaDevices.getUserMedia({ audio: true }); traccia = flusso.getAudioTracks()[0];
+      if (!await siSente(traccia)) throw Object.assign(new Error(), { muto: true });
+    }
     if (tenuto && !premuto) {                             // dito alzato, per esempio per dare il permesso
-      flusso.getTracks().forEach(t => t.stop()); ctx?.close().catch(() => {}); sessione('playback');
+      flusso.getTracks().forEach(t => t.stop()); ctx?.close().catch(() => {}); sessione('auto');
       return mostraInvito('Ora tieni premuto e parla');
     }
     const tipo = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(t => MediaRecorder.isTypeSupported(t));
@@ -283,16 +295,17 @@ async function registra(tenuto = false) {
     mr.ondataavailable = e => { if (e.data.size) pezzi.push(e.data); };
     mr.onstop = () => fine(qui, pezzi);
     mr.onerror = () => ferma();
-    flusso.getAudioTracks()[0].onended = () => ferma();
+    traccia.onended = traccia.onmute = () => { if (reg === qui) ferma(); };
     mr.start(1000);
     qui.inizio = performance.now(); reg = qui;
     try { qui.sveglio = await navigator.wakeLock?.request('screen'); } catch {}
     if (reg !== qui) { qui.sveglio?.release().catch(() => {}); return; }
     misura(qui); disegna();
   } catch (e) {
-    flusso?.getTracks().forEach(t => t.stop()); ctx?.close().catch(() => {}); sessione('playback');
+    flusso?.getTracks().forEach(t => t.stop()); ctx?.close().catch(() => {}); sessione('auto');
     premuto = false; $('rec').classList.remove('giu', 'aspetta');
-    avvisa(e.name === 'NotAllowedError' ? 'Per registrare devi consentire il microfono. Riprova e scegli «Consenti».' : 'La registrazione non è partita. ' + (e.message || ''));
+    disegna();
+    avvisa(e.muto ? MUTO : e.name === 'NotAllowedError' ? 'Per registrare devi consentire il microfono. Riprova e scegli «Consenti».' : 'La registrazione non è partita. ' + (e.message || ''));
   } finally { parte = false; }
 }
 function misura(qui) {
@@ -320,10 +333,10 @@ async function fine(qui, pezzi) {
   if (reg === qui) { reg = null; qui.durata = (performance.now() - qui.inizio) / 1000; }
   qui.flusso.getTracks().forEach(t => t.stop());
   qui.ctx?.close().catch(() => {}); qui.sveglio?.release().catch(() => {});
-  sessione('playback');
+  sessione('auto');
   const tipo = qui.mr.mimeType || 'audio/mp4', blob = new Blob(pezzi, { type: tipo });
   if (qui.durata < 0.5) return disegna();                       // tocco accidentale
-  if (!blob.size) { disegna(); return avvisa("Il microfono non ha dato suono. Chiudi del tutto l'app, riaprila e riprova."); }
+  if (!blob.size) { disegna(); return avvisa(MUTO); }
   const v = { id: nuovoID(), data: Date.now(), durata: qui.durata, testo: '', stato: 'attesa' };
   try {
     const dati = await blob.arrayBuffer();
@@ -349,7 +362,7 @@ const bozza = () => ricorda.scrivi('bozza', $('dTesto').value.trim() || null);
 $('dTesto').oninput = bozza;
 $('bTasti').onclick = () => {
   const m = corrente();
-  fermaAscolto(); sessione('auto');
+  viva?.basta(); fermaAscolto(); sessione('auto');
   $('dNome').textContent = m ? 'Punto ' + (m.punti.length + 1) : 'Titolo';
   $('dTesto').value = ricorda.leggi('bozza') || '';     // testo rimasto a metà l'ultima volta
   $('dDetta').showModal(); $('dTesto').focus();          // dentro il tocco, così la tastiera si apre subito
@@ -364,8 +377,8 @@ async function aggiungiDettato(testo, memoID) {
 }
 
 // ---------- Pulsante grande: tieni premuto e parla ----------
-// Il motore Apple delle pagine web, su iOS 27, regge una sessione per avvio (o dopo circa due minuti).
-// Se è appena stato usato, il pulsante registra l'audio e lo converte: così nessuna frase si perde.
+// Su iOS 27 il motore Apple delle pagine web, una volta chiuso, resta sordo per circa due minuti.
+// Perciò tra un punto e l'altro non si chiude: resta pronto per un minuto e raccoglie parole solo mentre si preme.
 const Motore = window.SpeechRecognition || window.webkitSpeechRecognition;
 let premuto = false, ritardo = 0, tornaInvito = 0;
 const ultimoUso = () => { try { return +sessionStorage.getItem('arnovoce.ascolto') || 0; } catch { return 0; } };
@@ -374,7 +387,7 @@ const applePronto = () => !!Motore && ricorda.leggi('grande') !== 'audio' && Dat
 function mostraInvito(testo) {
   $('rec').classList.remove('giu', 'aspetta'); disegna();
   $('dice').textContent = testo || invito(); clearTimeout(tornaInvito);
-  tornaInvito = setTimeout(() => { if (!reg && !viva && !premuto) $('dice').textContent = invito(); }, 5000);
+  tornaInvito = setTimeout(() => { if (!occupato() && !premuto) $('dice').textContent = invito(); }, 5000);
 }
 function premi() {
   if (!db || document.querySelector('dialog[open]')) return;
@@ -399,50 +412,87 @@ function rilascia() {
   else if (reg?.tenuto) ferma();
   else if (!parte) mostraInvito('Tieni premuto mentre parli');
 }
+const PRONTO = 60000;
 function ascoltaApple() {
-  const s = new Motore(), memoID = correnteID;
-  let testo = '', salta = 0, acceso = false, raccoglie = false, chiuso = false, finito = false, attesa = 0;
-  const parole = t => t.split(/\s+/).filter(Boolean);
-  const mio = () => { const t = parole(testo).slice(salta).join(' '); return t && t[0].toUpperCase() + t.slice(1); };
-  const mostra = () => { $('vivo').hidden = !raccoglie || !mio(); $('vivo').textContent = mio(); $('vivo').scrollTop = 1e9; };
-  const parla = () => { raccoglie = true; clearTimeout(attesa); $('rec').classList.remove('aspetta'); $('dice').textContent = 'Parla, poi rilascia per salvare'; };
-  const spegni = () => { segnaUso(Date.now()); try { s.stop(); } catch {} };
-  // Se il motore non si accende non si resta bloccati (il tempo lungo serve per rispondere ai permessi).
-  const muto = setTimeout(() => { if (!acceso) qui.basta(); }, 25000);
+  const s = new Motore();
+  let testo = [], prima = [], fissati = '', memoID = null, acceso = false, raccoglie = false, saluto = 0, finito = false, chiusoDaNoi = false;
+  let attesa = 0, sordo = 0, ultimo = 0, inizio = 0;
+  // Parole dette da quando si preme: si toglie ciò che c'era già, anche se il motore ha ritoccato una parola prima.
+  const nuove = () => {
+    if (!prima.length) return testo;
+    const uguale = (a, b) => a?.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '') === b?.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+    const n = prima.length;
+    for (const d of [0, 1, -1, 2, -2]) if (n + d > 0 && uguale(testo[n + d - 1], prima[n - 1]) && (n < 2 || n + d < 2 || uguale(testo[n + d - 2], prima[n - 2]))) return testo.slice(n + d);
+    return testo.slice(n);
+  };
+  const mio = () => { const t = [fissati, nuove().join(' ')].filter(Boolean).join(' '); return t && t[0].toUpperCase() + t.slice(1); };
+  const mostra = () => { const t = raccoglie || saluto ? mio() : ''; $('vivo').hidden = !t; $('vivo').textContent = t; $('vivo').scrollTop = 1e9; };
+  const spegni = () => { chiusoDaNoi = true; segnaUso(Date.now()); try { s.stop(); } catch {} };
+  const muto = setTimeout(() => { if (!acceso) qui.basta(); }, 25000);   // tempo per rispondere ai permessi
+  function parla() {
+    raccoglie = true; inizio = Date.now(); memoID = correnteID; prima = testo; fissati = ''; clearTimeout(attesa);
+    disegna(); $('rec').classList.remove('aspetta'); $('dice').textContent = 'Parla, poi rilascia per salvare';
+    clearTimeout(sordo); sordo = setTimeout(() => { if (raccoglie && !mio()) $('dice').textContent = 'Non ti sento: rilascia e usa «Tastiera»'; }, 4500);
+  }
+  function pronto() {                                      // acceso, in attesa che si prema
+    raccoglie = false; clearTimeout(attesa); attesa = setTimeout(() => qui.basta(), PRONTO);
+    $('rec').classList.remove('aspetta'); disegna();
+  }
+  async function consegna() {                              // salva il punto appena detto
+    clearTimeout(saluto); clearTimeout(sordo); saluto = 0; raccoglie = false;
+    const t = mio(), dove = memoID; prima = testo; fissati = ''; mostra();
+    if (!t) return false;
+    try { await aggiungiDettato(t, dove); }
+    catch { ricorda.scrivi('bozza', t); avvisa('Non riesco a salvare. Ritrovi il testo in «Tastiera».'); }
+    return true;
+  }
   const qui = viva = {
-    riprendi() { if (acceso && !raccoglie) { salta = parole(testo).length; parla(); } },
+    get libera() { return acceso && !raccoglie && !saluto; },
+    async riprendi() { if (!acceso) return; if (saluto) await consegna(); if (premuto && !finito) parla(); },
     lascia() {
-      if (raccoglie && !chiuso) { chiuso = true; $('dice').textContent = 'Salvo…'; setTimeout(spegni, 250); setTimeout(fine, 2200); }
+      if (!raccoglie) return;
+      raccoglie = false; $('dice').textContent = 'Salvo…';
+      const via = Date.now(), giro = async () => {          // aspetta che arrivino le ultime parole
+        if (Date.now() - via < 2000 && (Date.now() - ultimo < 700 || Date.now() - via < 700)) { saluto = setTimeout(giro, 100); return; }
+        const salvato = await consegna();
+        if (finito) return;
+        if (salvato) return pronto();
+        if (Date.now() - via + tenuto > 3000) { qui.basta(); return mostraInvito('Non ho sentito parole: usa «Tastiera»'); }
+        pronto(); mostraInvito('Non ho sentito parole: riprova');
+      };
+      const tenuto = via - inizio; saluto = setTimeout(giro, 100);
     },
-    basta() { chiuso = true; spegni(); fine(); },
+    basta() { spegni(); fine(); },
   };
   async function fine(negato) {
     if (finito) return;
-    finito = true; clearTimeout(attesa); clearTimeout(muto);
+    finito = true; for (const t of [attesa, muto, sordo]) clearTimeout(t);
     if (viva === qui) viva = null;
-    if (negato !== true) segnaUso(Date.now());
-    const t = raccoglie ? mio() : '';
-    $('vivo').hidden = true; $('rec').classList.remove('aspetta'); sessione('playback');
-    if (t) {
-      premuto = false;
-      try { await aggiungiDettato(t, memoID); mostraInvito(chiuso ? 'Salvato' : 'Ascolto finito: salvato fin qui'); }
-      catch { ricorda.scrivi('bozza', t); mostraInvito(); avvisa('Non riesco a salvare. Ritrovi il testo in «Tastiera».'); }
-    } else if (negato === true) {
-      premuto = false; mostraInvito(); avvisa('Per dettare devi consentire microfono e riconoscimento vocale. Riprova e scegli «Consenti».');
-    } else if (premuto && !chiuso) {                      // il motore ha rinunciato: si passa subito all'audio
-      $('rec').classList.add('aspetta'); registraTenuto();
-    } else mostraInvito(raccoglie ? 'Non ho sentito parole: riprova' : 'Tieni premuto e parla');
+    segnaUso(negato !== true && chiusoDaNoi ? Date.now() : 0);   // finita da sola: si può riaccendere subito
+    const tenendo = raccoglie, detto = raccoglie || saluto ? await consegna() : false;
+    $('vivo').hidden = true; $('rec').classList.remove('aspetta');
+    if (negato === true) { premuto = false; mostraInvito(); return avvisa('Per dettare devi consentire microfono e riconoscimento vocale. Riprova e scegli «Consenti».'); }
+    if (detto && tenendo) { premuto = false; return mostraInvito('Ascolto finito: salvato fin qui'); }
+    if (premuto && !detto && !chiusoDaNoi) { $('rec').classList.add('aspetta'); return registraTenuto(); }
+    mostraInvito();
   }
   s.lang = 'it-IT'; s.continuous = true; s.interimResults = true;
   s.onstart = () => {
     if (finito) return spegni();
-    acceso = true; clearTimeout(muto); segnaUso(Date.now());
-    if (premuto) return parla();
-    // Dito alzato per dare il permesso: il motore resta acceso e aspetta che si prema di nuovo.
-    $('rec').classList.remove('aspetta'); $('dice').textContent = 'Ora tieni premuto e parla';
-    attesa = setTimeout(() => qui.basta(), 20000);
+    acceso = true; clearTimeout(muto);
+    if (premuto) parla(); else { pronto(); mostraInvito('Ora tieni premuto e parla'); }
   };
-  s.onresult = e => { testo = [...e.results].map(x => x[0].transcript.trim()).filter(Boolean).join(' '); if (!finito) mostra(); };
+  s.onresult = e => {
+    if (finito) return;
+    const t = [...e.results].map(x => x[0].transcript.trim()).filter(Boolean).join(' ').split(/\s+/).filter(Boolean);
+    // Dopo una pausa il motore a volte riparte da zero: ciò che era già detto si conserva.
+    if (testo.length > 3 && t.length * 2 < testo.length && t[0]?.toLowerCase() !== testo[0].toLowerCase()) {
+      if (raccoglie || saluto) fissati = [fissati, nuove().join(' ')].filter(Boolean).join(' ');
+      prima = [];
+    }
+    testo = t; ultimo = Date.now(); mostra();
+    if (raccoglie && mio()) $('dice').textContent = 'Parla, poi rilascia per salvare';
+  };
   s.onerror = e => { if (e.error !== 'no-speech') fine(e.error === 'not-allowed' || e.error === 'service-not-allowed'); };
   s.onend = () => fine();
   sessione('auto'); disegna(); $('dice').textContent = 'Aspetta un attimo…';
@@ -512,7 +562,7 @@ async function suona(id) {
 function tocca(id) {
   if (inAscolto === id && parla) return fermaAscolto();
   if (inAscolto === id) return audio.paused ? audio.play() : audio.pause();
-  coda = []; sessione('playback'); suona(id);
+  viva?.basta(); coda = []; sessione('playback'); suona(id);
 }
 function fermaAscolto() { coda = []; if (parla) zitto(); audio.pause(); inAscolto = null; disegna(); }
 audio.onplay = audio.onpause = () => disegna();
@@ -622,12 +672,12 @@ async function converti() {
 }
 
 // ---------- Comandi ----------
-$('bAudio').onclick = () => registra();
+$('bAudio').onclick = () => { viva?.basta(); registra(); };
 $('bNuovo').onclick = () => { fermaAscolto(); apriMemo(null); };
 $('bElenco').onclick = () => { elencoVoci(); disegnaElenco(); $('dElenco').showModal(); };
 $('bTutto').onclick = () => {
   if (suonando()) return fermaAscolto();
-  const v = tutte(corrente()).map(v => v.id); sessione('playback'); coda = v.slice(1); suona(v[0]);
+  viva?.basta(); const v = tutte(corrente()).map(v => v.id); sessione('playback'); coda = v.slice(1); suona(v[0]);
 };
 $('bInvia').onclick = async () => {
   const text = comeTesto(corrente());
@@ -646,7 +696,7 @@ function elencoVoci() {
   c.value = (v.find(x => x.voiceURI === ricorda.leggi('voce')) || v.find(x => x.default) || v[0])?.voiceURI || '';
 }
 elencoVoci(); sintesi?.addEventListener?.('voiceschanged', elencoVoci);
-$('cVoce').onchange = e => { fermaAscolto(); sintesi?.cancel(); ricorda.scrivi('voce', e.target.value); if (sintesi) frase('Ciao, leggerò così i tuoi memo.', null); };
+$('cVoce').onchange = e => { fermaAscolto(); viva?.basta(); sintesi?.cancel(); ricorda.scrivi('voce', e.target.value); if (sintesi) frase('Ciao, leggerò così i tuoi memo.', null); };
 $('cModello').value = modello();
 $('cModello').onchange = e => { ricorda.scrivi('modello', e.target.value); };
 
